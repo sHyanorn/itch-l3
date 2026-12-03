@@ -1,0 +1,5 @@
+{
+ "clean": true,
+ "commit": "9f62ef846462e8c140d7eb02f89a6de69a54aca3",
+ "flags": "-O3 -march=native -DNDEBUG"
+}
