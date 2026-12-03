@@ -1,21 +1,36 @@
 #!/bin/bash
-# The benchmark slot of the development file (PROTOCOL.md sections 6.5 to 6.8).
+# The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5 to
+# 6.8, TASKS.md M5).
 # Usage: scripts/bench_slot.sh SLOT_DIR INPUT CHECK_JSON NATIVE PACKED ZLIB WINDOWS_TXT
-# NATIVE, PACKED and ZLIB are git clones of one commit, each built with the native preset: as is,
-# with -DITCHBOOK_DECODE_PACKED=ON, and with -DITCHBOOK_INFLATE_LIB=zlib; clones at different
-# commits are refused. CHECK_JSON is the report of `itchbook check` on INPUT from the NATIVE
-# build. WINDOWS_TXT is what scripts/precheck.ps1 wrote just before. First scripts/precheck.sh
-# (section 6.6): if it fails, the slot runs nothing and exits 3; SLOT_DIR then holds precheck.txt
-# only, and a later call with the same SLOT_DIR appends its attempt there. Then writes
-# SLOT_DIR/machine.txt, build.json (what each run's build must report), runs/ with every run's
-# JSON and stderr, runs.jsonl listing every attempt and its validity, schedule.txt, the
-# microbenchmarks' JSON and summary.json.
+#        scripts/bench_slot.sh final SLOT_DIR INPUT CHECK_JSON CLONE WINDOWS_TXT
+# Development file: NATIVE, PACKED and ZLIB are git clones of one commit, each built with the
+# native preset: as is, with -DITCHBOOK_DECODE_PACKED=ON, and with -DITCHBOOK_INFLATE_LIB=zlib;
+# clones at different commits are refused. Final file: CLONE is one git clone built with the
+# portable and the native preset (build/portable and build/native). CHECK_JSON is the report of
+# `itchbook check` on INPUT from the native build. WINDOWS_TXT is what scripts/precheck.ps1 wrote
+# just before. First scripts/precheck.sh (section 6.6): if it fails, the slot runs nothing and
+# exits 3; SLOT_DIR then holds precheck.txt only, and a later call with the same SLOT_DIR appends
+# its attempt there. Then writes SLOT_DIR/machine.txt, build.json (what each run's build must
+# report), runs/ with every run's JSON and stderr, runs.jsonl listing every attempt and its
+# validity, schedule.txt, the microbenchmarks' JSON (development file only) and summary.json.
 # Every run is pinned with taskset to vCPU 2 (section 6.5). $PRECHECK replaces
 # scripts/precheck.sh in tests; machine.txt names the precheck that ran.
 set -euo pipefail
-[ $# -eq 7 ] || { sed -n '2,14p' "$0" >&2; exit 2; }
-SLOT=$1 INPUT=$2 CHECK=$3 WINDOWS=$7
-declare -A BUILD=([native]=$4 [packed]=$5 [zlib]=$6)
+usage() { sed -n '2,17p' "$0" >&2; exit 2; }
+declare -A CLONE BIN
+if [ "${1:-}" = final ]; then
+  [ $# -eq 6 ] || usage
+  KIND=(final) SLOT=$2 INPUT=$3 CHECK=$4 WINDOWS=$6
+  NAMES=(portable native)
+  CLONE=([portable]=$5 [native]=$5)
+  BIN=([portable]=$5/build/portable/itchbook [native]=$5/build/native/itchbook)
+else
+  [ $# -eq 7 ] || usage
+  KIND=() SLOT=$1 INPUT=$2 CHECK=$3 WINDOWS=$7
+  NAMES=(native packed zlib)
+  CLONE=([native]=$4 [packed]=$5 [zlib]=$6)
+  BIN=([native]=$4/build/native/itchbook [packed]=$5/build/native/itchbook [zlib]=$6/build/native/itchbook)
+fi
 CPU=2
 HERE=$(cd "$(dirname "$0")" && pwd)
 PRECHECK=${PRECHECK:-$HERE/precheck.sh}
@@ -23,23 +38,23 @@ TOOLS=$(cd "$HERE/../tools" && pwd)
 summary() { python3 -I "$TOOLS/bench_summary.py" "$@"; }
 
 [ ! -e "$SLOT/runs" ] || { echo "bench_slot.sh: $SLOT already holds runs" >&2; exit 2; }
-for b in native packed zlib; do
-  [ -x "${BUILD[$b]}/build/native/itchbook" ] || { echo "bench_slot.sh: no build in ${BUILD[$b]}" >&2; exit 2; }
+for b in "${NAMES[@]}"; do
+  [ -x "${BIN[$b]}" ] || { echo "bench_slot.sh: no build ${BIN[$b]}" >&2; exit 2; }
 done
-COMMIT=$(git -C "${BUILD[native]}" rev-parse HEAD)
-for b in packed zlib; do
-  at=$(git -C "${BUILD[$b]}" rev-parse HEAD)
-  [ "$at" = "$COMMIT" ] || { echo "bench_slot.sh: $b is at $at, native at $COMMIT" >&2; exit 2; }
+COMMIT=$(git -C "${CLONE[${NAMES[0]}]}" rev-parse HEAD)
+for b in "${NAMES[@]:1}"; do
+  at=$(git -C "${CLONE[$b]}" rev-parse HEAD)
+  [ "$at" = "$COMMIT" ] || { echo "bench_slot.sh: $b is at $at, ${NAMES[0]} at $COMMIT" >&2; exit 2; }
 done
 bash "$PRECHECK" "$SLOT" "$WINDOWS" || exit 3
 mkdir -p "$SLOT/runs"
-summary build "$SLOT" "$COMMIT"
+summary build "$SLOT" "$COMMIT" "${KIND[@]}"
 
 {
   echo "# Benchmark slot $(date -u +%FT%TZ)"
   echo "precheck: $PRECHECK"
-  for b in native packed zlib; do
-    echo "$b: ${BUILD[$b]} at $COMMIT"
+  for b in "${NAMES[@]}"; do
+    echo "$b: ${CLONE[$b]} at $COMMIT"
   done
   echo "pinned to vCPU $CPU"
   uname -srvmo
@@ -49,7 +64,7 @@ summary build "$SLOT" "$COMMIT"
   lscpu
 } > "$SLOT/machine.txt"
 
-summary schedule "$CHECK" > "$SLOT/schedule.txt"
+summary schedule "$CHECK" "${KIND[@]}" > "$SLOT/schedule.txt"
 
 declare -A RERUNS ATTEMPT
 # Runs one configuration once; returns 0 if the run is valid (PROTOCOL.md 6.7).
@@ -60,7 +75,7 @@ run() {
   local out
   out="$SLOT/runs/r$(printf %02d "$round")-$name-${ATTEMPT[$key]}.json"
   local status=0
-  taskset -c "$CPU" "${BUILD[$build]}/build/native/itchbook" bench "$INPUT" "$@" --out "$out" \
+  taskset -c "$CPU" "${BIN[$build]}" bench "$INPUT" "$@" --out "$out" \
     < /dev/null 2> "$out.stderr" || status=$?
   summary record "$SLOT" "$CHECK" "$round" "$name" "${ATTEMPT[$key]}" "$out" "$status" < /dev/null
 }
@@ -98,13 +113,15 @@ end_of_round "$current"
 micro() {
   local build=$1; shift
   local status=0
-  taskset -c "$CPU" "${BUILD[$build]}/build/native/itchbook_micro" --benchmark_repetitions=10 \
+  taskset -c "$CPU" "$(dirname "${BIN[$build]}")/itchbook_micro" --benchmark_repetitions=10 \
     --benchmark_enable_random_interleaving=true --benchmark_out="$SLOT/micro-$build.json" \
     --benchmark_out_format=json "$@" < /dev/null > "$SLOT/micro-$build.txt" 2>&1 || status=$?
   echo "micro $build: exit $status" | tee -a "$SLOT/machine.txt"
 }
-micro native
-micro packed --benchmark_filter=BM_Decode
+if [ ${#KIND[@]} -eq 0 ]; then
+  micro native
+  micro packed --benchmark_filter=BM_Decode
+fi
 
 summary summary "$SLOT" "$CHECK"
 echo "# Slot ended $(date -u +%FT%TZ)" >> "$SLOT/machine.txt"

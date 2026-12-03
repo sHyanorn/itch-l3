@@ -1,26 +1,32 @@
 #!/usr/bin/env python3
-"""The benchmark slot of the development file (PROTOCOL.md sections 6.5, 6.7 and 6.8).
+"""The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5,
+6.7 and 6.8, TASKS.md M5).
 
 Usage:
-  bench_summary.py schedule CHECK_JSON
-  bench_summary.py build SLOT_DIR COMMIT
+  bench_summary.py schedule CHECK_JSON [final]
+  bench_summary.py build SLOT_DIR COMMIT [final]
   bench_summary.py record SLOT_DIR CHECK_JSON ROUND CONFIG ATTEMPT RUN_JSON EXIT_STATUS
   bench_summary.py summary SLOT_DIR CHECK_JSON
+
+Without `final`, the development file's slot; with it, the final file's. `record` and `summary`
+take the slot from SLOT_DIR/build.json.
 
 `schedule` prints one line per run, "ROUND CONFIG BUILD ARGS...", for scripts/bench_slot.sh:
 round 0 is the warm-up; rounds 1 to 5 run every configuration, rounds 6 to 10 every one but
 those of `latency` mode, each in the slot's list rotated by one position per round. BUILD is
-native, packed or zlib. CHECK_JSON is `itchbook check`'s report on the same file.
+native, packed or zlib in the development file's slot, portable or native in the final file's.
+CHECK_JSON is `itchbook check`'s report on the same file.
 
 `build` writes SLOT_DIR/build.json, what every run's build must report: COMMIT, a clean tree and
-the flags of the native preset in CMakePresets.json.
+the flags of the native preset in CMakePresets.json; in the final file's slot, those of the
+portable and the native preset, each for its own build.
 
 `record` checks one run of `itchbook bench` against section 6.7, appends it to
 SLOT_DIR/runs.jsonl and exits 0 if it is valid, 1 if not.
 
 `summary` reads runs.jsonl, checks every run again and writes SLOT_DIR/summary.json: per
 configuration the median, minimum and maximum over valid rounds, whether it has figures, and
-the choices of section 6.8. Integers only (D004).
+the choices of section 6.8 (development file only). Integers only (D004).
 """
 
 import json
@@ -35,7 +41,7 @@ BUSY_PERCENT = 5  # other vCPUs busy for more than this share of the run's wall 
 PERCENTILES = ["p50_ns", "p90_ns", "p99_ns", "p99_9_ns", "p99_99_ns", "max_ns"]
 STRUCTURES = ["sorted", "array", "map"]  # the order of the last tie-break of section 6.8
 
-# The slot's list of configurations: name, build, mode, levels.
+# The development file's list of configurations: name, build, mode, levels.
 CONFIGS = [
     ("decode-memcpy", "native", "decode", None),
     ("decode-packed", "packed", "decode", None),
@@ -51,9 +57,27 @@ CONFIGS = [
     ("handler-memory-sorted", "native", "handler-memory", "sorted"),
     ("handler-memory-array", "native", "handler-memory", "array"),
 ]
-BY_NAME = {c[0]: c for c in CONFIGS}
+# The final file's list: the four modes in both builds (section 6.8's last sentence, TASKS.md M5),
+# with the choices of section 6.8: memcpy decoding, zlib-ng and the sorted array.
+FINAL_CONFIGS = [
+    ("inflate-portable", "portable", "inflate", None),
+    ("decode-portable", "portable", "decode", None),
+    ("handler-portable", "portable", "handler", "sorted"),
+    ("latency-portable", "portable", "latency", "sorted"),
+    ("inflate-native", "native", "inflate", None),
+    ("decode-native", "native", "decode", None),
+    ("handler-native", "native", "handler", "sorted"),
+    ("latency-native", "native", "latency", "sorted"),
+]
+BY_NAME = {c[0]: c for c in CONFIGS + FINAL_CONFIGS}
 # What each build must report: the decoding variant and the decompression library.
-BUILDS = {"native": ("memcpy", "zlib-ng "), "packed": ("packed", "zlib-ng "), "zlib": ("memcpy", "zlib ")}
+BUILDS = {
+    "native": ("memcpy", "zlib-ng "),
+    "packed": ("packed", "zlib-ng "),
+    "zlib": ("memcpy", "zlib "),
+    "portable": ("memcpy", "zlib-ng "),
+}
+FINAL_PRESETS = ["portable", "native"]  # the final file's builds, each from its preset (6.2)
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -62,26 +86,46 @@ def load(path):
         return json.load(f)
 
 
-def slot_build(commit):
-    """The slot's builds (sections 6.1 and 6.2): one commit, a clean tree and the native preset's
-    flags, joined as CMakeLists.txt joins them into ITCHBOOK_CXX_FLAGS."""
+def slot_build(commit, preset="native"):
+    """A slot's build (sections 6.1 and 6.2): one commit, a clean tree and the preset's flags,
+    joined as CMakeLists.txt joins them into ITCHBOOK_CXX_FLAGS."""
     presets = load(os.path.join(REPO, "CMakePresets.json"))["configurePresets"]
-    v = next(p for p in presets if p["name"] == "native")["cacheVariables"]
+    v = next(p for p in presets if p["name"] == preset)["cacheVariables"]
     build_type = v["CMAKE_BUILD_TYPE"]
     flags = f"{v.get('CMAKE_CXX_FLAGS', '')} {v.get('CMAKE_CXX_FLAGS_' + build_type.upper(), '')}".strip()
     return {"commit": commit, "clean": True, "flags": flags}
+
+
+def build_json(commit, final):
+    """SLOT_DIR/build.json: the development file's slot keeps the one build's form it had."""
+    if not final:
+        return slot_build(commit)
+    return {"slot": "final", "builds": {p: slot_build(commit, p) for p in FINAL_PRESETS}}
+
+
+def is_final(build):
+    return build.get("slot") == "final"
+
+
+def configs_of(build):
+    return FINAL_CONFIGS if is_final(build) else CONFIGS
+
+
+def expected_of(build, name):
+    """What a run of configuration name must report about its build, from build.json."""
+    return build["builds"][BY_NAME[name][1]] if is_final(build) else build
 
 
 def rounds_of(mode):
     return LATENCY_ROUNDS if mode == "latency" else ROUNDS
 
 
-def schedule(check):
+def schedule(check, configs=CONFIGS):
     peak = check["r_a"]["peak_live_orders"]
     lines = []
     for r in range(ROUNDS + 1):
-        shift = (r - 1) % len(CONFIGS) if r > 0 else 0
-        for name, build, mode, levels in CONFIGS[shift:] + CONFIGS[:shift]:
+        shift = (r - 1) % len(configs) if r > 0 else 0
+        for name, build, mode, levels in configs[shift:] + configs[:shift]:
             if r > LATENCY_ROUNDS and mode == "latency":
                 continue
             args = ["--mode", mode]
@@ -102,7 +146,7 @@ def throughput(run, check):
 
 
 def invalid_reason(config, run, exit_status, check, expected):
-    """Why a run is invalid under section 6.7, or None if it is valid. expected is slot_build()'s."""
+    """Why a run is invalid under section 6.7, or None if it is valid. expected is expected_of()'s."""
     if exit_status != 0 or run is None:
         return f"crashed or stopped: exit status {exit_status}"
     _, build, mode, levels = BY_NAME[config]
@@ -145,7 +189,8 @@ def record(slot, check, rnd, config, attempt, run_path, exit_status):
         run = load(run_path)
     except (OSError, ValueError):
         run = None
-    reason = invalid_reason(config, run, exit_status, check, load(os.path.join(slot, "build.json")))
+    expected = expected_of(load(os.path.join(slot, "build.json")), config)
+    reason = invalid_reason(config, run, exit_status, check, expected)
     line = {
         "round": rnd,
         "config": config,
@@ -189,7 +234,7 @@ def summarise_config(name, entries, slot, check):
             run = load(path)
         except (OSError, ValueError):
             run = None
-        reason = invalid_reason(name, run, e["exit"], check, build)
+        reason = invalid_reason(name, run, e["exit"], check, expected_of(build, name))
         if reason is None and e["round"] not in valid:
             valid[e["round"]] = run
         elif reason is not None:
@@ -263,35 +308,40 @@ def choose_structure(configs):
 def summary(slot, check):
     with open(os.path.join(slot, "runs.jsonl")) as f:
         entries = [json.loads(line) for line in f if line.strip()]
+    build = load(os.path.join(slot, "build.json"))
     configs = {}
-    for name, _, _, _ in CONFIGS:
+    for name, _, _, _ in configs_of(build):
         mine = [e for e in entries if e["config"] == name and e["round"] > 0]
         configs[name] = summarise_config(name, mine, slot, check)
-    return {
+    out = {
         "check": {"messages": check["messages"], "stream_bytes": check["stream_bytes"]},
         "runs": len(entries),
         "configs": configs,
-        "choices": {
-            "decoding": choose_alternative(configs, "decode-memcpy", "decode-packed"),
-            "decompression": choose_alternative(configs, "inflate-zlib-ng", "inflate-zlib"),
-            "level_structure": choose_structure(configs),
-        },
     }
+    if is_final(build):
+        return out  # the final file runs the choices of section 6.8 and makes none
+    out["choices"] = {
+        "decoding": choose_alternative(configs, "decode-memcpy", "decode-packed"),
+        "decompression": choose_alternative(configs, "inflate-zlib-ng", "inflate-zlib"),
+        "level_structure": choose_structure(configs),
+    }
+    return out
 
 
 def main(argv):
-    if len(argv) == 3 and argv[1] == "schedule":
-        print("\n".join(schedule(load(argv[2]))))
+    final = argv[-1:] == ["final"]
+    if len(argv) - final == 3 and argv[1] == "schedule":
+        print("\n".join(schedule(load(argv[2]), FINAL_CONFIGS if final else CONFIGS)))
         return 0
-    if len(argv) == 4 and argv[1] == "build":
+    if len(argv) - final == 4 and argv[1] == "build":
         with open(os.path.join(argv[2], "build.json"), "w") as f:
-            json.dump(slot_build(argv[3]), f, indent=1, sort_keys=True)
+            json.dump(build_json(argv[3], final), f, indent=1, sort_keys=True)
             f.write("\n")
         return 0
     if len(argv) == 9 and argv[1] == "record":
         _, _, slot, check, rnd, config, attempt, run_path, status = argv
-        if config not in BY_NAME:
-            print(f"unknown configuration {config}", file=sys.stderr)
+        if config not in [c[0] for c in configs_of(load(os.path.join(slot, "build.json")))]:
+            print(f"configuration {config} is not in this slot's list", file=sys.stderr)
             return 2
         return 0 if record(slot, load(check), int(rnd), config, int(attempt), run_path, int(status)) else 1
     if len(argv) == 4 and argv[1] == "summary":
@@ -299,7 +349,8 @@ def main(argv):
         with open(os.path.join(argv[2], "summary.json"), "w") as f:
             json.dump(result, f, indent=1, sort_keys=True)
             f.write("\n")
-        print(json.dumps(result["choices"], sort_keys=True))
+        shown = result.get("choices") or {k: c["valid_rounds"] for k, c in result["configs"].items()}
+        print(json.dumps(shown, sort_keys=True))
         return 0
     print(__doc__, file=sys.stderr)
     return 2

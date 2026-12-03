@@ -34,10 +34,11 @@ LATENCY = {"count": 1000, "p50_ns": 30, "p90_ns": 40, "p99_ns": 900, "p99_9_ns":
 
 def run_json(mode, levels=None, build="native", cycles=3_000_000, commit=COMMIT):
     decode, library = bs.BUILDS[build]
+    preset = "portable" if build == "portable" else "native"
     r = {
         "mode": mode,
         "stream_bytes": CHECK["stream_bytes"],
-        "build": {"decode": decode, "inflate_library": library + "1.0", **bs.slot_build(commit)},
+        "build": {"decode": decode, "inflate_library": library + "1.0", **bs.slot_build(commit, preset)},
         "timer": {"hz_before": HZ, "hz_after": HZ, "empty_region_p50_ns": 13, "empty_region_p99_ns": 15},
         "cycles": cycles,
         "vcpus": {"pinned": [2], "other_busy_ticks": 0, "ticks_per_second": 100, "run_ns": 5_000_000_000},
@@ -90,6 +91,19 @@ class Schedule(unittest.TestCase):
         zlib = next(line for line in lines if line[1] == "inflate-zlib")
         self.assertEqual(zlib[2:], ["zlib", "--mode", "inflate"])
 
+    def test_the_final_file_runs_four_modes_in_both_builds_with_the_choices_of_6_8(self):
+        lines = [line.split() for line in bs.schedule(CHECK, bs.FINAL_CONFIGS)]
+        n = len(bs.FINAL_CONFIGS)
+        self.assertEqual(n, 8)
+        self.assertEqual(len(lines), n + 5 * n + 5 * (n - 2))
+        runs = {(line[2], line[4], tuple(line[5:])) for line in lines}
+        for build in ("portable", "native"):
+            for mode in ("inflate", "decode"):
+                self.assertIn((build, mode, ()), runs)
+            for mode in ("handler", "latency"):
+                self.assertIn((build, mode, ("--levels", "sorted", "--peak", "300")), runs)
+        self.assertEqual(len(runs), 8)
+
 
 class Validity(unittest.TestCase):
     def reason(self, config, run, status=0):
@@ -115,6 +129,21 @@ class Validity(unittest.TestCase):
             r = run_json("handler", "map")
             r["build"].update(change)
             self.assertIn("not the slot's", self.reason("handler-map", r), change)
+
+    def test_each_final_build_must_have_its_presets_flags(self):
+        expected = bs.build_json(COMMIT, final=True)
+        self.assertEqual(expected["builds"]["portable"]["flags"], "-O2 -DNDEBUG")
+        self.assertEqual(expected["builds"]["native"]["flags"], "-O3 -march=native -DNDEBUG")
+        self.assertEqual(bs.build_json(COMMIT, final=False), bs.slot_build(COMMIT))
+
+        def reason(config, run):
+            return bs.invalid_reason(config, run, 0, CHECK, bs.expected_of(expected, config))
+
+        self.assertIsNone(reason("handler-portable", run_json("handler", "sorted", build="portable")))
+        self.assertIsNone(reason("latency-native", run_json("latency", "sorted")))
+        self.assertIn("not the slot's", reason("handler-portable", run_json("handler", "sorted")))
+        self.assertIn("not the slot's", reason("decode-native", run_json("decode", build="portable")))
+        self.assertIn("ran mode", reason("handler-native", run_json("handler", "array")))
 
     def test_a_run_not_pinned_to_vcpu_2_alone(self):
         r = run_json("handler", "map")
@@ -293,14 +322,31 @@ class Slot(unittest.TestCase):
         with open(self.precheck, "w") as f:
             f.write('mkdir -p "$1"; echo "stand-in $PRECHECK_RESULT" >> "$1/precheck.txt"\n[ "$PRECHECK_RESULT" = PASS ]\n')
 
-    def run_slot(self, result="PASS", **env):
+    def run_slot(self, result="PASS", final=False, **env):
         slot = os.path.join(self.dir, "slot")
         e = dict(os.environ, FAKE_STATE=os.path.join(self.dir, "state"))
         e.update(PRECHECK=self.precheck, PRECHECK_RESULT=result, **env)
         windows = os.path.join(self.dir, "windows.txt")
         script = os.path.join(ROOT, "scripts", "bench_slot.sh")
-        args = ["bash", script, slot, self.input, self.check, *self.builds, windows]
+        if final:
+            args = ["bash", script, "final", slot, self.input, self.check, self.final_clone(), windows]
+        else:
+            args = ["bash", script, slot, self.input, self.check, *self.builds, windows]
         return subprocess.run(args, env=e, capture_output=True, text=True, check=False)
+
+    def final_clone(self):
+        """The native clone with a second build, build/portable, as the final file's slot takes."""
+        clone = self.builds[0]
+        d = os.path.join(clone, "build", "portable")
+        if not os.path.exists(d):
+            os.makedirs(d)
+            run = run_json("latency", build="portable", commit=git("-C", clone, "rev-parse", "HEAD"))
+            run["messages_by_type"] = dict(BY_TYPE)
+            path = os.path.join(d, "itchbook")
+            with open(path, "w") as f:
+                f.write(FAKE % {"run": repr(run)})
+            os.chmod(path, 0o755)
+        return clone
 
     def test_a_failed_precheck_runs_nothing_and_each_attempt_is_kept(self):
         for _ in range(2):
@@ -320,9 +366,9 @@ class Slot(unittest.TestCase):
         self.assertIn("zlib is at", p.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "slot")))
 
-    def slot(self, **env):
+    def slot(self, final=False, **env):
         slot = os.path.join(self.dir, "slot")
-        p = self.run_slot(**env)
+        p = self.run_slot(final=final, **env)
         self.assertEqual(p.returncode, 0, p.stderr)
         with open(os.path.join(slot, "runs.jsonl")) as f:
             runs = [json.loads(line) for line in f]
@@ -361,6 +407,33 @@ class Slot(unittest.TestCase):
         s = summary["configs"]["latency-array"]
         self.assertEqual((s["valid_rounds"], s["figures"]), (0, False))
         self.assertEqual(summary["choices"]["level_structure"]["taking_part"], ["sorted", "map"])
+
+    def test_the_final_files_slot_runs_its_list_in_both_builds_and_chooses_nothing(self):
+        runs, summary = self.slot(final=True, FAKE_FAIL_AT="handler-sorted:4")
+        n = len(bs.FINAL_CONFIGS)
+        self.assertEqual(len(runs), n + 5 * n + 5 * (n - 2) + 1)
+        failed = [(r["round"], r["config"], r["reason"]) for r in runs if not r["valid"]]
+        # The stand-ins share one count per mode and levels: the 4th handler run is round 1's native one.
+        self.assertEqual(failed, [(1, "handler-native", "state digests differ from the correctness run")])
+        self.assertEqual(set(summary["configs"]), {c[0] for c in bs.FINAL_CONFIGS})
+        self.assertTrue(all(c["figures"] and c["valid_rounds"] == c["rounds"] for c in summary["configs"].values()))
+        self.assertNotIn("choices", summary)
+        slot = os.path.join(self.dir, "slot")
+        with open(os.path.join(slot, "build.json")) as f:
+            self.assertEqual(json.load(f)["builds"]["portable"]["flags"], "-O2 -DNDEBUG")
+        self.assertFalse(any(name.startswith("micro-") for name in os.listdir(slot)))
+        with open(os.path.join(slot, "machine.txt")) as f:
+            self.assertIn("portable: " + self.builds[0], f.read())
+
+    def test_a_portable_run_with_the_native_flags_is_invalid_in_the_final_files_slot(self):
+        clone = self.final_clone()
+        shutil.copy(os.path.join(clone, "build", "native", "itchbook"), os.path.join(clone, "build", "portable", "itchbook"))
+        runs, summary = self.slot(final=True)
+        portable = [r for r in runs if r["config"].endswith("-portable")]
+        self.assertTrue(portable and not any(r["valid"] for r in portable))
+        self.assertIn("not the slot's", portable[0]["reason"])
+        self.assertFalse(summary["configs"]["handler-portable"]["figures"])
+        self.assertTrue(summary["configs"]["handler-native"]["figures"])
 
 
 class Precheck(unittest.TestCase):
