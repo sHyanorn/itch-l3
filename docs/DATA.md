@@ -19,7 +19,7 @@ The BX file is the development file: code, checks, exception classes and R2 mech
 
 ## Getting the files
 
-`scripts/fetch.sh` fetches one file at a time, each as a whole file over a single HTTPS request, with no range requests and no retries; any status other than 200 stops it. The host answered 404 for the BX file's `.md5sum` on 2026-12-03, so checksum files are not requested. The script requires the size in the table above and records the MD5, the SHA-256 and the SHA-256 of the first MiB that it computes; `itchbook check` then verifies the CRC-32 and length of every gzip member (C2). The BX file is fetched and checked before the Nasdaq file is requested. The host's rate limits are not published, so nothing else is requested from it.
+`scripts/fetch.sh` fetches one file at a time, each as a whole file over a single HTTPS request, with no range requests and no retries; any status other than 200 for a data file stops it. Before the data file it requests, once, the checksum file the directory lists beside it (`.md5sum`): an answer of 200 must state the MD5 computed here, or the download is deleted and the script stops; an answer of 404, which the host gave for the BX file's checksum file on 2026-12-03, is recorded and the script goes on; any other answer stops it. The script requires the size in the table above and records the MD5, the SHA-256 and the SHA-256 of the first MiB that it computes; `itchbook check` then verifies the CRC-32 and length of every gzip member (C2). The BX file is fetched and checked before the Nasdaq file is requested. The host's rate limits are not published, so nothing else is requested from it.
 
 | File | MD5 (computed here) | SHA-256 | SHA-256 of the first MiB | Messages | Uncompressed bytes |
 |---|---|---|---|---|---|

@@ -2,11 +2,14 @@
 # Fetches one sample file from Nasdaq's sample directory.
 # Usage: scripts/fetch.sh development   (into $ITCH_DATA)
 #        scripts/fetch.sh final         (into $ITCH_FINAL; only after the development file passed)
-# One whole-file HTTPS GET: no range request, no retry; any HTTP status other than 200 stops the
-# script. The host answered 404 for the BX file's .md5sum on 2026-12-03, so checksum files are not
-# requested: the size must equal the one in docs/DATA.md and the directory listing's, the MD5,
-# SHA-256 and first-MiB SHA-256 computed here are recorded beside the file, and `itchbook check`
-# verifies every gzip member's CRC-32 and length (C2). The final file is requested only once the development file's
+# One whole-file HTTPS GET: no range request, no retry; any HTTP status other than 200 for the data
+# file stops the script. Before it, one GET for the checksum file the directory lists beside it
+# (.md5sum): with 200, the MD5 it states must be the one computed here, or the download is deleted
+# and the script stops; 404, which the host answered for the BX file's on 2026-12-03, is recorded
+# and the script goes on; any other status stops it. The size must equal the one in docs/DATA.md and
+# the directory listing's, the MD5, SHA-256 and first-MiB SHA-256 computed here are recorded beside
+# the file, and `itchbook check` verifies every gzip member's CRC-32 and length (C2). The final file
+# is requested only once the development file's
 # `itchbook check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
 set -euo pipefail
 
@@ -36,15 +39,24 @@ esac
 
 mkdir -p "$DIR"
 cd "$DIR"
-if [ -e "$NAME" ] || [ -e "$NAME.part" ]; then
-  echo "$DIR/$NAME or its .part exists; not fetching again" >&2
+if [ -e "$NAME" ] || [ -e "$NAME.part" ] || [ -e "$NAME.md5sum.part" ]; then
+  echo "$DIR/$NAME or a .part of it exists; not fetching again" >&2
   exit 1
 fi
 
-# The download lands in .part, which is removed unless it passes; only a complete file of the
-# listed size ever carries the file's name.
-trap 'rm -f "$NAME.part"' EXIT
+# The downloads land in .part files, which are removed unless they pass; only a complete file of
+# the listed size, with the MD5 its checksum file states if the host has one, carries the name.
+trap 'rm -f "$NAME.part" "$NAME.md5sum.part"' EXIT
 START=$(date -u +%FT%TZ)
+MD5_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME.md5sum.part" --write-out '%{http_code}' "$URL.md5sum")
+case "$MD5_STATUS" in
+  200) ;;
+  404) rm -f "$NAME.md5sum.part" ;;
+  *)
+    echo "HTTP $MD5_STATUS for $URL.md5sum; stopped" >&2
+    exit 1
+    ;;
+esac
 STATUS=$(curl --silent --show-error --proto '=https' --output "$NAME.part" --write-out '%{http_code}' "$URL")
 if [ "$STATUS" != 200 ]; then
   echo "HTTP $STATUS for $URL; stopped" >&2
@@ -61,6 +73,18 @@ SHA_MIB=$(head -c 1048576 "$NAME.part" | sha256sum | cut -d' ' -f1)
 for h in "$MD5" "$SHA" "$SHA_MIB"; do
   [ -n "$h" ] || { echo "a hash could not be computed; stopped" >&2; exit 1; }
 done
+HOST_MD5=none
+MD5_MATCH="not checked (HTTP $MD5_STATUS)"
+if [ "$MD5_STATUS" = 200 ]; then
+  # The file must state one MD5, as 32 hexadecimal digits, and it must be the one computed here.
+  HOST_MD5=$(grep -oiE '\b[0-9a-f]{32}\b' "$NAME.md5sum.part" | tr 'A-F' 'a-f' | sort -u | paste -sd' ' || true)
+  if [ "$HOST_MD5" != "$MD5" ]; then
+    echo "the checksum file states MD5 '$HOST_MD5', computed $MD5; deleted and stopped" >&2
+    exit 1
+  fi
+  MD5_MATCH=match
+  mv "$NAME.md5sum.part" "$NAME.md5sum"
+fi
 mv "$NAME.part" "$NAME"
 trap - EXIT
 
@@ -72,6 +96,9 @@ http_status: $STATUS
 bytes: $BYTES (directory listing: $SIZE)
 size: match
 md5: $MD5
+md5sum_http_status: $MD5_STATUS
+md5sum_md5: $HOST_MD5
+md5sum: $MD5_MATCH
 sha256: $SHA
 sha256_first_mib: $SHA_MIB
 EOT
