@@ -18,9 +18,12 @@ struct FileFingerprint {
   std::optional<std::string> first_mib_sha256;  // hex; unset: only the size identifies the file
 };
 
-// The final file, 12302019.NASDAQ_ITCH50.gz. The SHA-256 of its first MiB is committed once the
-// file is downloaded, before the freeze (PROTOCOL.md 1.3); until then only its size identifies it.
-inline const FileFingerprint kFinalFile{3'524'013'057, std::nullopt};
+// The final file, 12302019.NASDAQ_ITCH50.gz: its size and the SHA-256 of its first MiB, computed
+// when it was downloaded, before the freeze (PROTOCOL.md 1.3). The initialiser stays on one line
+// because tools/test_tools.py and scripts/martinobdl.sh read it from this file.
+// clang-format off
+inline const FileFingerprint kFinalFile{3'524'013'057, "25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69"};
+// clang-format on
 
 // Whether the file at path is the fingerprinted file: its size matches, or the first-MiB hash is
 // set and matches (PROTOCOL.md 1.4). Reads at most its first MiB.

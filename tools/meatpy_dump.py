@@ -25,7 +25,7 @@ import time
 
 # The final file's fingerprint; tools/test_tools.py checks it against include/itchbook/guard.hpp.
 FINAL_SIZE = 3_524_013_057
-FINAL_FIRST_MIB_SHA256 = None
+FINAL_FIRST_MIB_SHA256 = "25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN_LOG = os.path.join(REPO, "bench-results", "final", "runs.jsonl")
 DEPTH = 5

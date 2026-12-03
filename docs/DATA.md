@@ -24,7 +24,7 @@ The BX file is the development file: code, checks, exception classes and R2 mech
 | File | MD5 (computed here) | SHA-256 | SHA-256 of the first MiB | Messages | Uncompressed bytes |
 |---|---|---|---|---|---|
 | `20191230.BX_ITCH_50.gz` | 343ce64e5c0eb20c270ed65ad91bdbe5 | b7a56dafeaa8300308e24828b21f5595909b0fff3b5182b5c2f160917f76302f | 431a46810bd6b773468c57333ad1d3bd7a6c0484502e77e737ff69be32d36dd0 | 29,156,757 | 862,946,629 |
-| `12302019.NASDAQ_ITCH50.gz` | filled in after download | filled in after download | filled in after download, before the freeze | filled in by `itchbook check` after the freeze | filled in by `itchbook check` after the freeze |
+| `12302019.NASDAQ_ITCH50.gz` | 23514ef98821448a3f8f4c5b4095f3f5 | ef03df46a27e6bda4dead017f84c2e3979df7211f02c7868b51d53fceb99c689 | 25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69 | filled in by `itchbook check` after the freeze | filled in by `itchbook check` after the freeze |
 
 The files are kept outside the repository: the development file in the directory named by `ITCH_DATA`, the final file in its own directory named by `ITCH_FINAL`. `.gitignore` excludes `*.gz`, `*.csv` and `data/`.
 
