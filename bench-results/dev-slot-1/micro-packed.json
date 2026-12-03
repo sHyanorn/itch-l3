@@ -1,8 +1,8 @@
 {
   "context": {
     "date": "2026-12-04T03:46:13+11:00",
-    "host_name": "Yang",
-    "executable": "~/ib1/work/ib3-slot-packed/build/native/itchbook_micro",
+    "host_name": "laptop",
+    "executable": "/home/user/ib1/work/ib3-slot-packed/build/native/itchbook_micro",
     "num_cpus": 8,
     "mhz_per_cpu": 3302,
     "cpu_scaling_enabled": false,

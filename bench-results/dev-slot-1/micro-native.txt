@@ -1,5 +1,5 @@
 2026-12-04T03:38:47+11:00
-Running ~/ib1/work/ib3-slot/build/native/itchbook_micro
+Running /home/user/ib1/work/ib3-slot/build/native/itchbook_micro
 Run on (8 X 3302.4 MHz CPU s)
 CPU Caches:
   L1 Data 48 KiB (x8)
