@@ -3,3 +3,5 @@
 *.csv
 data/
 build/
+# Written by the tools tests; a dirty tree makes the guard refuse the final file (PROTOCOL.md 1.4).
+__pycache__/
