@@ -1,17 +1,23 @@
 #!/bin/bash
 # The preconditions of a benchmark slot (PROTOCOL.md section 6.6), in WSL: the 1-minute load
-# average below 0.50, compared in hundredths, and the result of scripts/precheck.ps1, written on
-# Windows at most 3 minutes before. Appends the attempt, with WSL's list of processes, to
-# SLOT_DIR/precheck.txt; every attempt of a slot stays there.
+# average below 0.50, compared in hundredths, read after WSL has been up for at least 300 s (a
+# younger load average covers less than a minute and boot work may still be running), and the
+# result of scripts/precheck.ps1, written on Windows at most 3 minutes before. Appends the attempt,
+# with WSL's list of processes, to SLOT_DIR/precheck.txt; every attempt of a slot stays there.
 # Usage: scripts/precheck.sh SLOT_DIR WINDOWS_TXT
-# Exit status: 0 every check passes, 1 one fails, 2 usage.
+# Exit status: 0 every check passes, 1 one fails, 2 usage. $PRECHECK_PROC replaces /proc in tests.
 set -euo pipefail
-[ $# -eq 2 ] || { sed -n '2,7p' "$0" >&2; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,8p' "$0" >&2; exit 2; }
 SLOT=$1 WINDOWS=$2
+PROC=${PRECHECK_PROC:-/proc}
 mkdir -p "$SLOT"
 now=$(date -u +%s)
 
-read -r load _ < /proc/loadavg
+read -r up _ < "$PROC/uptime"
+uptime_s=${up%%.*}
+uptime_ok=0; [ "$uptime_s" -ge 300 ] && uptime_ok=1
+
+read -r load _ < "$PROC/loadavg"
 whole=${load%%.*} fraction=${load#*.}
 load_hundredths=$(( 10#$whole * 100 + 10#${fraction:0:2} ))
 load_ok=0; [ "$load_hundredths" -lt 50 ] && load_ok=1
@@ -31,9 +37,10 @@ if [ -r "$WINDOWS" ]; then
   fi
 fi
 
-result=FAIL; [ $load_ok -eq 1 ] && [ $windows_ok -eq 1 ] && result=PASS
+result=FAIL; [ $uptime_ok -eq 1 ] && [ $load_ok -eq 1 ] && [ $windows_ok -eq 1 ] && result=PASS
 {
   echo "# precheck $(date -u -d "@$now" +%FT%TZ)"
+  echo "wsl uptime: $uptime_s s (pass at 300 or more)"
   echo "wsl load average 1 min: $load ($load_hundredths hundredths; pass below 50)"
   echo "windows: $windows_note"
   [ -r "$WINDOWS" ] && tr -d '\r' < "$WINDOWS" | sed 's/^/  /'
@@ -42,5 +49,5 @@ result=FAIL; [ $load_ok -eq 1 ] && [ $windows_ok -eq 1 ] && result=PASS
   ps -eo pid,ppid,stat,pcpu,etimes,comm
   echo
 } >> "$SLOT/precheck.txt"
-echo "precheck: $result (load $load, windows $windows_note)"
+echo "precheck: $result (uptime $uptime_s s, load $load, windows $windows_note)"
 [ "$result" = PASS ]

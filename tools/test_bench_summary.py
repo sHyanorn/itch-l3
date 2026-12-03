@@ -364,20 +364,26 @@ class Slot(unittest.TestCase):
 
 
 class Precheck(unittest.TestCase):
-    """scripts/precheck.sh; the load average is this machine's, so only the Windows half and the
-    record are checked."""
+    """scripts/precheck.sh, with stand-in /proc/uptime and /proc/loadavg."""
 
     def setUp(self):
         self.dir = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, self.dir)
         self.windows = os.path.join(self.dir, "windows.txt")
+        self.proc = os.path.join(self.dir, "proc")
+        os.makedirs(self.proc)
 
-    def precheck(self, windows_lines):
+    def precheck(self, windows_lines, uptime="600.25", load="0.10"):
+        with open(os.path.join(self.proc, "uptime"), "w") as f:
+            f.write(f"{uptime} 4000.00\n")
+        with open(os.path.join(self.proc, "loadavg"), "w") as f:
+            f.write(f"{load} 0.20 0.30 1/228 374\n")
         if windows_lines is not None:
             with open(self.windows, "w", newline="\r\n") as f:  # precheck.ps1 writes CRLF
                 f.write("\n".join(windows_lines) + "\n")
         script = os.path.join(ROOT, "scripts", "precheck.sh")
-        p = subprocess.run(["bash", script, self.dir, self.windows], capture_output=True, text=True, check=False)
+        env = dict(os.environ, PRECHECK_PROC=self.proc)
+        p = subprocess.run(["bash", script, self.dir, self.windows], env=env, capture_output=True, text=True, check=False)
         with open(os.path.join(self.dir, "precheck.txt")) as f:
             return p.returncode, f.read().split("# precheck ")[-1]
 
@@ -398,10 +404,24 @@ class Precheck(unittest.TestCase):
         self.assertIn("result: FAIL\n## processes\n", record)
         status, record = self.precheck([f"utc: {self.utc(10)}", "result: PASS"])
         self.assertIn("windows: PASS, written 1", record)
-        self.assertRegex(record, r"wsl load average 1 min: \d+\.\d\d \(\d+ hundredths; pass below 50\)")
-        self.assertEqual(status, 0 if "\nresult: PASS\n" in record else 1)
+        self.assertIn("wsl uptime: 600 s (pass at 300 or more)\n", record)
+        self.assertIn("wsl load average 1 min: 0.10 (10 hundredths; pass below 50)\n", record)
+        self.assertEqual(status, 0)
+        self.assertIn("\nresult: PASS\n", record)
         with open(os.path.join(self.dir, "precheck.txt")) as f:
             self.assertEqual(f.read().count("# precheck "), 4)
+
+    def test_wsl_must_be_up_for_300_s_and_its_load_average_below_one_half(self):
+        windows = [f"utc: {self.utc(10)}", "result: PASS"]
+        status, record = self.precheck(windows, uptime="299.99", load="0.00")
+        self.assertEqual(status, 1)
+        self.assertIn("wsl uptime: 299 s (pass at 300 or more)\n", record)
+        self.assertIn("\nresult: FAIL\n", record)
+        self.assertEqual(self.precheck(windows, uptime="300.00")[0], 0)
+        status, record = self.precheck(windows, load="0.50")
+        self.assertEqual(status, 1)
+        self.assertIn("(50 hundredths; pass below 50)", record)
+        self.assertEqual(self.precheck(windows, load="0.49")[0], 0)
 
 
 if __name__ == "__main__":
