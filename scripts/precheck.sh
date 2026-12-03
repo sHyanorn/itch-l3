@@ -2,12 +2,13 @@
 # The preconditions of a benchmark slot (PROTOCOL.md section 6.6), in WSL: the 1-minute load
 # average below 0.50, compared in hundredths, read after WSL has been up for at least 300 s (a
 # younger load average covers less than a minute and boot work may still be running), and the
-# result of scripts/precheck.ps1, written on Windows at most 3 minutes before. Appends the attempt,
-# with WSL's list of processes, to SLOT_DIR/precheck.txt; every attempt of a slot stays there.
+# result of scripts/precheck.ps1, written on Windows at most 3 minutes before and not after.
+# Appends the attempt, with WSL's list of processes, to SLOT_DIR/precheck.txt; every attempt of a
+# slot stays there.
 # Usage: scripts/precheck.sh SLOT_DIR WINDOWS_TXT
 # Exit status: 0 every check passes, 1 one fails, 2 usage. $PRECHECK_PROC replaces /proc in tests.
 set -euo pipefail
-[ $# -eq 2 ] || { sed -n '2,8p' "$0" >&2; exit 2; }
+[ $# -eq 2 ] || { sed -n '2,9p' "$0" >&2; exit 2; }
 SLOT=$1 WINDOWS=$2
 PROC=${PRECHECK_PROC:-/proc}
 mkdir -p "$SLOT"
@@ -28,6 +29,8 @@ if [ -r "$WINDOWS" ]; then
   age=$(( now - $(date -u -d "${written:-@0}" +%s 2>/dev/null || echo 0) ))
   if [ -z "$written" ]; then
     windows_note="no utc line"
+  elif [ "$age" -lt 0 ]; then
+    windows_note="written $(( -age )) s after this check"
   elif [ "$age" -gt 180 ]; then
     windows_note="written $age s ago, more than 180 s"
   elif tr -d '\r' < "$WINDOWS" | grep -qx 'result: PASS'; then

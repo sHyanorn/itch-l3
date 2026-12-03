@@ -461,8 +461,14 @@ class Precheck(unittest.TestCase):
             return p.returncode, f.read().split("# precheck ")[-1]
 
     def utc(self, seconds_ago):
-        out = subprocess.run(["date", "-u", "-d", f"-{seconds_ago} seconds", "+%FT%TZ"], capture_output=True, text=True, check=True)
+        out = subprocess.run(["date", "-u", "-d", f"{-seconds_ago:+d} seconds", "+%FT%TZ"], capture_output=True, text=True, check=True)
         return out.stdout.strip()
+
+    def test_a_windows_result_written_after_the_check_fails(self):
+        status, record = self.precheck([f"utc: {self.utc(-60)}", "result: PASS"])
+        self.assertEqual(status, 1)
+        self.assertRegex(record, r"windows: written (59|60) s after this check\n")
+        self.assertIn("\nresult: FAIL\n", record)
 
     def test_a_windows_result_must_be_recent_and_pass(self):
         status, record = self.precheck(None)
