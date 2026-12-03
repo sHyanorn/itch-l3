@@ -259,9 +259,9 @@ Before the freeze, three choices are measured on the development file, `native` 
 
 | Choice | Result on the development file | Chosen |
 |---|---|---|
-| Decoding (D005) | | |
-| Decompression library (D006) | | |
-| Level structure (D009) | | |
+| Decoding (D005) | `decode`, `native`, 10 valid rounds each: `memcpy` 120,705,320 (108,072,840 to 126,699,387), packed struct 129,163,596 (121,075,428 to 130,185,143) messages per second; the packed struct's median is higher, but the ranges overlap, so no difference is shown (`bench-results/dev-slot-1/summary.json`) | `memcpy` |
+| Decompression library (D006) | `inflate`, `native`, 10 valid rounds each: zlib-ng 19,258,157 (16,918,758 to 19,388,388), zlib 12,269,012 (11,448,897 to 12,372,178) messages per second; zlib's median is lower and the ranges do not overlap (`bench-results/dev-slot-1/summary.json`) | zlib-ng |
+| Level structure (D009) | `handler`, `native`, 10 valid rounds each: map 16,369,453 (13,578,493 to 16,619,007), sorted array 23,959,585 (20,635,919 to 24,187,349), price-indexed array 18,067,210 (13,847,817 to 18,254,541) messages per second; `latency`, 5 valid rounds each, median p99 per message over all messages: map 237 ns, sorted array 188 ns, price-indexed array 291 ns; the sorted array has the highest median `handler` throughput and its range overlaps neither other range, so it is the only candidate (`bench-results/dev-slot-1/summary.json`) | sorted array |
 
 ### 6.9 No performance threshold
 
