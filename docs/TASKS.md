@@ -44,8 +44,8 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `itchbook bench` with the modes, timer and histogram of PROTOCOL.md section 6
 - [x] `scripts/precheck.sh` and `scripts/precheck.ps1` (PROTOCOL.md section 6.6)
 - [x] Microbenchmarks of decoding, index and the three level structures
-- [ ] In one slot: the comparisons of D005, D006 and D009; choices written into PROTOCOL.md section 6.8 and DECISIONS.md
-- [ ] Fetch the final file into `ITCH_FINAL` (allowed before the freeze; only its compressed bytes are read); its size, MD5, SHA-256 and first-MiB SHA-256 recorded; the fingerprint committed for the guard
+- [x] In one slot: the comparisons of D005, D006 and D009; choices written into PROTOCOL.md section 6.8 and DECISIONS.md
+- [x] Fetch the final file into `ITCH_FINAL` (allowed before the freeze; only its compressed bytes are read); its size, MD5, SHA-256 and first-MiB SHA-256 recorded; the fingerprint committed for the guard
 - [ ] PROTOCOL.md read through once more; annotated tag `protocol-freeze` on the commit of `main` that holds the frozen set; tag pushed
 
 ## M5 Final file
