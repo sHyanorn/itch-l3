@@ -163,3 +163,61 @@ From `summary.json`, `rule`:
 - `search`, rule: keep unless a configuration is slower. None is slower. **Kept.**
 
 Slot 3 starts from `search`.
+
+## Slot 3: `huge` (05c0155) and `prefetch` (9d9a4be)
+
+Found: 2 MiB pages make the main file's `handler` 11.5% faster and its time per message lower at every percentile from p50 to p99.99; huge pages were granted for all of pool and index in every run. Prefetching the index slot 8 frames ahead makes no difference on either file, so it is reverted. `huge` is kept.
+
+### The slot
+
+2026-12-04, 12:56:11Z to 14:04:39Z, in a slot reserved for timing. 153 runs, all valid; every job passed its precheck at the first attempt. A first start at 12:51Z ran nothing: `run.sh` looked for the precheck script before entering its work directory and stopped in its first two jobs before any precheck in WSL; 2131842 fixed it and the slot started again. `itchl3` wrote 102 lines to its run logs for the 51 runs on the main file, all with exit status 0. The state digests of every valid run equal the correctness run's.
+
+| Job | Runs | Valid | From | To |
+|---|---|---|---|---|
+| `s3-bx` | 102 | 102 | 12:56:11Z | 13:06:30Z |
+| `s3-main-h1` | 12 | 12 | 13:07:33Z | 13:18:26Z |
+| `s3-main-h2` | 12 | 12 | 13:19:29Z | 13:30:24Z |
+| `s3-main-h3` | 9 | 9 | 13:31:27Z | 13:39:40Z |
+| `s3-main-l1` | 9 | 9 | 13:40:42Z | 13:52:09Z |
+| `s3-main-l2` | 9 | 9 | 13:53:12Z | 14:04:39Z |
+
+### Huge pages and faults
+
+In every run of `huge` and `prefetch` the process held pool and index in huge pages in full once the book was built: 8,388,608 bytes at peak 76,126 and 134,217,728 at 1,924,078 (`memory.huge_page_bytes`, 1,000 per mille of `pool_bytes` plus `index_bytes`). Minor faults inside the message loop: 23 to 27 on BX, 47 to 49 on the main file, the level arena's first touches in 2 MiB pieces. Over the whole process (`/usr/bin/time`), a main file `handler` run takes 2,771 minor faults at `huge` against 62,788 at `search`, and peaks at 197,912 KiB against 188,352 KiB (9.3 MiB more; medians over every run).
+
+### Throughput and time per message
+
+`handler`, `native`, messages per second:
+
+| File, peak | `search` | `huge` | `prefetch` |
+|---|---|---|---|
+| BX, 76,126 | 23,700,682 (16,449,157 to 24,174,919) | 24,622,177 (24,327,512 to 25,038,638) | 24,479,455 (23,357,648 to 24,879,920) |
+| BX, 1,924,078 | 15,415,031 (14,734,693 to 15,555,618) | 16,762,716 (16,363,302 to 16,878,102) | 16,674,998 (16,591,004 to 16,831,207) |
+| Main file | 6,711,715 (6,500,482 to 6,781,738) | 7,483,431 (7,169,743 to 7,595,824) | 7,516,192 (7,190,213 to 7,566,226) |
+
+`latency`, `native`, ns:
+
+| | BX 76,126 `search` | `huge` | `prefetch` | BX 1,924,078 `search` | `huge` | `prefetch` | Main `search` | `huge` | `prefetch` |
+|---|---|---|---|---|---|---|---|---|---|
+| p50 | 56 (56 to 58) | 55 (55 to 57) | 54 (54 to 55) | 135 (135 to 135) | 128 (128 to 130) | 127 (127 to 129) | 175 (175 to 175) | 161 (161 to 162) | 161 (161 to 162) |
+| p90 | 109 (106 to 122) | 107 (101 to 115) | 101 (99 to 105) | 182 (182 to 182) | 169 (168 to 170) | 167 (167 to 168) | 377 (375 to 377) | 331 (329 to 331) | 331 (329 to 334) |
+| p99 | 225 (220 to 265) | 221 (208 to 239) | 211 (208 to 218) | 329 (329 to 329) | 308 (306 to 322) | 306 (304 to 312) | 615 (612 to 620) | 552 (549 to 557) | 552 (552 to 564) |
+| p99.9 | 377 (365 to 482) | 363 (343 to 421) | 353 (346 to 365) | 552 (549 to 554) | 440 (436 to 583) | 436 (433 to 457) | 1,259 (1,250 to 1,269) | 1,109 (1,099 to 1,124) | 1,114 (1,104 to 1,143) |
+| p99.99 | 2,248 (2,141 to 7,093) | 876 (663 to 5,813) | 702 (617 to 983) | 9,341 (9,069 to 9,534) | 8,682 (8,449 to 9,496) | 8,527 (8,449 to 8,914) | 15,116 (15,038 to 15,348) | 14,341 (14,263 to 14,651) | 14,728 (14,418 to 15,736) |
+
+- `huge` against `search`: `handler` faster on all three, by 3.9% (BX, 76,126), 8.7% (BX, 1,924,078) and 11.5% (main file, 149.0 to 133.6 ns per message). `latency`: main file faster at p50 to p99.99; BX at 1,924,078 faster at p50, p90 and p99; BX at 76,126 no difference shown.
+- `prefetch` against `huge`: no difference shown in any configuration.
+
+### Against the prediction
+
+- `huge`. Prediction: huge-page bytes at least the pool's and the index's in every run: met. Minor faults of a main file `handler` run from about 62,600 to under 2,000: 62,788 to 2,771, missed (the loop itself takes 47 to 49). Main file `handler` faster by 3% to 12%: 11.5%, as predicted. BX at 1,924,078 faster by 3% to 15%: 8.7%, as predicted. BX at 76,126 no difference shown: faster by 3.9%, missed. Main file `latency` p50 lower by 5 to 25 ns: 14 ns, as predicted; p99.99 no difference shown: faster, missed. Peak resident memory up by 5 to 10 MiB: 9.3 MiB, as predicted.
+- `prefetch`. Prediction: main file `handler` faster by 5% to 15%; BX at 1,924,078 faster by 10% to 35%; BX at 76,126 no difference shown or slower by up to 3%; main file `latency` p50 lower by 10 to 50 ns. Result: no difference shown anywhere (main file 0.4% at the median, BX at 1,924,078 0.5% lower, p50 161 ns in both). Only the BX at 76,126 part holds.
+
+### Verdicts
+
+From `summary.json`, `rule`:
+
+- `huge`, rule (PLAN.md): keep if huge-page bytes cover at least 90% of pool and index in every run and no configuration is slower. Covered 1,000 per mille in every run; none slower. **Kept.**
+- `prefetch`, rule: keep if the main file's `handler` is faster and BX at 76,126 is not slower; otherwise revert. The main file's `handler` shows no difference. **Dropped**, reverted by 998d800.
+
+Slot 4 starts from `huge`, at 998d800 (its code equal to 05c0155's).

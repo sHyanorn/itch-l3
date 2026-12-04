@@ -1,0 +1,12 @@
+== search portable (4fb133e)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== search native (4fb133e)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== huge portable (05c0155)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== huge native (05c0155)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== prefetch portable (9d9a4be)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== prefetch native (9d9a4be)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
