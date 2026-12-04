@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <vector>
 
-namespace itchbook {
+namespace itchl3 {
 
 class CycleHistogram {
  public:
@@ -61,4 +61,4 @@ class CycleHistogram {
   std::uint64_t max_ = 0;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3

@@ -1,8 +1,8 @@
-#include "itchbook/timer.hpp"
+#include "itchl3/timer.hpp"
 
 #include <ctime>
 
-namespace itchbook {
+namespace itchl3 {
 
 std::uint64_t monotonic_ns() noexcept {
   timespec ts{};
@@ -44,4 +44,4 @@ std::uint64_t calibrate_tsc_hz(std::uint64_t interval_ns) noexcept {
   return static_cast<std::uint64_t>(ticks * 1'000'000'000u / (end.ns - start.ns));
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

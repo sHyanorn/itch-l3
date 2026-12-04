@@ -3,14 +3,14 @@
 #include <tuple>
 #include <vector>
 
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/gzip_reader.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 using Frame = std::tuple<std::uint64_t, Bytes>;
 

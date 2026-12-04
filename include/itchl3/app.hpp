@@ -3,12 +3,12 @@
 #include <string>
 #include <vector>
 
-#include "itchbook/bench.hpp"
-#include "itchbook/build_info.hpp"
-#include "itchbook/guard.hpp"
-#include "itchbook/handler.hpp"
+#include "itchl3/bench.hpp"
+#include "itchl3/build_info.hpp"
+#include "itchl3/guard.hpp"
+#include "itchl3/handler.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 // What a run depends on besides its arguments; tests replace the defaults.
 struct AppContext {
@@ -25,4 +25,4 @@ AppContext default_context();
 // 1 the input broke a check that stops the run (C1, C2), 2 usage error, 3 refused or failed.
 int run_app(const std::vector<std::string>& args, const AppContext& ctx);
 
-}  // namespace itchbook
+}  // namespace itchl3

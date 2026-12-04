@@ -1,11 +1,11 @@
-#include "itchbook/check.hpp"
+#include "itchl3/check.hpp"
 
 #include <algorithm>
 #include <numeric>
 
-#include "itchbook/json.hpp"
+#include "itchl3/json.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 const char* to_string(Status s) noexcept {
   switch (s) {
@@ -249,4 +249,4 @@ std::string check_report(const CheckResult& r, const std::string& path) {
   return j.str();
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

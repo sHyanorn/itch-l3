@@ -11,7 +11,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace itchbook {
+namespace itchl3 {
 
 class CapacityError : public std::runtime_error {
  public:
@@ -85,4 +85,4 @@ class ArenaAllocator {
   Arena* arena_;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3

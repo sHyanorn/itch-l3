@@ -8,26 +8,26 @@
 #include <cstdio>
 #include <cstdlib>
 
-#include "itchbook/completeness.hpp"
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/handler.hpp"
-#include "itchbook/messages.hpp"
+#include "itchl3/completeness.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/handler.hpp"
+#include "itchl3/messages.hpp"
 
 namespace {
 
-const itchbook::HandlerConfig kConfig{4096, 8192, 8 << 20, 16, 'Q', true};
+const itchl3::HandlerConfig kConfig{4096, 8192, 8 << 20, 16, 'Q', true};
 
 // Runs the input through one structure's books; returns false if a capacity ran out, in which case
 // the structures may stop at different messages and are not compared.
 template <template <class> class L>
 bool run(const std::uint8_t* data, std::size_t size, std::uint64_t& digest) {
   // One instance per structure, reset per input: building 65,536 books for every input is too slow.
-  static itchbook::Completeness* completeness = new itchbook::Completeness();
-  static itchbook::Handler<L>* handler = new itchbook::Handler<L>(kConfig);
+  static itchl3::Completeness* completeness = new itchl3::Completeness();
+  static itchl3::Handler<L>* handler = new itchl3::Handler<L>(kConfig);
   completeness->reset();
   handler->reset();
-  itchbook::MemorySource src(data, size);
-  itchbook::FrameReader<itchbook::MemorySource> frames(src, 64);
+  itchl3::MemorySource src(data, size);
+  itchl3::FrameReader<itchl3::MemorySource> frames(src, 64);
   bool comparable = true;
   try {
     while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
@@ -35,10 +35,10 @@ bool run(const std::uint8_t* data, std::size_t size, std::uint64_t& digest) {
       if (len > 0) handler->on_payload(off, p, len);
     })) {
     }
-  } catch (const itchbook::FrameError&) {
-  } catch (const itchbook::TruncatedStream&) {
-  } catch (const itchbook::DataError&) {
-  } catch (const itchbook::CapacityError&) {
+  } catch (const itchl3::FrameError&) {
+  } catch (const itchl3::TruncatedStream&) {
+  } catch (const itchl3::DataError&) {
+  } catch (const itchl3::CapacityError&) {
     comparable = false;
   }
   handler->check_invariants();  // throws InvariantError, which ends the fuzz run as a crash
@@ -50,9 +50,9 @@ bool run(const std::uint8_t* data, std::size_t size, std::uint64_t& digest) {
 
 extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size) {
   std::uint64_t map = 0, sorted = 0, array = 0;
-  const bool a = run<itchbook::MapLevels>(data, size, map);
-  const bool b = run<itchbook::SortedLevels>(data, size, sorted);
-  const bool c = run<itchbook::ArrayLevels>(data, size, array);
+  const bool a = run<itchl3::MapLevels>(data, size, map);
+  const bool b = run<itchl3::SortedLevels>(data, size, sorted);
+  const bool c = run<itchl3::ArrayLevels>(data, size, array);
   if (a && b && c && (map != sorted || map != array)) {
     std::fprintf(stderr, "level structures disagree: %016llx %016llx %016llx\n",
                  static_cast<unsigned long long>(map), static_cast<unsigned long long>(sorted),

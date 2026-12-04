@@ -1,4 +1,4 @@
-#include "itchbook/sha256.hpp"
+#include "itchl3/sha256.hpp"
 
 #include <fcntl.h>
 #include <spawn.h>
@@ -13,7 +13,7 @@
 
 extern char** environ;
 
-namespace itchbook {
+namespace itchl3 {
 
 namespace {
 
@@ -135,4 +135,4 @@ std::string sha256_file(const std::string& path, std::uint64_t limit) {
   return out.substr(0, 64);
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

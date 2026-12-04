@@ -2,12 +2,12 @@
 
 #include <string>
 
-#include "itchbook/json.hpp"
+#include "itchl3/json.hpp"
 
 namespace {
 
-using itchbook::Json;
-using itchbook::json_escape;
+using itchl3::Json;
+using itchl3::json_escape;
 
 TEST(Json, EscapesQuotesAndBackslashes) {
   EXPECT_EQ(json_escape("a\"b"), R"("a\"b")");

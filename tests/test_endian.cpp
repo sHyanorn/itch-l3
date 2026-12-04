@@ -3,12 +3,12 @@
 #include <array>
 #include <cstdint>
 
-#include "itchbook/endian.hpp"
+#include "itchl3/endian.hpp"
 
 namespace {
 
-using itchbook::load_be;
-using itchbook::load_be48;
+using itchl3::load_be;
+using itchl3::load_be48;
 
 TEST(Endian, ReadsBigEndianAtEveryAlignment) {
   // Bytes 01 02 ... 0f; each read starts one byte later, so most are unaligned.

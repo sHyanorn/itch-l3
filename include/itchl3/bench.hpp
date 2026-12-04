@@ -1,6 +1,6 @@
 #pragma once
 
-// `itchbook bench`: the modes of PROTOCOL.md section 6.3, timed as section 6.4 says, reporting what
+// `itchl3 bench`: the modes of PROTOCOL.md section 6.3, timed as section 6.4 says, reporting what
 // section 6.7 checks a run against.
 
 #include <array>
@@ -8,10 +8,10 @@
 #include <string>
 #include <vector>
 
-#include "itchbook/check.hpp"
-#include "itchbook/histogram.hpp"
+#include "itchl3/check.hpp"
+#include "itchl3/histogram.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 enum class BenchMode { kInflate, kDecode, kHandler, kLatency, kHandlerMemory };
 const char* to_string(BenchMode m) noexcept;
@@ -73,4 +73,4 @@ std::uint64_t per_second(std::uint64_t messages, std::uint64_t cycles, std::uint
 BenchResult run_bench(const std::string& path, const BenchOptions& options);
 std::string bench_report(const BenchResult& r, const std::string& path);
 
-}  // namespace itchbook
+}  // namespace itchl3

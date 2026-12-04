@@ -2,11 +2,11 @@
 
 #include <cstdint>
 
-#include "itchbook/histogram.hpp"
+#include "itchl3/histogram.hpp"
 
 namespace {
 
-using itchbook::CycleHistogram;
+using itchl3::CycleHistogram;
 
 TEST(CycleHistogram, KeepsValuesBelow128Exactly) {
   for (std::uint64_t v = 0; v < 128; ++v) {

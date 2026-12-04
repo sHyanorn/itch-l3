@@ -8,10 +8,10 @@
 #include <bit>
 #include <cstdint>
 
-#include "itchbook/handler.hpp"
-#include "itchbook/messages.hpp"
+#include "itchl3/handler.hpp"
+#include "itchl3/messages.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 enum DistanceKind : std::uint8_t {
   kAddNewLevel,       // A or F at a price with no level on its side
@@ -151,4 +151,4 @@ void DistanceRecorder<H>::operator()(const OrderReplace& m) {
   count_message(old_pos.size, old_pos.size - (alone ? 1 : 0) + (new_pos.exists ? 0 : 1));
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

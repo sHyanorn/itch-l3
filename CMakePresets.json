@@ -26,9 +26,9 @@
         "CMAKE_C_FLAGS": "-fsanitize=address,undefined,fuzzer-no-link -fno-sanitize-recover=all -fno-omit-frame-pointer",
         "CMAKE_CXX_FLAGS": "-fsanitize=address,undefined,fuzzer-no-link -fno-sanitize-recover=all -fno-omit-frame-pointer",
         "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=address,undefined",
-        "ITCHBOOK_LIBFUZZER": "ON",
-        "ITCHBOOK_BUILD_TESTS": "OFF",
-        "ITCHBOOK_BUILD_BENCHMARKS": "OFF"
+        "ITCHL3_LIBFUZZER": "ON",
+        "ITCHL3_BUILD_TESTS": "OFF",
+        "ITCHL3_BUILD_BENCHMARKS": "OFF"
       }
     },
     {

@@ -9,7 +9,7 @@
 
 namespace {
 
-using itchbook::test::allocation_count;
+using itchl3::test::allocation_count;
 
 // Escapes a pointer so the compiler cannot elide the allocation that produced it.
 void escape(void* p) { asm volatile("" : : "g"(p) : "memory"); }

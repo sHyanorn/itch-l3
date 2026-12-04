@@ -6,14 +6,14 @@
 #include <fstream>
 #include <sstream>
 
-#include "itchbook/app.hpp"
-#include "itchbook/guard.hpp"
+#include "itchl3/app.hpp"
+#include "itchl3/guard.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 constexpr BuildInfo kTagged{"abc123", true, true};
 constexpr BuildInfo kUntagged{"abc123", true, false};
@@ -132,7 +132,7 @@ TEST(RunLog, ARunOnTheFinalFileWritesStartAndEndLines) {
             std::string::npos);
   EXPECT_NE(log[0].find("\"event\":\"start\""), std::string::npos);
   EXPECT_NE(log[0].find("\"commit\":\"abc123\""), std::string::npos);
-  EXPECT_NE(log[0].find("\"command\":[\"itchbook\",\"check\""), std::string::npos);
+  EXPECT_NE(log[0].find("\"command\":[\"itchl3\",\"check\""), std::string::npos);
   EXPECT_NE(log[1].find("\"event\":\"end\""), std::string::npos);
   EXPECT_NE(log[1].find("\"exit_status\":0"), std::string::npos);
   EXPECT_NE(log[1].find("\"sha256\":\"" + sha256_file(dir + "/check.json") + "\""),

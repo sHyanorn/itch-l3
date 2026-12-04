@@ -8,9 +8,9 @@
 # and the script stops; 404, which the host answered for the BX file's on 2026-12-03, is recorded
 # and the script goes on; any other status stops it. The size must equal the one in docs/DATA.md and
 # the directory listing's, the MD5, SHA-256 and first-MiB SHA-256 computed here are recorded beside
-# the file, and `itchbook check` verifies every gzip member's CRC-32 and length (C2). The final file
+# the file, and `itchl3 check` verifies every gzip member's CRC-32 and length (C2). The final file
 # is requested only once the development file's
-# `itchbook check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
+# `itchl3 check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
 set -euo pipefail
 
 BASE=https://emi.nasdaq.com/ITCH

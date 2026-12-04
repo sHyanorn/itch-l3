@@ -7,12 +7,12 @@
 #include <unordered_map>
 #include <vector>
 
-#include "itchbook/levels.hpp"
-#include "itchbook/orders.hpp"
+#include "itchl3/levels.hpp"
+#include "itchl3/orders.hpp"
 
 namespace {
 
-using namespace itchbook;
+using namespace itchl3;
 
 TEST(OrderPool, ReusesFreedSlotsAndStopsWhenFull) {
   OrderPool pool(3);

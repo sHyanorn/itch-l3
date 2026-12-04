@@ -1,4 +1,4 @@
-#include "itchbook/guard.hpp"
+#include "itchl3/guard.hpp"
 
 #include <cerrno>
 #include <cstdio>
@@ -6,9 +6,9 @@
 #include <ctime>
 #include <filesystem>
 
-#include "itchbook/json.hpp"
+#include "itchl3/json.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 bool matches_fingerprint(const std::string& path, const FileFingerprint& fp) {
   // Either one is enough: a truncated or extended copy keeps the first MiB but not the size.
@@ -85,4 +85,4 @@ void RunLog::append(const std::string& line) {
   if (std::fclose(f) != 0 || !ok) throw std::runtime_error("cannot write run log " + path_);
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

@@ -1,23 +1,23 @@
-// itchbook_distance FILE --out PATH: the distribution of each update's distance from the best
+// itchl3_distance FILE --out PATH: the distribution of each update's distance from the best
 // price on the development file (D009), as counts in JSON. Refuses the final file.
-#include "itchbook/distance.hpp"
+#include "itchl3/distance.hpp"
 
 #include <cstdio>
 #include <fstream>
 #include <memory>
 #include <string>
 
-#include "itchbook/build_info.hpp"
-#include "itchbook/completeness.hpp"
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/guard.hpp"
-#include "itchbook/gzip_reader.hpp"
-#include "itchbook/handler.hpp"
-#include "itchbook/json.hpp"
+#include "itchl3/build_info.hpp"
+#include "itchl3/completeness.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/guard.hpp"
+#include "itchl3/gzip_reader.hpp"
+#include "itchl3/handler.hpp"
+#include "itchl3/json.hpp"
 
 namespace {
 
-using namespace itchbook;
+using namespace itchl3;
 
 std::string report(const std::string& path, const GzipReader& gz,
                    const FrameReader<GzipReader>& frames, const Completeness& c,
@@ -53,7 +53,7 @@ std::string report(const std::string& path, const GzipReader& gz,
 int run(const std::string& path, const std::string& out) {
   if (enforce_guard(path, kFinalFile, kBuildInfo)) {
     std::fprintf(stderr,
-                 "itchbook_distance: %s is the final file; this tool reads only the "
+                 "itchl3_distance: %s is the final file; this tool reads only the "
                  "development file\n",
                  path.c_str());
     return 3;
@@ -77,7 +77,7 @@ int run(const std::string& path, const std::string& out) {
   f << json;
   f.close();
   if (!f) {
-    std::fprintf(stderr, "itchbook_distance: cannot write %s\n", out.c_str());
+    std::fprintf(stderr, "itchl3_distance: cannot write %s\n", out.c_str());
     return 3;
   }
   return 0;
@@ -87,13 +87,13 @@ int run(const std::string& path, const std::string& out) {
 
 int main(int argc, char** argv) {
   if (argc != 4 || std::string(argv[2]) != "--out") {
-    std::fputs("usage: itchbook_distance FILE --out PATH\n", stderr);
+    std::fputs("usage: itchl3_distance FILE --out PATH\n", stderr);
     return 2;
   }
   try {
     return run(argv[1], argv[3]);
   } catch (const std::exception& e) {
-    std::fprintf(stderr, "itchbook_distance: %s\n", e.what());
+    std::fprintf(stderr, "itchl3_distance: %s\n", e.what());
     return 3;
   }
 }

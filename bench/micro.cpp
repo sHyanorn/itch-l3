@@ -8,14 +8,14 @@
 #include <type_traits>
 #include <vector>
 
-#include "itchbook/endian.hpp"
-#include "itchbook/levels.hpp"
-#include "itchbook/messages.hpp"
-#include "itchbook/orders.hpp"
+#include "itchl3/endian.hpp"
+#include "itchl3/levels.hpp"
+#include "itchl3/messages.hpp"
+#include "itchl3/orders.hpp"
 
 namespace {
 
-using namespace itchbook;
+using namespace itchl3;
 
 struct XorShift {
   std::uint64_t x = 88172645463325252u;
@@ -43,7 +43,7 @@ void BM_LoadBe64(benchmark::State& state) {
 }
 BENCHMARK(BM_LoadBe64);
 
-// Messages of the development file by type: messages_by_type of `itchbook check` on
+// Messages of the development file by type: messages_by_type of `itchl3 check` on
 // 20191230.BX_ITCH_50.gz, in the order of kMessageTypes.
 constexpr std::array<std::uint64_t, 22> kDevelopmentMix = {
     6,     8906,   8961, 9013,   6171,     1,       0,      0, 0, 0, 12210139,

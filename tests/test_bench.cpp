@@ -1,19 +1,19 @@
-// `itchbook bench` on a synthetic session of about 2.5 MB, so that frames cross block boundaries:
-// each mode reads every message and reports what `itchbook check` reports for it (PROTOCOL.md 6.7).
+// `itchl3 bench` on a synthetic session of about 2.5 MB, so that frames cross block boundaries:
+// each mode reads every message and reports what `itchl3 check` reports for it (PROTOCOL.md 6.7).
 #include <gtest/gtest.h>
 
 #include <filesystem>
 #include <fstream>
 #include <sstream>
 
-#include "itchbook/app.hpp"
-#include "itchbook/bench.hpp"
+#include "itchl3/app.hpp"
+#include "itchl3/bench.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 const HandlerConfig kSmall{1 << 16, 1 << 17, 16 << 20, 256, 'Q', false};
 
@@ -43,7 +43,7 @@ Bytes session() {
 class Bench : public ::testing::Test {
  protected:
   static void SetUpTestSuite() {
-    file_ = new TempFile(session(), "itchbook-bench");
+    file_ = new TempFile(session(), "itchl3-bench");
     cpuinfo_ = new TempFile(text("processor : 0\nflags : fpu tsc constant_tsc nonstop_tsc\n"));
     check_ = new CheckResult(run_check(file_->path(), CheckOptions{kSmall, LevelKind::kSorted}));
   }

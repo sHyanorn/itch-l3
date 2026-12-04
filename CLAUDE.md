@@ -24,7 +24,7 @@ To be created in M0:
 ```bash
 cmake --preset debug-asan && cmake --build --preset debug-asan && ctest --preset debug-asan
 cmake --preset native && cmake --build --preset native
-build/native/itchbook check "$ITCH_DATA/20191230.BX_ITCH_50.gz"
+build/native/itchl3 check "$ITCH_DATA/20191230.BX_ITCH_50.gz"
 uvx clang-format==23.1.5 --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
 uvx ruff==0.17.6 check tools
 ```
@@ -37,8 +37,8 @@ uvx ruff==0.17.6 check tools
 
 ## Hard rules
 
-- Never commit data: no `.gz` files, no decoded messages, no rows from `itchbook dump` or from the reference implementations. `.gitignore` covers `*.gz`, `*.csv` and `data/`
-- The final file `12302019.NASDAQ_ITCH50.gz` stays in `ITCH_FINAL` and is never decompressed or decoded before the annotated tag `protocol-freeze` is pushed. Do not weaken or bypass the guard in `itchbook` and `tools/meatpy_dump.py` that enforces this
+- Never commit data: no `.gz` files, no decoded messages, no rows from `itchl3 dump` or from the reference implementations. `.gitignore` covers `*.gz`, `*.csv` and `data/`
+- The final file `12302019.NASDAQ_ITCH50.gz` stays in `ITCH_FINAL` and is never decompressed or decoded before the annotated tag `protocol-freeze` is pushed. Do not weaken or bypass the guard in `itchl3` and `tools/meatpy_dump.py` that enforces this
 - While a protocol is frozen, its frozen set (for v1, PROTOCOL.md section 1.2: PROTOCOL.md, SPEC.md sections 4 and 7, `src/`, `include/`, `tools/`, `scripts/`, CMake files) changes only to fix a defect, entered in its PROTOCOL.md section 8. Every run on the final file is appended to `bench-results/final/runs.jsonl` and committed
 - Prices are integers with four implied decimals and shares are integers; the C++ code uses no floating point. The exceptions are in the scripts: `tools/compare.py` formats this book's prices with `%g` as martinobdl/ITCH prints them and reads martinobdl/ITCH's printed best bid and best ask as floating-point numbers for K3, and `tools/meatpy_dump.py` and `scripts/martinobdl.sh` record wall times in seconds with fractions (PROTOCOL.md sections 4.3 and 5.5)
 - A frame with an unknown type or a wrong length stops the run with its offset, type, and expected and actual length; nothing is skipped silently

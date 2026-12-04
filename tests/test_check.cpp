@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 
-#include "itchbook/check.hpp"
+#include "itchl3/check.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 // Small capacities: the correctness run's 512 MiB pool and index are not needed here.
 const CheckOptions kOptions{HandlerConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true},

@@ -5,13 +5,13 @@
 #include <fstream>
 #include <sstream>
 
-#include "itchbook/dump.hpp"
+#include "itchl3/dump.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 std::vector<std::string> read_lines(const std::string& path) {
   std::ifstream f(path);

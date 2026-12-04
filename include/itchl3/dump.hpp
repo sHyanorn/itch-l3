@@ -1,14 +1,14 @@
 #pragma once
 
-// `itchbook dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9).
+// `itchl3 dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9).
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include "itchbook/check.hpp"
+#include "itchl3/check.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 inline constexpr std::size_t kMaxDepth = 16;
 
@@ -27,7 +27,7 @@ struct DumpedSymbol {
 };
 
 struct DumpResult {
-  CheckResult check;  // the same statuses and counts as `itchbook check`
+  CheckResult check;  // the same statuses and counts as `itchl3 check`
   std::vector<DumpedSymbol> symbols;
   bool completed() const noexcept;  // the whole file was read and every symbol was announced
 };
@@ -44,4 +44,4 @@ struct DumpResult {
 DumpResult run_dump(const std::string& path, const DumpOptions& options);
 std::string dump_report(const DumpResult& r, const std::string& path);
 
-}  // namespace itchbook
+}  // namespace itchl3

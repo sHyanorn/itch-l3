@@ -7,11 +7,11 @@
 #include <utility>
 #include <vector>
 
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/handler.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/handler.hpp"
 #include "synth.hpp"
 
-namespace itchbook::test {
+namespace itchl3::test {
 
 // The three level structures as types, for typed tests.
 struct UseMap {
@@ -76,4 +76,4 @@ std::vector<std::pair<LevelRow, std::vector<QueueRow>>> side_of(const H& h, std:
   return out;
 }
 
-}  // namespace itchbook::test
+}  // namespace itchl3::test

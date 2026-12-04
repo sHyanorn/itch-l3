@@ -10,13 +10,13 @@
 #include <type_traits>
 #include <vector>
 
-#include "itchbook/arena.hpp"
-#include "itchbook/completeness.hpp"
-#include "itchbook/levels.hpp"
-#include "itchbook/messages.hpp"
-#include "itchbook/orders.hpp"
+#include "itchl3/arena.hpp"
+#include "itchl3/completeness.hpp"
+#include "itchl3/levels.hpp"
+#include "itchl3/messages.hpp"
+#include "itchl3/orders.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 // A value the specification does not allow in a field the book depends on; the run stops.
 class DataError : public std::runtime_error {
@@ -493,4 +493,4 @@ extern template class Handler<MapLevels>;
 extern template class Handler<SortedLevels>;
 extern template class Handler<ArrayLevels>;
 
-}  // namespace itchbook
+}  // namespace itchl3

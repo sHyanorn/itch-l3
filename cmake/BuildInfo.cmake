@@ -23,13 +23,13 @@ if(GIT_FOUND AND EXISTS "${SOURCE_DIR}/.git")
     set(frozen "true")
   endif()
 endif()
-set(content "#include \"itchbook/build_info.hpp\"
+set(content "#include \"itchl3/build_info.hpp\"
 
-namespace itchbook {
+namespace itchl3 {
 
 const BuildInfo kBuildInfo{\"${commit}\", ${clean}, ${frozen}};
 
-}  // namespace itchbook
+}  // namespace itchl3
 ")
 if(EXISTS "${OUTPUT}")
   file(READ "${OUTPUT}" old)

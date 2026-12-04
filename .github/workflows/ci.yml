@@ -28,8 +28,8 @@ jobs:
       # Warnings fail the build only with GCC, the compiler every commit is checked with locally.
       - run: >-
           cmake --preset ${{ matrix.preset }}
-          -DITCHBOOK_WERROR=${{ matrix.compiler == 'gcc' && 'ON' || 'OFF' }}
-          -DITCHBOOK_DECODE_PACKED=${{ matrix.packed }}
+          -DITCHL3_WERROR=${{ matrix.compiler == 'gcc' && 'ON' || 'OFF' }}
+          -DITCHL3_DECODE_PACKED=${{ matrix.packed }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
 
@@ -56,6 +56,6 @@ jobs:
       CXX: clang++-18
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: cmake --preset fuzz -DITCHBOOK_WERROR=OFF
+      - run: cmake --preset fuzz -DITCHL3_WERROR=OFF
       - run: cmake --build --preset fuzz --target fuzz_stream
       - run: build/fuzz/fuzz_stream -max_total_time=60 -rss_limit_mb=2048

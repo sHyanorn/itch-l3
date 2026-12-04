@@ -1,22 +1,22 @@
 #!/bin/bash
-# Runs martinobdl/ITCH once per symbol on the decompressed copy written by `itchbook inflate`
+# Runs martinobdl/ITCH once per symbol on the decompressed copy written by `itchl3 inflate`
 # (PROTOCOL.md 5.1): `BookConstructor DIR/raw.itch DIR/ DIR/ 5 SYMBOL`. Its wrapper script is not
-# used. Usage: scripts/martinobdl.sh ITCHBOOK BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL...
+# used. Usage: scripts/martinobdl.sh ITCHL3 BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL...
 # The script writes the copy itself, so the copy always comes from SOURCE.gz through the guard of
-# `itchbook`. Each run's exit status and wall time go to DIR/martinobdl-runs.jsonl, its console
+# `itchl3`. Each run's exit status and wall time go to DIR/martinobdl-runs.jsonl, its console
 # output to DIR/SYMBOL.log. If SOURCE.gz is the final file (by its size or the first-MiB hash in
-# include/itchbook/guard.hpp), the tree must contain the tag protocol-freeze and be clean, and the
+# include/itchl3/guard.hpp), the tree must contain the tag protocol-freeze and be clean, and the
 # runs are logged in bench-results/final/runs.jsonl (PROTOCOL.md 1.4 and 1.5).
 set -euo pipefail
 
-[ $# -ge 5 ] || { echo "usage: $0 ITCHBOOK BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL..." >&2; exit 2; }
+[ $# -ge 5 ] || { echo "usage: $0 ITCHL3 BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL..." >&2; exit 2; }
 ARGS=("$@")
 IB=$1; BIN=$2; SRC=$3; DIR=${4%/}; shift 4
 RAW=$DIR/raw.itch
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$REPO/bench-results/final/runs.jsonl
 
-fingerprint=$(grep -o "kFinalFile{[^}]*}" "$REPO/include/itchbook/guard.hpp")
+fingerprint=$(grep -o "kFinalFile{[^}]*}" "$REPO/include/itchl3/guard.hpp")
 final_size=$(echo "$fingerprint" | sed -E "s/kFinalFile\{([0-9']+),.*/\1/; s/'//g")
 final_hash=$(echo "$fingerprint" | grep -oE '[0-9a-f]{64}' || true)
 final=0

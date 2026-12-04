@@ -1,15 +1,15 @@
 #pragma once
 
-// Checks C1 to C6 of PROTOCOL.md section 3 and the counts that `itchbook check` reports.
+// Checks C1 to C6 of PROTOCOL.md section 3 and the counts that `itchl3 check` reports.
 
 #include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
 
-#include "itchbook/messages.hpp"
+#include "itchl3/messages.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 inline constexpr std::size_t kLocates = 65536;
 
@@ -67,4 +67,4 @@ class Completeness {
   std::uint64_t offset_ = 0;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3

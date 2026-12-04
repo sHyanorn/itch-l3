@@ -7,7 +7,7 @@
 #include <string_view>
 #include <vector>
 
-namespace itchbook {
+namespace itchl3 {
 
 class Json {
  public:
@@ -30,4 +30,4 @@ class Json {
 
 std::string json_escape(std::string_view s);
 
-}  // namespace itchbook
+}  // namespace itchl3

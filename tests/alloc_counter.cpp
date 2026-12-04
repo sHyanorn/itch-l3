@@ -61,11 +61,11 @@ int __wrap_posix_memalign(void** p, std::size_t align, std::size_t size) {
 }
 }
 
-namespace itchbook::test {
+namespace itchl3::test {
 
 std::uint64_t allocation_count() noexcept { return g_allocations.load(std::memory_order_relaxed); }
 
-}  // namespace itchbook::test
+}  // namespace itchl3::test
 
 void* operator new(std::size_t size) { return counted_alloc(size); }
 void* operator new[](std::size_t size) { return counted_alloc(size); }

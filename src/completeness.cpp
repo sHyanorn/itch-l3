@@ -1,8 +1,8 @@
-#include "itchbook/completeness.hpp"
+#include "itchl3/completeness.hpp"
 
 #include <algorithm>
 
-namespace itchbook {
+namespace itchl3 {
 
 Completeness::Completeness()
     : by_locate(kLocates), book_messages(kLocates), symbols(kLocates), announced(kLocates) {}
@@ -72,4 +72,4 @@ bool Completeness::c3_met() const {
   return daily == "OSQMEC";
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

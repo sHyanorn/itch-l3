@@ -15,13 +15,13 @@ take the slot from SLOT_DIR/build.json.
 round 0 is the warm-up; rounds 1 to 5 run every configuration, rounds 6 to 10 every one but
 those of `latency` mode, each in the slot's list rotated by one position per round. BUILD is
 native, packed or zlib in the development file's slot, portable or native in the final file's.
-CHECK_JSON is `itchbook check`'s report on the same file.
+CHECK_JSON is `itchl3 check`'s report on the same file.
 
 `build` writes SLOT_DIR/build.json, what every run's build must report: COMMIT, a clean tree and
 the flags of the native preset in CMakePresets.json; in the final file's slot, those of the
 portable and the native preset, each for its own build.
 
-`record` checks one run of `itchbook bench` against section 6.7, appends it to
+`record` checks one run of `itchl3 bench` against section 6.7, appends it to
 SLOT_DIR/runs.jsonl and exits 0 if it is valid, 1 if not.
 
 `summary` reads runs.jsonl, checks every run again and writes SLOT_DIR/summary.json: per
@@ -88,7 +88,7 @@ def load(path):
 
 def slot_build(commit, preset="native"):
     """A slot's build (sections 6.1 and 6.2): one commit, a clean tree and the preset's flags,
-    joined as CMakeLists.txt joins them into ITCHBOOK_CXX_FLAGS."""
+    joined as CMakeLists.txt joins them into ITCHL3_CXX_FLAGS."""
     presets = load(os.path.join(REPO, "CMakePresets.json"))["configurePresets"]
     v = next(p for p in presets if p["name"] == preset)["cacheVariables"]
     build_type = v["CMAKE_BUILD_TYPE"]

@@ -1,6 +1,6 @@
-# itch-book
+# itch-l3
 
-itch-book is a C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes a full trading day of the exchange's binary messages, rebuilds the order-level book of every symbol, checks that book against the exchange's own executions and two open-source implementations, and measures it. On Nasdaq's sample file of 2019-12-30, 268,744,780 messages, the project's own criteria, fixed and tagged before the file was decoded, were all met. The file was complete, and all 5,722,824 Order Executed messages named a live order at the best price of its side. For ten symbols, QQQ, SPY, IWM, AAPL, XLK, VNQ, EFA, URBN, GPRO and SPTI, the top five levels agreed with both reference implementations after every book message; on rows priced at 10,000.0000 or more, the comparison with martinobdl/ITCH cannot see the cents. In the `native` build, one thread on one vCPU rebuilt the book at a median of 6,752,563 messages per second, decompression not counted. The median p99 time per message, 595 ns, comes from `latency` mode, which times each message on its own, runs at 4,346,342 messages per second, and does not subtract the cost of the timing itself. These figures come from one laptop under WSL2, and the comparison cannot see an error that all three implementations share.
+itch-l3 is a C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes a full trading day of the exchange's binary messages, rebuilds the order-level book of every symbol, checks that book against the exchange's own executions and two open-source implementations, and measures it. On Nasdaq's sample file of 2019-12-30, 268,744,780 messages, the project's own criteria, fixed and tagged before the file was decoded, were all met. The file was complete, and all 5,722,824 Order Executed messages named a live order at the best price of its side. For ten symbols, QQQ, SPY, IWM, AAPL, XLK, VNQ, EFA, URBN, GPRO and SPTI, the top five levels agreed with both reference implementations after every book message; on rows priced at 10,000.0000 or more, the comparison with martinobdl/ITCH cannot see the cents. In the `native` build, one thread on one vCPU rebuilt the book at a median of 6,752,563 messages per second, decompression not counted. The median p99 time per message, 595 ns, comes from `latency` mode, which times each message on its own, runs at 4,346,342 messages per second, and does not subtract the cost of the timing itself. These figures come from one laptop under WSL2, and the comparison cannot see an error that all three implementations share.
 
 ## Results
 
@@ -27,7 +27,9 @@ Time per message over all messages, `native`, median of 5 rounds: p50 171 ns, p9
 
 ## Freeze and checks
 
-[docs/PROTOCOL.md](docs/PROTOCOL.md) fixes what completeness, R-a and R-b require, which exceptions are allowed, and how a benchmark runs and when a run is invalid. The code and the protocol were developed on a second file, Nasdaq BX of the same day, about a ninth of the size. Then the annotated tag `protocol-freeze` was made on commit 416edac, with the tagger date 2026-12-03T18:22:42Z; the first run on the final file started at 2026-12-04T01:09:25Z ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 2). `itchbook` refuses that file unless it was built from a clean tree that contains the tag, and every run on it is appended to `bench-results/final/runs.jsonl` and committed. Every run in that log ended with exit status 0, and every benchmark run was valid.
+[docs/PROTOCOL.md](docs/PROTOCOL.md) fixes what completeness, R-a and R-b require, which exceptions are allowed, and how a benchmark runs and when a run is invalid. The code and the protocol were developed on a second file, Nasdaq BX of the same day, about a ninth of the size. Then the annotated tag `protocol-freeze` was made on commit 416edac, with the tagger date 2026-12-03T18:22:42Z; the first run on the final file started at 2026-12-04T01:09:25Z ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 2). `itchl3` refuses that file unless it was built from a clean tree that contains the tag, and every run on it is appended to `bench-results/final/runs.jsonl` and committed. Every run in that log ended with exit status 0, and every benchmark run was valid.
+
+At the tag the project was named itch-book and the program `itchbook`; v1's commands, its run log, the files in `bench-results/`, PROTOCOL.md version 1 and BENCHMARKS.md keep those names.
 
 R-a rests on the exchange's own reports: the exchange reports each execution by naming the order, so a correct book must hold that order with the shares and, for an `E` message, at the best price of its side. R-b runs [martinobdl/ITCH](https://github.com/martinobdl/ITCH) at a pinned commit and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0 on the same file, unchanged, and compares the top five levels after every book message.
 
@@ -47,7 +49,7 @@ Fetch the development file and check it (fetched whole, once; its size is checke
 ```bash
 export ITCH_DATA=$HOME/itch-data
 scripts/fetch.sh development
-build/native/itchbook check "$ITCH_DATA/20191230.BX_ITCH_50.gz" --out check.json
+build/native/itchl3 check "$ITCH_DATA/20191230.BX_ITCH_50.gz" --out check.json
 ```
 
 `check.json` holds C1 to C6, the counts of R-a, the peak of live orders and the symbols that R-b compares (`ranking.compared`).
@@ -57,7 +59,7 @@ The commands of R-b are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 10.
 One benchmark run, with `--peak` set to `peak_live_orders` from `check.json`:
 
 ```bash
-build/native/itchbook bench "$ITCH_DATA/20191230.BX_ITCH_50.gz" --mode handler --levels sorted --peak 76126 --out run.json
+build/native/itchl3 bench "$ITCH_DATA/20191230.BX_ITCH_50.gz" --mode handler --levels sorted --peak 76126 --out run.json
 ```
 
 A full slot runs `scripts/precheck.ps1` on Windows, then `scripts/bench_slot.sh` in WSL, which checks the preconditions, runs the warm-up and 10 rounds and writes `summary.json`; the usage is at the top of each script.

@@ -5,17 +5,17 @@
 #include <cstdint>
 #include <cstring>
 
-namespace itchbook {
+namespace itchl3 {
 
 static_assert(std::endian::native == std::endian::little,
               "the decoder assumes a little-endian host");
 
 // Reads a big-endian unsigned integer at an unaligned address. The default reads through memcpy,
-// which is defined for any alignment; ITCHBOOK_DECODE_PACKED reads through a packed struct, a
+// which is defined for any alignment; ITCHL3_DECODE_PACKED reads through a packed struct, a
 // compiler extension kept for the comparison of D005.
 template <std::unsigned_integral T>
 inline T load_be(const std::uint8_t* p) noexcept {
-#ifdef ITCHBOOK_DECODE_PACKED
+#ifdef ITCHL3_DECODE_PACKED
   struct [[gnu::packed, gnu::may_alias]] Packed {
     T value;
   };
@@ -41,4 +41,4 @@ inline std::uint64_t load_be48(const std::uint8_t* p) noexcept {
   return (std::uint64_t{load_be<std::uint16_t>(p)} << 32) | load_be<std::uint32_t>(p + 2);
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

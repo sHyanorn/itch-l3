@@ -138,3 +138,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: The SHA-256 digests of PROTOCOL.md sections 1.4 and 1.5 (the final file's first MiB, every output of a logged run) are computed by running coreutils `/usr/bin/sha256sum`, with `/usr/bin/head -c` for a prefix, through `posix_spawn` without a shell; the absolute paths keep anything earlier on `PATH` from standing in for them. A tool that cannot start, a nonzero exit status or output that is not a digest line stops the run with an error. Tests check the FIPS 180-4 examples and a failing tool
 - Rationale: Hashing code is taken from a mature implementation rather than written here, and none of the pinned dependencies provides SHA-256. coreutils is installed in WSL on the laptop and on CI's `ubuntu-24.04` image, so nothing is added; the version is recorded by the machine check
 - Alternatives: an implementation written here (hashing code to maintain and trust); a library such as OpenSSL's libcrypto (a new dependency, and the system package needs root on the laptop)
+
+## D023 The name itch-l3
+- Date: 2026-12-04
+- Decision: The repository is itch-l3; the CMake project and package, the C++ namespace, the include directory and the executable are `itchl3`. At the tag `protocol-freeze` they were itch-book and `itchbook`; v1's records keep those names
+- Rationale: The name says what the project is, Nasdaq ITCH and a level-3 (order-by-order) book, and differs from groovg/itch-book and charles-cooper/itch-order-book; on 2026-12-04 no GitHub repository and no PyPI project had the name itch-l3
+- Alternatives: keeping itch-book (another public repository already has that name)

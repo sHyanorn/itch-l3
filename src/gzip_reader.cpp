@@ -1,11 +1,11 @@
-#include "itchbook/gzip_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
 
 #include <zlib.h>
 
 #include <cerrno>
 #include <cstring>
 
-namespace itchbook {
+namespace itchl3 {
 
 struct GzipReader::Stream {
   z_stream z{};
@@ -78,4 +78,4 @@ void GzipReader::fill() {
   }
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

@@ -3,14 +3,14 @@
 #include <cstdlib>
 #include <string>
 
-#include "itchbook/sha256.hpp"
+#include "itchl3/sha256.hpp"
 #include "synth.hpp"
 
 namespace {
 
-using itchbook::sha256_file;
-using itchbook::test::Bytes;
-using itchbook::test::TempFile;
+using itchl3::sha256_file;
+using itchl3::test::Bytes;
+using itchl3::test::TempFile;
 
 TempFile file_of(const std::string& s) { return TempFile(Bytes(s.begin(), s.end())); }
 

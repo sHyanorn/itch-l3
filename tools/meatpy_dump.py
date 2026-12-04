@@ -5,12 +5,12 @@ Usage: meatpy_dump.py FILE.gz --symbols S1,S2 --out DIR
 
 Pass 1: MeatPy's ITCH50MessageReader reads the .gz and ITCH50Writer keeps the messages of the
 symbols in DIR/intermediate.itch. Pass 2: one ITCH50MarketProcessor per symbol runs over that
-file. Per symbol it writes DIR/SYMBOL.csv in the row format of `itchbook dump` without the
+file. Per symbol it writes DIR/SYMBOL.csv in the row format of `itchl3 dump` without the
 a2_crossed and a1 columns, DIR/SYMBOL.exceptions.jsonl, and a line of DIR/meatpy-runs.jsonl with the row
 count, the exceptions by class and the wall time. The intermediate file, the rows and the
 exceptions are row-level data and are deleted after the comparison (DATA.md).
 
-The guard of PROTOCOL.md 1.4 and the run log of 1.5 apply as in `itchbook`.
+The guard of PROTOCOL.md 1.4 and the run log of 1.5 apply as in `itchl3`.
 """
 
 import argparse
@@ -23,7 +23,7 @@ import subprocess
 import sys
 import time
 
-# The final file's fingerprint; tools/test_tools.py checks it against include/itchbook/guard.hpp.
+# The final file's fingerprint; tools/test_tools.py checks it against include/itchl3/guard.hpp.
 FINAL_SIZE = 3_524_013_057
 FINAL_FIRST_MIB_SHA256 = "25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -89,7 +89,7 @@ def sha256_file(path):
 
 
 class RunLog:
-    """Start and end lines of PROTOCOL.md 1.5, in the format `itchbook` writes."""
+    """Start and end lines of PROTOCOL.md 1.5, in the format `itchl3` writes."""
 
     def __init__(self, command):
         self.commit = build_state()[0]

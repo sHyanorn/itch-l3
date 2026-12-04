@@ -6,7 +6,7 @@
 #include <cstdint>
 #include <string>
 
-namespace itchbook {
+namespace itchl3 {
 
 // Lowercase hexadecimal SHA-256 of the first `limit` bytes of the file (all of it when it is
 // shorter). Runs /usr/bin/sha256sum, preceded by /usr/bin/head -c LIMIT when a limit is given,
@@ -15,4 +15,4 @@ namespace itchbook {
 // but a digest.
 std::string sha256_file(const std::string& path, std::uint64_t limit = UINT64_MAX);
 
-}  // namespace itchbook
+}  // namespace itchl3

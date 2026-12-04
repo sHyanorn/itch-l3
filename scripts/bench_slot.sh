@@ -4,10 +4,10 @@
 # Usage: scripts/bench_slot.sh SLOT_DIR INPUT CHECK_JSON NATIVE PACKED ZLIB WINDOWS_TXT
 #        scripts/bench_slot.sh final SLOT_DIR INPUT CHECK_JSON CLONE WINDOWS_TXT
 # Development file: NATIVE, PACKED and ZLIB are git clones of one commit, each built with the
-# native preset: as is, with -DITCHBOOK_DECODE_PACKED=ON, and with -DITCHBOOK_INFLATE_LIB=zlib;
+# native preset: as is, with -DITCHL3_DECODE_PACKED=ON, and with -DITCHL3_INFLATE_LIB=zlib;
 # clones at different commits are refused. Final file: CLONE is one git clone built with the
 # portable and the native preset (build/portable and build/native). CHECK_JSON is the report of
-# `itchbook check` on INPUT from the native build. WINDOWS_TXT is what scripts/precheck.ps1 wrote
+# `itchl3 check` on INPUT from the native build. WINDOWS_TXT is what scripts/precheck.ps1 wrote
 # just before. First scripts/precheck.sh (section 6.6): if it fails, the slot runs nothing and
 # exits 3; SLOT_DIR then holds precheck.txt only, and a later call with the same SLOT_DIR appends
 # its attempt there. Then writes SLOT_DIR/machine.txt, build.json (what each run's build must
@@ -23,13 +23,13 @@ if [ "${1:-}" = final ]; then
   KIND=(final) SLOT=$2 INPUT=$3 CHECK=$4 WINDOWS=$6
   NAMES=(portable native)
   CLONE=([portable]=$5 [native]=$5)
-  BIN=([portable]=$5/build/portable/itchbook [native]=$5/build/native/itchbook)
+  BIN=([portable]=$5/build/portable/itchl3 [native]=$5/build/native/itchl3)
 else
   [ $# -eq 7 ] || usage
   KIND=() SLOT=$1 INPUT=$2 CHECK=$3 WINDOWS=$7
   NAMES=(native packed zlib)
   CLONE=([native]=$4 [packed]=$5 [zlib]=$6)
-  BIN=([native]=$4/build/native/itchbook [packed]=$5/build/native/itchbook [zlib]=$6/build/native/itchbook)
+  BIN=([native]=$4/build/native/itchl3 [packed]=$5/build/native/itchl3 [zlib]=$6/build/native/itchl3)
 fi
 CPU=2
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -113,7 +113,7 @@ end_of_round "$current"
 micro() {
   local build=$1; shift
   local status=0
-  taskset -c "$CPU" "$(dirname "${BIN[$build]}")/itchbook_micro" --benchmark_repetitions=10 \
+  taskset -c "$CPU" "$(dirname "${BIN[$build]}")/itchl3_micro" --benchmark_repetitions=10 \
     --benchmark_enable_random_interleaving=true --benchmark_out="$SLOT/micro-$build.json" \
     --benchmark_out_format=json "$@" < /dev/null > "$SLOT/micro-$build.txt" 2>&1 || status=$?
   echo "micro $build: exit $status" | tee -a "$SLOT/machine.txt"

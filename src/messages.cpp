@@ -1,6 +1,6 @@
-#include "itchbook/messages.hpp"
+#include "itchl3/messages.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 namespace {
 
@@ -30,4 +30,4 @@ FrameError::FrameError(std::uint64_t offset_, unsigned char type_, std::size_t e
       expected(expected_),
       actual(actual_) {}
 
-}  // namespace itchbook
+}  // namespace itchl3

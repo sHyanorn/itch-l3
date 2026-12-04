@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
-#include "itchbook/endian.hpp"
+#include "itchl3/endian.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 // The decompressed stream ends inside a frame (check C2).
 class TruncatedStream : public std::runtime_error {
@@ -99,4 +99,4 @@ class MemorySource {
   std::size_t pos_ = 0;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3

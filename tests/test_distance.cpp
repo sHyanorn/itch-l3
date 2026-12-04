@@ -1,4 +1,4 @@
-// The distance of each update from the best price (include/itchbook/distance.hpp), on all three
+// The distance of each update from the best price (include/itchl3/distance.hpp), on all three
 // level structures.
 #include <gtest/gtest.h>
 
@@ -7,12 +7,12 @@
 #include <utility>
 
 #include "book_helpers.hpp"
-#include "itchbook/distance.hpp"
+#include "itchl3/distance.hpp"
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 template <class T>
 class Distance : public ::testing::Test {};
@@ -29,7 +29,7 @@ Buckets buckets(std::initializer_list<std::pair<std::size_t, std::uint64_t>> at)
   return b;
 }
 
-// Measures each message before the handler applies it, as itchbook_distance does.
+// Measures each message before the handler applies it, as itchl3_distance does.
 template <class H>
 DistanceCounts measure(H& h, const Stream& s) {
   DistanceCounts c;

@@ -1,4 +1,4 @@
-#include "itchbook/bench.hpp"
+#include "itchl3/bench.hpp"
 
 #include <sched.h>
 #include <unistd.h>
@@ -11,14 +11,14 @@
 #include <stdexcept>
 #include <utility>
 
-#include "itchbook/build_info.hpp"
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/guard.hpp"
-#include "itchbook/gzip_reader.hpp"
-#include "itchbook/json.hpp"
-#include "itchbook/timer.hpp"
+#include "itchl3/build_info.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/guard.hpp"
+#include "itchl3/gzip_reader.hpp"
+#include "itchl3/json.hpp"
+#include "itchl3/timer.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 const char* to_string(BenchMode m) noexcept {
   switch (m) {
@@ -279,9 +279,9 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
 
   j.begin_object("build").value("commit", kBuildInfo.commit);
   j.value("clean", kBuildInfo.clean).value("frozen", kBuildInfo.frozen);
-  j.value("compiler", __VERSION__).value("build_type", ITCHBOOK_BUILD_TYPE);
-  j.value("flags", ITCHBOOK_CXX_FLAGS);
-#ifdef ITCHBOOK_DECODE_PACKED
+  j.value("compiler", __VERSION__).value("build_type", ITCHL3_BUILD_TYPE);
+  j.value("flags", ITCHL3_CXX_FLAGS);
+#ifdef ITCHL3_DECODE_PACKED
   j.value("decode", "packed");
 #else
   j.value("decode", "memcpy");
@@ -329,4 +329,4 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
   return j.end_object().str();
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

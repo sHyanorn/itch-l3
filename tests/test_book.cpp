@@ -6,8 +6,8 @@
 
 namespace {
 
-using namespace itchbook;
-using namespace itchbook::test;
+using namespace itchl3;
+using namespace itchl3::test;
 
 template <class T>
 class Book : public ::testing::Test {};

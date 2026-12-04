@@ -8,10 +8,10 @@
 #include <string>
 #include <vector>
 
-#include "itchbook/build_info.hpp"
-#include "itchbook/sha256.hpp"
+#include "itchl3/build_info.hpp"
+#include "itchl3/sha256.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 struct FileFingerprint {
   std::uint64_t size;
@@ -56,4 +56,4 @@ class RunLog {
   std::string start_;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3

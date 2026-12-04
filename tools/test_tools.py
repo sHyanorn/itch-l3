@@ -334,7 +334,7 @@ class Compare(unittest.TestCase):
 class MeatpyDump(unittest.TestCase):
     def test_the_final_file_fingerprint_matches_the_guard(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        with open(os.path.join(root, "include", "itchbook", "guard.hpp")) as f:
+        with open(os.path.join(root, "include", "itchl3", "guard.hpp")) as f:
             m = re.search(r"kFinalFile\{([0-9']+), (std::nullopt|\"([0-9a-f]{64})\")\}", f.read())
         self.assertIsNotNone(m)
         self.assertEqual(int(m.group(1).replace("'", "")), meatpy_dump.FINAL_SIZE)

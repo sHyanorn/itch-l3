@@ -1,6 +1,6 @@
 #pragma once
 
-namespace itchbook {
+namespace itchl3 {
 
 struct BuildInfo {
   const char* commit;  // "unknown" outside a git checkout
@@ -11,4 +11,4 @@ struct BuildInfo {
 // Written at every build by cmake/BuildInfo.cmake.
 extern const BuildInfo kBuildInfo;
 
-}  // namespace itchbook
+}  // namespace itchl3

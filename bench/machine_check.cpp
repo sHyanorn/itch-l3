@@ -11,7 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
-#include "itchbook/timer.hpp"
+#include "itchl3/timer.hpp"
 
 namespace {
 
@@ -54,18 +54,18 @@ void try_counter(const char* name, std::uint64_t config) {
 }  // namespace
 
 int main() {
-  const std::uint64_t hz_before = itchbook::calibrate_tsc_hz(1'000'000'000);
+  const std::uint64_t hz_before = itchl3::calibrate_tsc_hz(1'000'000'000);
 
   std::uint64_t acc = 0;
-  std::uint64_t ns0 = itchbook::monotonic_ns();
-  for (std::uint64_t i = 0; i < kReads; ++i) acc += itchbook::read_tsc();
-  const std::uint64_t tsc_total_ns = itchbook::monotonic_ns() - ns0;
+  std::uint64_t ns0 = itchl3::monotonic_ns();
+  for (std::uint64_t i = 0; i < kReads; ++i) acc += itchl3::read_tsc();
+  const std::uint64_t tsc_total_ns = itchl3::monotonic_ns() - ns0;
 
-  ns0 = itchbook::monotonic_ns();
-  for (std::uint64_t i = 0; i < kReads; ++i) acc += itchbook::monotonic_ns();
-  const std::uint64_t clock_total_ns = itchbook::monotonic_ns() - ns0;
+  ns0 = itchl3::monotonic_ns();
+  for (std::uint64_t i = 0; i < kReads; ++i) acc += itchl3::monotonic_ns();
+  const std::uint64_t clock_total_ns = itchl3::monotonic_ns() - ns0;
 
-  const std::uint64_t hz_after = itchbook::calibrate_tsc_hz(1'000'000'000);
+  const std::uint64_t hz_after = itchl3::calibrate_tsc_hz(1'000'000'000);
 
   std::printf("tsc rate before: %" PRIu64 " Hz\n", hz_before);
   std::printf("tsc rate after: %" PRIu64 " Hz\n", hz_after);

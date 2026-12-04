@@ -10,9 +10,9 @@
 #include <stdexcept>
 #include <string>
 
-#include "itchbook/endian.hpp"
+#include "itchl3/endian.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 using Symbol = std::array<char, 8>;
 
@@ -490,4 +490,4 @@ void dispatch(const std::uint8_t* p, std::size_t len, std::uint64_t offset, Visi
   throw FrameError(offset, type, expected, len);  // unreachable: the table covers the switch
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

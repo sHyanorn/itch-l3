@@ -1,6 +1,6 @@
 #pragma once
 
-// `itchbook check`: reads a file once and reports PROTOCOL.md section 3 and the counts of SPEC.md
+// `itchl3 check`: reads a file once and reports PROTOCOL.md section 3 and the counts of SPEC.md
 // section 9.
 
 #include <cstdint>
@@ -9,12 +9,12 @@
 #include <utility>
 #include <vector>
 
-#include "itchbook/completeness.hpp"
-#include "itchbook/frame_reader.hpp"
-#include "itchbook/gzip_reader.hpp"
-#include "itchbook/handler.hpp"
+#include "itchl3/completeness.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
+#include "itchl3/handler.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 enum class Status { kMet, kNotMet, kNotRun };
 const char* to_string(Status s) noexcept;
@@ -147,4 +147,4 @@ void read_file(CheckResult& r, const std::string& path, const CheckOptions& opti
   }
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

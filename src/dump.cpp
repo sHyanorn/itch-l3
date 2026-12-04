@@ -1,4 +1,4 @@
-#include "itchbook/dump.hpp"
+#include "itchl3/dump.hpp"
 
 #include <array>
 #include <cerrno>
@@ -10,9 +10,9 @@
 #include <stdexcept>
 #include <string>
 
-#include "itchbook/json.hpp"
+#include "itchl3/json.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 bool DumpResult::completed() const noexcept {
   if (!check.completed()) return false;
@@ -219,4 +219,4 @@ std::string dump_report(const DumpResult& r, const std::string& path) {
   return j.str();
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

@@ -1,5 +1,5 @@
 """Tests of tools/bench_summary.py and scripts/bench_slot.sh, the latter with stand-in builds whose
-`itchbook` writes a fixed report, so nothing is timed.
+`itchl3` writes a fixed report, so nothing is timed.
 
 Run: python3 -m unittest discover -s tools
 """
@@ -241,7 +241,7 @@ class Choices(unittest.TestCase):
 
 
 FAKE = r'''#!/usr/bin/env python3
-# A stand-in for itchbook bench: writes a fixed report, slower for map and faster for array;
+# A stand-in for itchl3 bench: writes a fixed report, slower for map and faster for array;
 # FAKE_FAIL_AT=NAME:N makes the Nth run of NAME invalid, FAKE_ALWAYS_FAIL=NAME every run crash.
 import json, os, sys
 args = sys.argv[1:]
@@ -310,7 +310,7 @@ class Slot(unittest.TestCase):
             os.makedirs(d)
             run = run_json("latency", build=build, commit=commit)
             run["messages_by_type"] = dict(BY_TYPE)
-            for name, text in (("itchbook", FAKE % {"run": repr(run)}), ("itchbook_micro", MICRO)):
+            for name, text in (("itchl3", FAKE % {"run": repr(run)}), ("itchl3_micro", MICRO)):
                 path = os.path.join(d, name)
                 with open(path, "w") as f:
                     f.write(text)
@@ -342,7 +342,7 @@ class Slot(unittest.TestCase):
             os.makedirs(d)
             run = run_json("latency", build="portable", commit=git("-C", clone, "rev-parse", "HEAD"))
             run["messages_by_type"] = dict(BY_TYPE)
-            path = os.path.join(d, "itchbook")
+            path = os.path.join(d, "itchl3")
             with open(path, "w") as f:
                 f.write(FAKE % {"run": repr(run)})
             os.chmod(path, 0o755)
@@ -427,7 +427,7 @@ class Slot(unittest.TestCase):
 
     def test_a_portable_run_with_the_native_flags_is_invalid_in_the_final_files_slot(self):
         clone = self.final_clone()
-        shutil.copy(os.path.join(clone, "build", "native", "itchbook"), os.path.join(clone, "build", "portable", "itchbook"))
+        shutil.copy(os.path.join(clone, "build", "native", "itchl3"), os.path.join(clone, "build", "portable", "itchl3"))
         runs, summary = self.slot(final=True)
         portable = [r for r in runs if r["config"].endswith("-portable")]
         self.assertTrue(portable and not any(r["valid"] for r in portable))

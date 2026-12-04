@@ -5,10 +5,10 @@ Usage:
   compare.py --check CHECK_JSON --dump DUMP_JSON --ours DIR --martinobdl DIR --meatpy DIR
              --out SUMMARY_JSON [--details PATH] SYMBOL...
 
-Inputs, per symbol: DIR/SYMBOL.csv from `itchbook dump` (depth 5), whose report is DUMP_JSON;
+Inputs, per symbol: DIR/SYMBOL.csv from `itchl3 dump` (depth 5), whose report is DUMP_JSON;
 martinobdl/ITCH's `*_SYMBOL_book_5.csv` and `*_SYMBOL_message.csv` with `martinobdl-runs.jsonl`
 from scripts/martinobdl.sh; MeatPy's SYMBOL.csv with `meatpy-runs.jsonl` from
-tools/meatpy_dump.py. CHECK_JSON is `itchbook check`'s report on the same file: completeness,
+tools/meatpy_dump.py. CHECK_JSON is `itchl3 check`'s report on the same file: completeness,
 the ranking, and the R-a classification after R-b (PROTOCOL.md 4.3).
 
 The summary holds counts only. --details writes the first disagreeing rows of each symbol, which
@@ -300,7 +300,7 @@ def main():
     if not check["completed"] or check["completeness"] != "met":
         reasons.append("completeness not met, or check did not complete")
     if not dump["completed"]:
-        reasons.append("itchbook dump did not complete")
+        reasons.append("itchl3 dump did not complete")
     if not pass1 or pass1.get("message_bytes") != pass1.get("stream_bytes"):
         reasons.append("MeatPy's reader did not read the whole input")
     details = []

@@ -1,4 +1,4 @@
-#include "itchbook/app.hpp"
+#include "itchl3/app.hpp"
 
 #include <algorithm>
 #include <bit>
@@ -9,21 +9,21 @@
 #include <memory>
 #include <optional>
 
-#include "itchbook/bench.hpp"
-#include "itchbook/check.hpp"
-#include "itchbook/dump.hpp"
-#include "itchbook/gzip_reader.hpp"
+#include "itchl3/bench.hpp"
+#include "itchl3/check.hpp"
+#include "itchl3/dump.hpp"
+#include "itchl3/gzip_reader.hpp"
 
-namespace itchbook {
+namespace itchl3 {
 
 namespace {
 
 constexpr const char* kUsage =
-    "usage: itchbook check FILE [--out PATH] [--market Q|B] [--levels map|sorted|array]\n"
-    "       itchbook dump FILE --symbols S1,S2,... --out DIR [--depth N] [--market Q|B]\n"
+    "usage: itchl3 check FILE [--out PATH] [--market Q|B] [--levels map|sorted|array]\n"
+    "       itchl3 dump FILE --symbols S1,S2,... --out DIR [--depth N] [--market Q|B]\n"
     "                     [--levels map|sorted|array]\n"
-    "       itchbook inflate FILE --out PATH\n"
-    "       itchbook bench FILE --mode inflate|decode|handler|latency|handler-memory --out PATH\n"
+    "       itchl3 inflate FILE --out PATH\n"
+    "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory --out PATH\n"
     "                      [--peak N] [--levels map|sorted|array] [--market Q|B]\n"
     "                      (--peak, the correctness run's peak of live orders, is required in\n"
     "                      the modes with a book, and --levels applies only to them)\n";
@@ -165,7 +165,7 @@ int check(const Args& a, const AppContext& ctx) {
   } else {
     write_all(stdout, report.data(), report.size(), "standard output");
   }
-  if (!r.completed()) std::fprintf(stderr, "itchbook: %s\n", r.stop_reason.c_str());
+  if (!r.completed()) std::fprintf(stderr, "itchl3: %s\n", r.stop_reason.c_str());
   return r.completed() ? 0 : 1;
 }
 
@@ -184,9 +184,9 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
   write_all(f.get(), report.data(), report.size(), report_path);
   if (std::fclose(f.release()) != 0) throw std::runtime_error("cannot write " + report_path);
   write_all(stdout, report.data(), report.size(), "standard output");
-  if (!r.check.completed()) std::fprintf(stderr, "itchbook: %s\n", r.check.stop_reason.c_str());
+  if (!r.check.completed()) std::fprintf(stderr, "itchl3: %s\n", r.check.stop_reason.c_str());
   for (const DumpedSymbol& s : r.symbols) {
-    if (s.locate == 0) std::fprintf(stderr, "itchbook: %s was never announced\n", s.symbol.c_str());
+    if (s.locate == 0) std::fprintf(stderr, "itchl3: %s was never announced\n", s.symbol.c_str());
   }
   return r.completed() ? 0 : 1;
 }
@@ -200,7 +200,7 @@ int inflate(const Args& a) {
       write_all(f.get(), buf.data(), n, *a.out);
     }
   } catch (const GzipError& e) {
-    std::fprintf(stderr, "itchbook: %s\n", e.what());
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
     return 1;
   }
   if (std::fclose(f.release()) != 0) throw std::runtime_error("cannot write " + *a.out);
@@ -220,13 +220,13 @@ int bench(const Args& a, const AppContext& ctx) {
   try {
     r = run_bench(a.file, options);
   } catch (const FrameError& e) {
-    std::fprintf(stderr, "itchbook: %s\n", e.what());
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
     return 1;
   } catch (const GzipError& e) {
-    std::fprintf(stderr, "itchbook: %s\n", e.what());
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
     return 1;
   } catch (const TruncatedStream& e) {
-    std::fprintf(stderr, "itchbook: %s\n", e.what());
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
     return 1;
   }
   const std::string report = bench_report(r, a.file) + "\n";
@@ -239,7 +239,7 @@ int bench(const Args& a, const AppContext& ctx) {
 }  // namespace
 
 AppContext default_context() {
-  return {kBuildInfo, kFinalFile, ITCHBOOK_RUN_LOG, HandlerConfig{}, BenchSettings{}};
+  return {kBuildInfo, kFinalFile, ITCHL3_RUN_LOG, HandlerConfig{}, BenchSettings{}};
 }
 
 int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
@@ -249,7 +249,7 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     return 2;
   }
   if (needs_market(*a) && !market_of(*a)) {
-    std::fputs("itchbook: cannot tell the market from the file name; give --market Q or B\n",
+    std::fputs("itchl3: cannot tell the market from the file name; give --market Q or B\n",
                stderr);
     return 2;
   }
@@ -257,17 +257,17 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     const bool final_file = enforce_guard(a->file, ctx.final_file, ctx.build);
     if (final_file && !a->out) {
       // The run log records the SHA-256 of every output, so the report must go to a file.
-      std::fputs("itchbook: on the final file, check needs --out PATH\n", stderr);
+      std::fputs("itchl3: on the final file, check needs --out PATH\n", stderr);
       return 2;
     }
     if (final_file && a->mode == BenchMode::kHandlerMemory) {
-      std::fputs("itchbook: handler-memory runs only on the development file (PROTOCOL.md 6.3)\n",
+      std::fputs("itchl3: handler-memory runs only on the development file (PROTOCOL.md 6.3)\n",
                  stderr);
       return 2;
     }
     std::optional<RunLog> log;
     if (final_file) {
-      std::vector<std::string> command{"itchbook"};
+      std::vector<std::string> command{"itchl3"};
       command.insert(command.end(), args.begin(), args.end());
       log.emplace(ctx.run_log, ctx.build, command);
     }
@@ -291,9 +291,9 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     if (log) log->finish(status, outputs);
     return status;
   } catch (const std::exception& e) {
-    std::fprintf(stderr, "itchbook: %s\n", e.what());
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
     return 3;
   }
 }
 
-}  // namespace itchbook
+}  // namespace itchl3

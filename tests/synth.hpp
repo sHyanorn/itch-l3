@@ -14,7 +14,7 @@
 #include <string>
 #include <vector>
 
-namespace itchbook::test {
+namespace itchl3::test {
 
 using Bytes = std::vector<std::uint8_t>;
 
@@ -169,7 +169,7 @@ inline Bytes gzip(const Bytes& data, std::size_t members = 1) {
 // A file in the temporary directory, removed when the object goes.
 class TempFile {
  public:
-  explicit TempFile(const Bytes& content, const std::string& name = "itchbook-test") {
+  explicit TempFile(const Bytes& content, const std::string& name = "itchl3-test") {
     static int counter = 0;
     path_ = (std::filesystem::temp_directory_path() /
              (name + "-" + std::to_string(::getpid()) + "-" + std::to_string(counter++)))
@@ -188,4 +188,4 @@ class TempFile {
   std::string path_;
 };
 
-}  // namespace itchbook::test
+}  // namespace itchl3::test

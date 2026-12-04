@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 
-namespace itchbook {
+namespace itchl3 {
 
 // The compressed input is damaged or ends inside a gzip member (check C2).
 class GzipError : public std::runtime_error {
@@ -48,4 +48,4 @@ class GzipReader {
   std::uint64_t compressed_bytes_ = 0;
 };
 
-}  // namespace itchbook
+}  // namespace itchl3
