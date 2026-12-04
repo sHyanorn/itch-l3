@@ -93,9 +93,12 @@ class Arena {
       : memory_("level arena", bytes), capacity_(bytes) {
     memory_.touch(touch_bytes);
   }
-  // The level structures keep a pointer to their arena, so an arena never moves.
+  // The level structures keep a pointer to their arena, so an arena is neither copied nor moved.
+  Arena(const Arena&) = delete;
+  Arena& operator=(const Arena&) = delete;
   Arena(Arena&&) = delete;
   Arena& operator=(Arena&&) = delete;
+  ~Arena() = default;
 
   void* allocate(std::size_t bytes) {
     const unsigned k = size_class(bytes);
