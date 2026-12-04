@@ -2,6 +2,10 @@
 // all three level structures.
 #include <gtest/gtest.h>
 
+#include <array>
+#include <optional>
+#include <span>
+
 #include "book_helpers.hpp"
 
 namespace {
@@ -240,6 +244,49 @@ TYPED_TEST(BookRules, ADigestCanBeTakenAfterItsSystemEvent) {
   ASSERT_EQ(later->digest_count, 1u);
   EXPECT_EQ(later->digests[0].event, 'M');
   EXPECT_EQ(later->digests[0].digest, at_events->digests[3].digest);
+}
+
+// best and depth give the levels for_each gives, best first, and depth stops at the span's size.
+TYPED_TEST(BookRules, BestAndDepthReadTheLevels) {
+  auto h = make_study<TypeParam>();
+  Stream s = open_market();
+  s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 200, kP).add(1, 3, 'B', 50, kP + 100);
+  s.add(1, 4, 'S', 70, kP + 300).add(1, 5, 'B', 10, kP - 200);
+  feed(*h, s);
+  const auto& book = h->book();
+  EXPECT_EQ(book.best(1, 'B'), (LevelView{kP + 100, 50, 1}));
+  EXPECT_EQ(book.best(1, 'S'), (LevelView{kP + 300, 70, 1}));
+  EXPECT_EQ(book.best(2, 'B'), std::nullopt);
+  std::array<LevelView, 5> out{};
+  ASSERT_EQ(book.depth(1, 'B', out), 3u);
+  EXPECT_EQ(out[0], (LevelView{kP + 100, 50, 1}));
+  EXPECT_EQ(out[1], (LevelView{kP, 300, 2}));
+  EXPECT_EQ(out[2], (LevelView{kP - 200, 10, 1}));
+  EXPECT_EQ(book.depth(1, 'B', std::span(out).first(2)), 2u);
+  EXPECT_EQ(book.depth(1, 'S', std::span(out).first(0)), 0u);
+  EXPECT_EQ(book.depth(2, 'S', out), 0u);
+}
+
+// The symbol table follows the Stock Directory messages, the last one for a locate winning.
+TYPED_TEST(BookRules, TheSymbolTableFollowsTheDirectory) {
+  const auto padded = [](const char* name) {
+    Symbol s;
+    s.fill(' ');
+    for (std::size_t i = 0; name[i] != 0; ++i) s[i] = name[i];
+    return s;
+  };
+  auto h = make_study<TypeParam>();
+  feed(*h, open_market());
+  const auto& book = h->book();
+  EXPECT_EQ(book.symbol(1), padded("ONE"));
+  EXPECT_EQ(book.locate_of(padded("TWO")), std::uint16_t{2});
+  EXPECT_EQ(book.symbol(3), std::nullopt);
+  EXPECT_EQ(book.locate_of(padded("THREE")), std::nullopt);
+  Stream s;
+  s.directory(2, "THREE");
+  feed(*h, s);
+  EXPECT_EQ(book.locate_of(padded("THREE")), std::uint16_t{2});
+  EXPECT_EQ(book.locate_of(padded("TWO")), std::nullopt);
 }
 
 }  // namespace

@@ -56,6 +56,37 @@ TEST(FrameReader, CarriesFramesAcrossEveryBlockBoundary) {
   }
 }
 
+// Fed in two pieces cut at every byte position, and one byte at a time, the push parser gives the
+// frames and offsets of the pull reader; a stream cut inside a frame fails at finish().
+TEST(FrameParser, GivesTheFramesOfThePullReaderHoweverTheBytesArrive) {
+  const Bytes b = sample_stream().bytes;
+  const auto expected = reference_frames(b);
+  const auto parse = [&](const std::vector<std::size_t>& cuts) {
+    FrameParser parser;
+    std::vector<Frame> out;
+    std::size_t from = 0;
+    for (const std::size_t to : cuts) {
+      parser.feed(Payload(b.data() + from, to - from), [&](std::uint64_t off, Payload p) {
+        out.emplace_back(off, Bytes(p.begin(), p.end()));
+      });
+      from = to;
+    }
+    parser.finish();
+    EXPECT_EQ(parser.stream_bytes(), b.size());
+    return out;
+  };
+  for (std::size_t cut = 0; cut <= b.size(); ++cut) {
+    EXPECT_EQ(parse({cut, b.size()}), expected) << "cut " << cut;
+  }
+  std::vector<std::size_t> every_byte(b.size());
+  for (std::size_t i = 0; i < b.size(); ++i) every_byte[i] = i + 1;
+  EXPECT_EQ(parse(every_byte), expected);
+
+  FrameParser parser;
+  parser.feed(Payload(b.data(), b.size() - 1), [](std::uint64_t, Payload) {});
+  EXPECT_THROW(parser.finish(), TruncatedStream);
+}
+
 TEST(FrameReader, FillThenParseGivesWhatNextBlockGives) {
   const Bytes b = sample_stream().bytes;
   const auto expected = reference_frames(b);

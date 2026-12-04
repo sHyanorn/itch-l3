@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
@@ -79,6 +80,65 @@ class FrameReader {
   std::vector<std::uint8_t> buf_;
   std::size_t carry_ = 0;
   std::size_t read_ = 0;  // bytes of the last fill not yet parsed
+  std::uint64_t offset_ = 0;
+  std::uint64_t stream_bytes_ = 0;
+};
+
+// Splits bytes that arrive in pieces of any size, as from a network, into the frames FrameReader
+// gives for the same stream. A frame inside one piece is passed on in place; a frame cut by the end
+// of a piece is copied, at most 65,537 bytes, and completed from the next. Memory is taken in the
+// constructor only.
+class FrameParser {
+ public:
+  static constexpr std::size_t kMaxFrame = 2 + 0xFFFF;
+
+  FrameParser() : carry_(kMaxFrame) {}
+
+  // Calls on_frame(offset, payload) for every frame that the bytes fed so far complete.
+  template <class OnFrame>
+  void feed(Payload bytes, OnFrame&& on_frame) {
+    stream_bytes_ += bytes.size();
+    std::size_t pos = 0;
+    if (pending_ > 0) {
+      if (pending_ < 2) pos += take(bytes, pos, 2);
+      if (pending_ < 2) return;
+      const std::size_t total = std::size_t{2} + load_be<std::uint16_t>(carry_.data());
+      pos += take(bytes, pos, total);
+      if (pending_ < total) return;
+      pending_ = 0;
+      on_frame(offset_, Payload(carry_.data() + 2, total - 2));
+      offset_ += total;
+    }
+    while (bytes.size() - pos >= 2) {
+      const std::size_t len = load_be<std::uint16_t>(bytes.data() + pos);
+      if (bytes.size() - pos - 2 < len) break;
+      on_frame(offset_, bytes.subspan(pos + 2, len));
+      offset_ += 2 + len;
+      pos += 2 + len;
+    }
+    pending_ = 0;
+    take(bytes, pos, bytes.size() - pos);
+  }
+
+  // Throws TruncatedStream if the bytes fed so far end inside a frame.
+  void finish() const {
+    if (pending_ > 0) throw TruncatedStream(offset_, pending_);
+  }
+
+  std::uint64_t stream_bytes() const noexcept { return stream_bytes_; }
+
+ private:
+  // Copies bytes from pos into the carried frame until it holds up to `upto` bytes; returns how
+  // many it copied.
+  std::size_t take(Payload bytes, std::size_t pos, std::size_t upto) {
+    const std::size_t n = std::min(upto - pending_, bytes.size() - pos);
+    if (n > 0) std::memcpy(carry_.data() + pending_, bytes.data() + pos, n);
+    pending_ += n;
+    return n;
+  }
+
+  std::vector<std::uint8_t> carry_;
+  std::size_t pending_ = 0;  // bytes of the carried frame, its length field included
   std::uint64_t offset_ = 0;
   std::uint64_t stream_bytes_ = 0;
 };

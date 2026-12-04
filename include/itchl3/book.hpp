@@ -4,7 +4,10 @@
 // constructor (D012). A listener, a template parameter called inline, sees every change; the
 // default listener does nothing, so a program that needs no events pays for none.
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -33,6 +36,14 @@ struct BookConfig {
   std::uint32_t index_slots = 16'777'216;
   std::size_t arena_bytes = std::size_t{512} << 20;
   LevelsConfig levels{};
+};
+
+// One level of a side as a reader sees it.
+struct LevelView {
+  std::uint32_t price;   // four implied decimals
+  std::uint64_t shares;  // the displayed shares of its orders
+  std::uint32_t orders;
+  bool operator==(const LevelView&) const = default;
 };
 
 // Why the book leaves a message unapplied, in the order the checks run (PROTOCOL.md 4.2, A1);
@@ -123,8 +134,45 @@ class Book {
   void operator()(const OrderCancel& m);
   void operator()(const OrderDelete& m);
   void operator()(const OrderReplace& m);
+  void operator()(const StockDirectory& m);
   template <class M>
   void operator()(const M&) noexcept {}  // no effect on the book
+
+  // The best level of a side ('B' or 'S'), or none if the side is empty.
+  std::optional<LevelView> best(std::uint16_t locate, char side) const noexcept {
+    const Level* l = best_level(locate, side);
+    if (l == nullptr) return std::nullopt;
+    return LevelView{l->price, l->total, l->count};
+  }
+  // Writes the best levels of a side into out, best first, as many as fit; returns how many.
+  std::size_t depth(std::uint16_t locate, char side, std::span<LevelView> out) const {
+    std::size_t n = 0;
+    const auto take = [&](const Level& l) {
+      if (n == out.size()) return false;
+      out[n++] = {l.price, l.total, l.count};
+      return n < out.size();
+    };
+    if (side == 'B') {
+      books_[locate].bids.for_each(take);
+    } else {
+      books_[locate].asks.for_each(take);
+    }
+    return n;
+  }
+  // The symbol that the last Stock Directory message for this locate named, padded with spaces as
+  // in the feed, or none.
+  std::optional<Symbol> symbol(std::uint16_t locate) const noexcept {
+    if (!announced_flag_[locate]) return std::nullopt;
+    return symbols_[locate];
+  }
+  // The locate a symbol (padded with spaces to eight characters) was last announced under, or
+  // none. Linear in the number of announced locates: for setting up, not for every message.
+  std::optional<std::uint16_t> locate_of(const Symbol& symbol) const noexcept {
+    for (auto it = announced_.rbegin(); it != announced_.rend(); ++it) {
+      if (symbols_[*it] == symbol) return *it;
+    }
+    return std::nullopt;
+  }
 
   const Sides& sides(std::uint16_t locate) const noexcept { return books_[locate]; }
   // The best level of a side ('B' or 'S'), or nullptr if the side is empty.
@@ -188,6 +236,9 @@ class Book {
   std::vector<Sides> books_;
   std::vector<std::uint8_t> seen_flag_;
   std::vector<std::uint16_t> seen_;
+  std::vector<Symbol> symbols_;  // by locate, from Stock Directory messages
+  std::vector<std::uint8_t> announced_flag_;
+  std::vector<std::uint16_t> announced_;  // locates in the order first announced
   std::uint64_t added_ = 0, removed_ = 0;
   std::uint64_t offset_ = 0;
 };
@@ -199,12 +250,25 @@ Book<L, Listener>::Book(const BookConfig& config, Listener listener)
       arena_(config.arena_bytes),
       pool_(config.orders),
       index_(config.index_slots),
-      seen_flag_(kLocates) {
+      seen_flag_(kLocates),
+      symbols_(kLocates),
+      announced_flag_(kLocates) {
   books_.reserve(kLocates);
   for (std::size_t i = 0; i < kLocates; ++i) {
     books_.push_back(Sides{Bids(arena_, config.levels), Asks(arena_, config.levels)});
   }
   seen_.reserve(kLocates);
+  announced_.reserve(kLocates);
+}
+
+template <template <class> class L, class Listener>
+  requires PriceLevelsFamily<L>
+void Book<L, Listener>::operator()(const StockDirectory& m) {
+  symbols_[m.h.locate] = m.stock;
+  if (!announced_flag_[m.h.locate]) {
+    announced_flag_[m.h.locate] = 1;
+    announced_.push_back(m.h.locate);  // reserved for every locate in the constructor
+  }
 }
 
 template <template <class> class L, class Listener>
@@ -445,6 +509,8 @@ void Book<L, Listener>::reset() {
     seen_flag_[locate] = 0;
   }
   seen_.clear();
+  for (const std::uint16_t locate : announced_) announced_flag_[locate] = 0;
+  announced_.clear();
   arena_.reset();
   pool_.reset();
   index_.clear();
