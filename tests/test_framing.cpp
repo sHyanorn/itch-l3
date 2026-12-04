@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <tuple>
 #include <vector>
 
@@ -85,6 +86,33 @@ TEST(FrameParser, GivesTheFramesOfThePullReaderHoweverTheBytesArrive) {
   FrameParser parser;
   parser.feed(Payload(b.data(), b.size() - 1), [](std::uint64_t, Payload) {});
   EXPECT_THROW(parser.finish(), TruncatedStream);
+}
+
+// Frames of the longest length, 65,535 bytes: the reader carries them across blocks of several
+// sizes, and the parser completes them from pieces of several sizes.
+TEST(Framing, CarriesFramesOfTheLongestLength) {
+  Bytes longest(65'535);
+  for (std::size_t i = 0; i < longest.size(); ++i) longest[i] = static_cast<std::uint8_t>(i * 7);
+  Stream s;
+  s.frame(longest).system_event('O').frame(longest);
+  const Bytes& b = s.bytes;
+  const auto expected = reference_frames(b);
+  ASSERT_EQ(expected.size(), 3u);
+  for (const std::size_t block : {4'096u, 65'536u, 65'537u, 70'000u}) {
+    MemorySource src(b.data(), b.size());
+    EXPECT_EQ(read_all(src, block), expected) << "block " << block;
+  }
+  for (const std::size_t piece : {1u, 2u, 3u, 100u, 4'096u, 65'536u, 65'537u, 70'000u}) {
+    FrameParser parser;
+    std::vector<Frame> out;
+    for (std::size_t from = 0; from < b.size(); from += piece) {
+      parser.feed(
+          Payload(b.data() + from, std::min(piece, b.size() - from)),
+          [&](std::uint64_t off, Payload p) { out.emplace_back(off, Bytes(p.begin(), p.end())); });
+    }
+    parser.finish();
+    EXPECT_EQ(out, expected) << "piece " << piece;
+  }
 }
 
 TEST(FrameReader, FillThenParseGivesWhatNextBlockGives) {
