@@ -1,0 +1,2 @@
+{"event":"start","commit":"416edacad1434192fbdb8d4df7802b4f96cafb02","start_utc":"2026-12-04T01:09:25Z","command":["itchbook","check","final/12302019.NASDAQ_ITCH50.gz","--out","work/ib4-m5/check/check.json"]}
+{"event":"end","commit":"416edacad1434192fbdb8d4df7802b4f96cafb02","start_utc":"2026-12-04T01:09:25Z","end_utc":"2026-12-04T01:10:27Z","exit_status":0,"outputs":[{"path":"work/ib4-m5/check/check.json","sha256":"4b8fa1b7e14350e2af3f8b7746abf7f6b2013d3b1e52e2b929e50532703aa667"}]}

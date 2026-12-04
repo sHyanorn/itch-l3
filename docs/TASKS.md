@@ -49,7 +49,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] PROTOCOL.md read through once more; annotated tag `protocol-freeze` on the commit of `main` that holds the frozen set; tag pushed
 
 ## M5 Final file
-- [ ] Correctness run: C1 to C6, R-a, ranking, peak live orders; run log committed
+- [x] Correctness run: C1 to C6, R-a, ranking, peak live orders; run log committed
 - [ ] R-b: `itchbook inflate`, dump, martinobdl/ITCH, MeatPy, comparison; R-a classified; run log committed
 - [ ] Benchmark slot: `inflate`, `decode`, `handler` and `latency` in both builds
 - [ ] Reference outputs, the decompressed copy and MeatPy's intermediate file deleted
