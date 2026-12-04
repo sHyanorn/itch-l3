@@ -1,0 +1,352 @@
+{
+ "bx": "20191230.BX_ITCH_50.gz",
+ "symbols": "SPY,QQQ,TQQQ,GDX,UVXY,IWF,USB,KR,RPAI,ZYME",
+ "commits": [
+  {
+   "commit": "801025c",
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "3ff06d4",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "48369e7",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 178,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "af3c7fc",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "bdcc61d",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 181,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "2cead18",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 182,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 182,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 182,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "6c8d924",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 185,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 185,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 185,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "22e3c40",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 192,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 192,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 192,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  }
+ ],
+ "base_dump_files": [
+  "GDX.csv b9d3d8c4cd0af345e03576b5c393b530ed5a7d44a533a2adae0de35187d3b351",
+  "IWF.csv 344296a466212063da4e430569ae6b643ee2412f7cb366345d8fb1c907e083df",
+  "KR.csv 5079d2b986913237f324d4cf616d355c2bd730366e6e7089d9700f8fde4488cd",
+  "QQQ.csv 818d9c133f3cafe0107332e6d657ae869d3d7a8ba3403fbf771255d446956e14",
+  "RPAI.csv 6dd0e4bd6da36e0c97501e09247199519a8cad27fdd55db7419df2baefa9f639",
+  "SPY.csv a6260e0542428b4487772d5bd7dc5d06ec026be116b08d07ed078feec8ff0fa8",
+  "TQQQ.csv 7fef63a20f174e888e4def6c3a7e5d9f4414f7af7d39970b8497e822127a4407",
+  "USB.csv 03f81e9c82b03ee0737bae472dfe96c28a8c347ccbb8694ecabe9d901d0dc1e0",
+  "UVXY.csv 5e499d9108fbb8fd9d80b24a1a65daa9ce3f8ec48d06fd305db2ec098d0447e9",
+  "ZYME.csv d7bc43ae47c8efd9722f759ae34788f0f1e8b0c94681851fd210ead138239a81"
+ ],
+ "base_sorted_check_equals_dev_slot_1": true,
+ "main_file": {
+  "commit": "22e3c402c1aaef8fb6db00c6889a42171294f789",
+  "check_sha256": "e2813262338241c0c3574a7fecb2f5e11f7c908f9dbabba5c63de39502463927",
+  "equals_bench_results_final_check_apart_from_file": true,
+  "start_utc": "2026-12-04T08:50:56Z",
+  "end_utc": "2026-12-04T08:52:10Z",
+  "exit_status": 0,
+  "run_log": "the start and end lines itchl3 wrote to its clone's run log; the output's directory, a path of this machine, is left out"
+ },
+ "new_tests_fail_without_their_change": [
+  {
+   "test": "PriceLevels static_asserts (tests/test_orders.cpp)",
+   "change removed": "erase from the concept",
+   "failed": "static assertion failed"
+  },
+  {
+   "test": "field bound concepts (tests/test_messages.cpp)",
+   "change removed": "the bound on be_at",
+   "failed": "static assertion failed"
+  },
+  {
+   "test": "Property.ListenerEventsReproduceTheLevels",
+   "change removed": "level_changed after a partial reduction",
+   "failed": "levels differ at a step"
+  },
+  {
+   "test": "ReadFrame.DecodesEachFrameOnceForChecksStudyAndCaller",
+   "change removed": "the study applying before after()",
+   "failed": "after() saw the study one message behind"
+  },
+  {
+   "test": "BookRules.ADigestCanBeTakenAfterItsSystemEvent",
+   "change removed": "the digest_at_events switch",
+   "failed": "digests recorded at events"
+  },
+  {
+   "test": "Bench.TheModesWithABookGiveCheckDigestsOnEveryStructure",
+   "change removed": "the digest's own timing",
+   "failed": "a digest time of 0 cycles"
+  },
+  {
+   "test": "FrameParser.GivesTheFramesOfThePullReaderHoweverTheBytesArrive",
+   "change removed": "passing on a frame completed from the carry",
+   "failed": "frames differ"
+  },
+  {
+   "test": "BookRules.BestAndDepthReadTheLevels",
+   "change removed": "the order count in best()",
+   "failed": "level views differ"
+  },
+  {
+   "test": "BookRules.TheSymbolTableFollowsTheDirectory",
+   "change removed": "a re-announcement updating the table",
+   "failed": "locate_of misses the new symbol"
+  },
+  {
+   "test": "consumer_add_subdirectory",
+   "change removed": "the itchl3::book target",
+   "failed": "the consumer cannot link itchl3::book"
+  }
+ ],
+ "not_run_here": "Clang, clang-tidy and libFuzzer: no Clang on this machine; the fuzz replay drivers ran in every build's tests"
+}
