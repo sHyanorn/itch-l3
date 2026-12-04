@@ -72,13 +72,16 @@ inline Refusal check_new(std::uint32_t slot) noexcept {
   return slot == kNil ? kAccepted : kRefAlreadyLive;
 }
 
-// The events of a book, each called right where it happens with the book that calls it. A listener
-// derives from NoListener and declares the events it needs.
+// The events of a book, each called with the book that calls it. A listener derives from NoListener
+// and declares the events it needs. The events before a change (refused and the four "about to"
+// events) see the book as it was and may throw, which stops the message with nothing changed. The
+// events after a change (level_changed, level_removed, added) see the book whole again: queue,
+// level, index, pool and counters all updated. They must be noexcept, which Book checks.
 struct NoListener {
   // A message the book left unapplied, by its type and the reason.
   template <class B>
   void refused(const B&, char, Refusal) noexcept {}
-  // An order added (A, F, the new order of U), at the tail of its level.
+  // An order added (A, F, the new order of U), at the tail of its level; after level_changed.
   template <class B>
   void added(const B&, std::uint32_t) noexcept {}
   // An execution (E or C) about to take shares from the order in the slot.
@@ -255,6 +258,13 @@ Book<L, Listener>::Book(const BookConfig& config, Listener listener)
       seen_flag_(kLocates),
       symbols_(kLocates),
       announced_flag_(kLocates) {
+  static_assert(noexcept(listener_.added(*this, std::uint32_t{})),
+                "a listener's added() must be noexcept");
+  static_assert(noexcept(listener_.level_changed(*this, std::uint16_t{}, char{},
+                                                 std::declval<const Level&>())),
+                "a listener's level_changed() must be noexcept");
+  static_assert(noexcept(listener_.level_removed(*this, std::uint16_t{}, char{}, std::uint32_t{})),
+                "a listener's level_removed() must be noexcept");
   books_.reserve(kLocates);
   for (std::size_t i = 0; i < kLocates; ++i) {
     books_.push_back(Sides{Bids(arena_, config.levels), Asks(arena_, config.levels)});
@@ -315,8 +325,9 @@ void Book<L, Listener>::insert_order(std::uint16_t locate, std::uint64_t ref, ch
   const std::uint32_t slot = pool_.allocate();
   Order& o = pool_[slot];
   o = {ref, price, shares, kNil, kNil, locate, side};
+  Level* level = nullptr;
   with_side(books_[locate], side, [&](auto& levels) {
-    Level* level = levels.find(price);
+    level = levels.find(price);
     if (level == nullptr) {
       try {
         level = &levels.insert(price);
@@ -336,9 +347,9 @@ void Book<L, Listener>::insert_order(std::uint16_t locate, std::uint64_t ref, ch
     level->tail = slot;
     ++level->count;
     level->total += shares;
-    listener_.level_changed(*this, locate, side, *level);
   });
   ++added_;
+  listener_.level_changed(*this, locate, side, *level);
   listener_.added(*this, slot);
 }
 
@@ -348,6 +359,9 @@ template <class Levels>
 void Book<L, Listener>::unlink(Levels& levels, Level& level, Probe at) {
   const std::uint32_t slot = at.value;
   const Order& o = pool_[slot];
+  const std::uint16_t locate = o.locate;
+  const char side = o.side;
+  const std::uint32_t price = o.price;
   if (o.prev != kNil) {
     pool_[o.prev].next = o.next;
   } else {
@@ -358,15 +372,16 @@ void Book<L, Listener>::unlink(Levels& levels, Level& level, Probe at) {
   } else {
     level.tail = o.prev;
   }
-  if (--level.count == 0) {
-    levels.erase(level);  // level is gone after this
-    listener_.level_removed(*this, o.locate, o.side, o.price);
-  } else {
-    listener_.level_changed(*this, o.locate, o.side, level);
-  }
+  const bool emptied = --level.count == 0;
+  if (emptied) levels.erase(level);  // level is gone after this
   index_.erase_at(at);
-  pool_.release(slot);
+  pool_.release(slot);  // o is free after this
   ++removed_;
+  if (emptied) {
+    listener_.level_removed(*this, locate, side, price);
+  } else {
+    listener_.level_changed(*this, locate, side, level);
+  }
 }
 
 // Removes shares from an order that keeps its place, and the order once none are left.

@@ -219,19 +219,31 @@ TYPED_TEST(Property, BooksMatchAPlainModel) {
 }
 
 // Records the book's events: level changes replayed into a map of levels, and counts of the rest.
+// At each event after a change it also checks that the book is whole, by its invariants. The map
+// may throw only bad_alloc, which ends the test.
 struct Recorder : NoListener {
   using Key = std::tuple<std::uint16_t, char, std::uint32_t>;     // locate, side, price
   std::map<Key, std::pair<std::uint64_t, std::uint32_t>> levels;  // total, count
   std::uint64_t refusals = 0, adds = 0, executions = 0, executions_with_price = 0, cancels = 0,
-                deletes = 0, replaces = 0;
+                deletes = 0, replaces = 0, mid_change = 0;
+
+  template <class B>
+  void whole(const B& b) noexcept {
+    try {
+      b.check_invariants();
+    } catch (const InvariantError&) {
+      ++mid_change;
+    }
+  }
 
   template <class B>
   void refused(const B&, char, Refusal) {
     ++refusals;
   }
   template <class B>
-  void added(const B&, std::uint32_t) {
+  void added(const B& b, std::uint32_t) noexcept {
     ++adds;
+    whole(b);
   }
   template <class B, class M>
   void executing(const B&, const M&, std::uint32_t) {
@@ -250,17 +262,20 @@ struct Recorder : NoListener {
     ++replaces;
   }
   template <class B>
-  void level_changed(const B&, std::uint16_t locate, char side, const Level& l) {
+  void level_changed(const B& b, std::uint16_t locate, char side, const Level& l) noexcept {
     levels[{locate, side, l.price}] = {l.total, l.count};
+    whole(b);
   }
   template <class B>
-  void level_removed(const B&, std::uint16_t locate, char side, std::uint32_t price) {
+  void level_removed(const B& b, std::uint16_t locate, char side, std::uint32_t price) noexcept {
     levels.erase({locate, side, price});
+    whole(b);
   }
 };
 
 // A book with a listener and no study: its events, replayed, give its levels after every message,
-// and every message the flow made invalid is refused.
+// every message the flow made invalid is refused, and every event after a change sees the book
+// whole.
 TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
   using B = Book<TypeParam::template L, Recorder>;
   auto book = std::make_unique<B>(small_config().book());
@@ -288,6 +303,7 @@ TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
   EXPECT_GT(r.cancels, 0u);
   EXPECT_GT(r.deletes, 0u);
   EXPECT_GT(r.replaces, 0u);
+  EXPECT_EQ(r.mid_change, 0u);
 }
 
 TEST(Property, TheThreeStructuresGiveTheSameDigests) {
