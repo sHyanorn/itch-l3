@@ -64,11 +64,11 @@ int run(const std::string& path, const std::string& out) {
   DistanceRecorder recorder(*handler, counts);
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
-  while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-    completeness.on_frame(off, p, len);  // checks the length first (C1)
-    if (len == 0) return;
-    recorder.on_payload(off, p, len);
-    handler->on_payload(off, p, len);
+  while (frames.next_block([&](std::uint64_t off, Payload p) {
+    completeness.on_frame(off, p);  // checks the length first (C1)
+    if (p.empty()) return;
+    recorder.on_payload(off, p);
+    handler->on_payload(off, p);
   })) {
   }
   if (gz.members() == 0) throw GzipError("no gzip member in the input");

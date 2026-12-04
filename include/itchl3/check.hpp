@@ -94,11 +94,11 @@ void read_with(CheckResult& r, const std::string& path, const HandlerConfig& con
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   try {
-    while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-      r.completeness.on_frame(off, p, len);  // checks the length first (C1)
-      if (len == 0) return;
-      handler->on_payload(off, p, len);
-      after(std::as_const(*handler), std::as_const(r.completeness), p, len);
+    while (frames.next_block([&](std::uint64_t off, Payload p) {
+      r.completeness.on_frame(off, p);  // checks the length first (C1)
+      if (p.empty()) return;
+      handler->on_payload(off, p);
+      after(std::as_const(*handler), std::as_const(r.completeness), p);
     })) {
     }
     if (gz.members() == 0) throw GzipError("no gzip member in the input");
@@ -130,7 +130,7 @@ void read_with(CheckResult& r, const std::string& path, const HandlerConfig& con
 
 }  // namespace detail
 
-// Reads the file as run_check does, calling after(handler, completeness, payload, len) once each
+// Reads the file as run_check does, calling after(handler, completeness, payload) once each
 // message has been applied. The handler's type depends on options.levels, so after is generic.
 template <class After>
 void read_file(CheckResult& r, const std::string& path, const CheckOptions& options,

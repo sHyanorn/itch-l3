@@ -4,11 +4,15 @@
 #include <concepts>
 #include <cstdint>
 #include <cstring>
+#include <span>
 
 namespace itchl3 {
 
 static_assert(std::endian::native == std::endian::little,
               "the decoder assumes a little-endian host");
+
+// A frame's payload: one message, its first byte the type.
+using Payload = std::span<const std::uint8_t>;
 
 // Reads a big-endian unsigned integer at an unaligned address. The default reads through memcpy,
 // which is defined for any alignment; ITCHL3_DECODE_PACKED reads through a packed struct, a

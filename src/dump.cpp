@@ -68,10 +68,10 @@ class RowWriter {
   }
 
   template <class H>
-  void operator()(const H& h, const Completeness&, const std::uint8_t* p, std::size_t) {
+  void operator()(const H& h, const Completeness&, Payload p) {
     const char type = static_cast<char>(p[0]);
     if (type == StockDirectory::kType) {
-      const StockDirectory d = StockDirectory::decode(p);
+      const StockDirectory d = StockDirectory::decode(p.first<StockDirectory::kLength>());
       resolve(d.stock, d.h.locate);
       return;
     }
@@ -84,7 +84,7 @@ class RowWriter {
       if (h.a1[t][k] != last_a1_[t][k]) a1 = static_cast<char>('1' + k);
     }
     last_a1_[t] = h.a1[t];
-    const Header head = decode_header(p);
+    const Header head = decode_header(p.first<kHeaderLength>());
     const std::int32_t s = slot_[head.locate];
     if (s < 0) return;
     const auto i = static_cast<std::size_t>(s);
@@ -93,7 +93,7 @@ class RowWriter {
     const bool a2_crossed = type == 'E' && crossed != last_crossed_[i];
     last_crossed_[i] = crossed;
     // The order reference sits at byte 11 in every book message; U's new reference at byte 19.
-    const std::uint64_t ref = load_be<std::uint64_t>(p + (type == 'U' ? 19 : 11));
+    const std::uint64_t ref = load_be<std::uint64_t>(p.data() + (type == 'U' ? 19 : 11));
     const auto& book = h.book(head.locate);
     std::array<const Level*, kMaxDepth> bids{}, asks{};
     std::size_t nb = 0, na = 0;

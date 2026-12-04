@@ -36,10 +36,10 @@ DistanceCounts measure(H& h, const Stream& s) {
   DistanceRecorder<H> recorder(h, c);
   MemorySource src(s.bytes.data(), s.bytes.size());
   FrameReader<MemorySource> frames(src, 4096);
-  while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-    if (len == 0) return;
-    recorder.on_payload(off, p, len);
-    h.on_payload(off, p, len);
+  while (frames.next_block([&](std::uint64_t off, Payload p) {
+    if (p.empty()) return;
+    recorder.on_payload(off, p);
+    h.on_payload(off, p);
   })) {
   }
   return c;

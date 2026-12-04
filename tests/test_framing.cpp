@@ -39,9 +39,8 @@ template <class Source>
 std::vector<Frame> read_all(Source& src, std::size_t block) {
   FrameReader<Source> reader(src, block);
   std::vector<Frame> out;
-  while (reader.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-    out.emplace_back(off, Bytes(p, p + len));
-  })) {
+  while (reader.next_block(
+      [&](std::uint64_t off, Payload p) { out.emplace_back(off, Bytes(p.begin(), p.end())); })) {
   }
   return out;
 }
@@ -65,17 +64,15 @@ TEST(FrameReader, FillThenParseGivesWhatNextBlockGives) {
     FrameReader<MemorySource> reader(src, block);
     std::vector<Frame> out;
     while (reader.fill() > 0) {
-      reader.parse([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-        out.emplace_back(off, Bytes(p, p + len));
-      });
+      reader.parse(
+          [&](std::uint64_t off, Payload p) { out.emplace_back(off, Bytes(p.begin(), p.end())); });
     }
     EXPECT_EQ(out, expected) << "block " << block;
     EXPECT_EQ(reader.stream_bytes(), b.size()) << "block " << block;
   }
   MemorySource cut(b.data(), b.size() - 1);
   FrameReader<MemorySource> reader(cut, 16);
-  EXPECT_THROW(while (reader.fill() > 0)
-                   reader.parse([](std::uint64_t, const std::uint8_t*, std::size_t) {}),
+  EXPECT_THROW(while (reader.fill() > 0) reader.parse([](std::uint64_t, Payload) {}),
                TruncatedStream);
 }
 

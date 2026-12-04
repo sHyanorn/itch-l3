@@ -86,9 +86,9 @@ class Handler {
   explicit Handler(const HandlerConfig& config);
 
   // Applies one message; the payload's length was checked against the length table (C1).
-  void on_payload(std::uint64_t offset, const std::uint8_t* payload, std::size_t len) {
+  void on_payload(std::uint64_t offset, Payload payload) {
     offset_ = offset;
-    dispatch(payload, len, offset, *this);
+    dispatch(payload, offset, *this);
   }
 
   void operator()(const SystemEvent& m);

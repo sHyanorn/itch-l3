@@ -32,8 +32,9 @@ class FrameReader {
   explicit FrameReader(Source& source, std::size_t block = std::size_t{1} << 20)
       : source_(source), block_(block), buf_(block + kMaxFrame) {}
 
-  // Reads the next block and calls on_frame(offset, payload, length) for every complete frame in
-  // it, offset being that of the frame's length field in the stream. Returns false once the stream
+  // Reads the next block and calls on_frame(offset, payload) for every complete frame in it, the
+  // payload a span of the frame's bytes after its length field and offset that field's position
+  // in the stream. Returns false once the stream
   // is exhausted; throws TruncatedStream if it ends inside a frame.
   template <class OnFrame>
   bool next_block(OnFrame&& on_frame) {
@@ -60,7 +61,7 @@ class FrameReader {
     while (end - pos >= 2) {
       const std::size_t len = load_be<std::uint16_t>(buf_.data() + pos);
       if (end - pos - 2 < len) break;
-      on_frame(offset_ + pos, buf_.data() + pos + 2, len);
+      on_frame(offset_ + pos, Payload(buf_.data() + pos + 2, len));
       pos += 2 + len;
     }
     carry_ = end - pos;

@@ -12,7 +12,7 @@ int main() {
   m[0] = 'S';
   m[11] = 'O';
   char event = 0;
-  itchl3::dispatch(m.data(), m.size(), 0, [&](const auto& msg) {
+  itchl3::dispatch(m, 0, [&](const auto& msg) {
     if constexpr (requires { msg.event_code; }) event = msg.event_code;
   });
   const std::string log = itchl3::default_context().run_log;

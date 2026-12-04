@@ -48,7 +48,7 @@ template <class M>
 M decode_one(const Bytes& b) {
   M out{};
   int calls = 0;
-  dispatch(b.data(), b.size(), 0, [&](const auto& m) {
+  dispatch(b, 0, [&](const auto& m) {
     if constexpr (std::is_same_v<std::decay_t<decltype(m)>, M>) {
       out = m;
       ++calls;
@@ -398,11 +398,30 @@ TEST(LengthTable, HasExactlyTheTypesOfSpecSection4) {
         << t;
 }
 
+// A field read past the end of its message does not compile: each decoder's offsets are checked
+// against its message's length.
+template <std::size_t Off, class T, std::size_t N>
+concept ReadsBe = requires(MessageBytes<N> b) { be_at<Off, T>(b); };
+template <std::size_t Off, std::size_t N>
+concept ReadsChar = requires(MessageBytes<N> b) { char_at<Off>(b); };
+template <std::size_t Off, std::size_t N>
+concept ReadsSymbol = requires(MessageBytes<N> b) { symbol_at<Off>(b); };
+template <std::size_t Off, std::size_t N>
+concept ReadsBe48 = requires(MessageBytes<N> b) { be48_at<Off>(b); };
+template <std::size_t N>
+concept ReadsHeader = requires(MessageBytes<N> b) { decode_header(b); };
+static_assert(ReadsBe<4, std::uint64_t, 12> && !ReadsBe<5, std::uint64_t, 12>);
+static_assert(ReadsChar<11, 12> && !ReadsChar<12, 12>);
+static_assert(ReadsSymbol<11, 19> && !ReadsSymbol<12, 19>);
+static_assert(ReadsBe48<10, 16> && !ReadsBe48<11, 16>);
+static_assert(ReadsHeader<11> && !ReadsHeader<10>);
+static_assert(std::is_same_v<decltype(&AddOrder::decode), AddOrder (*)(MessageBytes<36>) noexcept>);
+
 TEST(Dispatch, RejectsUnknownTypeAndWrongLength) {
   Bytes dlcr = header('O');  // Direct Listing with Capital Raise: added in 2023, not in SPEC
   dlcr.resize(48);
   try {
-    dispatch(dlcr.data(), dlcr.size(), 1234, [](const auto&) {});
+    dispatch(dlcr, 1234, [](const auto&) {});
     FAIL() << "accepted an unknown type";
   } catch (const FrameError& e) {
     EXPECT_EQ(e.offset, 1234u);
@@ -413,7 +432,7 @@ TEST(Dispatch, RejectsUnknownTypeAndWrongLength) {
   Bytes add = header('A');
   add.resize(35);  // one byte short
   try {
-    dispatch(add.data(), add.size(), 99, [](const auto&) {});
+    dispatch(add, 99, [](const auto&) {});
     FAIL() << "accepted a short Add Order";
   } catch (const FrameError& e) {
     EXPECT_EQ(e.offset, 99u);
@@ -430,7 +449,7 @@ TEST(Dispatch, RejectsAnEmptyPayloadWithoutReadingIt) {
   const auto none = std::make_unique<std::uint8_t[]>(0);
   for (const std::uint8_t* p : {add.data(), static_cast<const std::uint8_t*>(none.get())}) {
     try {
-      dispatch(p, 0, 7, [](const auto&) {});
+      dispatch(Payload(p, 0), 7, [](const auto&) {});
       FAIL() << "accepted an empty payload";
     } catch (const FrameError& e) {
       EXPECT_EQ(e.offset, 7u);

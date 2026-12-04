@@ -124,8 +124,8 @@ void time_decode(BenchResult& r, const std::string& path) {
   };
   while (frames.fill() > 0) {
     const std::uint64_t t0 = read_tsc();
-    frames.parse([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-      if (len > 0) dispatch(p, len, off, visit);
+    frames.parse([&](std::uint64_t off, Payload p) {
+      if (!p.empty()) dispatch(p, off, visit);
     });
     r.cycles += read_tsc() - t0;
   }
@@ -140,16 +140,16 @@ template <bool kPerMessage, template <class> class L, class Source>
 void time_frames(BenchResult& r, Handler<L>& handler, FrameReader<Source>& frames) {
   while (frames.fill() > 0) {
     const std::uint64_t t0 = read_tsc();
-    frames.parse([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-      if (len == 0) return;
+    frames.parse([&](std::uint64_t off, Payload p) {
+      if (p.empty()) return;
       if constexpr (kPerMessage) {
         const std::uint64_t a = read_tsc();
-        handler.on_payload(off, p, len);
+        handler.on_payload(off, p);
         const std::uint64_t d = read_tsc() - a;
         r.latency[kTypeIndex[p[0]]].add(d);
         r.latency.back().add(d);
       } else {
-        handler.on_payload(off, p, len);
+        handler.on_payload(off, p);
       }
       ++r.messages;
     });

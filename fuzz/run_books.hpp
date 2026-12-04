@@ -39,9 +39,9 @@ Outcome run(const HandlerConfig& config, const std::uint8_t* data, std::size_t s
   FrameReader<MemorySource> frames(src, 64);
   Outcome out;
   try {
-    while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-      completeness->on_frame(off, p, len);
-      if (len > 0) handler->on_payload(off, p, len);
+    while (frames.next_block([&](std::uint64_t off, Payload p) {
+      completeness->on_frame(off, p);
+      if (!p.empty()) handler->on_payload(off, p);
     })) {
     }
   } catch (const InvariantError&) {

@@ -76,7 +76,7 @@ void decode_frames(benchmark::State& state, const std::vector<std::uint8_t>& buf
   for (auto _ : state) {
     for (std::size_t pos = 0; pos < buf.size();) {
       const std::size_t len = load_be<std::uint16_t>(buf.data() + pos);
-      dispatch(buf.data() + pos + 2, len, pos, visit);
+      dispatch(Payload(buf.data() + pos + 2, len), pos, visit);
       pos += 2 + len;
     }
   }

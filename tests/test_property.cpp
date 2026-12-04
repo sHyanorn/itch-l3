@@ -250,9 +250,9 @@ TYPED_TEST(NoAllocation, ASyntheticDayAllocatesNothingAfterStart) {
   MemorySource src(day.bytes.data(), day.bytes.size());
   FrameReader<MemorySource> frames(src, 1 << 12);
   const std::uint64_t before = allocation_count();
-  while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-    completeness.on_frame(off, p, len);
-    if (len > 0) h->on_payload(off, p, len);
+  while (frames.next_block([&](std::uint64_t off, Payload p) {
+    completeness.on_frame(off, p);
+    if (!p.empty()) h->on_payload(off, p);
   })) {
   }
   EXPECT_EQ(allocation_count(), before);

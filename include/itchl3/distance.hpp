@@ -44,9 +44,7 @@ class DistanceRecorder {
  public:
   DistanceRecorder(const H& handler, DistanceCounts& counts) : h_(handler), c_(counts) {}
 
-  void on_payload(std::uint64_t offset, const std::uint8_t* payload, std::size_t len) {
-    dispatch(payload, len, offset, *this);
-  }
+  void on_payload(std::uint64_t offset, Payload payload) { dispatch(payload, offset, *this); }
 
   void operator()(const AddOrder& m) { add(m.h.locate, m.ref, m.side, m.price); }
   void operator()(const AddOrderMpid& m) { add(m.h.locate, m.ref, m.side, m.price); }

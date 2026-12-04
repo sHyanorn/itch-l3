@@ -44,8 +44,8 @@ template <class H>
 void feed(H& h, const Stream& s) {
   MemorySource src(s.bytes.data(), s.bytes.size());
   FrameReader<MemorySource> frames(src, 4096);
-  while (frames.next_block([&](std::uint64_t off, const std::uint8_t* p, std::size_t len) {
-    if (len > 0) h.on_payload(off, p, len);
+  while (frames.next_block([&](std::uint64_t off, Payload p) {
+    if (!p.empty()) h.on_payload(off, p);
   })) {
   }
 }

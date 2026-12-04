@@ -5,16 +5,51 @@
 // type (0, 1), stock locate (1, 2), tracking number (3, 2), timestamp (5, 6).
 
 #include <array>
+#include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 
 #include "itchl3/endian.hpp"
 
 namespace itchl3 {
 
 using Symbol = std::array<char, 8>;
+
+// The N bytes of a message whose length the length table has checked.
+template <std::size_t N>
+using MessageBytes = std::span<const std::uint8_t, N>;
+
+// Fields at fixed offsets of a message of N bytes. A field that does not fit in N bytes does not
+// compile, so every offset below is checked against its message's length.
+template <std::size_t Off, std::unsigned_integral T, std::size_t N>
+  requires(Off + sizeof(T) <= N)
+inline T be_at(MessageBytes<N> b) noexcept {
+  return load_be<T>(b.data() + Off);
+}
+
+template <std::size_t Off, std::size_t N>
+  requires(Off + 6 <= N)
+inline std::uint64_t be48_at(MessageBytes<N> b) noexcept {
+  return load_be48(b.data() + Off);
+}
+
+template <std::size_t Off, std::size_t N>
+  requires(Off < N)
+inline char char_at(MessageBytes<N> b) noexcept {
+  return static_cast<char>(b[Off]);
+}
+
+template <std::size_t Off, std::size_t N>
+  requires(Off + std::tuple_size_v<Symbol> <= N)
+inline Symbol symbol_at(MessageBytes<N> b) noexcept {
+  Symbol s;
+  for (std::size_t i = 0; i < s.size(); ++i) s[i] = static_cast<char>(b[Off + i]);
+  return s;
+}
 
 struct Header {
   char type;
@@ -23,26 +58,21 @@ struct Header {
   std::uint64_t timestamp;  // nanoseconds since midnight
 };
 
-inline Header decode_header(const std::uint8_t* p) noexcept {
-  return {static_cast<char>(p[0]), load_be<std::uint16_t>(p + 1), load_be<std::uint16_t>(p + 3),
-          load_be48(p + 5)};
-}
+inline constexpr std::size_t kHeaderLength = 11;
 
-inline Symbol load_symbol(const std::uint8_t* p) noexcept {
-  Symbol s;
-  for (std::size_t i = 0; i < s.size(); ++i) s[i] = static_cast<char>(p[i]);
-  return s;
+template <std::size_t N>
+  requires(N >= kHeaderLength)
+inline Header decode_header(MessageBytes<N> b) noexcept {
+  return {char_at<0>(b), be_at<1, std::uint16_t>(b), be_at<3, std::uint16_t>(b), be48_at<5>(b)};
 }
-
-inline char load_char(const std::uint8_t* p) noexcept { return static_cast<char>(*p); }
 
 struct SystemEvent {
   static constexpr char kType = 'S';
   static constexpr std::size_t kLength = 12;
   Header h;
   char event_code;
-  static SystemEvent decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_char(p + 11)};
+  static SystemEvent decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), char_at<11>(p)};
   }
 };
 
@@ -64,22 +94,22 @@ struct StockDirectory {
   char etp_flag;
   std::uint32_t etp_leverage_factor;
   char inverse_indicator;
-  static StockDirectory decode(const std::uint8_t* p) noexcept {
+  static StockDirectory decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_symbol(p + 11),
-            load_char(p + 19),
-            load_char(p + 20),
-            load_be<std::uint32_t>(p + 21),
-            load_char(p + 25),
-            load_char(p + 26),
-            {load_char(p + 27), load_char(p + 28)},
-            load_char(p + 29),
-            load_char(p + 30),
-            load_char(p + 31),
-            load_char(p + 32),
-            load_char(p + 33),
-            load_be<std::uint32_t>(p + 34),
-            load_char(p + 38)};
+            symbol_at<11>(p),
+            char_at<19>(p),
+            char_at<20>(p),
+            be_at<21, std::uint32_t>(p),
+            char_at<25>(p),
+            char_at<26>(p),
+            {char_at<27>(p), char_at<28>(p)},
+            char_at<29>(p),
+            char_at<30>(p),
+            char_at<31>(p),
+            char_at<32>(p),
+            char_at<33>(p),
+            be_at<34, std::uint32_t>(p),
+            char_at<38>(p)};
   }
 };
 
@@ -91,12 +121,12 @@ struct StockTradingAction {
   char trading_state;
   char reserved;
   std::array<char, 4> reason;
-  static StockTradingAction decode(const std::uint8_t* p) noexcept {
+  static StockTradingAction decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_symbol(p + 11),
-            load_char(p + 19),
-            load_char(p + 20),
-            {load_char(p + 21), load_char(p + 22), load_char(p + 23), load_char(p + 24)}};
+            symbol_at<11>(p),
+            char_at<19>(p),
+            char_at<20>(p),
+            {char_at<21>(p), char_at<22>(p), char_at<23>(p), char_at<24>(p)}};
   }
 };
 
@@ -106,8 +136,8 @@ struct RegShoRestriction {
   Header h;
   Symbol stock;
   char reg_sho_action;
-  static RegShoRestriction decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_symbol(p + 11), load_char(p + 19)};
+  static RegShoRestriction decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), symbol_at<11>(p), char_at<19>(p)};
   }
 };
 
@@ -120,13 +150,10 @@ struct MarketParticipantPosition {
   char primary_market_maker;
   char market_maker_mode;
   char market_participant_state;
-  static MarketParticipantPosition decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p),
-            {load_char(p + 11), load_char(p + 12), load_char(p + 13), load_char(p + 14)},
-            load_symbol(p + 15),
-            load_char(p + 23),
-            load_char(p + 24),
-            load_char(p + 25)};
+  static MarketParticipantPosition decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), {char_at<11>(p), char_at<12>(p), char_at<13>(p), char_at<14>(p)},
+            symbol_at<15>(p), char_at<23>(p),
+            char_at<24>(p),   char_at<25>(p)};
   }
 };
 
@@ -137,9 +164,9 @@ struct MwcbDeclineLevel {
   std::uint64_t level1;  // Price (8): eight implied decimals
   std::uint64_t level2;
   std::uint64_t level3;
-  static MwcbDeclineLevel decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11), load_be<std::uint64_t>(p + 19),
-            load_be<std::uint64_t>(p + 27)};
+  static MwcbDeclineLevel decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint64_t>(p),
+            be_at<27, std::uint64_t>(p)};
   }
 };
 
@@ -148,8 +175,8 @@ struct MwcbStatus {
   static constexpr std::size_t kLength = 12;
   Header h;
   char breached_level;
-  static MwcbStatus decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_char(p + 11)};
+  static MwcbStatus decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), char_at<11>(p)};
   }
 };
 
@@ -161,9 +188,9 @@ struct IpoQuotingPeriodUpdate {
   std::uint32_t release_time;  // seconds since midnight
   char release_qualifier;
   std::uint32_t ipo_price;
-  static IpoQuotingPeriodUpdate decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_symbol(p + 11), load_be<std::uint32_t>(p + 19),
-            load_char(p + 23), load_be<std::uint32_t>(p + 24)};
+  static IpoQuotingPeriodUpdate decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), symbol_at<11>(p), be_at<19, std::uint32_t>(p), char_at<23>(p),
+            be_at<24, std::uint32_t>(p)};
   }
 };
 
@@ -176,13 +203,13 @@ struct LuldAuctionCollar {
   std::uint32_t upper_price;
   std::uint32_t lower_price;
   std::uint32_t extension;
-  static LuldAuctionCollar decode(const std::uint8_t* p) noexcept {
+  static LuldAuctionCollar decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_symbol(p + 11),
-            load_be<std::uint32_t>(p + 19),
-            load_be<std::uint32_t>(p + 23),
-            load_be<std::uint32_t>(p + 27),
-            load_be<std::uint32_t>(p + 31)};
+            symbol_at<11>(p),
+            be_at<19, std::uint32_t>(p),
+            be_at<23, std::uint32_t>(p),
+            be_at<27, std::uint32_t>(p),
+            be_at<31, std::uint32_t>(p)};
   }
 };
 
@@ -193,8 +220,8 @@ struct OperationalHalt {
   Symbol stock;
   char market_code;
   char action;
-  static OperationalHalt decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_symbol(p + 11), load_char(p + 19), load_char(p + 20)};
+  static OperationalHalt decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), symbol_at<11>(p), char_at<19>(p), char_at<20>(p)};
   }
 };
 
@@ -207,10 +234,10 @@ struct AddOrder {
   std::uint32_t shares;
   Symbol stock;
   std::uint32_t price;
-  static AddOrder decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p),    load_be<std::uint64_t>(p + 11),
-            load_char(p + 19),   load_be<std::uint32_t>(p + 20),
-            load_symbol(p + 24), load_be<std::uint32_t>(p + 32)};
+  static AddOrder decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p),
+            char_at<19>(p),   be_at<20, std::uint32_t>(p),
+            symbol_at<24>(p), be_at<32, std::uint32_t>(p)};
   }
 };
 
@@ -224,14 +251,14 @@ struct AddOrderMpid {
   Symbol stock;
   std::uint32_t price;
   std::array<char, 4> attribution;
-  static AddOrderMpid decode(const std::uint8_t* p) noexcept {
+  static AddOrderMpid decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_be<std::uint64_t>(p + 11),
-            load_char(p + 19),
-            load_be<std::uint32_t>(p + 20),
-            load_symbol(p + 24),
-            load_be<std::uint32_t>(p + 32),
-            {load_char(p + 36), load_char(p + 37), load_char(p + 38), load_char(p + 39)}};
+            be_at<11, std::uint64_t>(p),
+            char_at<19>(p),
+            be_at<20, std::uint32_t>(p),
+            symbol_at<24>(p),
+            be_at<32, std::uint32_t>(p),
+            {char_at<36>(p), char_at<37>(p), char_at<38>(p), char_at<39>(p)}};
   }
 };
 
@@ -242,9 +269,9 @@ struct OrderExecuted {
   std::uint64_t ref;
   std::uint32_t shares;
   std::uint64_t match;
-  static OrderExecuted decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11), load_be<std::uint32_t>(p + 19),
-            load_be<std::uint64_t>(p + 23)};
+  static OrderExecuted decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint32_t>(p),
+            be_at<23, std::uint64_t>(p)};
   }
 };
 
@@ -257,13 +284,13 @@ struct OrderExecutedWithPrice {
   std::uint64_t match;
   char printable;  // 'Y' or 'N'
   std::uint32_t price;
-  static OrderExecutedWithPrice decode(const std::uint8_t* p) noexcept {
+  static OrderExecutedWithPrice decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_be<std::uint64_t>(p + 11),
-            load_be<std::uint32_t>(p + 19),
-            load_be<std::uint64_t>(p + 23),
-            load_char(p + 31),
-            load_be<std::uint32_t>(p + 32)};
+            be_at<11, std::uint64_t>(p),
+            be_at<19, std::uint32_t>(p),
+            be_at<23, std::uint64_t>(p),
+            char_at<31>(p),
+            be_at<32, std::uint32_t>(p)};
   }
 };
 
@@ -273,8 +300,8 @@ struct OrderCancel {
   Header h;
   std::uint64_t ref;
   std::uint32_t shares;
-  static OrderCancel decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11), load_be<std::uint32_t>(p + 19)};
+  static OrderCancel decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint32_t>(p)};
   }
 };
 
@@ -283,8 +310,8 @@ struct OrderDelete {
   static constexpr std::size_t kLength = 19;
   Header h;
   std::uint64_t ref;
-  static OrderDelete decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11)};
+  static OrderDelete decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p)};
   }
 };
 
@@ -296,9 +323,9 @@ struct OrderReplace {
   std::uint64_t new_ref;
   std::uint32_t shares;
   std::uint32_t price;
-  static OrderReplace decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11), load_be<std::uint64_t>(p + 19),
-            load_be<std::uint32_t>(p + 27), load_be<std::uint32_t>(p + 31)};
+  static OrderReplace decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint64_t>(p),
+            be_at<27, std::uint32_t>(p), be_at<31, std::uint32_t>(p)};
   }
 };
 
@@ -312,14 +339,14 @@ struct Trade {
   Symbol stock;
   std::uint32_t price;
   std::uint64_t match;
-  static Trade decode(const std::uint8_t* p) noexcept {
+  static Trade decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_be<std::uint64_t>(p + 11),
-            load_char(p + 19),
-            load_be<std::uint32_t>(p + 20),
-            load_symbol(p + 24),
-            load_be<std::uint32_t>(p + 32),
-            load_be<std::uint64_t>(p + 36)};
+            be_at<11, std::uint64_t>(p),
+            char_at<19>(p),
+            be_at<20, std::uint32_t>(p),
+            symbol_at<24>(p),
+            be_at<32, std::uint32_t>(p),
+            be_at<36, std::uint64_t>(p)};
   }
 };
 
@@ -332,13 +359,13 @@ struct CrossTrade {
   std::uint32_t price;
   std::uint64_t match;
   char cross_type;
-  static CrossTrade decode(const std::uint8_t* p) noexcept {
+  static CrossTrade decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_be<std::uint64_t>(p + 11),
-            load_symbol(p + 19),
-            load_be<std::uint32_t>(p + 27),
-            load_be<std::uint64_t>(p + 31),
-            load_char(p + 39)};
+            be_at<11, std::uint64_t>(p),
+            symbol_at<19>(p),
+            be_at<27, std::uint32_t>(p),
+            be_at<31, std::uint64_t>(p),
+            char_at<39>(p)};
   }
 };
 
@@ -347,8 +374,8 @@ struct BrokenTrade {
   static constexpr std::size_t kLength = 19;
   Header h;
   std::uint64_t match;
-  static BrokenTrade decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_be<std::uint64_t>(p + 11)};
+  static BrokenTrade decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), be_at<11, std::uint64_t>(p)};
   }
 };
 
@@ -365,17 +392,17 @@ struct Noii {
   std::uint32_t current_reference_price;
   char cross_type;
   char price_variation_indicator;
-  static Noii decode(const std::uint8_t* p) noexcept {
+  static Noii decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
-            load_be<std::uint64_t>(p + 11),
-            load_be<std::uint64_t>(p + 19),
-            load_char(p + 27),
-            load_symbol(p + 28),
-            load_be<std::uint32_t>(p + 36),
-            load_be<std::uint32_t>(p + 40),
-            load_be<std::uint32_t>(p + 44),
-            load_char(p + 48),
-            load_char(p + 49)};
+            be_at<11, std::uint64_t>(p),
+            be_at<19, std::uint64_t>(p),
+            char_at<27>(p),
+            symbol_at<28>(p),
+            be_at<36, std::uint32_t>(p),
+            be_at<40, std::uint32_t>(p),
+            be_at<44, std::uint32_t>(p),
+            char_at<48>(p),
+            char_at<49>(p)};
   }
 };
 
@@ -385,8 +412,8 @@ struct RetailInterest {
   Header h;
   Symbol stock;
   char interest_flag;
-  static RetailInterest decode(const std::uint8_t* p) noexcept {
-    return {decode_header(p), load_symbol(p + 11), load_char(p + 19)};
+  static RetailInterest decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p), symbol_at<11>(p), char_at<19>(p)};
   }
 };
 
@@ -437,60 +464,60 @@ class FrameError : public std::runtime_error {
 // Checks a payload against the length table and calls the visitor with the decoded message.
 // Throws FrameError for an empty payload, an unknown type or a wrong length.
 template <class Visitor>
-void dispatch(const std::uint8_t* p, std::size_t len, std::uint64_t offset, Visitor&& v) {
-  if (len == 0) throw FrameError(offset, 0, 0, 0);  // the end frame carries no message
+void dispatch(Payload p, std::uint64_t offset, Visitor&& v) {
+  if (p.empty()) throw FrameError(offset, 0, 0, 0);  // the end frame carries no message
   const unsigned char type = p[0];
   const std::size_t expected = kMessageLength[type];
-  if (expected != len) throw FrameError(offset, type, expected, len);
+  if (expected != p.size()) throw FrameError(offset, type, expected, p.size());
   switch (type) {
     case 'S':
-      return v(SystemEvent::decode(p));
+      return v(SystemEvent::decode(p.first<SystemEvent::kLength>()));
     case 'R':
-      return v(StockDirectory::decode(p));
+      return v(StockDirectory::decode(p.first<StockDirectory::kLength>()));
     case 'H':
-      return v(StockTradingAction::decode(p));
+      return v(StockTradingAction::decode(p.first<StockTradingAction::kLength>()));
     case 'Y':
-      return v(RegShoRestriction::decode(p));
+      return v(RegShoRestriction::decode(p.first<RegShoRestriction::kLength>()));
     case 'L':
-      return v(MarketParticipantPosition::decode(p));
+      return v(MarketParticipantPosition::decode(p.first<MarketParticipantPosition::kLength>()));
     case 'V':
-      return v(MwcbDeclineLevel::decode(p));
+      return v(MwcbDeclineLevel::decode(p.first<MwcbDeclineLevel::kLength>()));
     case 'W':
-      return v(MwcbStatus::decode(p));
+      return v(MwcbStatus::decode(p.first<MwcbStatus::kLength>()));
     case 'K':
-      return v(IpoQuotingPeriodUpdate::decode(p));
+      return v(IpoQuotingPeriodUpdate::decode(p.first<IpoQuotingPeriodUpdate::kLength>()));
     case 'J':
-      return v(LuldAuctionCollar::decode(p));
+      return v(LuldAuctionCollar::decode(p.first<LuldAuctionCollar::kLength>()));
     case 'h':
-      return v(OperationalHalt::decode(p));
+      return v(OperationalHalt::decode(p.first<OperationalHalt::kLength>()));
     case 'A':
-      return v(AddOrder::decode(p));
+      return v(AddOrder::decode(p.first<AddOrder::kLength>()));
     case 'F':
-      return v(AddOrderMpid::decode(p));
+      return v(AddOrderMpid::decode(p.first<AddOrderMpid::kLength>()));
     case 'E':
-      return v(OrderExecuted::decode(p));
+      return v(OrderExecuted::decode(p.first<OrderExecuted::kLength>()));
     case 'C':
-      return v(OrderExecutedWithPrice::decode(p));
+      return v(OrderExecutedWithPrice::decode(p.first<OrderExecutedWithPrice::kLength>()));
     case 'X':
-      return v(OrderCancel::decode(p));
+      return v(OrderCancel::decode(p.first<OrderCancel::kLength>()));
     case 'D':
-      return v(OrderDelete::decode(p));
+      return v(OrderDelete::decode(p.first<OrderDelete::kLength>()));
     case 'U':
-      return v(OrderReplace::decode(p));
+      return v(OrderReplace::decode(p.first<OrderReplace::kLength>()));
     case 'P':
-      return v(Trade::decode(p));
+      return v(Trade::decode(p.first<Trade::kLength>()));
     case 'Q':
-      return v(CrossTrade::decode(p));
+      return v(CrossTrade::decode(p.first<CrossTrade::kLength>()));
     case 'B':
-      return v(BrokenTrade::decode(p));
+      return v(BrokenTrade::decode(p.first<BrokenTrade::kLength>()));
     case 'I':
-      return v(Noii::decode(p));
+      return v(Noii::decode(p.first<Noii::kLength>()));
     case 'N':
-      return v(RetailInterest::decode(p));
+      return v(RetailInterest::decode(p.first<RetailInterest::kLength>()));
     default:
       break;
   }
-  throw FrameError(offset, type, expected, len);  // unreachable: the table covers the switch
+  throw FrameError(offset, type, expected, p.size());  // unreachable: the table covers the switch
 }
 
 }  // namespace itchl3

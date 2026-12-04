@@ -37,7 +37,7 @@ class Completeness {
   void reset();
 
   // Takes every frame in stream order. Throws FrameError on a frame that breaks C1.
-  void on_frame(std::uint64_t offset, const std::uint8_t* payload, std::size_t len);
+  void on_frame(std::uint64_t offset, Payload payload);
 
   // Results, valid once the whole stream was read.
   bool c3_met() const;
@@ -60,7 +60,7 @@ class Completeness {
 
  private:
   // A message whose length on_frame has checked against its type.
-  void on_message(const Header& h, const std::uint8_t* payload);
+  void on_message(const Header& h, Payload payload);
 
   bool last_frame_was_end_ = false;
   std::uint64_t last_timestamp_ = 0;

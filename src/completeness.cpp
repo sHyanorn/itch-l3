@@ -19,21 +19,21 @@ void Completeness::reset() {
   offset_ = 0;
 }
 
-void Completeness::on_frame(std::uint64_t offset, const std::uint8_t* payload, std::size_t len) {
+void Completeness::on_frame(std::uint64_t offset, Payload payload) {
   if (end_frames > 0) ++frames_after_end;
-  if (len == 0) {
+  if (payload.empty()) {
     ++end_frames;
     last_frame_was_end_ = true;
     return;
   }
   last_frame_was_end_ = false;
   const std::size_t expected = kMessageLength[payload[0]];
-  if (expected != len) throw FrameError(offset, payload[0], expected, len);
+  if (expected != payload.size()) throw FrameError(offset, payload[0], expected, payload.size());
   offset_ = offset;
-  on_message(decode_header(payload), payload);
+  on_message(decode_header(payload.first<kHeaderLength>()), payload);
 }
 
-void Completeness::on_message(const Header& h, const std::uint8_t* payload) {
+void Completeness::on_message(const Header& h, Payload payload) {
   const auto type = static_cast<unsigned char>(h.type);
   const std::size_t t = kTypeIndex[type];
   ++messages;
@@ -43,7 +43,7 @@ void Completeness::on_message(const Header& h, const std::uint8_t* payload) {
 
   if (h.type == StockDirectory::kType) {
     announced[h.locate] = 1;
-    symbols[h.locate] = load_symbol(payload + 11);
+    symbols[h.locate] = symbol_at<11>(payload.first<StockDirectory::kLength>());
   }
   if (h.locate != 0 && announced[h.locate] == 0) {
     if (c5_violations == 0) c5_first_offset = offset_;
