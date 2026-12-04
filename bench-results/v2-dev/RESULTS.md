@@ -1,8 +1,15 @@
 # v2 development: results
 
-Part 1 separated the book from the study built on it (a `PriceLevels` concept, spans for payloads, `Book` with a listener, three targets, one dispatch per frame, the state digest outside the timed part, queries on the book) and changed nothing any command writes; no figure that its rule reads became slower. Part 2 made five changes for speed, one at a time: the dispatch and the decoders forced inline (kept), one index search per message (kept), 2 MiB pages for pool, index and level arena (kept), the index slot of a message 8 frames ahead prefetched (no difference shown; reverted), and the price-indexed array's window recentred on the best price (kept; the sorted array stays the default). Measured in one slot, `tip` (58bab7f, the sorted array) against `base` (801025c): `handler` throughput with the digests added back is 14.6% higher on BX and 21.1% higher on the main file, `native` decode 21.8% and 21.7% higher; on the main file every percentile of the time per message is lower (p50 from 180 to 161 ns, p99 from 634 to 554 ns) and the maximum falls from 97 ms, the digest at System Event `M`, to 4.4 ms. A main file `handler` run peaks 9.9 MiB higher, 9.3 MiB of it from touching pool and index whole in 2 MiB pages (slot 3).
+The question: does separating the book from the study keep its speed, and which of five changes for speed, each kept or dropped by a rule written before its runs, make it faster. Part 1 separated the book from the study built on it (a `PriceLevels` concept, spans for payloads, `Book` with a listener, three targets, one dispatch per frame, the state digest outside the timed part, queries on the book) and changed nothing any command writes; no figure that its rule reads became slower. Part 2 kept four changes, the dispatch and the decoders forced inline, one index search per message, 2 MiB pages for pool, index and level arena, and the price-indexed array's window recentred on the best price, and reverted one, the index slot of a message 8 frames ahead prefetched, which showed no difference; the sorted array stays the default. Measured in one slot, `tip` (58bab7f, the sorted array) against `base` (801025c): `handler` throughput with the digests added back is 14.6% higher on BX and 21.1% higher on the main file, `native` decode 21.8% and 21.7% higher; on the main file every percentile of the time per message is lower (p50 from 180 to 161 ns, p99 from 634 to 554 ns) and the maximum falls from 97 ms, the digest at System Event `M`, to 4.4 ms. A main file `handler` run peaks 9.9 MiB higher; in slot 3 the 2 MiB pages alone added 9.3 MiB (inferred: pool and index touched whole). The main limit: every figure comes from one laptop under WSL2 and from two days of data, one BX day and one main-file day; a gain is called faster only where the ranges of 10 rounds (5 for `latency`) are apart, several predictions missed (`search` on BX, `prefetch`, `window`'s 15% to 40%), and two causes stay untraced (the slower `portable` decode and the faster BX `handler` at `split`).
 
 Results of the slots that PLAN.md fixed before any change or run, one section per slot. Every figure is copied or computed from `SLOT/summary.json` (which `code/v2dev.py summary` computes from `SLOT/runs.jsonl` and the run files) unless it names another file. Medians with minimum and maximum over valid rounds; "different" means the ranges do not overlap (PROTOCOL.md 6.5). These are development results; none of v1's results changes.
+
+## Limits
+
+- One machine and two days of data, as the first paragraph says; the ranges hold for this laptop under WSL2, on one vCPU whose core Windows chose.
+- Untraced: why `portable` decode became slower at `split` (removing the out-of-line decoders did not restore it) and why BX `handler` became faster at `split`.
+- Slot 1 departs from PROTOCOL.md 6.6 in one job (`s1-main-h2`, below).
+- Not done from the second code review, each more than an hour of work: `BookConfig`'s defaults are the correctness run's sizes (pool and index of 256 MiB each, written in the constructor, and a 512 MiB arena), heavy for a program that follows a few symbols, and the queries take the side as a `char`, so any value other than `'B'` reads the asks; and there are no install or package rules, so `find_package(itchl3)` is not possible and only `add_subdirectory` is tested. The listener's events after a change must be `noexcept`, which `Book` checks at compile time; no test shows that a throwing listener fails to compile.
 
 ## Slot 1: `base` (801025c) against `split` (22e3c40)
 
@@ -16,11 +23,11 @@ Found: the restructure is not slower anywhere the rule reads, so `split` lands. 
 |---|---|---|---|---|---|
 | `s1-bx` | 78 | 77 | 09:09:57Z | 09:16:13Z | first attempt |
 | `s1-main-h1` | 12 | 12 | 09:17:19Z | 09:29:10Z | first attempt |
-| `s1-main-h2` | 10 | 10 | 09:46:06Z | 09:55:54Z | fifth attempt (below) |
+| `s1-main-h2` | 10 | 10 | 09:46:06Z | 09:55:54Z | fifth attempt, in a second start (below) |
 | `s1-main-l1` | 6 | 6 | 09:56:57Z | 10:04:59Z | first attempt |
 | `s1-main-l2` | 6 | 6 | 10:06:02Z | 10:14:05Z | first attempt |
 
-`s1-main-h2`'s precheck failed four times before it passed (`s1-main-h2/precheck.txt`): at 09:30:13Z WSL's load average was 1.38; at 09:36:18Z, 09:40:03Z and 09:42:19Z WSL had been up for less than 300 s, because it had stopped while no WSL client was open during the 5-minute wait between attempts and started again. From 09:38:30Z an idle client kept WSL running. The jobs were started again from `s1-main-h2` at 09:39Z; the attempt at 09:42:19Z came from the first start's job, still waiting, which was then stopped. No run overlapped another. `itchl3` wrote 68 lines to its run logs for the 34 runs on the main file, all with exit status 0 (`itchl3-runlog.jsonl`).
+`s1-main-h2`'s precheck passed at its fifth attempt, in two starts of the job (`s1-main-h2/precheck.txt`). The first start failed at 09:30:13Z (WSL's load average 1.38), 09:36:18Z and 09:42:19Z (WSL up for less than 300 s). WSL had restarted (uptime 2 s at 09:36:18Z); inferred: it stops when no WSL client is open, as during the 5-minute wait between attempts. From 09:38:30Z it stayed up. A second start of the jobs from `s1-main-h2`, begun at 09:39Z, failed at 09:40:03Z (uptime 92 s) and passed at 09:46:04Z; the first start was stopped after its third failure. This departs from PROTOCOL.md 6.6 and PLAN.md, which give a job three attempts and then move its measurement to a later slot: the job was started again before its first start had failed three times, and its runs, rounds 6 to 10 of the main file's `handler`, are kept. No run overlapped another. `itchl3` wrote 68 lines to its run logs for the 34 runs on the main file, all with exit status 0 (`itchl3-runlog.jsonl`).
 
 ### Throughput
 
@@ -82,8 +89,8 @@ Read on 2026-12-04 from 10:19Z to 10:24Z (`date -u`) in slot 1's four builds, be
 Found: at `split` the decode loop calls some message decoders out of line, while `base`'s `portable` loop called nothing. Each message length now has its own `decode_header<N>`, since the fixed-extent span makes the length part of the type, and GCC inlines each instantiation on its own terms.
 
 - `portable`: the loop, now inside `run_bench`, calls `decode_header<19>` for every Order Delete `D` (Broken Trade `B` decodes the same 19 bytes the same way, and both entries of the jump table lead to that code), `AddOrderMpid::decode` for every `F`, `decode_header<12>` for `S` and `StockDirectory::decode` for `R`. `D` is 405 per mille of BX's messages (11,821,540 of 29,156,757, `bench-results/dev-slot-1/slot.check.json`). In `base` one `decode_header` served every type and was inlined into each case. The time per message went from 6.58 to 6.89 ns; spread over the `D` messages, 0.76 ns per call.
-- `native`: the loop calls `AddOrder::decode` for every `A` (419 per mille of BX's messages) and `AddOrderMpid::decode` for every `F`, where `base` called `dispatch` for every message. That is 58% fewer calls, and the time per message fell from 7.80 to 7.19 ns, about 1.05 ns per call removed, in line with the explanation experiments' estimate of about 1 ns.
-- `handler` and `latency`: `dispatch<Study<SortedLevels>&>`, called once per message in both builds, itself calls `AddOrder::decode` for every `A` in `native` and `AddOrderMpid::decode` for every `F` in both; `base`'s `dispatch<Handler<SortedLevels>&>` called no decoder.
+- `native`: the loop calls `AddOrder::decode` for every `A` (419 per mille of BX's messages), `AddOrderMpid::decode` for every `F`, and the decoders of `R`, `H` and `h`, where `base` called `dispatch` for every message. That is 58% fewer calls, and the time per message fell from 7.80 to 7.19 ns, about 1.05 ns per call removed, in line with the explanation experiments' estimate of about 1 ns.
+- `handler` and `latency`: `dispatch<Study<SortedLevels>&>`, called once per message in both builds, itself calls `AddOrder::decode` for every `A` in `native`, `AddOrderMpid::decode` for every `F` and `StockDirectory::decode` for every `R` in both, and the decoders of `H` and `h` in `native`; `base`'s `dispatch<Handler<SortedLevels>&>` called no decoder.
 
 These are the calls the disassembly shows; whether they are the whole cause, slot 2 measures. For `inline` this means: PLAN.md's change puts the switch and the decoding in every loop that calls `dispatch`, and the disassembly is to show no out-of-line call in the `decode`, `handler` and `latency` loops of both builds. At `split` the decoding no longer sits inside `dispatch` alone, so `inline` marks `decode_header` and each message's `decode` `[[gnu::always_inline]]` together with `dispatch`. If these calls are the cause, `portable` decode at `inline` is faster than at `split` and close to `base`'s; PLAN.md's prediction for `portable` (no difference shown) stays as written and is read as measured. The `noinline` build, measured and not kept, is `inline` with `dispatch` marked `[[gnu::noinline]]` and the decoders still inline inside it, so `noinline` against `inline` differs in the call to `dispatch` per message.
 
@@ -91,7 +98,7 @@ Slot 2 therefore runs PLAN.md's table with `noinline` added: `decode` in both bu
 
 ## Slot 2: `inline` (7ac9d2d), `noinline` (7661bd7) and `search` (4fb133e)
 
-Found: forcing the dispatch and the decoders inline makes `native` decode faster by 11% on BX and 12% on the main file and puts it above `portable`, so the explanation experiments' mechanism is confirmed by intervention; putting the call to `dispatch` back costs 1.0 to 1.4 ns per message. `inline` and `search` are kept: no configuration is slower. `search` is faster in the main file's time per message from p50 to p99.9; its throughput gains (4.0% on BX, 3.7% on the main file at the median) are inside the ranges. `portable` decode is not faster at `inline`, so the out-of-line decoders that the trace found are not what made it slower at `split`; that cause is still not traced.
+Found: forcing the dispatch and the decoders inline makes `native` decode faster by 11% on BX and 12% on the main file and puts it above `portable`, so the explanation experiments' mechanism is confirmed by intervention; putting the call to `dispatch` back costs 1.0 to 1.4 ns per message. `inline` and `search` are kept: no configuration is slower. `search` is faster in the main file's time per message from p50 to p99.9; its median throughput is 4.0% higher on BX and 3.7% higher on the main file, inside the ranges (no difference shown). `portable` decode is not faster at `inline`, so removing the out-of-line decoders that the trace found did not bring it back to `base`'s speed; whether they contribute is not isolated, and the cause of the slower `portable` decode at `split` is still not traced.
 
 ### The slot
 
@@ -122,7 +129,7 @@ Messages per second, median (minimum to maximum), and ns per message at the medi
 
 - `inline` against `split`: `native` faster on both files, by 0.73 and 0.78 ns per message; `portable` on BX no difference shown.
 - `inline`, `native` against `portable`: above on both files, by 7.5% on BX and 6.8% on the main file.
-- `noinline` against `inline`: slower in all three, by 1.42 ns per message (`native`, BX), 1.05 ns (`portable`, BX) and 1.38 ns (`native`, main file). `noinline`'s `native` decode on BX is within 1.5% of `base`'s in slot 1 (128,243,794), where `base` also called `dispatch` once per message.
+- `noinline` against `inline`: slower in all three, by 1.42 ns per message (`native`, BX), 1.05 ns (`portable`, BX) and 1.38 ns (`native`, main file). `noinline`'s `native` decode on BX is 1.5% below `base`'s in slot 1 (128,243,794; another slot, so not compared by range), where `base` also called `dispatch` once per message.
 
 ### Throughput and time per message
 
@@ -152,7 +159,7 @@ Peak resident memory of a main file `handler` run: 188,356 KiB at `inline`, 188,
 ### Against the prediction
 
 - `inline`. Prediction: `native` decode faster by 10% to 20% on both files, its range then overlapping `portable`'s or above it; `portable` decode no difference shown; BX `handler` no difference shown or faster by up to 5%; BX `latency` p50 and p99 no difference shown. Result: 11.3% and 12.4%, above `portable`; `portable` no difference shown; BX `handler` no difference shown; p99 no difference shown, p50 faster by 1 ns. As predicted except BX p50, missed by being faster.
-- The trace's expectation, written before this slot, that `portable` decode at `inline` would be faster than at `split` and close to `base`'s: not met. The out-of-line `decode_header<19>` call per `D` does not explain the slower `portable` decode of `split`.
+- The trace's expectation, written before this slot, that `portable` decode at `inline` would be faster than at `split` and close to `base`'s: not met. Removing the out-of-line `decode_header<19>` call per `D` did not restore `base`'s `portable` decode; the slowdown is not traced.
 - `noinline` (no prediction of its own; the mechanism run the other way): one call per message costs 1.0 to 1.4 ns, in line with the explanation experiments' estimate of about 1 ns.
 - `search`. Prediction: BX `handler` faster by 3% to 10%; main file `handler` faster by 1% to 4%, ranges possibly overlapping; BX `latency` p50 lower by 1 to 4 ns; main file `latency` no difference shown. Result: BX `handler` 4.0% at the median, ranges overlapping, so no difference shown: missed. Main file `handler` 3.7% at the median, ranges overlapping: as predicted. BX p50 2 ns lower at the median, ranges overlapping: missed. Main file `latency` faster at p50 to p99.9: missed, by being faster.
 
@@ -168,7 +175,7 @@ Slot 3 starts from `search`.
 
 ## Slot 3: `huge` (05c0155) and `prefetch` (9d9a4be)
 
-Found: 2 MiB pages make the main file's `handler` 11.5% faster and its time per message lower at every percentile from p50 to p99.99; huge pages were granted for all of pool and index in every run. Prefetching the index slot 8 frames ahead makes no difference on either file, so it is reverted. `huge` is kept.
+Found: 2 MiB pages make the main file's `handler` 11.5% faster and its time per message lower at every percentile from p50 to p99.99; huge pages were granted for all of pool and index in every run. Prefetching the index slot 8 frames ahead shows no difference on either file, so it is reverted. `huge` is kept.
 
 ### The slot
 
@@ -212,7 +219,7 @@ In every run of `huge` and `prefetch` the process held pool and index in huge pa
 
 ### Against the prediction
 
-- `huge`. Prediction: huge-page bytes at least the pool's and the index's in every run: met. Minor faults of a main file `handler` run from about 62,600 to under 2,000: 62,788 to 2,771, missed (the loop itself takes 47 to 49). Main file `handler` faster by 3% to 12%: 11.5%, as predicted. BX at 1,924,078 faster by 3% to 15%: 8.7%, as predicted. BX at 76,126 no difference shown: faster by 3.9%, missed. Main file `latency` p50 lower by 5 to 25 ns: 14 ns, as predicted; p99.99 no difference shown: faster, missed. Peak resident memory up by 5 to 10 MiB: 9.3 MiB, as predicted.
+- `huge`. Prediction: huge-page bytes at least the pool's and the index's in every run: met. Minor faults of a main file `handler` run from about 62,600 to under 2,000: 62,788 to 2,771, missed (the loop itself takes 47 to 49). Main file `handler` faster by 3% to 12%: 11.5%, as predicted. BX at 1,924,078 faster by 3% to 15%: 8.7%, as predicted. BX at 76,126 no difference shown: faster by 3.9%, missed. Main file `latency` p50 lower by 5 to 25 ns: 14 ns, as predicted; p99.99 no difference shown: faster, missed. Peak resident memory up by 5 to 10 MiB: 9.3 MiB, as predicted. `check` and `dump` holding pool and index from the start: not measured.
 - `prefetch`. Prediction: main file `handler` faster by 5% to 15%; BX at 1,924,078 faster by 10% to 35%; BX at 76,126 no difference shown or slower by up to 3%; main file `latency` p50 lower by 10 to 50 ns. Result: no difference shown anywhere (main file 0.4% at the median, BX at 1,924,078 0.5% lower, p50 161 ns in both). Only the BX at 76,126 part holds.
 
 ### Verdicts
@@ -283,7 +290,7 @@ Messages per second, `native`:
 | BX, `decode` | 128,321,405 (126,927,605 to 128,933,155) | 156,280,018 (155,310,792 to 156,939,428) | | faster |
 | Main file, `decode` | 133,376,174 (131,711,667 to 133,778,681) | 162,300,335 (160,839,444 to 162,749,632) | | faster |
 
-Per message at the median: BX `handler` 46.78 to 40.77 ns, main file `handler` 160.70 to 132.22 ns, BX `decode` 7.79 to 6.40 ns, main file `decode` 7.50 to 6.16 ns.
+Per message at the median (`tip` as measured): BX `handler` 46.78 to 40.77 ns, main file `handler` 160.70 to 132.22 ns, BX `decode` 7.79 to 6.40 ns, main file `decode` 7.50 to 6.16 ns.
 
 `latency`, `native`, ns, over all messages:
 
@@ -303,7 +310,7 @@ Per message at the median: BX `handler` 46.78 to 40.77 ns, main file `handler` 1
 
 ### Against the prediction
 
-- `window`. Prediction: lookups served by the sorted array from about 575 per mille to under 50: 580 to 3, as predicted. Fewer than one recentring per 1,000 messages: 2.6 per 1,000, missed. `array` `handler` on BX faster by 15% to 40%: 8.7%, missed. Its `latency` p99 lower: 11 ns higher, missed. Arena use unchanged: 116,797,728 against 118,008,576 bytes, as predicted. In D009's comparison `sorted` stays the default, `array`'s range below `sorted`'s: as predicted.
+- `window`. Prediction: lookups served by the sorted array from about 575 per mille to under 50: 580 to 3, as predicted. Fewer than one recentring per 1,000 messages: 2.6 per 1,000, missed. `array` `handler` on BX faster by 15% to 40%: 8.7%, missed. Its `latency` p99 lower: 11 ns higher, missed. Arena use unchanged: 1.0% lower (116,797,728 against 118,008,576 bytes); predicted unchanged. In D009's comparison `sorted` stays the default, `array`'s range below `sorted`'s: as predicted.
 - `base` against `tip`: PLAN.md predicts no figure; reported as measured.
 
 ### Verdicts
