@@ -1,0 +1,50 @@
+== base portable (801025c)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>: 3
+== base native (801025c)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode: 1
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels> -> void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>: 3
+== split portable (22e3c40)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> itchl3::AddOrderMpid::decode: 1
+  itchl3::run_bench -> itchl3::Header itchl3::decode_header<12ul>: 1
+  itchl3::run_bench -> itchl3::Header itchl3::decode_header<19ul>: 1
+  itchl3::run_bench -> itchl3::StockDirectory::decode: 1
+  void itchl3::(anonymous namespace)::time_book<itchl3::ArrayLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::SortedLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&>: 3
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::StockDirectory::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::StockDirectory::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::StockDirectory::decode: 1
+== split native (22e3c40)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> itchl3::AddOrder::decode: 1
+  itchl3::run_bench -> itchl3::AddOrderMpid::decode: 1
+  itchl3::run_bench -> itchl3::OperationalHalt::decode: 1
+  itchl3::run_bench -> itchl3::StockDirectory::decode: 1
+  itchl3::run_bench -> itchl3::StockTradingAction::decode: 1
+  void itchl3::(anonymous namespace)::time_book<itchl3::ArrayLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::SortedLevels> -> void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&>: 3
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::AddOrder::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::StockDirectory::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&> -> itchl3::StockTradingAction::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::AddOrder::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::OperationalHalt::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::StockDirectory::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&> -> itchl3::StockTradingAction::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::AddOrder::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::AddOrderMpid::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::OperationalHalt::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::StockDirectory::decode: 1
+  void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&> -> itchl3::StockTradingAction::decode: 1
