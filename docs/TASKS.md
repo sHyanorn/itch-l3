@@ -55,9 +55,9 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] Reference outputs, the decompressed copy and MeatPy's intermediate file deleted
 
 ## M6 Results
-- [ ] `docs/BENCHMARKS.md`: machine, method, results, every run of the run log, limits
-- [ ] README: summary, results with their machine, how to run, limits
-- [ ] DATA.md: hashes, message counts, uncompressed sizes
+- [x] `docs/BENCHMARKS.md`: machine, method, results, every run of the run log, limits
+- [x] README: summary, results with their machine, how to run, limits
+- [x] DATA.md: hashes, message counts, uncompressed sizes
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
