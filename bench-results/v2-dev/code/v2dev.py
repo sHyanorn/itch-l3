@@ -19,8 +19,14 @@ OUT.time, and appends one line to SLOT/runs.jsonl. Exit status 0 if the run is v
 `summary` writes SLOT/summary.json: per configuration the median, minimum and maximum over valid
 rounds (8 of 10, 4 of 5), `handler` throughput also with the digests' cycles added back to the
 timed cycles, the digest times, resource use, and the values of the slot's rule. Integers only.
+
+In slot 4 the label `tip` is decided by the slot's first job, s4-bx-levels: its build is that of
+`window` if `window`'s rule keeps the recentring, else that of `huge`, and its level structure is
+the one PROTOCOL.md 6.8 chooses from that job. Every later job reads it from SLOT/runs.jsonl when
+it schedules and records its runs, and stops if s4-bx-levels cannot decide it.
 """
 
+import functools
 import hashlib
 import json
 import os
@@ -39,6 +45,7 @@ LABELS = {
     "search": "4fb133eb3abad2420676a34e6e05fbd0d87f6506",
     "huge": "05c01551e73e5c823bc40fb630051063224b1f5a",
     "prefetch": "9d9a4befce17aa7048b0c6c9917d4dd970ad7bd9",
+    "window": "58bab7fe3b1e4031773404f3d9438998d2a596c8",
 }
 FLAGS = {"portable": "-O2 -DNDEBUG", "native": "-O3 -march=native -DNDEBUG"}
 BX = "data/20191230.BX_ITCH_50.gz"
@@ -48,9 +55,13 @@ CHECKS = {BX: "check/bx.check.json", MAIN: "check/main.check.json"}
 PEAK = {BX: 76126, MAIN: 1924078}
 
 
-def cfg(mode, preset, label, peak=None):
-    name = f"{mode}-{preset}-{label}" + (f"-p{peak}" if peak else "")
-    return {"name": name, "mode": mode, "preset": preset, "label": label, "peak": peak}
+BOOK_MODES = ("handler", "latency", "handler-memory")
+
+
+def cfg(mode, preset, label, peak=None, levels=None):
+    """levels: the level structure of a mode with a book, `sorted` if not given."""
+    name = f"{mode}-{preset}-{label}" + (f"-{levels}" if levels else "") + (f"-p{peak}" if peak else "")
+    return {"name": name, "mode": mode, "preset": preset, "label": label, "peak": peak, "levels": levels}
 
 
 def pair(mode, preset="native", labels=("base", "split")):
@@ -63,6 +74,10 @@ S2_MAIN_DECODE = [cfg("decode", "native", l) for l in S2_DECODE] + [cfg("decode"
 S3 = ("search", "huge", "prefetch")
 S3_PEAKS = (76126, 1924078)  # BX's own peak, and the main file's, whose index takes 64 MiB
 S3_BX = [cfg(m, "native", l, p) for p in S3_PEAKS for m in ("handler", "latency") for l in S3]
+# D009's comparison with `window`, and `array` at the kept commit before it.
+S4_STRUCTURES = (("window", "map"), ("window", "sorted"), ("window", "array"), ("huge", "array"))
+S4_LEVELS = [cfg(m, "native", l, levels=s) for m in ("handler", "latency") for l, s in S4_STRUCTURES]
+S4 = ("base", "tip")
 
 
 ALL = range(11)
@@ -98,6 +113,19 @@ SLOTS = {
         "s3-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=S3)},
         "s3-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=S3)},
     },
+    "slot4": {
+        "s4-bx-levels": {"file": BX, "rounds": ALL, "configs": S4_LEVELS},
+        "s4-bx-confirm": {
+            "file": BX,
+            "rounds": ALL,
+            "configs": pair("handler", labels=S4) + pair("latency", labels=S4) + pair("decode", labels=S4),
+        },
+        "s4-main-decode": {"file": MAIN, "rounds": ALL, "configs": pair("decode", labels=S4)},
+        "s4-main-h1": {"file": MAIN, "rounds": range(6), "configs": pair("handler", labels=S4)},
+        "s4-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler", labels=S4)},
+        "s4-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=S4)},
+        "s4-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=S4)},
+    },
 }
 
 
@@ -106,23 +134,32 @@ def job_spec(slot, job):
 
 
 def config(slot, job, name):
-    return next(c for c in job_spec(slot, job)["configs"] if c["name"] == name)
+    return resolve(next(c for c in job_spec(slot, job)["configs"] if c["name"] == name))
+
+
+def resolve(c):
+    """A `tip` configuration with the build it runs (`clone`) and its level structure; any other
+    with its own."""
+    if c["label"] != "tip":
+        return dict(c, clone=c["label"])
+    t = tip()
+    return dict(c, clone=t["clone"], levels=t["levels"] if c["mode"] in BOOK_MODES else None)
 
 
 def binary(c):
-    return f"clones/{c['label']}/build/{c['preset']}/itchl3"
+    return f"clones/{c['clone']}/build/{c['preset']}/itchl3"
 
 
 def args(f, c):
     a = [f, "--mode", c["mode"]]  # the file's name gives its market
-    if c["mode"] in ("handler", "latency", "handler-memory"):
-        a += ["--levels", "sorted", "--peak", str(c["peak"] or PEAK[f])]
+    if c["mode"] in BOOK_MODES:
+        a += ["--levels", c["levels"] or "sorted", "--peak", str(c["peak"] or PEAK[f])]
     return a
 
 
 def schedule(slot, job):
     spec = job_spec(slot, job)
-    configs = spec["configs"]
+    configs = [resolve(c) for c in spec["configs"]]
     lines = []
     for r in spec["rounds"]:
         shift = (r - 1) % len(configs) if r > 0 else 0
@@ -140,7 +177,7 @@ def load(path):
 
 def register(c):
     """Lets tools/bench_summary.py's invalid_reason judge this configuration."""
-    levels = "sorted" if c["mode"] in ("handler", "latency", "handler-memory") else None
+    levels = (c["levels"] or "sorted") if c["mode"] in BOOK_MODES else None
     bs.BY_NAME[c["name"]] = (c["name"], c["preset"], c["mode"], levels)
 
 
@@ -178,7 +215,7 @@ def record(slot, job, rnd, name, attempt, out, exit_status, start, end):
     except (OSError, ValueError):
         run = None
     register(c)
-    expected = {"commit": LABELS[c["label"]], "clean": True, "frozen": True, "flags": FLAGS[c["preset"]]}
+    expected = {"commit": LABELS[c["clone"]], "clean": True, "frozen": True, "flags": FLAGS[c["preset"]]}
     reason = bs.invalid_reason(name, run, exit_status, check, expected)
     line = {
         "job": job,
@@ -384,18 +421,83 @@ def slot3_rule(cf):
     return out
 
 
-RULES = {"slot1": slot1_rule, "slot2": slot2_rule, "slot3": slot3_rule}
+def window_rule(cf):
+    """PLAN.md, `window`: keep the recentring if `array`'s `handler` on BX is not slower than at
+    `huge` and the sorted array serves under 100 per mille of lookups (probe/, counted before the
+    slot). keep is None while the `handler` runs lack figures."""
+    out = {"bx_handler": compare(cf["bx/handler-native-huge-array"], cf["bx/handler-native-window-array"])}
+    for p in bs.PERCENTILES:
+        out[f"bx_latency_{p}"] = latency_compare(cf["bx/latency-native-huge-array"], cf["bx/latency-native-window-array"], p)
+    out["probe"] = {label: load(os.path.join("probe", f"{label}.json")) for label in ("huge", "window")}
+    out["sorted_per_mille"] = out["probe"]["window"]["sorted_per_mille"]
+    verdict = out["bx_handler"]["verdict"]
+    out["keep"] = None if verdict == "not run" else verdict != "slower" and out["sorted_per_mille"] < 100
+    return out
 
 
-def summary(slot):
-    with open(os.path.join(slot, "runs.jsonl")) as f:
-        entries = [json.loads(line) for line in f if line.strip()]
+def d009_rule(cf, array_at):
+    """PROTOCOL.md 6.8 on BX: `map` and `sorted` at `window`, `array` at the kept code."""
+    configs = {}
+    for s, label in (("map", "window"), ("sorted", "window"), ("array", array_at)):
+        configs["handler-" + s] = cf[f"bx/handler-native-{label}-{s}"]
+        lat = cf[f"bx/latency-native-{label}-{s}"]
+        configs["latency-" + s] = dict(lat, latency_ns={"all": lat["latency_ns"]}) if lat["figures"] else lat
+    return dict(bs.choose_structure(configs), array_at=array_at)
+
+
+def slot4_rule(cf):
+    """`window`'s rule and D009's comparison decide `tip`; `base` against `tip` is reported, with
+    no rule."""
+    out = {"window": window_rule(cf)}
+    keep = out["window"]["keep"]
+    if keep is None:
+        return out
+    clone = "window" if keep else "huge"
+    out["d009"] = d009_rule(cf, clone)
+    out["tip"] = {"clone": clone, "levels": out["d009"]["chosen"]}
+    confirm = {}
+    for tag in ("bx", "main"):
+        a, b = cf.get(f"{tag}/handler-native-base"), cf.get(f"{tag}/handler-native-tip")
+        confirm[f"{tag}_handler"] = compare(a, b)
+        confirm[f"{tag}_handler_digests_added"] = compare(a, b, "messages_per_second_digests_added")
+        for p in bs.PERCENTILES:
+            confirm[f"{tag}_latency_{p}"] = latency_compare(cf.get(f"{tag}/latency-native-base"), cf.get(f"{tag}/latency-native-tip"), p)
+        confirm[f"{tag}_decode_native"] = compare(cf.get(f"{tag}/decode-native-base"), cf.get(f"{tag}/decode-native-tip"))
+    out["base_against_tip"] = confirm
+    return out
+
+
+@functools.cache
+def tip():
+    """Slot 4's `tip`, from the runs of s4-bx-levels."""
+    rule = slot4_rule(summaries("slot4", ("s4-bx-levels",)))
+    if "tip" not in rule:
+        raise SystemExit("v2dev.py: s4-bx-levels has no figures for array's handler runs; tip is undecided")
+    return rule["tip"]
+
+
+RULES = {"slot1": slot1_rule, "slot2": slot2_rule, "slot3": slot3_rule, "slot4": slot4_rule}
+
+
+def summaries(slot, jobs=None):
+    """Each configuration of the slot's jobs (all if None), summarised over SLOT/runs.jsonl."""
+    entries = []
+    if os.path.exists(os.path.join(slot, "runs.jsonl")):
+        with open(os.path.join(slot, "runs.jsonl")) as f:
+            entries = [json.loads(line) for line in f if line.strip()]
     cf = {}
-    for spec in SLOTS[slot].values():
+    for job, spec in SLOTS[slot].items():
+        if jobs is not None and job not in jobs:
+            continue
         for c in spec["configs"]:
             key = f"{TAG[spec['file']]}/{c['name']}"
             if key not in cf:
                 cf[key] = summarise(slot, key, c, entries)
+    return cf
+
+
+def summary(slot):
+    cf = summaries(slot)
     out = {"configs": cf}
     out["rule"] = RULES[slot](cf)
     with open(os.path.join(slot, "summary.json"), "w") as f:

@@ -13,6 +13,7 @@ mkdir -p "$S"/{check,data,logs}
 cd "$S"
 ln -s "$WORK/clones" clones
 cp -r "$WORK/code" code
+[ ! -d "$WORK/probe" ] || cp -r "$WORK/probe" probe
 cp "$WORK"/logs/march-native.txt "$WORK"/logs/runlog-lines-*.txt logs/
 FIRST=$(ls -d clones/*/ | head -1)
 python3 -I "${FIRST}tools/synth_a1.py" synth.gz
