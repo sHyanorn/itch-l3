@@ -60,9 +60,12 @@ struct Header {
 
 inline constexpr std::size_t kHeaderLength = 11;
 
+// The header and each message's decode are always inlined, as dispatch is, so that a loop over
+// messages pays no call per message; left to itself, GCC keeps some of the decoders out of line,
+// which differ by length (bench-results/v2-dev/RESULTS.md).
 template <std::size_t N>
   requires(N >= kHeaderLength)
-inline Header decode_header(MessageBytes<N> b) noexcept {
+[[gnu::always_inline]] inline Header decode_header(MessageBytes<N> b) noexcept {
   return {char_at<0>(b), be_at<1, std::uint16_t>(b), be_at<3, std::uint16_t>(b), be48_at<5>(b)};
 }
 
@@ -71,7 +74,7 @@ struct SystemEvent {
   static constexpr std::size_t kLength = 12;
   Header h;
   char event_code;
-  static SystemEvent decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static SystemEvent decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), char_at<11>(p)};
   }
 };
@@ -94,7 +97,7 @@ struct StockDirectory {
   char etp_flag;
   std::uint32_t etp_leverage_factor;
   char inverse_indicator;
-  static StockDirectory decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static StockDirectory decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             symbol_at<11>(p),
             char_at<19>(p),
@@ -121,7 +124,7 @@ struct StockTradingAction {
   char trading_state;
   char reserved;
   std::array<char, 4> reason;
-  static StockTradingAction decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static StockTradingAction decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             symbol_at<11>(p),
             char_at<19>(p),
@@ -136,7 +139,7 @@ struct RegShoRestriction {
   Header h;
   Symbol stock;
   char reg_sho_action;
-  static RegShoRestriction decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static RegShoRestriction decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), symbol_at<11>(p), char_at<19>(p)};
   }
 };
@@ -150,7 +153,7 @@ struct MarketParticipantPosition {
   char primary_market_maker;
   char market_maker_mode;
   char market_participant_state;
-  static MarketParticipantPosition decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static MarketParticipantPosition decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), {char_at<11>(p), char_at<12>(p), char_at<13>(p), char_at<14>(p)},
             symbol_at<15>(p), char_at<23>(p),
             char_at<24>(p),   char_at<25>(p)};
@@ -164,7 +167,7 @@ struct MwcbDeclineLevel {
   std::uint64_t level1;  // Price (8): eight implied decimals
   std::uint64_t level2;
   std::uint64_t level3;
-  static MwcbDeclineLevel decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static MwcbDeclineLevel decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint64_t>(p),
             be_at<27, std::uint64_t>(p)};
   }
@@ -175,7 +178,7 @@ struct MwcbStatus {
   static constexpr std::size_t kLength = 12;
   Header h;
   char breached_level;
-  static MwcbStatus decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static MwcbStatus decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), char_at<11>(p)};
   }
 };
@@ -188,7 +191,7 @@ struct IpoQuotingPeriodUpdate {
   std::uint32_t release_time;  // seconds since midnight
   char release_qualifier;
   std::uint32_t ipo_price;
-  static IpoQuotingPeriodUpdate decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static IpoQuotingPeriodUpdate decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), symbol_at<11>(p), be_at<19, std::uint32_t>(p), char_at<23>(p),
             be_at<24, std::uint32_t>(p)};
   }
@@ -203,7 +206,7 @@ struct LuldAuctionCollar {
   std::uint32_t upper_price;
   std::uint32_t lower_price;
   std::uint32_t extension;
-  static LuldAuctionCollar decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static LuldAuctionCollar decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             symbol_at<11>(p),
             be_at<19, std::uint32_t>(p),
@@ -220,7 +223,7 @@ struct OperationalHalt {
   Symbol stock;
   char market_code;
   char action;
-  static OperationalHalt decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OperationalHalt decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), symbol_at<11>(p), char_at<19>(p), char_at<20>(p)};
   }
 };
@@ -234,7 +237,7 @@ struct AddOrder {
   std::uint32_t shares;
   Symbol stock;
   std::uint32_t price;
-  static AddOrder decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static AddOrder decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p),
             char_at<19>(p),   be_at<20, std::uint32_t>(p),
             symbol_at<24>(p), be_at<32, std::uint32_t>(p)};
@@ -251,7 +254,7 @@ struct AddOrderMpid {
   Symbol stock;
   std::uint32_t price;
   std::array<char, 4> attribution;
-  static AddOrderMpid decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static AddOrderMpid decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             be_at<11, std::uint64_t>(p),
             char_at<19>(p),
@@ -269,7 +272,7 @@ struct OrderExecuted {
   std::uint64_t ref;
   std::uint32_t shares;
   std::uint64_t match;
-  static OrderExecuted decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OrderExecuted decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint32_t>(p),
             be_at<23, std::uint64_t>(p)};
   }
@@ -284,7 +287,7 @@ struct OrderExecutedWithPrice {
   std::uint64_t match;
   char printable;  // 'Y' or 'N'
   std::uint32_t price;
-  static OrderExecutedWithPrice decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OrderExecutedWithPrice decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             be_at<11, std::uint64_t>(p),
             be_at<19, std::uint32_t>(p),
@@ -300,7 +303,7 @@ struct OrderCancel {
   Header h;
   std::uint64_t ref;
   std::uint32_t shares;
-  static OrderCancel decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OrderCancel decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint32_t>(p)};
   }
 };
@@ -310,7 +313,7 @@ struct OrderDelete {
   static constexpr std::size_t kLength = 19;
   Header h;
   std::uint64_t ref;
-  static OrderDelete decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OrderDelete decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p)};
   }
 };
@@ -323,7 +326,7 @@ struct OrderReplace {
   std::uint64_t new_ref;
   std::uint32_t shares;
   std::uint32_t price;
-  static OrderReplace decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static OrderReplace decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p), be_at<19, std::uint64_t>(p),
             be_at<27, std::uint32_t>(p), be_at<31, std::uint32_t>(p)};
   }
@@ -339,7 +342,7 @@ struct Trade {
   Symbol stock;
   std::uint32_t price;
   std::uint64_t match;
-  static Trade decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static Trade decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             be_at<11, std::uint64_t>(p),
             char_at<19>(p),
@@ -359,7 +362,7 @@ struct CrossTrade {
   std::uint32_t price;
   std::uint64_t match;
   char cross_type;
-  static CrossTrade decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static CrossTrade decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             be_at<11, std::uint64_t>(p),
             symbol_at<19>(p),
@@ -374,7 +377,7 @@ struct BrokenTrade {
   static constexpr std::size_t kLength = 19;
   Header h;
   std::uint64_t match;
-  static BrokenTrade decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static BrokenTrade decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), be_at<11, std::uint64_t>(p)};
   }
 };
@@ -392,7 +395,7 @@ struct Noii {
   std::uint32_t current_reference_price;
   char cross_type;
   char price_variation_indicator;
-  static Noii decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static Noii decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p),
             be_at<11, std::uint64_t>(p),
             be_at<19, std::uint64_t>(p),
@@ -412,7 +415,7 @@ struct RetailInterest {
   Header h;
   Symbol stock;
   char interest_flag;
-  static RetailInterest decode(MessageBytes<kLength> p) noexcept {
+  [[gnu::always_inline]] static RetailInterest decode(MessageBytes<kLength> p) noexcept {
     return {decode_header(p), symbol_at<11>(p), char_at<19>(p)};
   }
 };
@@ -481,9 +484,10 @@ class FrameError : public std::runtime_error {
 };
 
 // Checks a payload against the length table and calls the visitor with the decoded message.
-// Throws FrameError for an empty payload, an unknown type or a wrong length.
+// Throws FrameError for an empty payload, an unknown type or a wrong length. Always inlined, so
+// the switch and the decoding sit in every loop that calls it, at every optimisation level.
 template <class Visitor>
-void dispatch(Payload p, std::uint64_t offset, Visitor&& v) {
+[[gnu::always_inline]] inline void dispatch(Payload p, std::uint64_t offset, Visitor&& v) {
   if (p.empty()) throw FrameError(offset, 0, 0, 0);  // the end frame carries no message
   const unsigned char type = p[0];
   const std::size_t expected = kMessageLength[type];
