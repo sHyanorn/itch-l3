@@ -1,0 +1,131 @@
+{
+ "bx": "20191230.BX_ITCH_50.gz",
+ "symbols": "SPY,QQQ,TQQQ,GDX,UVXY,IWF,USB,KR,RPAI,ZYME",
+ "commits": [
+  {
+   "commit": "801025c",
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   }
+  },
+  {
+   "commit": "9c61b33",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 200,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 200,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 200,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   },
+   "equal_to_base": true,
+   "new_tests": [
+    {
+     "name": "BookOwnership.ABookCannotBeMovedOrCopied",
+     "without_its_change": "fails when the arena can be moved again"
+    },
+    {
+     "name": "Property/*.ListenerEventsReproduceTheLevels",
+     "without_its_change": "fails when level_changed fires before the order counts as added"
+    },
+    {
+     "name": "Property/*.ListenerEventsReproduceTheLevels",
+     "without_its_change": "fails when the level events fire before the index and pool let the order go"
+    },
+    {
+     "name": "HugeMemory.PoolAndIndexTakeNoFaultAfterConstruction",
+     "without_its_change": "fails when the pool's and index's objects are neither started nor written"
+    },
+    {
+     "name": "Framing.CarriesFramesOfTheLongestLength",
+     "without_its_change": "fails with a parser carry of 46 bytes"
+    },
+    {
+     "name": "Framing.CarriesFramesOfTheLongestLength",
+     "without_its_change": "fails with a reader carry of 46 bytes"
+    }
+   ]
+  },
+  {
+   "commit": "3d1cc29",
+   "builds": {
+    "debug-asan": {
+     "warnings": 0,
+     "tests": 201,
+     "failed": 0
+    },
+    "portable": {
+     "warnings": 0,
+     "tests": 201,
+     "failed": 0
+    },
+    "native": {
+     "warnings": 0,
+     "tests": 201,
+     "failed": 0
+    }
+   },
+   "check_sha256": {
+    "sorted": "cbfb5d0855fca0abfc4bffa381c74248ceb1dbba8197b0142adbdaeb736bffac",
+    "array": "4afad5a52d9014c6916aa6e625cd1bf34d4d2691d2bb05867e7ad9c9333c19cc",
+    "map": "601af65e21c502deb22de0f5f576c21a8f6b1a508eb33a3ffa43512a6d916be4"
+   },
+   "dump_files_sha256_list_sha256": {
+    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "compare": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   },
+   "equal_to_base": true,
+   "new_tests": [
+    {
+     "name": "Arena.TouchesWhatItIsAskedTo",
+     "without_its_change": "fails when the arena is not touched"
+    }
+   ]
+  }
+ ]
+}
