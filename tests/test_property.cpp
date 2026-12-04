@@ -12,6 +12,7 @@
 
 #include "alloc_counter.hpp"
 #include "book_helpers.hpp"
+#include "itchl3/check.hpp"
 #include "itchl3/completeness.hpp"
 
 namespace {
@@ -324,10 +325,9 @@ TYPED_TEST(NoAllocation, ASyntheticDayAllocatesNothingAfterStart) {
   MemorySource src(day.bytes.data(), day.bytes.size());
   FrameReader<MemorySource> frames(src, 1 << 12);
   const std::uint64_t before = allocation_count();
-  while (frames.next_block([&](std::uint64_t off, Payload p) {
-    completeness.on_frame(off, p);
-    if (!p.empty()) h->on_payload(off, p);
-  })) {
+  const auto none = [](const auto&, const Completeness&, const auto&) {};
+  while (frames.next_block(
+      [&](std::uint64_t off, Payload p) { read_frame(completeness, *h, off, p, none); })) {
   }
   EXPECT_EQ(allocation_count(), before);
   EXPECT_GT(h->book().added(), 5'000u);  // the day is not trivial

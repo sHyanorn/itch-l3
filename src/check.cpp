@@ -84,7 +84,7 @@ const char* to_string(LevelKind k) noexcept {
 
 CheckResult run_check(const std::string& path, const CheckOptions& options) {
   CheckResult r;
-  read_file(r, path, options, [](const auto&, const Completeness&, Payload) {});
+  read_file(r, path, options, [](const auto&, const Completeness&, const auto&) {});
   return r;
 }
 

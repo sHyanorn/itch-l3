@@ -19,21 +19,8 @@ void Completeness::reset() {
   offset_ = 0;
 }
 
-void Completeness::on_frame(std::uint64_t offset, Payload payload) {
-  if (end_frames > 0) ++frames_after_end;
-  if (payload.empty()) {
-    ++end_frames;
-    last_frame_was_end_ = true;
-    return;
-  }
-  last_frame_was_end_ = false;
-  const std::size_t expected = kMessageLength[payload[0]];
-  if (expected != payload.size()) throw FrameError(offset, payload[0], expected, payload.size());
+void Completeness::count(std::uint64_t offset, const Header& h, char event, const Symbol* symbol) {
   offset_ = offset;
-  on_message(decode_header(payload.first<kHeaderLength>()), payload);
-}
-
-void Completeness::on_message(const Header& h, Payload payload) {
   const auto type = static_cast<unsigned char>(h.type);
   const std::size_t t = kTypeIndex[type];
   ++messages;
@@ -41,9 +28,9 @@ void Completeness::on_message(const Header& h, Payload payload) {
   ++by_locate[h.locate][t];
   if (is_book_message(h.type)) ++book_messages[h.locate];
 
-  if (h.type == StockDirectory::kType) {
+  if (symbol != nullptr) {
     announced[h.locate] = 1;
-    symbols[h.locate] = symbol_at<11>(payload.first<StockDirectory::kLength>());
+    symbols[h.locate] = *symbol;
   }
   if (h.locate != 0 && announced[h.locate] == 0) {
     if (c5_violations == 0) c5_first_offset = offset_;
@@ -52,7 +39,6 @@ void Completeness::on_message(const Header& h, Payload payload) {
   if (messages > 1 && h.timestamp < last_timestamp_) ++c6_decreases;
   last_timestamp_ = h.timestamp;
 
-  const char event = h.type == SystemEvent::kType ? static_cast<char>(payload[11]) : char{0};
   if (event != 0) events += event;
   if (messages == 1) {
     first_type = h.type;

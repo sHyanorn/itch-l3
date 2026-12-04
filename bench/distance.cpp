@@ -65,10 +65,12 @@ int run(const std::string& path, const std::string& out) {
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   while (frames.next_block([&](std::uint64_t off, Payload p) {
-    completeness.on_frame(off, p);  // checks the length first (C1)
-    if (p.empty()) return;
-    recorder.on_payload(off, p);
-    study->on_payload(off, p);
+    if (!completeness.on_frame(p)) return;  // an end frame
+    dispatch(p, off, [&](const auto& m) {   // checks the length first (C1)
+      completeness.on_message(off, m);
+      recorder(m);  // before the book applies the message
+      study->apply(off, m);
+    });
   })) {
   }
   if (gz.members() == 0) throw GzipError("no gzip member in the input");

@@ -5,6 +5,7 @@
 #include <array>
 #include <cstdint>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "itchl3/messages.hpp"
@@ -19,8 +20,26 @@ class Completeness {
   // accumulate (clearing them costs about 7 MB of writes); for the fuzz target.
   void reset();
 
-  // Takes every frame in stream order. Throws FrameError on a frame that breaks C1.
-  void on_frame(std::uint64_t offset, Payload payload);
+  // Takes every frame in stream order, before it is decoded; returns whether it carries a
+  // message, false for an end frame.
+  bool on_frame(Payload payload) noexcept {
+    if (end_frames > 0) ++frames_after_end;
+    last_frame_was_end_ = payload.empty();
+    if (last_frame_was_end_) ++end_frames;
+    return !last_frame_was_end_;
+  }
+
+  // Takes each message once dispatch has checked its length (C1) and decoded it.
+  template <class M>
+  void on_message(std::uint64_t offset, const M& m) {
+    if constexpr (std::is_same_v<M, SystemEvent>) {
+      count(offset, m.h, m.event_code, nullptr);
+    } else if constexpr (std::is_same_v<M, StockDirectory>) {
+      count(offset, m.h, 0, &m.stock);
+    } else {
+      count(offset, m.h, 0, nullptr);
+    }
+  }
 
   // Results, valid once the whole stream was read.
   bool c3_met() const;
@@ -42,8 +61,8 @@ class Completeness {
   std::uint64_t c6_decreases = 0;
 
  private:
-  // A message whose length on_frame has checked against its type.
-  void on_message(const Header& h, Payload payload);
+  // event: the System Event code, 0 for other types; symbol: a Stock Directory's, else nullptr.
+  void count(std::uint64_t offset, const Header& h, char event, const Symbol* symbol);
 
   bool last_frame_was_end_ = false;
   std::uint64_t last_timestamp_ = 0;

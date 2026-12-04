@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <array>
 #include <filesystem>
 
 #include "itchl3/check.hpp"
@@ -210,6 +211,52 @@ TEST(Ranking, BreaksTiesByTheLowerLocate) {
   EXPECT_EQ(r.compared[0].locate, 7);
   EXPECT_EQ(r.compared[1].locate, 4);
   EXPECT_EQ(r.compared[2].locate, 9);
+}
+
+// Counts the messages read_frame hands to a study.
+struct Counter {
+  std::uint64_t applied = 0;
+  char last = 0;
+  template <class M>
+  void apply(std::uint64_t, const M& m) {
+    ++applied;
+    last = M::kType;
+    EXPECT_EQ(m.h.type, M::kType);
+  }
+};
+
+// read_frame decodes each frame once and hands the same message to the checks, the study and the
+// caller; an end frame reaches none of them, and a frame that breaks C1 stops before any.
+TEST(ReadFrame, DecodesEachFrameOnceForChecksStudyAndCaller) {
+  Completeness checks;
+  Counter study;
+  std::uint64_t after_calls = 0;
+  const auto after = [&](const Counter& s, const Completeness& c, const auto& m) {
+    ++after_calls;
+    EXPECT_EQ(s.applied, after_calls);  // after the study applied the message
+    EXPECT_EQ(c.messages, after_calls);
+    EXPECT_EQ(static_cast<char>(m.h.type), s.last);
+  };
+  Stream s;
+  s.system_event('O').directory(1, "ONE").add(1, 7, 'B', 100, 10'000);
+  MemorySource src(s.bytes.data(), s.bytes.size());
+  FrameReader<MemorySource> frames(src);
+  while (frames.next_block(
+      [&](std::uint64_t off, Payload p) { read_frame(checks, study, off, p, after); })) {
+  }
+  EXPECT_EQ(after_calls, 3u);
+  EXPECT_EQ(checks.by_type[kTypeIndex['A']], 1u);
+  EXPECT_EQ(checks.symbols[1][0], 'O');
+
+  read_frame(checks, study, 0, Payload(), after);  // an end frame
+  EXPECT_EQ(checks.end_frames, 1u);
+  EXPECT_EQ(after_calls, 3u);
+
+  const std::array<std::uint8_t, 35> short_add{'A'};  // one byte short of an Add Order
+  EXPECT_THROW(read_frame(checks, study, 99, short_add, after), FrameError);
+  EXPECT_EQ(checks.messages, 3u);
+  EXPECT_EQ(study.applied, 3u);
+  EXPECT_EQ(checks.frames_after_end, 1u);
 }
 
 }  // namespace

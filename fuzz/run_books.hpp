@@ -39,10 +39,9 @@ Outcome run(const StudyConfig& config, const std::uint8_t* data, std::size_t siz
   FrameReader<MemorySource> frames(src, 64);
   Outcome out;
   try {
-    while (frames.next_block([&](std::uint64_t off, Payload p) {
-      completeness->on_frame(off, p);
-      if (!p.empty()) study->on_payload(off, p);
-    })) {
+    const auto none = [](const auto&, const Completeness&, const auto&) {};
+    while (frames.next_block(
+        [&](std::uint64_t off, Payload p) { read_frame(*completeness, *study, off, p, none); })) {
     }
   } catch (const InvariantError&) {
     throw;  // a defect: ends the fuzz run as a crash

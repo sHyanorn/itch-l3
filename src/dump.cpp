@@ -9,6 +9,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 #include "itchl3/json.hpp"
 
@@ -67,24 +68,37 @@ class RowWriter {
     }
   }
 
-  template <class H>
-  void operator()(const H& h, const Completeness&, Payload p) {
-    const char type = static_cast<char>(p[0]);
-    if (type == StockDirectory::kType) {
-      const StockDirectory d = StockDirectory::decode(p.first<StockDirectory::kLength>());
-      resolve(d.stock, d.h.locate);
-      return;
+  template <class H, class M>
+  void operator()(const H& h, const Completeness&, const M& m) {
+    if constexpr (std::is_same_v<M, StockDirectory>) {
+      resolve(m.stock, m.h.locate);
+    } else if constexpr (is_book_message(M::kType)) {
+      row(h, m);
     }
-    if (!is_book_message(type)) return;
+  }
+
+  void close() {
+    for (std::size_t i = 0; i < files_.size(); ++i) {
+      if (std::fclose(files_[i].release()) != 0) {
+        throw std::runtime_error("cannot write " + out_[i].path);
+      }
+    }
+  }
+
+ private:
+  // One row for a book message of a dumped symbol, after the book has applied the message.
+  template <class H, class M>
+  void row(const H& h, const M& m) {
+    constexpr char type = M::kType;
     // The A1 counters are counted over all symbols, so the last ones are kept before the symbol
     // is known; the counter that moved gives the kind, 1 to 4 in Refusal's order.
-    const std::size_t t = kTypeIndex[static_cast<std::uint8_t>(type)];
+    constexpr std::size_t t = kTypeIndex[static_cast<unsigned char>(type)];
     char a1 = '0';
     for (std::size_t k = 0; k < last_a1_[t].size(); ++k) {
       if (h.counts().a1[t][k] != last_a1_[t][k]) a1 = static_cast<char>('1' + k);
     }
     last_a1_[t] = h.counts().a1[t];
-    const Header head = decode_header(p.first<kHeaderLength>());
+    const Header& head = m.h;
     const std::int32_t s = slot_[head.locate];
     if (s < 0) return;
     const auto i = static_cast<std::size_t>(s);
@@ -92,8 +106,12 @@ class RowWriter {
     const std::uint64_t crossed = h.counts().ra[head.locate].crossed;
     const bool a2_crossed = type == 'E' && crossed != last_crossed_[i];
     last_crossed_[i] = crossed;
-    // The order reference sits at byte 11 in every book message; U's new reference at byte 19.
-    const std::uint64_t ref = load_be<std::uint64_t>(p.data() + (type == 'U' ? 19 : 11));
+    std::uint64_t ref = 0;  // for U the new reference
+    if constexpr (std::is_same_v<M, OrderReplace>) {
+      ref = m.new_ref;
+    } else {
+      ref = m.ref;
+    }
     const auto& book = h.book().sides(head.locate);
     std::array<const Level*, kMaxDepth> bids{}, asks{};
     std::size_t nb = 0, na = 0;
@@ -134,15 +152,6 @@ class RowWriter {
     ++out_[i].rows;
   }
 
-  void close() {
-    for (std::size_t i = 0; i < files_.size(); ++i) {
-      if (std::fclose(files_[i].release()) != 0) {
-        throw std::runtime_error("cannot write " + out_[i].path);
-      }
-    }
-  }
-
- private:
   static constexpr std::size_t kBuffer = std::size_t{1} << 20;
   // Timestamp, type, reference, two flags, and per level two prices and two share counts of at most
   // 20 digits each, with their commas.

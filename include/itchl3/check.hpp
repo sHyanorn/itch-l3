@@ -86,6 +86,19 @@ class Json;
 // The state digests as the array "digests" of {event, digest in 16 hex digits}.
 void write_digests(Json& j, const std::vector<EventDigest>& digests);
 
+// One frame through the checks and the study, decoded once: dispatch checks its length (C1) and
+// decodes it, then the message goes to the checks, the study, and after(study, checks, message).
+template <class S, class After>
+void read_frame(Completeness& checks, S& study, std::uint64_t offset, Payload payload,
+                After& after) {
+  if (!checks.on_frame(payload)) return;  // an end frame
+  dispatch(payload, offset, [&](const auto& m) {
+    checks.on_message(offset, m);
+    study.apply(offset, m);
+    after(std::as_const(study), std::as_const(checks), m);
+  });
+}
+
 namespace detail {
 
 template <template <class> class L, class After>
@@ -94,12 +107,8 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   try {
-    while (frames.next_block([&](std::uint64_t off, Payload p) {
-      r.completeness.on_frame(off, p);  // checks the length first (C1)
-      if (p.empty()) return;
-      study->on_payload(off, p);
-      after(std::as_const(*study), std::as_const(r.completeness), p);
-    })) {
+    while (frames.next_block(
+        [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); })) {
     }
     if (gz.members() == 0) throw GzipError("no gzip member in the input");
     r.c1 = Status::kMet;
@@ -131,7 +140,7 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
 
 }  // namespace detail
 
-// Reads the file as run_check does, calling after(study, completeness, payload) once each
+// Reads the file as run_check does, calling after(study, completeness, message) once each
 // message has been applied. The study's type depends on options.levels, so after is generic.
 template <class After>
 void read_file(CheckResult& r, const std::string& path, const CheckOptions& options,
