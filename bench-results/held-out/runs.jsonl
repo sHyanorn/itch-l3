@@ -1,0 +1,2 @@
+{"event":"start","commit":"c3a318951643a6d5ae885876cf35e0cb7a91b068","start_utc":"2026-12-04T18:59:57Z","command":["itchl3","check","held-out/20200130.BX_ITCH_50.gz","--out","work/bx/check.json"]}
+{"event":"end","commit":"c3a318951643a6d5ae885876cf35e0cb7a91b068","start_utc":"2026-12-04T18:59:57Z","end_utc":"2026-12-04T19:00:07Z","exit_status":0,"outputs":[{"path":"work/bx/check.json","sha256":"1cff4a6b62f54b803ed148be66ea281609b8f8f31f35b335aa4d355b1a0e2eb7"}]}
