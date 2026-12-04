@@ -29,11 +29,17 @@ uvx clang-format==23.1.5 --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
 uvx ruff==0.17.6 check tools
 ```
 
+## Versions
+
+- v1, frozen by the tag `protocol-freeze`, is closed. Its results, run log and records stay as written
+- v2 development is open, on the owner's decision of 2026-12-04, toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the frozen-set rule below applies again, to the set PROTOCOL v2 names
+- The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before the tag `protocol-v2`
+
 ## Hard rules
 
 - Never commit data: no `.gz` files, no decoded messages, no rows from `itchbook dump` or from the reference implementations. `.gitignore` covers `*.gz`, `*.csv` and `data/`
 - The final file `12302019.NASDAQ_ITCH50.gz` stays in `ITCH_FINAL` and is never decompressed or decoded before the annotated tag `protocol-freeze` is pushed. Do not weaken or bypass the guard in `itchbook` and `tools/meatpy_dump.py` that enforces this
-- After the tag, the frozen set of PROTOCOL.md section 1.2 (PROTOCOL.md, SPEC.md sections 4 and 7, `src/`, `include/`, `tools/`, `scripts/`, CMake files) changes only to fix a defect, entered in PROTOCOL.md section 8. Every run on the final file is appended to `bench-results/final/runs.jsonl` and committed
+- While a protocol is frozen, its frozen set (for v1, PROTOCOL.md section 1.2: PROTOCOL.md, SPEC.md sections 4 and 7, `src/`, `include/`, `tools/`, `scripts/`, CMake files) changes only to fix a defect, entered in its PROTOCOL.md section 8. Every run on the final file is appended to `bench-results/final/runs.jsonl` and committed
 - Prices are integers with four implied decimals and shares are integers; the C++ code uses no floating point. The exceptions are in the scripts: `tools/compare.py` formats this book's prices with `%g` as martinobdl/ITCH prints them and reads martinobdl/ITCH's printed best bid and best ask as floating-point numbers for K3, and `tools/meatpy_dump.py` and `scripts/martinobdl.sh` record wall times in seconds with fractions (PROTOCOL.md sections 4.3 and 5.5)
 - A frame with an unknown type or a wrong length stops the run with its offset, type, and expected and actual length; nothing is skipped silently
 - The handler allocates no memory after start, and a test shows it
