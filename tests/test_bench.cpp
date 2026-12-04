@@ -103,7 +103,7 @@ TEST_F(Bench, DecodeCountsEveryTypeAsCheckDoes) {
 TEST_F(Bench, TheModesWithABookGiveCheckDigestsOnEveryStructure) {
   for (const LevelKind levels : {LevelKind::kMap, LevelKind::kSorted, LevelKind::kArray}) {
     for (const BenchMode mode :
-         {BenchMode::kHandler, BenchMode::kLatency, BenchMode::kHandlerMemory}) {
+         {BenchMode::kHandler, BenchMode::kLatency, BenchMode::kHandlerMemory, BenchMode::kBook}) {
       SCOPED_TRACE(std::string(to_string(mode)) + " " + to_string(levels));
       const BenchResult r = bench(mode, levels);
       EXPECT_EQ(r.messages, check_->completeness.messages);
@@ -185,6 +185,22 @@ TEST_F(Bench, TheCommandWritesItsReport) {
   EXPECT_FALSE(std::filesystem::exists(out + ".log"));  // not the final file: no run log
 }
 
+// The book alone applies no Operational Halt, so it needs no market code, which the name of this
+// file does not give.
+TEST_F(Bench, TheBookModeNeedsNoMarket) {
+  const std::string out = file_->path() + ".json";
+  const AppContext ctx{
+      {"abc123", true, false}, {1, std::nullopt}, out + ".log", kSmall, settings()};
+  ASSERT_EQ(
+      run_app({"bench", file_->path(), "--mode", "book", "--peak", "40000", "--out", out}, ctx), 0);
+  const std::string json = read(out);
+  std::filesystem::remove(out);
+  EXPECT_NE(json.find("\"mode\":\"book\",\"levels\":\"sorted\""), std::string::npos);
+  EXPECT_NE(json.find("\"messages\":" + std::to_string(check_->completeness.messages) + ","),
+            std::string::npos);
+  EXPECT_NE(json.find("\"digests\":[{\"event\":\"O\""), std::string::npos);
+}
+
 TEST_F(Bench, ThePeakSizesThePool) {
   const std::string out = file_->path() + ".json";
   const AppContext ctx{
@@ -225,6 +241,7 @@ TEST(BenchUsage, RejectsBadArguments) {
   EXPECT_EQ(run_app({"bench", f, "--mode", "decode"}, ctx), 2);                 // no --out
   EXPECT_EQ(run_app({"bench", f, "--mode", "fast", "--out", "o"}, ctx), 2);     // unknown mode
   EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--out", "o"}, ctx), 2);  // no --peak
+  EXPECT_EQ(run_app({"bench", f, "--mode", "book", "--out", "o"}, ctx), 2);     // no --peak
   EXPECT_EQ(run_app({"bench", f, "--mode", "decode", "--peak", "5", "--out", "o"}, ctx), 2);
   EXPECT_EQ(run_app({"bench", f, "--mode", "inflate", "--levels", "map", "--out", "o"}, ctx), 2);
   EXPECT_EQ(run_app({"bench", f, "--mode", "latency", "--peak", "0", "--out", "o"}, ctx), 2);

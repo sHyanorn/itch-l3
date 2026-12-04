@@ -23,8 +23,8 @@ constexpr const char* kUsage =
     "       itchl3 dump FILE --symbols S1,S2,... --out DIR [--depth N] [--market Q|B]\n"
     "                     [--levels map|sorted|array]\n"
     "       itchl3 inflate FILE --out PATH\n"
-    "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory --out PATH\n"
-    "                      [--peak N] [--levels map|sorted|array] [--arena-touch MIB]\n"
+    "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory|book\n"
+    "                      --out PATH [--peak N] [--levels map|sorted|array] [--arena-touch MIB]\n"
     "                      [--market Q|B]\n"
     "                      (--peak, the correctness run's peak of live orders, is required in\n"
     "                      the modes with a book; --levels and --arena-touch, the mebibytes of\n"
@@ -86,7 +86,7 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
     } else if (args[i] == "--mode" && has_value) {
       const std::string& v = args[++i];
       for (const BenchMode m : {BenchMode::kInflate, BenchMode::kDecode, BenchMode::kHandler,
-                                BenchMode::kLatency, BenchMode::kHandlerMemory}) {
+                                BenchMode::kLatency, BenchMode::kHandlerMemory, BenchMode::kBook}) {
         if (v == to_string(m)) a.mode = m;
       }
       if (!a.mode) return std::nullopt;
@@ -137,9 +137,11 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
   return a;
 }
 
-// Whether the command applies Operational Halt messages, which need the file's market code.
+// Whether the command applies Operational Halt messages, which need the file's market code; the
+// book alone (book mode) leaves them to a listener and has none.
 bool needs_market(const Args& a) {
-  return a.command == "check" || a.command == "dump" || (a.mode && has_book(*a.mode));
+  return a.command == "check" || a.command == "dump" ||
+         (a.mode && has_book(*a.mode) && *a.mode != BenchMode::kBook);
 }
 
 struct FileCloser {
@@ -226,7 +228,7 @@ int bench(const Args& a, const AppContext& ctx) {
   BenchOptions options{*a.mode, a.levels, ctx.study, ctx.bench};
   if (has_book(*a.mode)) {
     // Pool and index sized from the correctness run's peak (D007), the index at most half full.
-    options.study.market = *market_of(a);
+    if (const std::optional<char> market = market_of(a)) options.study.market = *market;
     options.study.orders = std::bit_ceil(*a.peak);
     options.study.index_slots = std::max<std::uint32_t>(8, 2 * options.study.orders);
     options.study.check_invariants_at_events = false;

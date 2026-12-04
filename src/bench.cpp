@@ -33,6 +33,8 @@ const char* to_string(BenchMode m) noexcept {
       return "latency";
     case BenchMode::kHandlerMemory:
       return "handler-memory";
+    case BenchMode::kBook:
+      return "book";
   }
   return "handler";
 }
@@ -156,10 +158,35 @@ void time_decode(BenchResult& r, const std::string& path) {
   r.input_bytes = gz.compressed_bytes();
 }
 
+// The book alone, with no listener: no check and no counter of R-a. The state digest after each
+// System Event is the same as the study's, since the books are the same.
+template <template <class> class L>
+struct BareBook {
+  explicit BareBook(const BookConfig& config) : book(config) {}
+  void on_payload(std::uint64_t offset, Payload p) { book.on_payload(offset, p); }
+  void record_digest(char event) {
+    if (digest_count < digests.size()) digests[digest_count++] = {event, digest(book)};
+  }
+
+  Book<L> book;
+  std::array<EventDigest, 32> digests{};
+  std::size_t digest_count = 0;
+};
+
+// The digest after the System Event in p, which the reader has just applied.
+template <template <class> class L>
+void digest_after_event(Study<L>& study, Payload) {
+  study.record_digest();
+}
+template <template <class> class L>
+void digest_after_event(BareBook<L>& bare, Payload p) {
+  bare.record_digest(SystemEvent::decode(p.first<SystemEvent::kLength>()).event_code);
+}
+
 // Framing, decoding and the book are timed block by block; in latency mode each message as well.
 // The state digest after each System Event is timed apart and left out of both.
-template <bool kPerMessage, template <class> class L, class Source>
-void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
+template <bool kPerMessage, class Reader, class Source>
+void time_frames(BenchResult& r, Reader& reader, FrameReader<Source>& frames,
                  std::array<std::uint64_t, 32>& digest_cycles) {
   const std::uint64_t faults = minor_faults();
   std::size_t digests = 0;
@@ -170,17 +197,17 @@ void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
       if (p.empty()) return;
       if constexpr (kPerMessage) {
         const std::uint64_t a = read_tsc();
-        study.on_payload(off, p);
+        reader.on_payload(off, p);
         const std::uint64_t d = read_tsc() - a;
         r.latency[kTypeIndex[p[0]]].add(d);
         r.latency.back().add(d);
       } else {
-        study.on_payload(off, p);
+        reader.on_payload(off, p);
       }
       ++r.messages;
       if (p[0] == SystemEvent::kType) [[unlikely]] {
         const std::uint64_t a = read_tsc();
-        study.record_digest();
+        digest_after_event(reader, p);
         const std::uint64_t d = read_tsc() - a;
         excluded += d;
         if (digests < digest_cycles.size()) digest_cycles[digests++] = d;
@@ -192,20 +219,15 @@ void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
   r.stream_bytes = frames.stream_bytes();
 }
 
-template <template <class> class L>
-void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
-  StudyConfig config = o.study;
-  config.digest_at_events = false;  // time_frames takes each digest outside the timed part
-  auto study = std::make_unique<Study<L>>(config);
-  r.pool_bytes = std::uint64_t{config.orders} * sizeof(Order);
-  r.index_bytes = std::uint64_t{config.index_slots} * OrderIndex::bytes_per_slot();
-  r.arena_touch_bytes = config.arena_touch_bytes;
+// Reader is a Study or a BareBook, already built.
+template <class Reader>
+void time_reader(BenchResult& r, Reader& reader, const std::string& path, const BenchOptions& o) {
   r.huge_page_bytes = anon_huge_bytes(o.settings.smaps_rollup);
   std::array<std::uint64_t, 32> digest_cycles{};  // filled while timing, so no allocation then
   if (o.mode == BenchMode::kLatency) r.latency.resize(kMessageTypes.size() + 1);
   const std::uint64_t open_ns = monotonic_ns();
   GzipReader gz(path);
-  if (o.mode == BenchMode::kHandlerMemory) {
+  if (o.mode == BenchMode::kHandlerMemory || o.mode == BenchMode::kBook) {
     std::vector<std::uint8_t> all;  // decompressed before timing
     constexpr std::size_t kStep = std::size_t{1} << 20;
     for (std::size_t n = kStep; n == kStep;) {
@@ -216,22 +238,38 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
     }
     MemorySource source(all.data(), all.size());
     FrameReader<MemorySource> frames(source);
-    time_frames<false>(r, *study, frames, digest_cycles);
+    time_frames<false>(r, reader, frames, digest_cycles);
   } else {
     FrameReader<GzipReader> frames(gz);
     if (o.mode == BenchMode::kLatency) {
-      time_frames<true>(r, *study, frames, digest_cycles);
+      time_frames<true>(r, reader, frames, digest_cycles);
     } else {
-      time_frames<false>(r, *study, frames, digest_cycles);
+      time_frames<false>(r, reader, frames, digest_cycles);
     }
   }
   r.wall_ns = monotonic_ns() - open_ns;
   if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.input_bytes = gz.compressed_bytes();
-  r.digests.assign(study->digests.begin(),
-                   study->digests.begin() + static_cast<std::ptrdiff_t>(study->digest_count));
+  r.digests.assign(reader.digests.begin(),
+                   reader.digests.begin() + static_cast<std::ptrdiff_t>(reader.digest_count));
   r.digest_cycles.assign(digest_cycles.begin(),
                          digest_cycles.begin() + static_cast<std::ptrdiff_t>(r.digests.size()));
+}
+
+template <template <class> class L>
+void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
+  StudyConfig config = o.study;
+  config.digest_at_events = false;  // time_frames takes each digest outside the timed part
+  r.pool_bytes = std::uint64_t{config.orders} * sizeof(Order);
+  r.index_bytes = std::uint64_t{config.index_slots} * OrderIndex::bytes_per_slot();
+  r.arena_touch_bytes = config.arena_touch_bytes;
+  if (o.mode == BenchMode::kBook) {
+    const auto bare = std::make_unique<BareBook<L>>(config.book());
+    time_reader(r, *bare, path, o);
+  } else {
+    const auto study = std::make_unique<Study<L>>(config);
+    time_reader(r, *study, path, o);
+  }
 }
 
 }  // namespace
@@ -262,6 +300,7 @@ BenchResult run_bench(const std::string& path, const BenchOptions& o) {
     case BenchMode::kHandler:
     case BenchMode::kLatency:
     case BenchMode::kHandlerMemory:
+    case BenchMode::kBook:
       switch (o.levels) {
         case LevelKind::kMap:
           time_book<MapLevels>(r, path, o);

@@ -13,10 +13,13 @@
 
 namespace itchl3 {
 
-enum class BenchMode { kInflate, kDecode, kHandler, kLatency, kHandlerMemory };
+// kBook is the book alone, with no listener, over the file decompressed into memory before timing:
+// the mode of the same-machine comparison (PROTOCOL.md version 2, section 9).
+enum class BenchMode { kInflate, kDecode, kHandler, kLatency, kHandlerMemory, kBook };
 const char* to_string(BenchMode m) noexcept;
 inline bool has_book(BenchMode m) noexcept {
-  return m == BenchMode::kHandler || m == BenchMode::kLatency || m == BenchMode::kHandlerMemory;
+  return m == BenchMode::kHandler || m == BenchMode::kLatency || m == BenchMode::kHandlerMemory ||
+         m == BenchMode::kBook;
 }
 
 // What tests shorten or replace; a slot uses the defaults.
