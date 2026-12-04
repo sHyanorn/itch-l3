@@ -3,6 +3,8 @@
 // Memory fixed at start (D012): the arena that holds the price levels, and the error raised when a
 // fixed capacity is exceeded (D007: exceeding a capacity stops the run).
 
+#include <sys/mman.h>
+
 #include <array>
 #include <bit>
 #include <cstddef>
@@ -12,6 +14,7 @@
 #include <stdexcept>
 #include <string>
 #include <type_traits>
+#include <utility>
 
 namespace itchl3 {
 
@@ -20,12 +23,51 @@ class CapacityError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
+// Zeroed memory mapped once, its start aligned to 2 MiB, with transparent huge pages asked for
+// (MADV_HUGEPAGE): where the kernel grants them, one TLB entry covers 2 MiB. With touch, one byte
+// of every 4 KiB page is written in the constructor, so no later access takes a first-touch fault.
+class HugeMemory {
+ public:
+  static constexpr std::size_t kAlign = std::size_t{2} << 20;
+
+  HugeMemory(std::size_t bytes, bool touch) : size_((bytes + kAlign - 1) / kAlign * kAlign) {
+    void* p =
+        ::mmap(nullptr, size_ + kAlign, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (p == MAP_FAILED) throw std::bad_alloc{};
+    auto* raw = static_cast<std::byte*>(p);
+    const std::size_t lead = (kAlign - reinterpret_cast<std::uintptr_t>(raw) % kAlign) % kAlign;
+    if (lead > 0) ::munmap(raw, lead);
+    ::munmap(raw + lead + size_, kAlign - lead);
+    data_ = raw + lead;
+    ::madvise(data_, size_, MADV_HUGEPAGE);  // advice: refused, the memory works on 4 KiB pages
+    if (touch) {
+      volatile std::byte* v = data_;
+      for (std::size_t i = 0; i < bytes; i += 4096) v[i] = std::byte{0};
+    }
+  }
+  HugeMemory(HugeMemory&& o) noexcept
+      : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}
+  HugeMemory(const HugeMemory&) = delete;
+  HugeMemory& operator=(const HugeMemory&) = delete;
+  HugeMemory& operator=(HugeMemory&&) = delete;
+  ~HugeMemory() {
+    if (data_ != nullptr) ::munmap(data_, size_);
+  }
+
+  std::byte* data() const noexcept { return data_; }
+  std::size_t size() const noexcept { return size_; }  // a multiple of 2 MiB
+
+ private:
+  std::byte* data_ = nullptr;
+  std::size_t size_;
+};
+
 // A block of memory taken once, handed out in power-of-two sizes of at least 16 bytes. Freed blocks
 // go to a free list per size and are reused; nothing returns to the system until destruction.
 class Arena {
  public:
-  explicit Arena(std::size_t bytes)
-      : memory_(std::make_unique_for_overwrite<std::byte[]>(bytes)), capacity_(bytes) {}
+  // In 2 MiB pages, not touched here: how much a run uses is not known at start.
+  explicit Arena(std::size_t bytes) : memory_(bytes, false), capacity_(bytes) {}
 
   void* allocate(std::size_t bytes) {
     const unsigned k = size_class(bytes);
@@ -37,7 +79,7 @@ class Arena {
     if (size > capacity_ - top_) {
       throw CapacityError("level arena of " + std::to_string(capacity_) + " bytes is full");
     }
-    void* p = memory_.get() + top_;
+    void* p = memory_.data() + top_;
     top_ += size;
     return p;
   }
@@ -72,7 +114,7 @@ class Arena {
     return static_cast<unsigned>(std::bit_width(bytes < 16 ? std::size_t{15} : bytes - 1));
   }
 
-  std::unique_ptr<std::byte[]> memory_;
+  HugeMemory memory_;
   std::size_t capacity_;
   std::size_t top_ = 0;  // every handed-out size is a multiple of 16, so blocks stay 16-aligned
   std::array<void*, 64> free_{};

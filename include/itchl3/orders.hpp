@@ -5,9 +5,6 @@
 #include <algorithm>
 #include <bit>
 #include <cstdint>
-#include <cstdlib>
-#include <memory>
-#include <new>
 #include <stdexcept>
 #include <string>
 
@@ -28,11 +25,14 @@ struct Order {
 };
 static_assert(sizeof(Order) == 32);
 
-// A fixed array of orders with a free list; slots never move, so queues link them by slot.
+// A fixed array of orders with a free list; slots never move, so queues link them by slot. Its
+// memory is taken in 2 MiB pages and touched in the constructor.
 class OrderPool {
  public:
   explicit OrderPool(std::uint32_t capacity)
-      : orders_(std::make_unique_for_overwrite<Order[]>(capacity)), capacity_(capacity) {}
+      : memory_(std::size_t{capacity} * sizeof(Order), true),
+        orders_(reinterpret_cast<Order*>(memory_.data())),
+        capacity_(capacity) {}
 
   std::uint32_t allocate() {
     std::uint32_t slot = kNil;
@@ -40,7 +40,7 @@ class OrderPool {
       slot = free_;
       free_ = orders_[slot].next;
     } else if (fresh_ < capacity_) {
-      slot = fresh_++;  // slots never used before are taken in order, so start-up touches nothing
+      slot = fresh_++;  // slots never used before are taken in order
     } else {
       throw CapacityError("order pool of " + std::to_string(capacity_) + " orders is full");
     }
@@ -71,7 +71,8 @@ class OrderPool {
   std::uint32_t capacity() const noexcept { return capacity_; }
 
  private:
-  std::unique_ptr<Order[]> orders_;
+  HugeMemory memory_;
+  Order* orders_;
   std::uint32_t capacity_;
   std::uint32_t fresh_ = 0;
   std::uint32_t free_ = kNil;
@@ -79,20 +80,21 @@ class OrderPool {
   std::uint32_t peak_ = 0;
 };
 
-// Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion.
+// Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion. Its
+// memory is taken in 2 MiB pages and touched in the constructor.
 class OrderIndex {
  public:
   // slots must be a power of two of at least 8; the index holds at most 7/8 of them, so every probe
   // run ends at an empty slot.
   explicit OrderIndex(std::uint32_t slots)
-      : slots_(static_cast<Slot*>(std::calloc(slots, sizeof(Slot)))),
+      : memory_(std::size_t{slots} * sizeof(Slot), true),
+        slots_(reinterpret_cast<Slot*>(memory_.data())),
         mask_(slots - 1),
         shift_(64 - static_cast<unsigned>(std::countr_zero(slots))),
         limit_(slots - slots / 8) {
     if (slots < 8 || (slots & (slots - 1)) != 0) {
       throw std::invalid_argument("index slots must be a power of two of at least 8");
     }
-    if (!slots_) throw std::bad_alloc{};
   }
 
   // Where a reference is, or would go: the position of its entry, or of the empty slot that ends
@@ -152,28 +154,27 @@ class OrderIndex {
   void erase(std::uint64_t ref) noexcept { erase_at(find_slot(ref)); }
 
   void clear() noexcept {
-    std::fill(slots_.get(), slots_.get() + mask_ + 1, Slot{});
+    std::fill(slots_, slots_ + mask_ + 1, Slot{});
     size_ = 0;
   }
 
   std::uint32_t size() const noexcept { return size_; }
   std::uint32_t slots() const noexcept { return mask_ + 1; }
+  static constexpr std::size_t bytes_per_slot() noexcept { return sizeof(Slot); }
 
  private:
   struct Slot {
     std::uint64_t key;
-    std::uint32_t value_plus1;  // 0 marks an empty slot; calloc'd memory is therefore empty
+    std::uint32_t value_plus1;  // 0 marks an empty slot; mapped memory starts empty
     std::uint32_t pad;
-  };
-  struct Free {
-    void operator()(Slot* p) const noexcept { std::free(p); }
   };
 
   std::uint32_t home(std::uint64_t ref) const noexcept {
     return static_cast<std::uint32_t>((ref * 0x9E3779B97F4A7C15u) >> shift_);
   }
 
-  std::unique_ptr<Slot[], Free> slots_;
+  HugeMemory memory_;
+  Slot* slots_;
   std::uint32_t mask_;
   unsigned shift_;
   std::uint32_t limit_;

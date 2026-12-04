@@ -176,6 +176,11 @@ TEST_F(Bench, TheCommandWritesItsReport) {
             std::string::npos);
   EXPECT_NE(json.find("\"digests\":[{\"event\":\"O\""), std::string::npos);
   EXPECT_NE(json.find("\"digest_times\":[{\"event\":\"O\",\"cycles\":"), std::string::npos);
+  // A peak of 40,000 gives 65,536 orders of 32 bytes and 131,072 index slots of 16 bytes.
+  EXPECT_NE(json.find("\"memory\":{\"pool_bytes\":2097152,\"index_bytes\":2097152,"
+                      "\"huge_page_bytes\":"),
+            std::string::npos);
+  EXPECT_NE(json.find(",\"loop_minor_faults\":"), std::string::npos);
   EXPECT_FALSE(std::filesystem::exists(out + ".log"));  // not the final file: no run log
 }
 

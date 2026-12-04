@@ -25,6 +25,7 @@ struct BenchSettings {
   std::uint64_t empty_regions = 10'000'000;
   std::string cpuinfo = "/proc/cpuinfo";
   std::string proc_stat = "/proc/stat";
+  std::string smaps_rollup = "/proc/self/smaps_rollup";
 };
 
 struct BenchOptions {
@@ -51,6 +52,10 @@ struct BenchResult {
   std::vector<EventDigest> digests;     // modes with a book
   // The time of each digest, in cycles, taken right after its System Event outside the timed part.
   std::vector<std::uint64_t> digest_cycles;
+  // Modes with a book: the bytes of the order pool and the index, the process's anonymous memory
+  // in huge pages once the book is built (AnonHugePages of smaps_rollup), and the minor page
+  // faults taken while the messages are read.
+  std::uint64_t pool_bytes = 0, index_bytes = 0, huge_page_bytes = 0, loop_minor_faults = 0;
   // For the busy check of section 6.7: the vCPUs the process may run on, the busy ticks of
   // /proc/stat summed over every other vCPU between the start and the end of the run, and the
   // run's wall time over the same interval.

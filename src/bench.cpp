@@ -1,6 +1,7 @@
 #include "itchl3/bench.hpp"
 
 #include <sched.h>
+#include <sys/resource.h>
 #include <unistd.h>
 #include <zlib.h>
 
@@ -94,6 +95,25 @@ std::vector<std::uint64_t> busy_ticks(const std::string& proc_stat) {
   return busy;
 }
 
+// AnonHugePages of smaps_rollup, in bytes.
+std::uint64_t anon_huge_bytes(const std::string& smaps_rollup) {
+  std::ifstream f(smaps_rollup);
+  for (std::string line; std::getline(f, line);) {
+    if (line.rfind("AnonHugePages:", 0) != 0) continue;
+    std::istringstream in(line.substr(line.find(':') + 1));
+    std::uint64_t kib = 0;
+    if (in >> kib) return kib * 1024;
+    break;
+  }
+  throw std::runtime_error("cannot read AnonHugePages from " + smaps_rollup);
+}
+
+std::uint64_t minor_faults() noexcept {
+  rusage u{};
+  getrusage(RUSAGE_SELF, &u);
+  return static_cast<std::uint64_t>(u.ru_minflt);
+}
+
 std::vector<std::uint32_t> pinned_vcpus() {
   cpu_set_t set;
   CPU_ZERO(&set);
@@ -140,6 +160,7 @@ void time_decode(BenchResult& r, const std::string& path) {
 template <bool kPerMessage, template <class> class L, class Source>
 void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
                  std::array<std::uint64_t, 32>& digest_cycles) {
+  const std::uint64_t faults = minor_faults();
   std::size_t digests = 0;
   while (frames.fill() > 0) {
     std::uint64_t excluded = 0;
@@ -166,6 +187,7 @@ void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
     });
     r.cycles += read_tsc() - t0 - excluded;
   }
+  r.loop_minor_faults = minor_faults() - faults;
   r.stream_bytes = frames.stream_bytes();
 }
 
@@ -174,6 +196,9 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
   StudyConfig config = o.study;
   config.digest_at_events = false;  // time_frames takes each digest outside the timed part
   auto study = std::make_unique<Study<L>>(config);
+  r.pool_bytes = std::uint64_t{config.orders} * sizeof(Order);
+  r.index_bytes = std::uint64_t{config.index_slots} * OrderIndex::bytes_per_slot();
+  r.huge_page_bytes = anon_huge_bytes(o.settings.smaps_rollup);
   std::array<std::uint64_t, 32> digest_cycles{};  // filled while timing, so no allocation then
   if (o.mode == BenchMode::kLatency) r.latency.resize(kMessageTypes.size() + 1);
   const std::uint64_t open_ns = monotonic_ns();
@@ -349,6 +374,9 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
       j.end_object();
     }
     j.end_array();
+    j.begin_object("memory").value("pool_bytes", r.pool_bytes).value("index_bytes", r.index_bytes);
+    j.value("huge_page_bytes", r.huge_page_bytes).value("loop_minor_faults", r.loop_minor_faults);
+    j.end_object();
   }
 
   j.begin_object("vcpus").begin_array("pinned");

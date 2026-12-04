@@ -62,6 +62,19 @@ TEST(OrderIndex, StopsAtSevenEighthsFull) {
   EXPECT_NO_THROW(index.insert(99, 1));
 }
 
+// Mapped memory starts at a 2 MiB boundary, spans whole 2 MiB pages and reads as zeros, touched or
+// not, so the index's empty slots need no clearing.
+TEST(HugeMemory, IsAlignedWholeAndZero) {
+  for (const bool touch : {false, true}) {
+    const HugeMemory m((std::size_t{3} << 20) + 1, touch);
+    EXPECT_EQ(reinterpret_cast<std::uintptr_t>(m.data()) % HugeMemory::kAlign, 0u);
+    EXPECT_EQ(m.size(), std::size_t{4} << 20);
+    EXPECT_EQ(m.data()[0], std::byte{0});
+    EXPECT_EQ(m.data()[m.size() - 1], std::byte{0});
+    m.data()[m.size() - 1] = std::byte{1};  // every byte is writable
+  }
+}
+
 TEST(Arena, ReusesBlocksBySizeAndStopsWhenFull) {
   Arena arena(256);
   void* a = arena.allocate(24);   // 32-byte class
