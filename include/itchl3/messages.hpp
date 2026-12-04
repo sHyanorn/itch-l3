@@ -435,9 +435,10 @@ class FrameError : public std::runtime_error {
 };
 
 // Checks a payload against the length table and calls the visitor with the decoded message.
-// Throws FrameError for an unknown type or a wrong length. The payload must not be empty.
+// Throws FrameError for an empty payload, an unknown type or a wrong length.
 template <class Visitor>
 void dispatch(const std::uint8_t* p, std::size_t len, std::uint64_t offset, Visitor&& v) {
+  if (len == 0) throw FrameError(offset, 0, 0, 0);  // the end frame carries no message
   const unsigned char type = p[0];
   const std::size_t expected = kMessageLength[type];
   if (expected != len) throw FrameError(offset, type, expected, len);

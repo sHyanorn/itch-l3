@@ -6,6 +6,7 @@
 #include <array>
 #include <cstdint>
 #include <initializer_list>
+#include <memory>
 #include <string>
 #include <type_traits>
 #include <vector>
@@ -419,6 +420,24 @@ TEST(Dispatch, RejectsUnknownTypeAndWrongLength) {
     EXPECT_EQ(e.type, 'A');
     EXPECT_EQ(e.expected, 36u);
     EXPECT_EQ(e.actual, 35u);
+  }
+}
+
+// An empty payload is rejected before its first byte is read: the byte after it here is an Add
+// Order's type, and under AddressSanitizer a read of the zero-length block fails the test.
+TEST(Dispatch, RejectsAnEmptyPayloadWithoutReadingIt) {
+  const Bytes add = header('A');
+  const auto none = std::make_unique<std::uint8_t[]>(0);
+  for (const std::uint8_t* p : {add.data(), static_cast<const std::uint8_t*>(none.get())}) {
+    try {
+      dispatch(p, 0, 7, [](const auto&) {});
+      FAIL() << "accepted an empty payload";
+    } catch (const FrameError& e) {
+      EXPECT_EQ(e.offset, 7u);
+      EXPECT_EQ(e.type, 0);
+      EXPECT_EQ(e.expected, 0u);
+      EXPECT_EQ(e.actual, 0u);
+    }
   }
 }
 

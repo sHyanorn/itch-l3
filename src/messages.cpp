@@ -6,6 +6,7 @@ namespace {
 
 std::string describe(std::uint64_t offset, unsigned char type, std::size_t expected,
                      std::size_t actual) {
+  if (actual == 0) return "frame at offset " + std::to_string(offset) + " is empty, not a message";
   std::string s = "frame at offset " + std::to_string(offset) + ": type 0x";
   constexpr char kHex[] = "0123456789abcdef";
   s += kHex[type >> 4];
