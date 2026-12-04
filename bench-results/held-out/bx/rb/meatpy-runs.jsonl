@@ -1,0 +1,11 @@
+{"pass": 1, "messages": 53268643, "message_bytes": 1580822891, "stream_bytes": 1580822891, "end_frame": false, "seconds": 123.127}
+{"symbol": "SPY", "completed": true, "locate": 7457, "rows": 1467784, "exceptions": {}, "seconds": 22.385}
+{"symbol": "QQQ", "completed": true, "locate": 6562, "rows": 1215815, "exceptions": {}, "seconds": 21.232}
+{"symbol": "TQQQ", "completed": true, "locate": 7939, "rows": 758504, "exceptions": {}, "seconds": 18.591}
+{"symbol": "VXX", "completed": true, "locate": 8521, "rows": 522228, "exceptions": {}, "seconds": 17.573}
+{"symbol": "IWO", "completed": true, "locate": 4323, "rows": 345684, "exceptions": {}, "seconds": 16.114}
+{"symbol": "AMD", "completed": true, "locate": 347, "rows": 204314, "exceptions": {}, "seconds": 16.52}
+{"symbol": "VWO", "completed": true, "locate": 8516, "rows": 86319, "exceptions": {}, "seconds": 18.812}
+{"symbol": "HEFA", "completed": true, "locate": 3685, "rows": 34287, "exceptions": {}, "seconds": 14.612}
+{"symbol": "GCC", "completed": true, "locate": 3253, "rows": 6264, "exceptions": {}, "seconds": 13.29}
+{"symbol": "BEP", "completed": true, "locate": 811, "rows": 1441, "exceptions": {}, "seconds": 13.378}
