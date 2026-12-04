@@ -40,7 +40,7 @@ struct HeldOutFile {
 };
 // clang-format off
 inline const std::vector<HeldOutFile> kHeldOutFiles{
-    {"01302020.NASDAQ_ITCH50.gz", {5'597'158'940, std::nullopt}},
+    {"01302020.NASDAQ_ITCH50.gz", {5'597'158'940, "dc548ebe9347db57ebebb91d4f511905bd296e194e7860d572aa7c788b6ab1b9"}},
     {"20200130.BX_ITCH_50.gz", {721'906'618, "49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078"}}};
 // clang-format on
 
