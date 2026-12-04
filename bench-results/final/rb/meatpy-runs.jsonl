@@ -1,0 +1,11 @@
+{"pass": 1, "messages": 268744780, "message_bytes": 8251407909, "stream_bytes": 8251407909, "end_frame": false, "seconds": 669.726}
+{"symbol": "QQQ", "completed": true, "locate": 6556, "rows": 2373946, "exceptions": {"ExecutionPriorityExceptionList": 10}, "seconds": 100.235}
+{"symbol": "SPY", "completed": true, "locate": 7451, "rows": 2132141, "exceptions": {}, "seconds": 73.459}
+{"symbol": "IWM", "completed": true, "locate": 4315, "rows": 1938573, "exceptions": {}, "seconds": 56.17}
+{"symbol": "AAPL", "completed": true, "locate": 13, "rows": 1512179, "exceptions": {"ExecutionPriorityExceptionList": 24}, "seconds": 131.624}
+{"symbol": "XLK", "completed": true, "locate": 8748, "rows": 942648, "exceptions": {}, "seconds": 40.745}
+{"symbol": "VNQ", "completed": true, "locate": 8417, "rows": 648510, "exceptions": {}, "seconds": 39.619}
+{"symbol": "EFA", "completed": true, "locate": 2337, "rows": 351458, "exceptions": {}, "seconds": 34.584}
+{"symbol": "URBN", "completed": true, "locate": 8188, "rows": 179352, "exceptions": {}, "seconds": 30.594}
+{"symbol": "GPRO", "completed": true, "locate": 3479, "rows": 58817, "exceptions": {"ExecutionPriorityExceptionList": 1}, "seconds": 30.196}
+{"symbol": "SPTI", "completed": true, "locate": 7430, "rows": 15113, "exceptions": {}, "seconds": 27.246}
