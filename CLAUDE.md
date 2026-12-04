@@ -32,7 +32,7 @@ uvx ruff==0.17.6 check tools
 ## Versions
 
 - v1, frozen by the tag `protocol-freeze`, is closed. Its results, run log and records stay as written
-- v2 development is open, on the owner's decision of 2026-12-04, toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the frozen-set rule below applies again, to the set PROTOCOL v2 names
+- v2 development is open from 2026-12-04 toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the frozen-set rule below applies again, to the set PROTOCOL v2 names
 - The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before the tag `protocol-v2`; the guard in `itchl3` and `tools/meatpy_dump.py` refuses them, by name or size, from a build without that tag or from a dirty tree
 
 ## Hard rules

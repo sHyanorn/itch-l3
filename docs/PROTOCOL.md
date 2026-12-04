@@ -2,7 +2,7 @@
 
 Version 1, 2026-12-03. This document fixes what the results on the final file are judged by: the completeness checks, the two correctness checks R-a and R-b with what counts as agreement and which exceptions are allowed, and how the benchmarks run. Section 1 says when it is frozen and what may change afterwards.
 
-**Status, 2026-12-04.** Version 1, frozen by the tag `protocol-freeze`, is closed: its results, its run log and its records stay as written, and the text below is version 1 as frozen. Development of version 2 is open on the owner's decision of 2026-12-04, toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the rule of section 1.7 applies again, to the frozen set PROTOCOL v2 names. The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before that tag. This paragraph is not an entry of section 8, whose entries after the freeze are defect fixes only.
+**Status, 2026-12-04.** Version 1, frozen by the tag `protocol-freeze`, is closed: its results, its run log and its records stay as written, and the text below is version 1 as frozen. Development of version 2 is open from 2026-12-04 toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the rule of section 1.7 applies again, to the frozen set PROTOCOL v2 names. The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before that tag. This paragraph is not an entry of section 8, whose entries after the freeze are defect fixes only.
 
 Terms used throughout:
 
