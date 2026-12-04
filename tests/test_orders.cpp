@@ -84,9 +84,25 @@ long minor_faults() {
   return u.ru_minflt;
 }
 
+#if defined(__SANITIZE_ADDRESS__)
+constexpr bool kAddressSanitizer = true;
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+constexpr bool kAddressSanitizer = true;
+#else
+constexpr bool kAddressSanitizer = false;
+#endif
+#else
+constexpr bool kAddressSanitizer = false;
+#endif
+
 // Pool and index are written whole in their constructors, so writing every 4 KiB page of them
 // afterwards takes no page fault.
 TEST(HugeMemory, PoolAndIndexTakeNoFaultAfterConstruction) {
+  // Under AddressSanitizer these writes also fault in the sanitizer's shadow memory, and getrusage
+  // counts those faults with the process's own (Clang's debug-asan build), so the count says
+  // nothing about pool and index there; every other build runs the test.
+  if (kAddressSanitizer) GTEST_SKIP() << "AddressSanitizer's shadow memory takes its own faults";
   OrderPool pool(1 << 17);    // 4 MiB
   OrderIndex index(1 << 18);  // 4 MiB
   const long before = minor_faults();
