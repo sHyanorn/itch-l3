@@ -1,0 +1,10 @@
+6 handler-native-touch clones/touch/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078 --arena-touch 64
+6 handler-native-fixed clones/fixed/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+7 handler-native-fixed clones/fixed/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+7 handler-native-touch clones/touch/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078 --arena-touch 64
+8 handler-native-touch clones/touch/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078 --arena-touch 64
+8 handler-native-fixed clones/fixed/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+9 handler-native-fixed clones/fixed/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+9 handler-native-touch clones/touch/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078 --arena-touch 64
+10 handler-native-touch clones/touch/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078 --arena-touch 64
+10 handler-native-fixed clones/fixed/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078

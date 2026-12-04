@@ -1,6 +1,6 @@
 # v2 development: results
 
-The question: does separating the book from the study keep its speed, and which of five changes for speed, each kept or dropped by a rule written before its runs, make it faster. Part 1 separated the book from the study built on it (a `PriceLevels` concept, spans for payloads, `Book` with a listener, three targets, one dispatch per frame, the state digest outside the timed part, queries on the book) and changed nothing any command writes; no figure that its rule reads became slower. Part 2 kept four changes, the dispatch and the decoders forced inline, one index search per message, 2 MiB pages for pool, index and level arena, and the price-indexed array's window recentred on the best price, and reverted one, the index slot of a message 8 frames ahead prefetched, which showed no difference; the sorted array stays the default. Measured in one slot, `tip` (58bab7f, the sorted array) against `base` (801025c): `handler` throughput with the digests added back is 14.6% higher on BX and 21.1% higher on the main file, `native` decode 21.8% and 21.7% higher; on the main file every percentile of the time per message is lower (p50 from 180 to 161 ns, p99 from 634 to 554 ns) and the maximum falls from 97 ms, the digest at System Event `M`, to 4.4 ms. A main file `handler` run peaks 9.9 MiB higher; in slot 3 the 2 MiB pages alone added 9.3 MiB (inferred: pool and index touched whole). The main limit: every figure comes from one laptop under WSL2 and from two days of data, one BX day and one main-file day; a gain is called faster only where the ranges of 10 rounds (5 for `latency`) are apart, several predictions missed (`search` on BX, `prefetch`, `window`'s 15% to 40%), and two causes stay untraced (the slower `portable` decode and the faster BX `handler` at `split`).
+The question: does separating the book from the study keep its speed, and which of five changes for speed, each kept or dropped by a rule written before its runs, make it faster. Part 1 separated the book from the study built on it (a `PriceLevels` concept, spans for payloads, `Book` with a listener, three targets, one dispatch per frame, the state digest outside the timed part, queries on the book) and changed nothing any command writes; no figure that its rule reads became slower. Part 2 kept four changes, the dispatch and the decoders forced inline, one index search per message, 2 MiB pages for pool, index and level arena, and the price-indexed array's window recentred on the best price, and reverted one, the index slot of a message 8 frames ahead prefetched, which showed no difference; the sorted array stays the default. Measured in one slot, `tip` (58bab7f, the sorted array) against `base` (801025c): `handler` throughput with the digests added back is 14.6% higher on BX and 21.1% higher on the main file, `native` decode 21.8% and 21.7% higher; on the main file every percentile of the time per message is lower (p50 from 180 to 161 ns, p99 from 634 to 554 ns) and the maximum falls from 97 ms, the digest at System Event `M`, to 4.4 ms. A main file `handler` run peaks 9.9 MiB higher; in slot 3 the 2 MiB pages alone added 9.3 MiB (inferred: pool and index touched whole). After the second code review a sixth change touches the level arena's first mebibytes before the first message: it removes 26 of the 47 minor faults inside a main file `handler` run's timed loop, changes no timed figure and is kept, and the main file's maximum time per message does not fall (slot 5). The main limit: every figure comes from one laptop under WSL2 and from two days of data, one BX day and one main-file day; a gain is called faster only where the ranges of 10 rounds (5 for `latency`) are apart, several predictions missed (`search` on BX, `prefetch`, `window`'s 15% to 40%), and two causes stay untraced (the slower `portable` decode and the faster BX `handler` at `split`).
 
 Results of the slots that PLAN.md fixed before any change or run, one section per slot. Every figure is copied or computed from `SLOT/summary.json` (which `code/v2dev.py summary` computes from `SLOT/runs.jsonl` and the run files) unless it names another file. Medians with minimum and maximum over valid rounds; "different" means the ranges do not overlap (PROTOCOL.md 6.5). These are development results; none of v1's results changes.
 
@@ -320,3 +320,67 @@ From `summary.json`, `rule`:
 - `window`, rule (PLAN.md): keep the recentring if `array`'s `handler` on BX is not slower and the sorted array serves under 100 per mille of lookups. Faster, and 3 per mille. **Kept.**
 - D009, PROTOCOL.md 6.8: all three structures take part; the sorted array has the highest median `handler` throughput and its range overlaps neither other range, so it is the only candidate. **The sorted array stays the default**; no commit changes it. DECISIONS.md D009 has the dated update line.
 - `tip` is 58bab7f with the sorted array.
+
+## Slot 5: `touch` (3d1cc29) against `fixed` (9c61b33)
+
+Found: touching the first 64 MiB of the level arena before the first message removes 26 of the 47 minor faults inside a main file `handler` run's timed loop (3 of 23 on BX) and changes no throughput or percentile, so `touch` is kept. The main file's maximum time per message does not fall: 3.1 ms (2.3 to 3.5) against 2.3 ms (0.8 to 10.7), ranges overlapping.
+
+### The slot
+
+2026-12-04, 16:38:44Z to 17:20:26Z, in a slot reserved for timing. 69 runs; 68 valid. Every job passed its precheck at the first attempt. The invalid run is round 8 of `handler-native-touch` in `s5-bx` (the counter's rate before and after differed by more than 0.1%); it was repeated at the end of its round, and the repeat was valid. `itchl3` wrote 68 lines to its run logs for the 34 runs on the main file, all with exit status 0. The state digests of every valid run equal the correctness run's.
+
+| Job | Runs | Valid | From | To |
+|---|---|---|---|---|
+| `s5-bx` | 35 | 34 | 16:38:44Z | 16:42:01Z |
+| `s5-main-h1` | 12 | 12 | 16:43:04Z | 16:53:38Z |
+| `s5-main-h2` | 10 | 10 | 16:54:41Z | 17:03:31Z |
+| `s5-main-l1` | 6 | 6 | 17:04:34Z | 17:11:59Z |
+| `s5-main-l2` | 6 | 6 | 17:13:02Z | 17:20:26Z |
+
+### Faults and memory
+
+Minor faults inside the message loop (`memory.loop_minor_faults`), median (minimum to maximum) over every run, warm-up included:
+
+| | `fixed` | `touch` |
+|---|---|---|
+| BX, `handler` | 23 (23 to 25) | 20 (20 to 22) |
+| BX, `latency` | 25 (25 to 27) | 23 (22 to 24) |
+| Main file, `handler` | 47 (47 to 49) | 21 (21 to 22) |
+| Main file, `latency` | 48 (47 to 49) | 22 (21 to 23) |
+
+Bytes in huge pages once the book is built: on the main file 134,217,728 at `fixed` (pool and index) and 201,326,592 at `touch` (and the 64 MiB touched), on BX 8,388,608 and 16,777,216. Peak resident memory of a main file `handler` run: 197,852 KiB at `fixed`, 210,116 KiB at `touch`, 12.0 MiB more.
+
+### Throughput and time per message
+
+`handler`, `native`, messages per second:
+
+| File | `fixed` | `touch` |
+|---|---|---|
+| BX | 24,047,129 (23,435,210 to 24,391,192) | 24,325,722 (23,499,577 to 24,740,952) |
+| Main file | 7,551,977 (7,305,381 to 7,594,583) | 7,541,122 (7,333,486 to 7,588,055) |
+
+`latency`, `native`, ns, over all messages:
+
+| | BX `fixed` | BX `touch` | Main `fixed` | Main `touch` |
+|---|---|---|---|---|
+| p50 | 55 (55 to 56) | 55 (55 to 58) | 161 (161 to 161) | 161 (161 to 161) |
+| p90 | 105 (102 to 106) | 102 (101 to 130) | 331 (329 to 331) | 331 (331 to 331) |
+| p99 | 220 (211 to 227) | 211 (208 to 270) | 554 (549 to 554) | 554 (552 to 554) |
+| p99.9 | 380 (351 to 419) | 351 (343 to 455) | 1,109 (1,099 to 1,119) | 1,109 (1,109 to 1,119) |
+| p99.99 | 949 (649 to 1,376) | 707 (649 to 7,674) | 14,806 (14,186 to 14,961) | 14,651 (14,573 to 14,961) |
+| Maximum | 663,197 (599,602 to 1,818,307) | 647,874 (487,948 to 830,547) | 2,254,064 (799,003 to 10,679,975) | 3,147,118 (2,305,163 to 3,469,698) |
+
+No difference shown in any configuration.
+
+### Against the prediction
+
+- Loop minor faults of a main file `handler` run fall by 20 to 30: 47 to 21 at the median, 26 fewer, as predicted; on BX by 2 to 4: 23 to 20, as predicted. About 20 faults per run remain on each file, as inferred.
+- `handler` throughput and `latency` p50 to p99.99 no difference shown on either file: as predicted.
+- The main file's maximum time per message lower, its range below `fixed`'s: 3,147,118 against 2,254,064 ns at the median, ranges overlapping; missed. The second code review's inference that the arena's 2 MiB faults set the larger maximum is not supported: with 26 of them gone, the maximum stays between 2.3 and 3.5 ms. What sets it is not traced.
+- Peak resident memory of a main file `handler` run up by 10 to 16 MiB: 12.0 MiB, as predicted.
+
+### Verdict
+
+From `summary.json`, `rule`:
+
+- `touch`, rule (PLAN.md): keep if every `touch` run on the main file takes at least 20 fewer loop minor faults than the median `fixed` run of its mode, and no configuration is slower. At most 22 (`handler`) and 23 (`latency`) against medians of 47 and 48; none slower. **Kept.**
