@@ -140,7 +140,7 @@ class SortedLevels {
  private:
   void grow() {
     const std::uint32_t capacity = capacity_ == 0 ? 8 : capacity_ * 2;
-    auto* data = static_cast<Level*>(arena_->allocate(capacity * sizeof(Level)));
+    Level* data = arena_->allocate_objects<Level>(capacity);
     if (size_ > 0) std::memcpy(data, data_, size_ * sizeof(Level));
     if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
     data_ = data;
@@ -288,7 +288,7 @@ class ArrayLevels {
   // it, so that a price lives in the window exactly when its tick is inside the window.
   void rebase(std::uint32_t t) {
     if (slots_ == nullptr) {
-      slots_ = static_cast<Slot*>(arena_->allocate(width_ * sizeof(Slot)));
+      slots_ = arena_->allocate_objects<Slot>(width_);
       for (std::uint32_t i = 0; i < width_; ++i) slots_[i].used = false;
     }
     base_ = t >= width_ / 2 ? t - width_ / 2 : 0;

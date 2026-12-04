@@ -8,8 +8,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 
 namespace itchl3 {
 
@@ -28,7 +30,7 @@ class Arena {
   void* allocate(std::size_t bytes) {
     const unsigned k = size_class(bytes);
     if (void* p = free_[k]) {
-      free_[k] = *static_cast<void**>(p);
+      free_[k] = *std::launder(static_cast<void**>(p));
       return p;
     }
     const std::size_t size = std::size_t{1} << k;
@@ -40,9 +42,20 @@ class Arena {
     return p;
   }
 
+  // A block of n objects of the trivial type T. Their lifetimes start here, so a block may hold
+  // another type before or after; their values are indeterminate, and nothing runs.
+  template <class T>
+  T* allocate_objects(std::size_t n) {
+    static_assert(std::is_trivially_default_constructible_v<T> &&
+                  std::is_trivially_destructible_v<T>);
+    auto* first = static_cast<T*>(allocate(n * sizeof(T)));
+    std::uninitialized_default_construct_n(first, n);
+    return std::launder(first);
+  }
+
   void deallocate(void* p, std::size_t bytes) noexcept {
     const unsigned k = size_class(bytes);
-    *static_cast<void**>(p) = free_[k];
+    ::new (p) void*(free_[k]);  // the free list's link lives in the freed block
     free_[k] = p;
   }
 
