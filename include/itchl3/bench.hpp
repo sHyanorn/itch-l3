@@ -30,7 +30,7 @@ struct BenchSettings {
 struct BenchOptions {
   BenchMode mode = BenchMode::kHandler;
   LevelKind levels = LevelKind::kSorted;
-  HandlerConfig handler;  // the modes with a book
+  StudyConfig study;  // the modes with a book
   BenchSettings settings;
 };
 

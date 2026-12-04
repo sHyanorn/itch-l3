@@ -15,7 +15,7 @@ namespace {
 using namespace itchl3;
 using namespace itchl3::test;
 
-const HandlerConfig kSmall{1 << 16, 1 << 17, 16 << 20, 256, 'Q', false};
+const StudyConfig kSmall{1 << 16, 1 << 17, 16 << 20, 256, 'Q', false};
 
 Bytes text(const std::string& s) { return Bytes(s.begin(), s.end()); }
 
@@ -190,7 +190,7 @@ TEST_F(Bench, ThePeakSizesThePool) {
 // A full pool stops check and dump with the status bench gives (3), and their reports say why.
 TEST_F(Bench, EveryCommandGivesAFullPoolOneStatus) {
   const std::string out = file_->path() + ".stop";
-  HandlerConfig full = kSmall;
+  StudyConfig full = kSmall;
   full.orders = 128;
   full.index_slots = 256;
   const AppContext ctx{{"abc123", true, false}, {1, std::nullopt}, out + ".log", full, settings()};

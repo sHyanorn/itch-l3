@@ -155,8 +155,8 @@ std::optional<char> market_of(const Args& a) {
 }
 
 int check(const Args& a, const AppContext& ctx) {
-  CheckOptions options{ctx.handler, a.levels};
-  options.handler.market = *market_of(a);  // run_app checked that there is one
+  CheckOptions options{ctx.study, a.levels};
+  options.study.market = *market_of(a);  // run_app checked that there is one
   const CheckResult r = run_check(a.file, options);
   const std::string report = check_report(r, a.file) + "\n";
   if (a.out) {
@@ -171,8 +171,8 @@ int check(const Args& a, const AppContext& ctx) {
 }
 
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {
-  DumpOptions options{CheckOptions{ctx.handler, a.levels}, a.symbols, a.depth, *a.out};
-  options.check.handler.market = *market_of(a);
+  DumpOptions options{CheckOptions{ctx.study, a.levels}, a.symbols, a.depth, *a.out};
+  options.check.study.market = *market_of(a);
   for (const std::string& s : a.symbols) {
     outputs.push_back((std::filesystem::path(*a.out) / (s + ".csv")).string());
   }
@@ -211,13 +211,13 @@ int inflate(const Args& a) {
 }
 
 int bench(const Args& a, const AppContext& ctx) {
-  BenchOptions options{*a.mode, a.levels, ctx.handler, ctx.bench};
+  BenchOptions options{*a.mode, a.levels, ctx.study, ctx.bench};
   if (has_book(*a.mode)) {
     // Pool and index sized from the correctness run's peak (D007), the index at most half full.
-    options.handler.market = *market_of(a);
-    options.handler.orders = std::bit_ceil(*a.peak);
-    options.handler.index_slots = std::max<std::uint32_t>(8, 2 * options.handler.orders);
-    options.handler.check_invariants_at_events = false;
+    options.study.market = *market_of(a);
+    options.study.orders = std::bit_ceil(*a.peak);
+    options.study.index_slots = std::max<std::uint32_t>(8, 2 * options.study.orders);
+    options.study.check_invariants_at_events = false;
   }
   BenchResult r;
   try {
@@ -237,7 +237,7 @@ int bench(const Args& a, const AppContext& ctx) {
 }  // namespace
 
 AppContext default_context() {
-  return {kBuildInfo, kFinalFile, ITCHL3_RUN_LOG, HandlerConfig{}, BenchSettings{}};
+  return {kBuildInfo, kFinalFile, ITCHL3_RUN_LOG, StudyConfig{}, BenchSettings{}};
 }
 
 int run_app(const std::vector<std::string>& args, const AppContext& ctx) {

@@ -6,7 +6,7 @@
 #include "itchl3/bench.hpp"
 #include "itchl3/build_info.hpp"
 #include "itchl3/guard.hpp"
-#include "itchl3/handler.hpp"
+#include "itchl3/study.hpp"
 
 namespace itchl3 {
 
@@ -15,7 +15,7 @@ struct AppContext {
   BuildInfo build;
   FileFingerprint final_file;
   std::string run_log;  // bench-results/final/runs.jsonl of the source tree
-  HandlerConfig handler{};
+  StudyConfig study{};
   BenchSettings bench{};
   std::vector<HeldOutFile> held_out = kHeldOutFiles;
 };

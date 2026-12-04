@@ -12,7 +12,7 @@
 #include "itchl3/completeness.hpp"
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/gzip_reader.hpp"
-#include "itchl3/handler.hpp"
+#include "itchl3/study.hpp"
 
 namespace itchl3 {
 
@@ -38,11 +38,11 @@ enum class LevelKind { kMap, kSorted, kArray };
 const char* to_string(LevelKind k) noexcept;
 
 struct CheckOptions {
-  HandlerConfig handler;
+  StudyConfig study;
   LevelKind levels = LevelKind::kSorted;
 };
 
-// What the book reports for R-a (PROTOCOL.md 4.5), copied out of the handler.
+// What the book reports for R-a (PROTOCOL.md 4.5), copied out of the study.
 struct BookResult {
   LevelKind levels = LevelKind::kSorted;
   std::array<std::array<std::uint64_t, 4>, 22> a1{};
@@ -89,16 +89,16 @@ void write_digests(Json& j, const std::vector<EventDigest>& digests);
 namespace detail {
 
 template <template <class> class L, class After>
-void read_with(CheckResult& r, const std::string& path, const HandlerConfig& config, After& after) {
-  auto handler = std::make_unique<Handler<L>>(config);
+void read_with(CheckResult& r, const std::string& path, const StudyConfig& config, After& after) {
+  auto study = std::make_unique<Study<L>>(config);
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   try {
     while (frames.next_block([&](std::uint64_t off, Payload p) {
       r.completeness.on_frame(off, p);  // checks the length first (C1)
       if (p.empty()) return;
-      handler->on_payload(off, p);
-      after(std::as_const(*handler), std::as_const(r.completeness), p);
+      study->on_payload(off, p);
+      after(std::as_const(*study), std::as_const(r.completeness), p);
     })) {
     }
     if (gz.members() == 0) throw GzipError("no gzip member in the input");
@@ -117,34 +117,35 @@ void read_with(CheckResult& r, const std::string& path, const HandlerConfig& con
   r.stream_bytes = frames.stream_bytes();
   r.gzip_members = gz.members();
   BookResult& b = r.book;
-  b.a1 = handler->a1;
-  b.ra = handler->ra;
-  b.c_counts = handler->c_counts;
-  b.a3_head = handler->a3_head;
-  b.peak_live = handler->pool().peak();
-  b.live_at_end = handler->pool().live();
-  b.zero_share_orders = handler->zero_share_orders;
-  b.digests.assign(handler->digests.begin(),
-                   handler->digests.begin() + static_cast<std::ptrdiff_t>(handler->digest_count));
+  const RaCounts& counts = study->counts();
+  b.a1 = counts.a1;
+  b.ra = counts.ra;
+  b.c_counts = counts.c_counts;
+  b.a3_head = counts.a3_head;
+  b.peak_live = study->book().pool().peak();
+  b.live_at_end = study->book().pool().live();
+  b.zero_share_orders = counts.zero_share_orders;
+  b.digests.assign(study->digests.begin(),
+                   study->digests.begin() + static_cast<std::ptrdiff_t>(study->digest_count));
 }
 
 }  // namespace detail
 
-// Reads the file as run_check does, calling after(handler, completeness, payload) once each
-// message has been applied. The handler's type depends on options.levels, so after is generic.
+// Reads the file as run_check does, calling after(study, completeness, payload) once each
+// message has been applied. The study's type depends on options.levels, so after is generic.
 template <class After>
 void read_file(CheckResult& r, const std::string& path, const CheckOptions& options,
                After&& after) {
   r.book.levels = options.levels;
   switch (options.levels) {
     case LevelKind::kMap:
-      detail::read_with<MapLevels>(r, path, options.handler, after);
+      detail::read_with<MapLevels>(r, path, options.study, after);
       break;
     case LevelKind::kSorted:
-      detail::read_with<SortedLevels>(r, path, options.handler, after);
+      detail::read_with<SortedLevels>(r, path, options.study, after);
       break;
     case LevelKind::kArray:
-      detail::read_with<ArrayLevels>(r, path, options.handler, after);
+      detail::read_with<ArrayLevels>(r, path, options.study, after);
       break;
   }
 }

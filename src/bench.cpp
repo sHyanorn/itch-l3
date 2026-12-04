@@ -137,19 +137,19 @@ void time_decode(BenchResult& r, const std::string& path) {
 
 // Framing, decoding and the book are timed block by block; in latency mode each message as well.
 template <bool kPerMessage, template <class> class L, class Source>
-void time_frames(BenchResult& r, Handler<L>& handler, FrameReader<Source>& frames) {
+void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames) {
   while (frames.fill() > 0) {
     const std::uint64_t t0 = read_tsc();
     frames.parse([&](std::uint64_t off, Payload p) {
       if (p.empty()) return;
       if constexpr (kPerMessage) {
         const std::uint64_t a = read_tsc();
-        handler.on_payload(off, p);
+        study.on_payload(off, p);
         const std::uint64_t d = read_tsc() - a;
         r.latency[kTypeIndex[p[0]]].add(d);
         r.latency.back().add(d);
       } else {
-        handler.on_payload(off, p);
+        study.on_payload(off, p);
       }
       ++r.messages;
     });
@@ -160,7 +160,7 @@ void time_frames(BenchResult& r, Handler<L>& handler, FrameReader<Source>& frame
 
 template <template <class> class L>
 void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
-  auto handler = std::make_unique<Handler<L>>(o.handler);
+  auto study = std::make_unique<Study<L>>(o.study);
   if (o.mode == BenchMode::kLatency) r.latency.resize(kMessageTypes.size() + 1);
   const std::uint64_t open_ns = monotonic_ns();
   GzipReader gz(path);
@@ -175,20 +175,20 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
     }
     MemorySource source(all.data(), all.size());
     FrameReader<MemorySource> frames(source);
-    time_frames<false>(r, *handler, frames);
+    time_frames<false>(r, *study, frames);
   } else {
     FrameReader<GzipReader> frames(gz);
     if (o.mode == BenchMode::kLatency) {
-      time_frames<true>(r, *handler, frames);
+      time_frames<true>(r, *study, frames);
     } else {
-      time_frames<false>(r, *handler, frames);
+      time_frames<false>(r, *study, frames);
     }
   }
   r.wall_ns = monotonic_ns() - open_ns;
   if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.input_bytes = gz.compressed_bytes();
-  r.digests.assign(handler->digests.begin(),
-                   handler->digests.begin() + static_cast<std::ptrdiff_t>(handler->digest_count));
+  r.digests.assign(study->digests.begin(),
+                   study->digests.begin() + static_cast<std::ptrdiff_t>(study->digest_count));
 }
 
 }  // namespace

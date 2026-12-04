@@ -20,7 +20,7 @@ constexpr BuildInfo kUntagged{"abc123", true, false};
 constexpr BuildInfo kDirty{"abc123", false, true};
 constexpr BuildInfo kV2{"abc123", true, true, true};
 constexpr BuildInfo kV2Dirty{"abc123", false, true, true};
-const HandlerConfig kSmall{1 << 18, 1 << 19, 16 << 20, 256, 'Q', true};
+const StudyConfig kSmall{1 << 18, 1 << 19, 16 << 20, 256, 'Q', true};
 
 // A gzip file larger than 1 MiB, so the first-MiB hash covers part of it.
 Bytes big_session() {

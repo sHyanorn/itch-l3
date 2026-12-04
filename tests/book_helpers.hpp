@@ -1,6 +1,6 @@
 #pragma once
 
-// Runs synthetic streams through a Handler and reads its books back, for the book tests.
+// Runs synthetic streams through a Study and reads its books back, for the book tests.
 
 #include <memory>
 #include <tuple>
@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "itchl3/frame_reader.hpp"
-#include "itchl3/handler.hpp"
+#include "itchl3/study.hpp"
 #include "synth.hpp"
 
 namespace itchl3::test {
@@ -28,16 +28,16 @@ struct UseArray {
 };
 
 // Small capacities; a window of 16 ticks, so ArrayLevels also uses its sorted array.
-inline HandlerConfig small_config(char market = 'Q') {
-  return HandlerConfig{1 << 14, 1 << 15, 8 << 20, 16, market, true};
+inline StudyConfig small_config(char market = 'Q') {
+  return StudyConfig{1 << 14, 1 << 15, 8 << 20, 16, market, true};
 }
 
 template <class Use>
-using HandlerOf = Handler<Use::template L>;
+using StudyOf = Study<Use::template L>;
 
 template <class Use>
-std::unique_ptr<HandlerOf<Use>> make_handler(char market = 'Q') {
-  return std::make_unique<HandlerOf<Use>>(small_config(market));
+std::unique_ptr<StudyOf<Use>> make_study(char market = 'Q') {
+  return std::make_unique<StudyOf<Use>>(small_config(market));
 }
 
 template <class H>
@@ -61,17 +61,17 @@ std::vector<std::pair<LevelRow, std::vector<QueueRow>>> side_of(const H& h, std:
   const auto collect = [&](const auto& levels) {
     levels.for_each([&](const Level& l) {
       std::vector<QueueRow> q;
-      for (std::uint32_t s = l.head; s != kNil; s = h.pool()[s].next) {
-        q.emplace_back(h.pool()[s].ref, h.pool()[s].shares);
+      for (std::uint32_t s = l.head; s != kNil; s = h.book().pool()[s].next) {
+        q.emplace_back(h.book().pool()[s].ref, h.book().pool()[s].shares);
       }
       out.emplace_back(LevelRow{l.price, l.total, l.count}, std::move(q));
       return true;
     });
   };
   if (side == 'B') {
-    collect(h.book(locate).bids);
+    collect(h.book().sides(locate).bids);
   } else {
-    collect(h.book(locate).asks);
+    collect(h.book().sides(locate).asks);
   }
   return out;
 }

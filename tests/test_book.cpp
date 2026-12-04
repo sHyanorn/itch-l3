@@ -10,9 +10,9 @@ using namespace itchl3;
 using namespace itchl3::test;
 
 template <class T>
-class Book : public ::testing::Test {};
+class BookRules : public ::testing::Test {};
 using Structures = ::testing::Types<UseMap, UseSorted, UseArray>;
-TYPED_TEST_SUITE(Book, Structures);
+TYPED_TEST_SUITE(BookRules, Structures);
 
 constexpr std::uint32_t kP = 1'500'000;  // 150.0000
 using Q = std::vector<QueueRow>;
@@ -25,8 +25,8 @@ Stream open_market() {
   return s;
 }
 
-TYPED_TEST(Book, AddJoinsTheTailOfItsQueue) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, AddJoinsTheTailOfItsQueue) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 200, kP).add(1, 3, 'B', 50, kP + 100);
   s.add_mpid(1, 4, 'S', 70, kP + 300);
@@ -39,8 +39,8 @@ TYPED_TEST(Book, AddJoinsTheTailOfItsQueue) {
   EXPECT_EQ(side_of(*h, 1, 'S')[0].second, (Q{{4, 70}}));
 }
 
-TYPED_TEST(Book, PartialExecutionAndCancelKeepThePlace) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, PartialExecutionAndCancelKeepThePlace) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 200, kP);
   s.executed(1, 1, 30).cancel(1, 1, 20).executed_with_price(1, 1, 10, 'Y', kP - 100);
@@ -50,8 +50,8 @@ TYPED_TEST(Book, PartialExecutionAndCancelKeepThePlace) {
   EXPECT_EQ(bids[0].second, (Q{{1, 40}, {2, 200}}));
 }
 
-TYPED_TEST(Book, AnOrderAtZeroSharesIsRemoved) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, AnOrderAtZeroSharesIsRemoved) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'S', 100, kP).add(1, 2, 'S', 200, kP).add(1, 3, 'S', 10, kP + 100);
   s.executed(1, 1, 100).cancel(1, 3, 10);
@@ -59,25 +59,25 @@ TYPED_TEST(Book, AnOrderAtZeroSharesIsRemoved) {
   const auto asks = side_of(*h, 1, 'S');
   ASSERT_EQ(asks.size(), 1u);  // the level at kP + 100 went with its last order
   EXPECT_EQ(asks[0].second, (Q{{2, 200}}));
-  EXPECT_EQ(h->pool().live(), 1u);
+  EXPECT_EQ(h->book().pool().live(), 1u);
   s = Stream();
   s.executed_with_price(1, 2, 200, 'N', kP);
   feed(*h, s);
   EXPECT_TRUE(side_of(*h, 1, 'S').empty());
-  EXPECT_EQ(h->pool().live(), 0u);
+  EXPECT_EQ(h->book().pool().live(), 0u);
 }
 
-TYPED_TEST(Book, DeleteRemovesTheOrder) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, DeleteRemovesTheOrder) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 200, kP).add(1, 3, 'B', 300, kP).del(1, 2);
   feed(*h, s);
   EXPECT_EQ(side_of(*h, 1, 'B')[0].second, (Q{{1, 100}, {3, 300}}));
-  h->check_invariants();
+  h->book().check_invariants();
 }
 
-TYPED_TEST(Book, ReplaceMovesToTheTailUnderTheNewReference) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, ReplaceMovesToTheTailUnderTheNewReference) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'S', 100, kP).add(1, 2, 'S', 200, kP);
   s.replace(1, 1, 10, 150, kP);       // same price: to the tail of the queue
@@ -90,24 +90,24 @@ TYPED_TEST(Book, ReplaceMovesToTheTailUnderTheNewReference) {
   EXPECT_TRUE(side_of(*h, 1, 'B').empty());
 }
 
-TYPED_TEST(Book, TradeMessagesChangeNothing) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, TradeMessagesChangeNothing) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP);
   feed(*h, s);
-  const std::uint64_t before = h->digest();
+  const std::uint64_t before = digest(h->book());
   s = Stream();
   s.trade(1).frame(message('Q', 40, 1, 0)).frame(message('B', 19, 0, 0));
   feed(*h, s);
-  EXPECT_EQ(h->digest(), before);
+  EXPECT_EQ(digest(h->book()), before);
 }
 
-TYPED_TEST(Book, A1FailuresLeaveTheBookUnchanged) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, A1FailuresLeaveTheBookUnchanged) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP).add(2, 2, 'S', 100, kP);
   feed(*h, s);
-  const std::uint64_t before = h->digest();
+  const std::uint64_t before = digest(h->book());
   s = Stream();
   s.executed(1, 99, 1);   // unknown reference
   s.executed(2, 1, 1);    // order 1 belongs to locate 1
@@ -120,8 +120,8 @@ TYPED_TEST(Book, A1FailuresLeaveTheBookUnchanged) {
   s.add(1, 2, 'B', 1, kP);       // reference already live
   s.add_mpid(1, 1, 'B', 1, kP);  // reference already live
   feed(*h, s);
-  EXPECT_EQ(h->digest(), before);
-  const auto& a1 = h->a1;
+  EXPECT_EQ(digest(h->book()), before);
+  const auto& a1 = h->counts().a1;
   EXPECT_EQ(a1[kTypeIndex['E']][kUnknownRef], 1u);
   EXPECT_EQ(a1[kTypeIndex['E']][kOtherLocate], 1u);
   EXPECT_EQ(a1[kTypeIndex['E']][kTooManyShares], 1u);
@@ -132,11 +132,11 @@ TYPED_TEST(Book, A1FailuresLeaveTheBookUnchanged) {
   EXPECT_EQ(a1[kTypeIndex['U']][kRefAlreadyLive], 1u);
   EXPECT_EQ(a1[kTypeIndex['A']][kRefAlreadyLive], 1u);
   EXPECT_EQ(a1[kTypeIndex['F']][kRefAlreadyLive], 1u);
-  EXPECT_EQ(h->ra[1].executed, 0u);
+  EXPECT_EQ(h->counts().ra[1].executed, 0u);
 }
 
-TYPED_TEST(Book, A2ClassifiesExecutionsAwayFromTheBestPrice) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, A2ClassifiesExecutionsAwayFromTheBestPrice) {
+  auto h = make_study<TypeParam>();
   Stream s;
   s.system_event('O').directory(1, "ONE").directory(2, "TWO").system_event('S');
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 100, kP - 100);
@@ -150,17 +150,17 @@ TYPED_TEST(Book, A2ClassifiesExecutionsAwayFromTheBestPrice) {
   s.executed(1, 1, 10);             // at the best bid and at the head of its queue: passes, A3
   s.add(1, 6, 'B', 100, kP).executed(1, 6, 10);  // at the best bid, second in the queue
   feed(*h, s);
-  EXPECT_EQ(h->ra[1].k1, 1u);
-  EXPECT_EQ(h->ra[2].k2, 1u);
-  EXPECT_EQ(h->ra[1].k4, 1u);
-  EXPECT_EQ(h->ra[1].crossed, 1u);
-  EXPECT_EQ(h->ra[1].a2_pass, 2u);
-  EXPECT_EQ(h->ra[1].executed, 5u);
-  EXPECT_EQ(h->a3_head, 1u);
+  EXPECT_EQ(h->counts().ra[1].k1, 1u);
+  EXPECT_EQ(h->counts().ra[2].k2, 1u);
+  EXPECT_EQ(h->counts().ra[1].k4, 1u);
+  EXPECT_EQ(h->counts().ra[1].crossed, 1u);
+  EXPECT_EQ(h->counts().ra[1].a2_pass, 2u);
+  EXPECT_EQ(h->counts().ra[1].executed, 5u);
+  EXPECT_EQ(h->counts().a3_head, 1u);
 }
 
-TYPED_TEST(Book, OperationalHaltCountsOnlyForTheFilesMarket) {
-  auto h = make_handler<TypeParam>('B');
+TYPED_TEST(BookRules, OperationalHaltCountsOnlyForTheFilesMarket) {
+  auto h = make_study<TypeParam>('B');
   Stream s = open_market();
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 100, kP - 100);
   s.operational_halt(1, 'Q', 'H');  // another market: ignored
@@ -170,58 +170,57 @@ TYPED_TEST(Book, OperationalHaltCountsOnlyForTheFilesMarket) {
   s.operational_halt(1, 'B', 'T');
   s.executed(1, 2, 1);  // K4
   feed(*h, s);
-  EXPECT_EQ(h->ra[1].k4, 2u);
-  EXPECT_EQ(h->ra[1].k2, 1u);
+  EXPECT_EQ(h->counts().ra[1].k4, 2u);
+  EXPECT_EQ(h->counts().ra[1].k2, 1u);
 }
 
-TYPED_TEST(Book, ExecutionsWithPriceAreCountedNotJudged) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, ExecutionsWithPriceAreCountedNotJudged) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'S', 100, kP).add(1, 2, 'S', 100, kP + 100);
   s.executed_with_price(1, 2, 10, 'N', kP);  // not at the best price, non-printable
   s.executed_with_price(1, 1, 10, 'Y', kP);  // at the best price, printable
   feed(*h, s);
-  EXPECT_EQ(h->c_counts[0][0], 1u);
-  EXPECT_EQ(h->c_counts[1][1], 1u);
-  EXPECT_EQ(h->ra[1].k4 + h->ra[1].a2_pass, 0u);
+  EXPECT_EQ(h->counts().c_counts[0][0], 1u);
+  EXPECT_EQ(h->counts().c_counts[1][1], 1u);
+  EXPECT_EQ(h->counts().ra[1].k4 + h->counts().ra[1].a2_pass, 0u);
 }
 
-TYPED_TEST(Book, AnInvalidSideStopsTheRun) {
-  auto h = make_handler<TypeParam>();
+TYPED_TEST(BookRules, AnInvalidSideStopsTheRun) {
+  auto h = make_study<TypeParam>();
   Stream s = open_market();
   s.add(1, 1, 'X', 100, kP);
   EXPECT_THROW(feed(*h, s), DataError);
 }
 
-TYPED_TEST(Book, AFullPoolStopsTheRunAndLeavesTheBooksWhole) {
-  auto h = std::make_unique<HandlerOf<TypeParam>>(HandlerConfig{4, 8, 1 << 20, 16, 'Q', true});
+TYPED_TEST(BookRules, AFullPoolStopsTheRunAndLeavesTheBooksWhole) {
+  auto h = std::make_unique<StudyOf<TypeParam>>(StudyConfig{4, 8, 1 << 20, 16, 'Q', true});
   Stream s = open_market();
   for (std::uint64_t r = 1; r <= 5; ++r)
     s.add(1, r, 'B', 1, kP + 100 * static_cast<std::uint32_t>(r));
   EXPECT_THROW(feed(*h, s), CapacityError);
-  h->check_invariants();
-  EXPECT_EQ(h->pool().live(), 4u);
+  h->book().check_invariants();
+  EXPECT_EQ(h->book().pool().live(), 4u);
 }
 
 // Orders with 0 shares, each at a new price, until the level arena is full: the order whose level
 // did not fit leaves no trace in the pool, its peak, the index or the counters.
-TYPED_TEST(Book, AFullLevelArenaStopsTheRunAndRollsTheAddBack) {
-  auto h =
-      std::make_unique<HandlerOf<TypeParam>>(HandlerConfig{1 << 14, 1 << 15, 4096, 16, 'Q', true});
+TYPED_TEST(BookRules, AFullLevelArenaStopsTheRunAndRollsTheAddBack) {
+  auto h = std::make_unique<StudyOf<TypeParam>>(StudyConfig{1 << 14, 1 << 15, 4096, 16, 'Q', true});
   Stream s = open_market();
   constexpr std::uint64_t kOrders = 2000;
   for (std::uint64_t r = 1; r <= kOrders; ++r)
     s.add(1, r, 'B', 0, kP + 100 * static_cast<std::uint32_t>(r));
   EXPECT_THROW(feed(*h, s), CapacityError);
-  h->check_invariants();
-  const std::uint64_t live = h->pool().live();
+  h->book().check_invariants();
+  const std::uint64_t live = h->book().pool().live();
   ASSERT_GT(live, 0u);
   ASSERT_LT(live, kOrders);
-  EXPECT_EQ(h->pool().peak(), live);
-  EXPECT_EQ(h->added, live);
-  EXPECT_EQ(h->zero_share_orders, live);
-  EXPECT_NE(h->slot_of(live), kNil);
-  EXPECT_EQ(h->slot_of(live + 1), kNil);
+  EXPECT_EQ(h->book().pool().peak(), live);
+  EXPECT_EQ(h->book().added(), live);
+  EXPECT_EQ(h->counts().zero_share_orders, live);
+  EXPECT_NE(h->book().slot_of(live), kNil);
+  EXPECT_EQ(h->book().slot_of(live + 1), kNil);
 }
 
 }  // namespace

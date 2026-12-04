@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <map>
 #include <random>
+#include <tuple>
+#include <type_traits>
 
 #include "alloc_counter.hpp"
 #include "book_helpers.hpp"
@@ -184,12 +186,12 @@ using Structures = ::testing::Types<UseMap, UseSorted, UseArray>;
 TYPED_TEST_SUITE(Property, Structures);
 
 TYPED_TEST(Property, BooksMatchAPlainModel) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Flow flow(2026);
   for (int step = 0; step < 20'000; ++step) {
     feed(*h, flow.next());
     if (step < 2'000 || step % 10 == 0) {  // every message at first, then every tenth
-      h->check_invariants();
+      h->book().check_invariants();
       for (std::uint16_t locate = 1; locate <= 3; ++locate) {
         for (const char side : {'B', 'S'}) {
           ASSERT_EQ(side_of(*h, locate, side), model_side(flow.orders(), locate, side))
@@ -199,26 +201,98 @@ TYPED_TEST(Property, BooksMatchAPlainModel) {
     }
   }
   std::uint64_t a1_failures = 0;
-  for (const auto& kinds : h->a1) {
+  for (const auto& kinds : h->counts().a1) {
     for (const std::uint64_t n : kinds) a1_failures += n;
   }
   EXPECT_EQ(a1_failures, flow.invalid_messages);
   std::uint64_t executed = 0, a2_pass = 0;
-  for (const SymbolRa& r : h->ra) {
+  for (const SymbolRa& r : h->counts().ra) {
     executed += r.executed;
     a2_pass += r.a2_pass;
   }
   EXPECT_EQ(executed, flow.executed);
   EXPECT_EQ(a2_pass, flow.at_best);
-  EXPECT_EQ(h->a3_head, flow.at_head);
+  EXPECT_EQ(h->counts().a3_head, flow.at_head);
   EXPECT_GT(flow.executed, flow.at_best);  // both outcomes occur
-  EXPECT_EQ(h->pool().live(), flow.orders().size());
+  EXPECT_EQ(h->book().pool().live(), flow.orders().size());
+}
+
+// Records the book's events: level changes replayed into a map of levels, and counts of the rest.
+struct Recorder : NoListener {
+  using Key = std::tuple<std::uint16_t, char, std::uint32_t>;     // locate, side, price
+  std::map<Key, std::pair<std::uint64_t, std::uint32_t>> levels;  // total, count
+  std::uint64_t refusals = 0, adds = 0, executions = 0, executions_with_price = 0, cancels = 0,
+                deletes = 0, replaces = 0;
+
+  template <class B>
+  void refused(const B&, char, Refusal) {
+    ++refusals;
+  }
+  template <class B>
+  void added(const B&, std::uint32_t) {
+    ++adds;
+  }
+  template <class B, class M>
+  void executing(const B&, const M&, std::uint32_t) {
+    ++(std::is_same_v<M, OrderExecuted> ? executions : executions_with_price);
+  }
+  template <class B>
+  void canceling(const B&, const OrderCancel&, std::uint32_t) {
+    ++cancels;
+  }
+  template <class B>
+  void deleting(const B&, const OrderDelete&, std::uint32_t) {
+    ++deletes;
+  }
+  template <class B>
+  void replacing(const B&, const OrderReplace&, std::uint32_t) {
+    ++replaces;
+  }
+  template <class B>
+  void level_changed(const B&, std::uint16_t locate, char side, const Level& l) {
+    levels[{locate, side, l.price}] = {l.total, l.count};
+  }
+  template <class B>
+  void level_removed(const B&, std::uint16_t locate, char side, std::uint32_t price) {
+    levels.erase({locate, side, price});
+  }
+};
+
+// A book with a listener and no study: its events, replayed, give its levels after every message,
+// and every message the flow made invalid is refused.
+TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
+  using B = Book<TypeParam::template L, Recorder>;
+  auto book = std::make_unique<B>(small_config().book());
+  Flow flow(7);
+  for (int step = 0; step < 5'000; ++step) {
+    feed(*book, flow.next());
+    std::map<Recorder::Key, std::pair<std::uint64_t, std::uint32_t>> levels;
+    for (std::uint16_t locate = 1; locate <= 3; ++locate) {
+      const auto collect = [&](const auto& side_levels, char side) {
+        side_levels.for_each([&](const Level& l) {
+          levels[{locate, side, l.price}] = {l.total, l.count};
+          return true;
+        });
+      };
+      collect(book->sides(locate).bids, 'B');
+      collect(book->sides(locate).asks, 'S');
+    }
+    ASSERT_EQ(book->listener().levels, levels) << "step " << step;
+  }
+  const Recorder& r = book->listener();
+  EXPECT_EQ(r.refusals, flow.invalid_messages);
+  EXPECT_EQ(r.adds, book->added());
+  EXPECT_EQ(r.executions, flow.executed);
+  EXPECT_GT(r.executions_with_price, 0u);
+  EXPECT_GT(r.cancels, 0u);
+  EXPECT_GT(r.deletes, 0u);
+  EXPECT_GT(r.replaces, 0u);
 }
 
 TEST(Property, TheThreeStructuresGiveTheSameDigests) {
-  auto map = make_handler<UseMap>();
-  auto sorted = make_handler<UseSorted>();
-  auto array = make_handler<UseArray>();
+  auto map = make_study<UseMap>();
+  auto sorted = make_study<UseSorted>();
+  auto array = make_study<UseArray>();
   Flow flow(99);
   for (int step = 0; step < 5'000; ++step) {
     const Stream s = flow.next();
@@ -226,8 +300,8 @@ TEST(Property, TheThreeStructuresGiveTheSameDigests) {
     feed(*sorted, s);
     feed(*array, s);
     if (step % 100 == 0) {
-      ASSERT_EQ(map->digest(), sorted->digest()) << step;
-      ASSERT_EQ(map->digest(), array->digest()) << step;
+      ASSERT_EQ(digest(map->book()), digest(sorted->book())) << step;
+      ASSERT_EQ(digest(map->book()), digest(array->book())) << step;
     }
   }
 }
@@ -245,7 +319,7 @@ TYPED_TEST(NoAllocation, ASyntheticDayAllocatesNothingAfterStart) {
   }
   const Stream day = Stream::session(body, 3);
   // Everything a run allocates at start: handler, checks, frame buffer.
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Completeness completeness;
   MemorySource src(day.bytes.data(), day.bytes.size());
   FrameReader<MemorySource> frames(src, 1 << 12);
@@ -256,7 +330,7 @@ TYPED_TEST(NoAllocation, ASyntheticDayAllocatesNothingAfterStart) {
   })) {
   }
   EXPECT_EQ(allocation_count(), before);
-  EXPECT_GT(h->added, 5'000u);  // the day is not trivial
+  EXPECT_GT(h->book().added(), 5'000u);  // the day is not trivial
   EXPECT_EQ(h->digest_count, 6u);
 }
 

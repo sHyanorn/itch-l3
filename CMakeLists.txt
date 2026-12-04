@@ -40,7 +40,7 @@ add_library(itchl3_core
   src/completeness.cpp
   src/dump.cpp
   src/guard.cpp
-  src/handler.cpp
+  src/study.cpp
   src/gzip_reader.cpp
   src/json.cpp
   src/messages.cpp

@@ -29,7 +29,7 @@ Dumped dump_s1(const Stream& body, std::uint16_t locates = 2) {
   TempFile f(gzip(Stream::session(body, locates).bytes));
   const std::string dir = f.path() + ".d";
   DumpOptions o{
-      CheckOptions{HandlerConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true}, LevelKind::kSorted},
+      CheckOptions{StudyConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true}, LevelKind::kSorted},
       {"S1"},
       2,
       dir};
@@ -121,7 +121,7 @@ TEST(Dump, ReportsASymbolNeverAnnounced) {
   TempFile f(gzip(Stream::session(Stream{}).bytes));
   const std::string dir = f.path() + ".d";
   DumpOptions o{
-      CheckOptions{HandlerConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true}, LevelKind::kSorted},
+      CheckOptions{StudyConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true}, LevelKind::kSorted},
       {"S1", "NONE"},
       5,
       dir};

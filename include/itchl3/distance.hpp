@@ -8,7 +8,7 @@
 #include <bit>
 #include <cstdint>
 
-#include "itchl3/handler.hpp"
+#include "itchl3/book.hpp"
 #include "itchl3/messages.hpp"
 
 namespace itchl3 {
@@ -38,11 +38,11 @@ struct DistanceCounts {
   std::uint64_t failed_a1 = 0;        // book messages not counted
 };
 
-// Call on_payload with each non-empty payload before the handler applies it.
+// Call on_payload with each non-empty payload before the book applies it.
 template <class H>
 class DistanceRecorder {
  public:
-  DistanceRecorder(const H& handler, DistanceCounts& counts) : h_(handler), c_(counts) {}
+  DistanceRecorder(const H& book, DistanceCounts& counts) : h_(book), c_(counts) {}
 
   void on_payload(std::uint64_t offset, Payload payload) { dispatch(payload, offset, *this); }
 
@@ -78,14 +78,14 @@ class DistanceRecorder {
       });
       return p;
     };
-    const auto& book = h_.book(locate);
+    const auto& book = h_.sides(locate);
     return side == 'B' ? walk(book.bids, true) : walk(book.asks, false);
   }
 
   // The order a message names if the message passes A1, else nullptr.
   const Order* live(std::uint16_t locate, std::uint64_t ref, const std::uint32_t* shares) const {
     const std::uint32_t slot = h_.slot_of(ref);
-    if (a1_named(h_.pool(), slot, locate, shares) != kA1Pass) return nullptr;
+    if (check_named(h_.pool(), slot, locate, shares) != kAccepted) return nullptr;
     return &h_.pool()[slot];
   }
 
@@ -99,11 +99,11 @@ class DistanceRecorder {
   }
 
   void add(std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t price) {
-    if (a1_new(h_.slot_of(ref)) != kA1Pass) {
+    if (check_new(h_.slot_of(ref)) != kAccepted) {
       ++c_.failed_a1;
       return;
     }
-    if (side != 'B' && side != 'S') return;  // the handler stops the run on it
+    if (side != 'B' && side != 'S') return;  // the book stops the run on it
     const Position p = position(locate, side, price);
     count(p.exists ? kAddExistingLevel : kAddNewLevel, p.better);
     count_message(p.size, p.size + (p.exists ? 0 : 1));
@@ -128,7 +128,7 @@ class DistanceRecorder {
 template <class H>
 void DistanceRecorder<H>::operator()(const OrderReplace& m) {
   const Order* o = live(m.h.locate, m.old_ref, nullptr);
-  if (o == nullptr || a1_new(h_.slot_of(m.new_ref)) != kA1Pass) {
+  if (o == nullptr || check_new(h_.slot_of(m.new_ref)) != kAccepted) {
     ++c_.failed_a1;
     return;
   }

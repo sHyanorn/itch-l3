@@ -11,7 +11,7 @@ using namespace itchl3;
 using namespace itchl3::test;
 
 // Small capacities: the correctness run's 512 MiB pool and index are not needed here.
-const CheckOptions kOptions{HandlerConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true},
+const CheckOptions kOptions{StudyConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true},
                             LevelKind::kSorted};
 
 CheckResult check_bytes(const Bytes& plain, std::size_t members = 1) {

@@ -18,7 +18,7 @@ namespace {
 
 using itchl3::test::Stream;
 
-const itchl3::HandlerConfig kConfig{8192, 16384, 16 << 20, 16, 'Q', true};
+const itchl3::StudyConfig kConfig{8192, 16384, 16 << 20, 16, 'Q', true};
 constexpr std::uint16_t kSymbols = 4;
 constexpr std::size_t kMaxMessages = 4096;
 constexpr std::uint32_t kMaxPrice = 2'000'000'000;  // 200,000.0000, the largest Price (4)

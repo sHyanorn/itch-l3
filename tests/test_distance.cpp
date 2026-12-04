@@ -29,11 +29,11 @@ Buckets buckets(std::initializer_list<std::pair<std::size_t, std::uint64_t>> at)
   return b;
 }
 
-// Measures each message before the handler applies it, as itchl3_distance does.
+// Measures each message before the book applies it, as itchl3_distance does.
 template <class H>
 DistanceCounts measure(H& h, const Stream& s) {
   DistanceCounts c;
-  DistanceRecorder<H> recorder(h, c);
+  DistanceRecorder recorder(h.book(), c);
   MemorySource src(s.bytes.data(), s.bytes.size());
   FrameReader<MemorySource> frames(src, 4096);
   while (frames.next_block([&](std::uint64_t off, Payload p) {
@@ -46,7 +46,7 @@ DistanceCounts measure(H& h, const Stream& s) {
 }
 
 TYPED_TEST(Distance, AddsCountTheLevelsBetterThanTheirPrice) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Stream s;
   s.add(1, 1, 'B', 100, kP);        // new, 0; side had 0 levels
   s.add(1, 2, 'B', 100, kP);        // existing, 0; 1
@@ -68,7 +68,7 @@ TYPED_TEST(Distance, AddsCountTheLevelsBetterThanTheirPrice) {
 }
 
 TYPED_TEST(Distance, RemovalsCountTheLevelsBetterThanTheOrder) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Stream s;
   s.add(1, 1, 'B', 100, kP + 100).add(1, 2, 'B', 100, kP).add(1, 3, 'B', 100, kP);
   s.add(1, 4, 'B', 100, kP - 100).add(1, 5, 'B', 100, kP - 200);
@@ -85,7 +85,7 @@ TYPED_TEST(Distance, RemovalsCountTheLevelsBetterThanTheOrder) {
 }
 
 TYPED_TEST(Distance, AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Stream s;
   s.add(1, 1, 'B', 100, kP).add(1, 2, 'B', 100, kP - 100);
   s.add(1, 3, 'B', 100, kP - 200).add(1, 4, 'B', 100, kP - 200);
@@ -106,7 +106,7 @@ TYPED_TEST(Distance, AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal) {
 }
 
 TYPED_TEST(Distance, DistancesOf64LevelsAndMoreShareTheLastBucket) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Stream s;
   for (std::uint32_t i = 0; i < 70; ++i) s.add(1, 1 + i, 'B', 100, kP - 100 * i);
   s.add(1, 100, 'B', 100, kP - 100 * 70);  // 70
@@ -123,7 +123,7 @@ TYPED_TEST(Distance, DistancesOf64LevelsAndMoreShareTheLastBucket) {
 }
 
 TYPED_TEST(Distance, MessagesThatFailA1AreNotCounted) {
-  auto h = make_handler<TypeParam>();
+  auto h = make_study<TypeParam>();
   Stream s;
   s.add(1, 1, 'B', 100, kP).add(2, 2, 'S', 100, kP);
   s.executed(1, 99, 1);                       // unknown reference
@@ -140,10 +140,10 @@ TYPED_TEST(Distance, MessagesThatFailA1AreNotCounted) {
   const DistanceCounts c = measure(*h, s);
   EXPECT_EQ(c.counted, 2u);
   EXPECT_EQ(c.failed_a1, 11u);
-  std::uint64_t handler_a1 = 0;
-  for (const auto& kinds : h->a1)
-    handler_a1 += std::accumulate(kinds.begin(), kinds.end(), std::uint64_t{0});
-  EXPECT_EQ(handler_a1, c.failed_a1);
+  std::uint64_t refused = 0;
+  for (const auto& kinds : h->counts().a1)
+    refused += std::accumulate(kinds.begin(), kinds.end(), std::uint64_t{0});
+  EXPECT_EQ(refused, c.failed_a1);
 }
 
 }  // namespace

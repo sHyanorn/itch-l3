@@ -7,7 +7,7 @@
 
 namespace {
 
-const itchl3::HandlerConfig kConfig{4096, 8192, 8 << 20, 16, 'Q', true};
+const itchl3::StudyConfig kConfig{4096, 8192, 8 << 20, 16, 'Q', true};
 
 }  // namespace
 

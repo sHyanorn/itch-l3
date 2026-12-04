@@ -15,8 +15,8 @@
 #include "itchl3/check.hpp"
 #include "itchl3/completeness.hpp"
 #include "itchl3/frame_reader.hpp"
-#include "itchl3/handler.hpp"
 #include "itchl3/messages.hpp"
+#include "itchl3/study.hpp"
 
 namespace itchl3::fuzz {
 
@@ -29,19 +29,19 @@ struct Outcome {
 };
 
 template <template <class> class L>
-Outcome run(const HandlerConfig& config, const std::uint8_t* data, std::size_t size) {
+Outcome run(const StudyConfig& config, const std::uint8_t* data, std::size_t size) {
   // One instance per structure, reset per input: building 65,536 books for every input is too slow.
   static Completeness* completeness = new Completeness();
-  static Handler<L>* handler = new Handler<L>(config);
+  static Study<L>* study = new Study<L>(config);
   completeness->reset();
-  handler->reset();
+  study->reset();
   MemorySource src(data, size);
   FrameReader<MemorySource> frames(src, 64);
   Outcome out;
   try {
     while (frames.next_block([&](std::uint64_t off, Payload p) {
       completeness->on_frame(off, p);
-      if (!p.empty()) handler->on_payload(off, p);
+      if (!p.empty()) study->on_payload(off, p);
     })) {
     }
   } catch (const InvariantError&) {
@@ -52,9 +52,9 @@ Outcome run(const HandlerConfig& config, const std::uint8_t* data, std::size_t s
     // C1, C2 or an invalid field: an expected way to stop. current_stop rethrows anything else.
     static_cast<void>(current_stop());
   }
-  handler->check_invariants();  // throws InvariantError, which ends the fuzz run as a crash
-  out.digest = handler->digest();
-  for (const auto& kinds : handler->a1) {
+  study->book().check_invariants();  // throws InvariantError, which ends the fuzz run as a crash
+  out.digest = digest(study->book());
+  for (const auto& kinds : study->counts().a1) {
     for (const std::uint64_t n : kinds) out.a1_failures += n;
   }
   return out;
@@ -62,7 +62,7 @@ Outcome run(const HandlerConfig& config, const std::uint8_t* data, std::size_t s
 
 // Runs all three structures and aborts if their books differ, or, when the caller knows how many
 // messages fail A1, if a structure counted another number.
-inline void run_all(const HandlerConfig& config, const std::uint8_t* data, std::size_t size,
+inline void run_all(const StudyConfig& config, const std::uint8_t* data, std::size_t size,
                     std::optional<std::uint64_t> expected_a1 = std::nullopt) {
   const Outcome map = run<MapLevels>(config, data, size);
   const Outcome sorted = run<SortedLevels>(config, data, size);

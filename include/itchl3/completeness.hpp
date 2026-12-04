@@ -11,23 +11,6 @@
 
 namespace itchl3 {
 
-inline constexpr std::size_t kLocates = 65536;
-
-// Position of a type in kMessageTypes; 22 for a type outside the table.
-inline constexpr std::array<std::uint8_t, 256> kTypeIndex = [] {
-  std::array<std::uint8_t, 256> t{};
-  t.fill(static_cast<std::uint8_t>(kMessageTypes.size()));
-  for (std::size_t i = 0; i < kMessageTypes.size(); ++i) {
-    t[static_cast<unsigned char>(kMessageTypes[i])] = static_cast<std::uint8_t>(i);
-  }
-  return t;
-}();
-
-inline constexpr bool is_book_message(char type) noexcept {
-  return type == 'A' || type == 'F' || type == 'E' || type == 'C' || type == 'X' || type == 'D' ||
-         type == 'U';
-}
-
 class Completeness {
  public:
   Completeness();

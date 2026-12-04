@@ -12,8 +12,8 @@
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/guard.hpp"
 #include "itchl3/gzip_reader.hpp"
-#include "itchl3/handler.hpp"
 #include "itchl3/json.hpp"
+#include "itchl3/study.hpp"
 
 namespace {
 
@@ -58,17 +58,17 @@ int run(const std::string& path, const std::string& out) {
                  path.c_str());
     return 3;
   }
-  auto handler = std::make_unique<Handler<SortedLevels>>(HandlerConfig{});
+  auto study = std::make_unique<Study<SortedLevels>>(StudyConfig{});
   Completeness completeness;
   DistanceCounts counts;
-  DistanceRecorder recorder(*handler, counts);
+  DistanceRecorder recorder(study->book(), counts);
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   while (frames.next_block([&](std::uint64_t off, Payload p) {
     completeness.on_frame(off, p);  // checks the length first (C1)
     if (p.empty()) return;
     recorder.on_payload(off, p);
-    handler->on_payload(off, p);
+    study->on_payload(off, p);
   })) {
   }
   if (gz.members() == 0) throw GzipError("no gzip member in the input");

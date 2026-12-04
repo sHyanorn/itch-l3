@@ -77,24 +77,24 @@ class RowWriter {
     }
     if (!is_book_message(type)) return;
     // The A1 counters are counted over all symbols, so the last ones are kept before the symbol
-    // is known; the counter that moved gives the kind, 1 to 4 in A1Kind's order.
+    // is known; the counter that moved gives the kind, 1 to 4 in Refusal's order.
     const std::size_t t = kTypeIndex[static_cast<std::uint8_t>(type)];
     char a1 = '0';
     for (std::size_t k = 0; k < last_a1_[t].size(); ++k) {
-      if (h.a1[t][k] != last_a1_[t][k]) a1 = static_cast<char>('1' + k);
+      if (h.counts().a1[t][k] != last_a1_[t][k]) a1 = static_cast<char>('1' + k);
     }
-    last_a1_[t] = h.a1[t];
+    last_a1_[t] = h.counts().a1[t];
     const Header head = decode_header(p.first<kHeaderLength>());
     const std::int32_t s = slot_[head.locate];
     if (s < 0) return;
     const auto i = static_cast<std::size_t>(s);
     // An E that failed A2 on a crossed or locked book raised the symbol's counter.
-    const std::uint64_t crossed = h.ra[head.locate].crossed;
+    const std::uint64_t crossed = h.counts().ra[head.locate].crossed;
     const bool a2_crossed = type == 'E' && crossed != last_crossed_[i];
     last_crossed_[i] = crossed;
     // The order reference sits at byte 11 in every book message; U's new reference at byte 19.
     const std::uint64_t ref = load_be<std::uint64_t>(p.data() + (type == 'U' ? 19 : 11));
-    const auto& book = h.book(head.locate);
+    const auto& book = h.book().sides(head.locate);
     std::array<const Level*, kMaxDepth> bids{}, asks{};
     std::size_t nb = 0, na = 0;
     book.bids.for_each([&](const Level& l) {
