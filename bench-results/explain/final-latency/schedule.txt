@@ -1,0 +1,12 @@
+0 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+0 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+1 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+1 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+2 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+2 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+3 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+3 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+4 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+4 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+5 latency-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078
+5 latency-native-p1924078-pf bench 1 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078

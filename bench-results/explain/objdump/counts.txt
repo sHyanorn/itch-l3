@@ -1,0 +1,120 @@
+== portable: 827 instructions in 2 functions
+itchbook::(anonymous namespace)::time_decode
+itchbook::(anonymous namespace)::time_decode
+calls to an out-of-line dispatch<time_decode visitor>: 0, from: none
+movbe 0, bswap 64
+    278 mov
+     64 bswap
+     48 movzwl
+     45 movd
+     38 lea
+     31 jmp
+     29 call
+     25 movzbl
+     23 rol
+     23 movb
+     21 shl
+     21 or
+     20 psrlw
+     20 psllw
+     20 movdqa
+     19 por
+     11 sub
+     10 jne
+      8 cmp
+      7 endbr64
+      6 push
+      6 pop
+      6 add
+      5 movups
+      4 xor
+== o2native: 676 instructions in 2 functions
+itchbook::(anonymous namespace)::time_decode
+itchbook::(anonymous namespace)::time_decode
+calls to an out-of-line dispatch<time_decode visitor>: 0, from: none
+movbe 80, bswap 0
+    210 mov
+     80 movbe
+     41 vmovd
+     40 lea
+     31 jmp
+     29 call
+     26 movzbl
+     25 movzwl
+     23 movb
+     22 vpshufb
+     21 shl
+     21 or
+     11 sub
+     10 jne
+      8 cmp
+      7 endbr64
+      6 push
+      6 pop
+      6 nopl
+      5 vmovq
+      5 vmovdqu
+      5 add
+      4 xor
+      4 vzeroupper
+      4 lfence
+== o3: 670 instructions in 2 functions
+void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode
+void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode
+calls to an out-of-line dispatch<time_decode visitor>: 1, from: <itchbook::run_bench(std::__cxx11::basic_string<char,
+movbe 0, bswap 65
+    226 mov
+     65 bswap
+     46 movzwl
+     45 movd
+     22 rol
+     22 movb
+     21 movzbl
+     21 jmp
+     19 shl
+     19 psrlw
+     19 psllw
+     19 por
+     19 or
+     19 movdqa
+     15 call
+     14 nopl
+     10 lea
+      6 sub
+      6 jne
+      5 push
+      5 pop
+      3 nopw
+      3 cs
+      2 xchg
+      2 punpckldq
+== native: 517 instructions in 2 functions
+void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode
+void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode
+calls to an out-of-line dispatch<time_decode visitor>: 1, from: <itchbook::run_bench(std::__cxx11::basic_string<char,
+movbe 79, bswap 0
+    157 mov
+     79 movbe
+     41 vmovd
+     24 movzwl
+     22 vpshufb
+     22 movb
+     21 movzbl
+     21 jmp
+     19 shl
+     19 or
+     15 call
+     13 nopl
+     10 lea
+      6 sub
+      6 jne
+      5 push
+      5 pop
+      5 nopw
+      4 vmovq
+      4 nop
+      2 vzeroupper
+      2 vmovdqu
+      2 endbr64
+      2 cmp
+      2 addq

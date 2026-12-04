@@ -1,0 +1,15 @@
+0 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+1 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+2 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+3 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+4 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+5 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+6 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+7 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+8 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+9 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+10 handler-native-p1924078 bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+11 inflate-portable bench 0 clone/build/portable/itchbook data/12302019.NASDAQ_ITCH50.gz --mode inflate
+11 inflate-native bench 0 clone/build/native/itchbook data/12302019.NASDAQ_ITCH50.gz --mode inflate
+11 handler-portable-p1924078 bench 0 clone/build/portable/itchbook data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+11 latency-portable-p1924078 bench 0 clone/build/portable/itchbook data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078

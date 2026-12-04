@@ -1,0 +1,521 @@
+0000000000006389 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]>:
+    6389:	mov    $0x30,%edi
+    638e:	call   4810 <__cxa_allocate_exception@plt>
+    6393:	movzbl %bpl,%edx
+    6397:	mov    %rbx,%r8
+    639a:	mov    %r13,%rcx
+    639d:	mov    %r12,%rsi
+    63a0:	mov    %rax,%rdi
+    63a3:	mov    %rax,%r14
+    63a6:	call   4d9d0 <itchbook::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)>
+    63ab:	mov    0x78(%rsp),%rax
+    63b0:	sub    %fs:0x28,%rax
+    63b9:	jne    6419 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]+0x90>
+    63bb:	lea    0x14e2e(%rip),%rdx        # 1b1f0 <itchbook::FrameError::~FrameError()>
+    63c2:	lea    0x6b4c7(%rip),%rsi        # 71890 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    63c9:	mov    %r14,%rdi
+    63cc:	call   4c30 <__cxa_throw@plt>
+    63d1:	mov    $0x30,%edi
+    63d6:	call   4810 <__cxa_allocate_exception@plt>
+    63db:	movzbl %bpl,%edx
+    63df:	mov    %rbx,%r8
+    63e2:	mov    %r13,%rcx
+    63e5:	mov    %r12,%rsi
+    63e8:	mov    %rax,%rdi
+    63eb:	mov    %rax,%r14
+    63ee:	call   4d9d0 <itchbook::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)>
+    63f3:	mov    0x78(%rsp),%rax
+    63f8:	sub    %fs:0x28,%rax
+    6401:	jne    641e <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]+0x95>
+    6403:	lea    0x14de6(%rip),%rdx        # 1b1f0 <itchbook::FrameError::~FrameError()>
+    640a:	lea    0x6b47f(%rip),%rsi        # 71890 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    6411:	mov    %r14,%rdi
+    6414:	call   4c30 <__cxa_throw@plt>
+    6419:	call   4a10 <__stack_chk_fail@plt>
+    641e:	call   4a10 <__stack_chk_fail@plt>
+    6423:	endbr64
+    6427:	mov    %r14,%rdi
+    642a:	mov    %rax,%rbx
+    642d:	vzeroupper
+    6430:	call   48e0 <__cxa_free_exception@plt>
+    6435:	mov    0x78(%rsp),%rax
+    643a:	sub    %fs:0x28,%rax
+    6443:	jne    6477 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]+0xee>
+    6445:	mov    %rbx,%rdi
+    6448:	call   4c50 <_Unwind_Resume@plt>
+    644d:	endbr64
+    6451:	mov    %r14,%rdi
+    6454:	mov    %rax,%rbx
+    6457:	vzeroupper
+    645a:	call   48e0 <__cxa_free_exception@plt>
+    645f:	mov    0x78(%rsp),%rax
+    6464:	sub    %fs:0x28,%rax
+    646d:	jne    647c <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]+0xf3>
+    646f:	mov    %rbx,%rdi
+    6472:	call   4c50 <_Unwind_Resume@plt>
+    6477:	call   4a10 <__stack_chk_fail@plt>
+    647c:	call   4a10 <__stack_chk_fail@plt>
+
+00000000000148f0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)>:
+   148f0:	push   %r14
+   148f2:	push   %r13
+   148f4:	push   %r12
+   148f6:	mov    %rdx,%r12
+   148f9:	push   %rbp
+   148fa:	push   %rbx
+   148fb:	mov    %rsi,%rbx
+   148fe:	mov    %rcx,%rsi
+   14901:	lea    0x4f218(%rip),%rcx        # 63b20 <itchbook::kMessageLength>
+   14908:	add    $0xffffffffffffff80,%rsp
+   1490c:	mov    %fs:0x28,%rdx
+   14915:	mov    %rdx,0x78(%rsp)
+   1491a:	xor    %edx,%edx
+   1491c:	movzbl (%rdi),%edx
+   1491f:	movzbl (%rcx,%rdx,1),%r13d
+   14924:	mov    %rdx,%rbp
+   14927:	cmp    %rbx,%r13
+   1492a:	jne    63d1 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]+0x48>
+   14930:	lea    -0x41(%rdx),%edx
+   14933:	cmp    $0x27,%dl
+   14936:	ja     6389 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&) [clone .cold]>
+   1493c:	lea    0x4ee4d(%rip),%rcx        # 63790 <typeinfo name for itchbook::GzipError+0x1b0>
+   14943:	movzbl %dl,%edx
+   14946:	mov    %rdi,%rax
+   14949:	movslq (%rcx,%rdx,4),%rdx
+   1494d:	add    %rcx,%rdx
+   14950:	notrack jmp *%rdx
+   14953:	nopl   0x0(%rax,%rax,1)
+   14958:	movbe  0x5(%rdi),%dx
+   1495e:	movbe  0x7(%rdi),%ecx
+   14963:	movb   $0x68,0x30(%rsp)
+   14968:	movzwl 0x13(%rdi),%eax
+   1496c:	vmovd  0x1(%rdi),%xmm0
+   14971:	movzwl %dx,%edx
+   14974:	mov    %ecx,%ecx
+   14976:	shl    $0x20,%rdx
+   1497a:	mov    %ax,0x48(%rsp)
+   1497f:	vpshufb 0x4ecd8(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14988:	or     %rcx,%rdx
+   1498b:	vmovd  %xmm0,0x32(%rsp)
+   14991:	mov    %rdx,0x38(%rsp)
+   14996:	mov    0xb(%rdi),%rdx
+   1499a:	mov    %rdx,0x40(%rsp)
+   1499f:	nop
+   149a0:	lea    0x30(%rsp),%rax
+   149a5:	movzbl 0x30(%rsp),%edx
+   149aa:	lea    0x4f06f(%rip),%rcx        # 63a20 <itchbook::kTypeIndex>
+   149b1:	mov    (%rsi),%rax
+   149b4:	movzbl (%rcx,%rdx,1),%edx
+   149b8:	addq   $0x1,0x60(%rax,%rdx,8)
+   149be:	mov    0x78(%rsp),%rax
+   149c3:	sub    %fs:0x28,%rax
+   149cc:	jne    15160 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x870>
+   149d2:	sub    $0xffffffffffffff80,%rsp
+   149d6:	pop    %rbx
+   149d7:	pop    %rbp
+   149d8:	pop    %r12
+   149da:	pop    %r13
+   149dc:	pop    %r14
+   149de:	ret
+   149df:	nop
+   149e0:	vmovd  0x1(%rdi),%xmm0
+   149e5:	movbe  0x5(%rdi),%dx
+   149eb:	movb   $0x59,0x30(%rsp)
+   149f0:	movbe  0x7(%rdi),%ecx
+   149f5:	vpshufb 0x4ec62(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   149fe:	movzwl %dx,%edx
+   14a01:	mov    %ecx,%ecx
+   14a03:	shl    $0x20,%rdx
+   14a07:	vmovd  %xmm0,0x32(%rsp)
+   14a0d:	or     %rcx,%rdx
+   14a10:	mov    %rdx,0x38(%rsp)
+   14a15:	mov    0xb(%rax),%rdx
+   14a19:	mov    %rdx,0x40(%rsp)
+   14a1e:	movzbl 0x13(%rax),%eax
+   14a22:	mov    %al,0x48(%rsp)
+   14a26:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14a2b:	nopl   0x0(%rax,%rax,1)
+   14a30:	movbe  0x5(%rdi),%dx
+   14a36:	movbe  0x7(%rdi),%ecx
+   14a3b:	movb   $0x58,(%rsp)
+   14a3f:	movbe  0x13(%rdi),%eax
+   14a44:	vmovd  0x1(%rdi),%xmm0
+   14a49:	movzwl %dx,%edx
+   14a4c:	mov    %ecx,%ecx
+   14a4e:	shl    $0x20,%rdx
+   14a52:	mov    %eax,0x18(%rsp)
+   14a56:	vpshufb 0x4ec01(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14a5f:	or     %rcx,%rdx
+   14a62:	vmovd  %xmm0,0x2(%rsp)
+   14a68:	mov    %rdx,0x8(%rsp)
+   14a6d:	movbe  0xb(%rdi),%rdx
+   14a73:	mov    %rdx,0x10(%rsp)
+   14a78:	nopl   0x0(%rax,%rax,1)
+   14a80:	mov    %rsp,%rax
+   14a83:	movzbl (%rsp),%edx
+   14a87:	lea    0x4ef92(%rip),%rcx        # 63a20 <itchbook::kTypeIndex>
+   14a8e:	mov    (%rsi),%rax
+   14a91:	movzbl (%rcx,%rdx,1),%edx
+   14a95:	addq   $0x1,0x60(%rax,%rdx,8)
+   14a9b:	jmp    149be <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xce>
+   14aa0:	vmovd  0x1(%rdi),%xmm0
+   14aa5:	movbe  0x5(%rdi),%dx
+   14aab:	movb   $0x57,(%rsp)
+   14aaf:	movbe  0x7(%rdi),%ecx
+   14ab4:	vpshufb 0x4eba3(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14abd:	movzwl %dx,%edx
+   14ac0:	mov    %ecx,%ecx
+   14ac2:	shl    $0x20,%rdx
+   14ac6:	vmovd  %xmm0,0x2(%rsp)
+   14acc:	or     %rcx,%rdx
+   14acf:	mov    %rdx,0x8(%rsp)
+   14ad4:	movzbl 0xb(%rax),%eax
+   14ad8:	mov    %al,0x10(%rsp)
+   14adc:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   14ade:	xchg   %ax,%ax
+   14ae0:	movbe  0x5(%rdi),%dx
+   14ae6:	movbe  0x7(%rdi),%ecx
+   14aeb:	movb   $0x56,(%rsp)
+   14aef:	vmovd  0x1(%rdi),%xmm0
+   14af4:	movbe  0x1b(%rdi),%rax
+   14afa:	movzwl %dx,%edx
+   14afd:	mov    %ecx,%ecx
+   14aff:	vpshufb 0x4eb58(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14b08:	shl    $0x20,%rdx
+   14b0c:	or     %rcx,%rdx
+   14b0f:	vmovd  %xmm0,0x2(%rsp)
+   14b15:	mov    %rdx,0x8(%rsp)
+   14b1a:	movbe  0xb(%rdi),%rdx
+   14b20:	mov    %rdx,0x10(%rsp)
+   14b25:	movbe  0x13(%rdi),%rdx
+   14b2b:	mov    %rax,0x20(%rsp)
+   14b30:	mov    %rdx,0x18(%rsp)
+   14b35:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   14b3a:	nopw   0x0(%rax,%rax,1)
+   14b40:	movbe  0x5(%rdi),%dx
+   14b46:	movbe  0x7(%rdi),%ecx
+   14b4b:	movb   $0x55,(%rsp)
+   14b4f:	vmovd  0x1(%rdi),%xmm0
+   14b54:	movzwl %dx,%edx
+   14b57:	mov    %ecx,%ecx
+   14b59:	vpshufb 0x4eafe(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14b62:	shl    $0x20,%rdx
+   14b66:	or     %rcx,%rdx
+   14b69:	vmovd  %xmm0,0x2(%rsp)
+   14b6f:	vmovq  0x1b(%rdi),%xmm0
+   14b74:	mov    %rdx,0x8(%rsp)
+   14b79:	movbe  0xb(%rdi),%rdx
+   14b7f:	vpshufb 0x4eaf8(%rip),%xmm0,%xmm0        # 63680 <typeinfo name for itchbook::GzipError+0xa0>
+   14b88:	mov    %rdx,0x10(%rsp)
+   14b8d:	movbe  0x13(%rdi),%rdx
+   14b93:	vmovq  %xmm0,0x20(%rsp)
+   14b99:	mov    %rdx,0x18(%rsp)
+   14b9e:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   14ba3:	nopl   0x0(%rax,%rax,1)
+   14ba8:	vmovd  0x1(%rdi),%xmm0
+   14bad:	movbe  0x5(%rdi),%dx
+   14bb3:	movb   $0x53,(%rsp)
+   14bb7:	movbe  0x7(%rdi),%ecx
+   14bbc:	jmp    14ab4 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x1c4>
+   14bc1:	nopl   0x0(%rax)
+   14bc8:	movbe  0x5(%rdi),%dx
+   14bce:	movbe  0x7(%rdi),%ecx
+   14bd3:	movb   $0x52,0x30(%rsp)
+   14bd8:	vmovd  0x1(%rdi),%xmm0
+   14bdd:	movzbl 0x26(%rdi),%eax
+   14be1:	movzwl %dx,%edx
+   14be4:	mov    %ecx,%ecx
+   14be6:	vpshufb 0x4ea71(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14bef:	shl    $0x20,%rdx
+   14bf3:	or     %rcx,%rdx
+   14bf6:	vmovd  %xmm0,0x32(%rsp)
+   14bfc:	mov    %rdx,0x38(%rsp)
+   14c01:	mov    0xb(%rdi),%rdx
+   14c05:	mov    %rdx,0x40(%rsp)
+   14c0a:	movzwl 0x13(%rdi),%edx
+   14c0e:	mov    %dx,0x48(%rsp)
+   14c13:	movbe  0x15(%rdi),%edx
+   14c18:	mov    %edx,0x4c(%rsp)
+   14c1c:	mov    0x19(%rdi),%rdx
+   14c20:	mov    %rdx,0x50(%rsp)
+   14c25:	movzbl 0x21(%rdi),%edx
+   14c29:	mov    %dl,0x58(%rsp)
+   14c2d:	movbe  0x22(%rdi),%edx
+   14c32:	mov    %al,0x60(%rsp)
+   14c36:	mov    %edx,0x5c(%rsp)
+   14c3a:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14c3f:	nop
+   14c40:	movbe  0x5(%rdi),%dx
+   14c46:	movbe  0x7(%rdi),%ecx
+   14c4b:	movb   $0x51,0x30(%rsp)
+   14c50:	vmovd  0x1(%rdi),%xmm0
+   14c55:	movzbl 0x27(%rdi),%eax
+   14c59:	movzwl %dx,%edx
+   14c5c:	mov    %ecx,%ecx
+   14c5e:	vpshufb 0x4e9f9(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14c67:	shl    $0x20,%rdx
+   14c6b:	or     %rcx,%rdx
+   14c6e:	vmovd  %xmm0,0x32(%rsp)
+   14c74:	mov    %rdx,0x38(%rsp)
+   14c79:	movbe  0xb(%rdi),%rdx
+   14c7f:	mov    %rdx,0x40(%rsp)
+   14c84:	mov    0x13(%rdi),%rdx
+   14c88:	mov    %rdx,0x48(%rsp)
+   14c8d:	movbe  0x1b(%rdi),%edx
+   14c92:	mov    %edx,0x50(%rsp)
+   14c96:	movbe  0x1f(%rdi),%rdx
+   14c9c:	mov    %al,0x60(%rsp)
+   14ca0:	mov    %rdx,0x58(%rsp)
+   14ca5:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14caa:	nopw   0x0(%rax,%rax,1)
+   14cb0:	movbe  0x5(%rdi),%dx
+   14cb6:	movbe  0x7(%rdi),%ecx
+   14cbb:	movb   $0x50,0x30(%rsp)
+   14cc0:	vmovd  0x1(%rdi),%xmm0
+   14cc5:	movbe  0x24(%rdi),%rax
+   14ccb:	movzwl %dx,%edx
+   14cce:	mov    %ecx,%ecx
+   14cd0:	shl    $0x20,%rdx
+   14cd4:	mov    %rax,0x60(%rsp)
+   14cd9:	vpshufb 0x4e97e(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14ce2:	or     %rcx,%rdx
+   14ce5:	vmovd  %xmm0,0x32(%rsp)
+   14ceb:	mov    %rdx,0x38(%rsp)
+   14cf0:	movbe  0xb(%rdi),%rdx
+   14cf6:	mov    %rdx,0x40(%rsp)
+   14cfb:	movzbl 0x13(%rdi),%edx
+   14cff:	mov    %dl,0x48(%rsp)
+   14d03:	movbe  0x14(%rdi),%edx
+   14d08:	mov    %edx,0x4c(%rsp)
+   14d0c:	mov    0x18(%rdi),%rdx
+   14d10:	mov    %rdx,0x50(%rsp)
+   14d15:	movbe  0x20(%rdi),%edx
+   14d1a:	mov    %edx,0x58(%rsp)
+   14d1e:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14d23:	nopl   0x0(%rax,%rax,1)
+   14d28:	vmovd  0x1(%rdi),%xmm0
+   14d2d:	movbe  0x5(%rdi),%dx
+   14d33:	movb   $0x4e,0x30(%rsp)
+   14d38:	movbe  0x7(%rdi),%ecx
+   14d3d:	jmp    149f5 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x105>
+   14d42:	nopw   0x0(%rax,%rax,1)
+   14d48:	movbe  0x5(%rdi),%dx
+   14d4e:	movbe  0x7(%rdi),%ecx
+   14d53:	movb   $0x4c,0x30(%rsp)
+   14d58:	vmovd  0x1(%rdi),%xmm0
+   14d5d:	movzbl 0x19(%rdi),%eax
+   14d61:	movzwl %dx,%edx
+   14d64:	mov    %ecx,%ecx
+   14d66:	shl    $0x20,%rdx
+   14d6a:	mov    %al,0x4e(%rsp)
+   14d6e:	vpshufb 0x4e8e9(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14d77:	or     %rcx,%rdx
+   14d7a:	vmovd  %xmm0,0x32(%rsp)
+   14d80:	mov    %rdx,0x38(%rsp)
+   14d85:	mov    0xb(%rdi),%edx
+   14d88:	mov    %edx,0x40(%rsp)
+   14d8c:	mov    0xf(%rdi),%rdx
+   14d90:	mov    %rdx,0x44(%rsp)
+   14d95:	movzwl 0x17(%rdi),%edx
+   14d99:	mov    %dx,0x4c(%rsp)
+   14d9e:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14da3:	nopl   0x0(%rax,%rax,1)
+   14da8:	movbe  0x5(%rdi),%dx
+   14dae:	movbe  0x7(%rdi),%ecx
+   14db3:	movb   $0x4b,0x30(%rsp)
+   14db8:	vmovd  0x1(%rdi),%xmm0
+   14dbd:	movbe  0x18(%rdi),%eax
+   14dc2:	movzwl %dx,%edx
+   14dc5:	mov    %ecx,%ecx
+   14dc7:	shl    $0x20,%rdx
+   14dcb:	mov    %eax,0x50(%rsp)
+   14dcf:	vpshufb 0x4e888(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14dd8:	or     %rcx,%rdx
+   14ddb:	vmovd  %xmm0,0x32(%rsp)
+   14de1:	mov    %rdx,0x38(%rsp)
+   14de6:	mov    0xb(%rdi),%rdx
+   14dea:	mov    %rdx,0x40(%rsp)
+   14def:	movbe  0x13(%rdi),%edx
+   14df4:	mov    %edx,0x48(%rsp)
+   14df8:	movzbl 0x17(%rdi),%edx
+   14dfc:	mov    %dl,0x4c(%rsp)
+   14e00:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14e05:	nopl   (%rax)
+   14e08:	movbe  0x5(%rdi),%dx
+   14e0e:	vmovd  0x1(%rdi),%xmm0
+   14e13:	movb   $0x4a,0x30(%rsp)
+   14e18:	movbe  0x7(%rdi),%ecx
+   14e1d:	vpshufb 0x4e83a(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14e26:	movzwl %dx,%edx
+   14e29:	shl    $0x20,%rdx
+   14e2d:	mov    %ecx,%ecx
+   14e2f:	vmovd  %xmm0,0x32(%rsp)
+   14e35:	vmovdqu 0x13(%rdi),%xmm0
+   14e3a:	or     %rcx,%rdx
+   14e3d:	vpshufb 0x4e82a(%rip),%xmm0,%xmm0        # 63670 <typeinfo name for itchbook::GzipError+0x90>
+   14e46:	mov    %rdx,0x38(%rsp)
+   14e4b:	mov    0xb(%rdi),%rdx
+   14e4f:	vmovdqu %xmm0,0x48(%rsp)
+   14e55:	mov    %rdx,0x40(%rsp)
+   14e5a:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14e5f:	nop
+   14e60:	movbe  0x5(%rdi),%dx
+   14e66:	movbe  0x7(%rdi),%ecx
+   14e6b:	movb   $0x49,0x30(%rsp)
+   14e70:	vmovd  0x1(%rdi),%xmm0
+   14e75:	movzwl 0x30(%rdi),%eax
+   14e79:	movzwl %dx,%edx
+   14e7c:	mov    %ecx,%ecx
+   14e7e:	shl    $0x20,%rdx
+   14e82:	mov    %ax,0x68(%rsp)
+   14e87:	vpshufb 0x4e7d0(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14e90:	or     %rcx,%rdx
+   14e93:	vmovd  %xmm0,0x32(%rsp)
+   14e99:	vmovq  0x24(%rdi),%xmm0
+   14e9e:	mov    %rdx,0x38(%rsp)
+   14ea3:	movbe  0xb(%rdi),%rdx
+   14ea9:	vpshufb 0x4e7ce(%rip),%xmm0,%xmm0        # 63680 <typeinfo name for itchbook::GzipError+0xa0>
+   14eb2:	mov    %rdx,0x40(%rsp)
+   14eb7:	movbe  0x13(%rdi),%rdx
+   14ebd:	vmovq  %xmm0,0x5c(%rsp)
+   14ec3:	mov    %rdx,0x48(%rsp)
+   14ec8:	movzbl 0x1b(%rdi),%edx
+   14ecc:	mov    %dl,0x50(%rsp)
+   14ed0:	mov    0x1c(%rdi),%rdx
+   14ed4:	mov    %rdx,0x51(%rsp)
+   14ed9:	movbe  0x2c(%rdi),%edx
+   14ede:	mov    %edx,0x64(%rsp)
+   14ee2:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14ee7:	nopw   0x0(%rax,%rax,1)
+   14ef0:	movbe  0x5(%rdi),%dx
+   14ef6:	movbe  0x7(%rdi),%ecx
+   14efb:	movb   $0x48,0x30(%rsp)
+   14f00:	vmovd  0x1(%rdi),%xmm0
+   14f05:	movzwl 0x17(%rdi),%eax
+   14f09:	movzwl %dx,%edx
+   14f0c:	mov    %ecx,%ecx
+   14f0e:	shl    $0x20,%rdx
+   14f12:	mov    %ax,0x4c(%rsp)
+   14f17:	vpshufb 0x4e740(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14f20:	or     %rcx,%rdx
+   14f23:	vmovd  %xmm0,0x32(%rsp)
+   14f29:	mov    %rdx,0x38(%rsp)
+   14f2e:	mov    0xb(%rdi),%rdx
+   14f32:	mov    %rdx,0x40(%rsp)
+   14f37:	mov    0x13(%rdi),%edx
+   14f3a:	mov    %edx,0x48(%rsp)
+   14f3e:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14f43:	nopl   0x0(%rax,%rax,1)
+   14f48:	movbe  0x5(%rdi),%dx
+   14f4e:	movbe  0x7(%rdi),%ecx
+   14f53:	movb   $0x46,0x30(%rsp)
+   14f58:	vmovd  0x1(%rdi),%xmm0
+   14f5d:	mov    0x24(%rdi),%eax
+   14f60:	movzwl %dx,%edx
+   14f63:	mov    %ecx,%ecx
+   14f65:	shl    $0x20,%rdx
+   14f69:	mov    %eax,0x5c(%rsp)
+   14f6d:	vpshufb 0x4e6ea(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14f76:	or     %rcx,%rdx
+   14f79:	vmovd  %xmm0,0x32(%rsp)
+   14f7f:	mov    %rdx,0x38(%rsp)
+   14f84:	movbe  0xb(%rdi),%rdx
+   14f8a:	mov    %rdx,0x40(%rsp)
+   14f8f:	movzbl 0x13(%rdi),%edx
+   14f93:	mov    %dl,0x48(%rsp)
+   14f97:	movbe  0x14(%rdi),%edx
+   14f9c:	mov    %edx,0x4c(%rsp)
+   14fa0:	mov    0x18(%rdi),%rdx
+   14fa4:	mov    %rdx,0x50(%rsp)
+   14fa9:	movbe  0x20(%rdi),%edx
+   14fae:	mov    %edx,0x58(%rsp)
+   14fb2:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   14fb7:	nopw   0x0(%rax,%rax,1)
+   14fc0:	movbe  0x5(%rdi),%dx
+   14fc6:	movbe  0x7(%rdi),%ecx
+   14fcb:	movb   $0x45,(%rsp)
+   14fcf:	vmovd  0x1(%rdi),%xmm0
+   14fd4:	movbe  0x17(%rdi),%rax
+   14fda:	movzwl %dx,%edx
+   14fdd:	mov    %ecx,%ecx
+   14fdf:	vpshufb 0x4e678(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   14fe8:	shl    $0x20,%rdx
+   14fec:	or     %rcx,%rdx
+   14fef:	vmovd  %xmm0,0x2(%rsp)
+   14ff5:	mov    %rdx,0x8(%rsp)
+   14ffa:	movbe  0xb(%rdi),%rdx
+   15000:	mov    %rdx,0x10(%rsp)
+   15005:	movbe  0x13(%rdi),%edx
+   1500a:	mov    %rax,0x20(%rsp)
+   1500f:	mov    %edx,0x18(%rsp)
+   15013:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   15018:	nopl   0x0(%rax,%rax,1)
+   15020:	vmovd  0x1(%rdi),%xmm0
+   15025:	movbe  0x5(%rdi),%dx
+   1502b:	movb   $0x44,(%rsp)
+   1502f:	movbe  0x7(%rdi),%ecx
+   15034:	vpshufb 0x4e623(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   1503d:	movzwl %dx,%edx
+   15040:	mov    %ecx,%ecx
+   15042:	shl    $0x20,%rdx
+   15046:	vmovd  %xmm0,0x2(%rsp)
+   1504c:	or     %rcx,%rdx
+   1504f:	mov    %rdx,0x8(%rsp)
+   15054:	movbe  0xb(%rax),%rax
+   1505a:	mov    %rax,0x10(%rsp)
+   1505f:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   15064:	nopl   0x0(%rax)
+   15068:	movbe  0x5(%rdi),%dx
+   1506e:	movbe  0x7(%rdi),%ecx
+   15073:	movb   $0x43,(%rsp)
+   15077:	vmovd  0x1(%rdi),%xmm0
+   1507c:	movbe  0x20(%rdi),%eax
+   15081:	movzwl %dx,%edx
+   15084:	mov    %ecx,%ecx
+   15086:	shl    $0x20,%rdx
+   1508a:	mov    %eax,0x2c(%rsp)
+   1508e:	vpshufb 0x4e5c9(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   15097:	or     %rcx,%rdx
+   1509a:	vmovd  %xmm0,0x2(%rsp)
+   150a0:	mov    %rdx,0x8(%rsp)
+   150a5:	movbe  0xb(%rdi),%rdx
+   150ab:	mov    %rdx,0x10(%rsp)
+   150b0:	movbe  0x13(%rdi),%edx
+   150b5:	mov    %edx,0x18(%rsp)
+   150b9:	movbe  0x17(%rdi),%rdx
+   150bf:	mov    %rdx,0x20(%rsp)
+   150c4:	movzbl 0x1f(%rdi),%edx
+   150c8:	mov    %dl,0x28(%rsp)
+   150cc:	jmp    14a80 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x190>
+   150d1:	nopl   0x0(%rax)
+   150d8:	vmovd  0x1(%rdi),%xmm0
+   150dd:	movbe  0x5(%rdi),%dx
+   150e3:	movb   $0x42,(%rsp)
+   150e7:	movbe  0x7(%rdi),%ecx
+   150ec:	jmp    15034 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0x744>
+   150f1:	nopl   0x0(%rax)
+   150f8:	movbe  0x5(%rdi),%dx
+   150fe:	movbe  0x7(%rdi),%ecx
+   15103:	movb   $0x41,0x30(%rsp)
+   15108:	vmovd  0x1(%rdi),%xmm0
+   1510d:	movbe  0x20(%rdi),%eax
+   15112:	movzwl %dx,%edx
+   15115:	mov    %ecx,%ecx
+   15117:	shl    $0x20,%rdx
+   1511b:	mov    %eax,0x58(%rsp)
+   1511f:	vpshufb 0x4e538(%rip),%xmm0,%xmm0        # 63660 <typeinfo name for itchbook::GzipError+0x80>
+   15128:	or     %rcx,%rdx
+   1512b:	vmovd  %xmm0,0x32(%rsp)
+   15131:	mov    %rdx,0x38(%rsp)
+   15136:	movbe  0xb(%rdi),%rdx
+   1513c:	mov    %rdx,0x40(%rsp)
+   15141:	movzbl 0x13(%rdi),%edx
+   15145:	mov    %dl,0x48(%rsp)
+   15149:	movbe  0x14(%rdi),%edx
+   1514e:	mov    %edx,0x4c(%rsp)
+   15152:	mov    0x18(%rdi),%rdx
+   15156:	mov    %rdx,0x50(%rsp)
+   1515b:	jmp    149a0 <void itchbook::dispatch<itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&>(unsigned char const*, unsigned long, unsigned long, itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)::{lambda(auto:1 const&)#1} const&)+0xb0>
+   15160:	call   4a10 <__stack_chk_fail@plt>
+   15165:	data16 cs nopw 0x0(%rax,%rax,1)
+

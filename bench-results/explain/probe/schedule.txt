@@ -1,0 +1,3 @@
+11 probe-final-p1924078 probe 0 bin/probe data/12302019.NASDAQ_ITCH50.gz 1924078 Q
+11 probe-bx-p76126 probe 0 bin/probe data/20191230.BX_ITCH_50.gz 76126 B
+11 probe-bx-p1924078 probe 0 bin/probe data/20191230.BX_ITCH_50.gz 1924078 B

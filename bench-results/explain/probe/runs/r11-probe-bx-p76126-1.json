@@ -1,0 +1,20 @@
+{
+  "file": "data/20191230.BX_ITCH_50.gz", "peak": 76126, "market": "B", "hz": 3302392522,
+  "pool_slots": 131072, "index_slots": 262144, "pool_peak": 76126, "arena_bytes_used": 4647424,
+  "messages": 29156757, "faults_in_messages": 3780, "faulting_messages": 2744,
+  "faults_outside_messages": 9, "ru_minflt_loop": 3789,
+  "top": 2915, "slow_kept": 4839, "top_ranked": 2915, "top_faulted": 625,
+  "faulted_total_ns": 14276641, "clean_total_ns": 2381534593,
+  "all": {"count": 29156757, "p50_ns": 64, "p99_ns": 290, "p99_9_ns": 465, "p99_99_ns": 7286, "max_ns": 4566123},
+  "faulted": {"count": 2744, "p50_ns": 2112, "p99_ns": 46201, "p99_9_ns": 152558, "p99_99_ns": 511008, "max_ns": 511825},
+  "clean": {"count": 29154013, "p50_ns": 64, "p99_ns": 289, "p99_9_ns": 457, "p99_99_ns": 5542, "max_ns": 4566123},
+  "by_type": {"H": {"faults": 4, "faulting_messages": 4}, "A": {"faults": 3161, "faulting_messages": 2137}, "F": {"faults": 585, "faulting_messages": 580}, "D": {"faults": 3, "faulting_messages": 3}, "U": {"faults": 27, "faulting_messages": 20}},
+  "system_events": [
+    {"event": "O", "ns": 28082, "digest_alone_ns": 21059, "live_orders": 0, "digest": "cbf29ce484222325"},
+    {"event": "S", "ns": 84967, "digest_alone_ns": 35708, "live_orders": 0, "digest": "cbf29ce484222325"},
+    {"event": "Q", "ns": 322309, "digest_alone_ns": 281589, "live_orders": 10385, "digest": "061b34d46d788e76"},
+    {"event": "M", "ns": 1281954, "digest_alone_ns": 1066159, "live_orders": 42049, "digest": "189aa63a9b36c991"},
+    {"event": "E", "ns": 41274, "digest_alone_ns": 26397, "live_orders": 107, "digest": "d8417a68c3833fc7"},
+    {"event": "C", "ns": 23145, "digest_alone_ns": 23123, "live_orders": 0, "digest": "cbf29ce484222325"}
+  ]
+}

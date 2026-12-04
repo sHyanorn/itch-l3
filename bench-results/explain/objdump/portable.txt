@@ -1,0 +1,831 @@
+0000000000006709 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]>:
+    6709:	mov    $0x18,%edi
+    670e:	call   4810 <__cxa_allocate_exception@plt>
+    6713:	mov    0x88(%rsp),%rsi
+    671b:	mov    %rbx,%rdx
+    671e:	mov    %rax,%rdi
+    6721:	mov    %rax,%rbp
+    6724:	call   19d80 <itchbook::TruncatedStream::TruncatedStream(unsigned long, unsigned long)>
+    6729:	mov    0x148(%rsp),%rax
+    6731:	sub    %fs:0x28,%rax
+    673a:	jne    67a2 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x99>
+    673c:	lea    0x1283d(%rip),%rdx        # 18f80 <itchbook::TruncatedStream::~TruncatedStream()>
+    6743:	lea    0x5c15e(%rip),%rsi        # 628a8 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    674a:	mov    %rbp,%rdi
+    674d:	call   4c30 <__cxa_throw@plt>
+    6752:	mov    $0x10,%edi
+    6757:	call   4810 <__cxa_allocate_exception@plt>
+    675c:	lea    0x4c1bd(%rip),%rsi        # 52920 <_IO_stdin_used+0x920>
+    6763:	mov    %rax,%rdi
+    6766:	mov    %rax,%rbp
+    6769:	call   4ca0 <std::runtime_error::runtime_error(char const*)@plt>
+    676e:	lea    0x5c1c3(%rip),%rax        # 62938 <vtable for itchbook::GzipError+0x10>
+    6775:	mov    %rax,0x0(%rbp)
+    6779:	mov    0x148(%rsp),%rax
+    6781:	sub    %fs:0x28,%rax
+    678a:	jne    67a7 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x9e>
+    678c:	lea    0x1274d(%rip),%rdx        # 18ee0 <itchbook::GzipError::~GzipError()>
+    6793:	lea    0x5c126(%rip),%rsi        # 628c0 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    679a:	mov    %rbp,%rdi
+    679d:	call   4c30 <__cxa_throw@plt>
+    67a2:	call   4a10 <__stack_chk_fail@plt>
+    67a7:	call   4a10 <__stack_chk_fail@plt>
+    67ac:	endbr64
+    67b0:	mov    %rbp,%rdi
+    67b3:	mov    %rax,%rbx
+    67b6:	call   48e0 <__cxa_free_exception@plt>
+    67bb:	lea    0x60(%rsp),%rdi
+    67c0:	call   19090 <std::vector<unsigned char, std::allocator<unsigned char> >::~vector()>
+    67c5:	mov    0x18(%rsp),%rdi
+    67ca:	call   3ad30 <itchbook::GzipReader::~GzipReader()>
+    67cf:	mov    0x148(%rsp),%rax
+    67d7:	sub    %fs:0x28,%rax
+    67e0:	jne    67f3 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xea>
+    67e2:	mov    %rbx,%rdi
+    67e5:	call   4c50 <_Unwind_Resume@plt>
+    67ea:	endbr64
+    67ee:	mov    %rax,%rbx
+    67f1:	jmp    67bb <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xb2>
+    67f3:	call   4a10 <__stack_chk_fail@plt>
+    67f8:	endbr64
+    67fc:	jmp    67b0 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xa7>
+    67fe:	mov    $0x30,%edi
+    6803:	mov    %r9,(%rsp)
+    6807:	call   4810 <__cxa_allocate_exception@plt>
+    680c:	mov    (%rsp),%rsi
+    6810:	movzbl %r15b,%edx
+    6814:	mov    %r14,%r8
+    6817:	mov    %rbx,%rcx
+    681a:	mov    %rax,%rdi
+    681d:	mov    %rax,%rbp
+    6820:	call   3e000 <itchbook::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)>
+    6825:	mov    0x148(%rsp),%rax
+    682d:	sub    %fs:0x28,%rax
+    6836:	jne    689e <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x195>
+    6838:	lea    0x126f1(%rip),%rdx        # 18f30 <itchbook::FrameError::~FrameError()>
+    683f:	lea    0x5c04a(%rip),%rsi        # 62890 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    6846:	mov    %rbp,%rdi
+    6849:	call   4c30 <__cxa_throw@plt>
+    684e:	mov    $0x30,%edi
+    6853:	mov    %r9,(%rsp)
+    6857:	call   4810 <__cxa_allocate_exception@plt>
+    685c:	mov    (%rsp),%rsi
+    6860:	movzbl %r15b,%edx
+    6864:	mov    %r14,%r8
+    6867:	mov    %rbx,%rcx
+    686a:	mov    %rax,%rdi
+    686d:	mov    %rax,%rbp
+    6870:	call   3e000 <itchbook::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)>
+    6875:	mov    0x148(%rsp),%rax
+    687d:	sub    %fs:0x28,%rax
+    6886:	jne    68a3 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x19a>
+    6888:	lea    0x126a1(%rip),%rdx        # 18f30 <itchbook::FrameError::~FrameError()>
+    688f:	lea    0x5bffa(%rip),%rsi        # 62890 <vtable for __cxxabiv1::__si_class_type_info@CXXABI_1.3>
+    6896:	mov    %rbp,%rdi
+    6899:	call   4c30 <__cxa_throw@plt>
+    689e:	call   4a10 <__stack_chk_fail@plt>
+    68a3:	call   4a10 <__stack_chk_fail@plt>
+    68a8:	endbr64
+    68ac:	jmp    67b0 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xa7>
+    68b1:	endbr64
+    68b5:	jmp    67b0 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xa7>
+
+0000000000014bd0 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)>:
+   14bd0:	push   %r15
+   14bd2:	push   %r14
+   14bd4:	push   %r13
+   14bd6:	push   %r12
+   14bd8:	mov    %rdi,%r12
+   14bdb:	push   %rbp
+   14bdc:	push   %rbx
+   14bdd:	sub    $0x158,%rsp
+   14be4:	mov    %fs:0x28,%rax
+   14bed:	mov    %rax,0x148(%rsp)
+   14bf5:	xor    %eax,%eax
+   14bf7:	lea    0xe0(%rsp),%r14
+   14bff:	mov    %r14,%rdi
+   14c02:	mov    %r14,0x18(%rsp)
+   14c07:	call   3af90 <itchbook::GzipReader::GzipReader(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)>
+   14c0c:	pxor   %xmm0,%xmm0
+   14c10:	mov    $0x110001,%edi
+   14c15:	mov    %r14,0x50(%rsp)
+   14c1a:	movq   $0x100000,0x58(%rsp)
+   14c23:	movups %xmm0,0x68(%rsp)
+   14c28:	call   49b0 <operator new(unsigned long)@plt>
+   14c2d:	movb   $0x0,(%rax)
+   14c30:	lea    0x110001(%rax),%rbx
+   14c37:	lea    0x1(%rax),%rdi
+   14c3b:	xor    %esi,%esi
+   14c3d:	mov    $0x110000,%edx
+   14c42:	mov    %rbx,0x70(%rsp)
+   14c47:	mov    %rax,%rbp
+   14c4a:	mov    $0x100000,%r15d
+   14c50:	mov    %rax,0x60(%rsp)
+   14c55:	lea    0x3eb04(%rip),%r13        # 53760 <typeinfo name for itchbook::GzipError+0x310>
+   14c5c:	call   4840 <memset@plt>
+   14c61:	mov    %r14,(%rsp)
+   14c65:	pxor   %xmm0,%xmm0
+   14c69:	mov    %rbx,0x68(%rsp)
+   14c6e:	xor    %ebx,%ebx
+   14c70:	movups %xmm0,0x78(%rsp)
+   14c75:	movups %xmm0,0x88(%rsp)
+   14c7d:	nopl   (%rax)
+   14c80:	mov    (%rsp),%rdi
+   14c84:	lea    0x0(%rbp,%rbx,1),%rsi
+   14c89:	mov    %r15,%rdx
+   14c8c:	call   3af30 <itchbook::GzipReader::read(unsigned char*, unsigned long)>
+   14c91:	mov    %rax,%r14
+   14c94:	test   %rax,%rax
+   14c97:	jne    14d48 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x178>
+   14c9d:	test   %rbx,%rbx
+   14ca0:	jne    6709 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]>
+   14ca6:	cmpq   $0x0,0x130(%rsp)
+   14caf:	movq   $0x0,0x80(%rsp)
+   14cbb:	je     15920 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0xd50>
+   14cc1:	lea    0x110(%r12),%rdx
+   14cc9:	lea    0x60(%r12),%rax
+   14cce:	cmp    %rdx,%rax
+   14cd1:	je     14ce4 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x114>
+   14cd3:	nopl   0x0(%rax,%rax,1)
+   14cd8:	add    (%rax),%rbx
+   14cdb:	add    $0x8,%rax
+   14cdf:	cmp    %rdx,%rax
+   14ce2:	jne    14cd8 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x108>
+   14ce4:	mov    0x70(%rsp),%rsi
+   14ce9:	mov    %rbx,0x58(%r12)
+   14cee:	mov    %rbp,%rdi
+   14cf1:	movq   0x138(%rsp),%xmm0
+   14cfa:	sub    %rbp,%rsi
+   14cfd:	movhps 0x90(%rsp),%xmm0
+   14d05:	movups %xmm0,0x48(%r12)
+   14d0b:	call   49c0 <operator delete(void*, unsigned long)@plt>
+   14d10:	mov    0x18(%rsp),%rdi
+   14d15:	call   3ad30 <itchbook::GzipReader::~GzipReader()>
+   14d1a:	mov    0x148(%rsp),%rax
+   14d22:	sub    %fs:0x28,%rax
+   14d2b:	jne    1591b <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0xd4b>
+   14d31:	add    $0x158,%rsp
+   14d38:	pop    %rbx
+   14d39:	pop    %rbp
+   14d3a:	pop    %r12
+   14d3c:	pop    %r13
+   14d3e:	pop    %r14
+   14d40:	pop    %r15
+   14d42:	ret
+   14d43:	nopl   0x0(%rax,%rax,1)
+   14d48:	mov    %rax,0x80(%rsp)
+   14d50:	lfence
+   14d53:	rdtsc
+   14d55:	lfence
+   14d58:	mov    %rax,%rcx
+   14d5b:	shl    $0x20,%rdx
+   14d5f:	lea    (%rbx,%r14,1),%rdi
+   14d63:	xor    %eax,%eax
+   14d65:	or     %rdx,%rcx
+   14d68:	mov    0x88(%rsp),%rdx
+   14d70:	mov    %rdi,%rbx
+   14d73:	mov    %rbp,%rsi
+   14d76:	mov    %rdx,%r9
+   14d79:	cmp    $0x1,%rdi
+   14d7d:	ja     14d9c <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x1cc>
+   14d7f:	jmp    14ed1 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x301>
+   14d84:	nopl   0x0(%rax)
+   14d88:	lea    (%r14,%rsi,1),%rax
+   14d8c:	mov    %rdi,%rbx
+   14d8f:	sub    %rax,%rbx
+   14d92:	cmp    $0x1,%rbx
+   14d96:	jbe    14eb2 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2e2>
+   14d9c:	lea    0x0(%rbp,%rax,1),%rsi
+   14da1:	lea    -0x2(%rbx),%r8
+   14da5:	movzwl (%rsi),%r14d
+   14da9:	lea    (%rdx,%rax,1),%r9
+   14dad:	rol    $0x8,%r14w
+   14db2:	movzwl %r14w,%r14d
+   14db6:	cmp    %r14,%r8
+   14db9:	jb     15900 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0xd30>
+   14dbf:	lea    0x2(%rax),%rsi
+   14dc3:	test   %r14,%r14
+   14dc6:	je     14d88 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x1b8>
+   14dc8:	lea    0x0(%rbp,%rsi,1),%rdx
+   14dcd:	lea    0x3ed0c(%rip),%rbx        # 53ae0 <itchbook::kMessageLength>
+   14dd4:	movzbl (%rdx),%r8d
+   14dd8:	movzbl (%rbx,%r8,1),%ebx
+   14ddd:	mov    %r8,%r15
+   14de0:	cmp    %rbx,%r14
+   14de3:	jne    684e <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x145>
+   14de9:	lea    -0x41(%r8),%r8d
+   14ded:	cmp    $0x27,%r8b
+   14df1:	ja     67fe <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xf5>
+   14df7:	movzbl %r8b,%r8d
+   14dfb:	movslq 0x0(%r13,%r8,4),%r8
+   14e00:	add    %r13,%r8
+   14e03:	notrack jmp *%r8
+   14e07:	movzwl 0x5(%rdx),%r8d
+   14e0c:	mov    0xd(%rbp,%rax,1),%rax
+   14e11:	movb   $0x68,0xa0(%rsp)
+   14e19:	mov    0x7(%rdx),%r9d
+   14e1d:	movd   0x1(%rdx),%xmm0
+   14e22:	rol    $0x8,%r8w
+   14e27:	mov    %rax,0xb0(%rsp)
+   14e2f:	movzwl 0x13(%rdx),%eax
+   14e33:	movzwl %r8w,%r8d
+   14e37:	bswap  %r9d
+   14e3a:	mov    %r9d,%r9d
+   14e3d:	movdqa %xmm0,%xmm1
+   14e41:	psrlw  $0x8,%xmm1
+   14e46:	shl    $0x20,%r8
+   14e4a:	psllw  $0x8,%xmm0
+   14e4f:	mov    %ax,0xb8(%rsp)
+   14e57:	or     %r9,%r8
+   14e5a:	por    %xmm0,%xmm1
+   14e5e:	mov    %r8,0xa8(%rsp)
+   14e66:	movd   %xmm1,0xa2(%rsp)
+   14e6f:	nop
+   14e70:	lea    0xa0(%rsp),%rax
+   14e78:	movzbl 0xa0(%rsp),%eax
+   14e80:	lea    0x3eb59(%rip),%rdx        # 539e0 <itchbook::kTypeIndex>
+   14e87:	mov    %rdi,%rbx
+   14e8a:	mov    0x60(%rsp),%rbp
+   14e8f:	movzbl (%rdx,%rax,1),%eax
+   14e93:	addq   $0x1,0x60(%r12,%rax,8)
+   14e99:	lea    (%r14,%rsi,1),%rax
+   14e9d:	mov    0x88(%rsp),%rdx
+   14ea5:	sub    %rax,%rbx
+   14ea8:	cmp    $0x1,%rbx
+   14eac:	ja     14d9c <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x1cc>
+   14eb2:	lea    0x0(%rbp,%rax,1),%rsi
+   14eb7:	lea    (%rax,%rdx,1),%r9
+   14ebb:	mov    0x50(%rsp),%rax
+   14ec0:	mov    0x80(%rsp),%r14
+   14ec8:	mov    0x58(%rsp),%r15
+   14ecd:	mov    %rax,(%rsp)
+   14ed1:	mov    %rbx,%rdx
+   14ed4:	mov    %rbp,%rdi
+   14ed7:	mov    %r9,0x8(%rsp)
+   14edc:	mov    %rcx,0x10(%rsp)
+   14ee1:	mov    %rbx,0x78(%rsp)
+   14ee6:	call   4be0 <memmove@plt>
+   14eeb:	mov    0x8(%rsp),%r9
+   14ef0:	add    %r14,0x90(%rsp)
+   14ef8:	movq   $0x0,0x80(%rsp)
+   14f04:	mov    %r9,0x88(%rsp)
+   14f0c:	lfence
+   14f0f:	rdtsc
+   14f11:	lfence
+   14f14:	mov    0x10(%rsp),%rcx
+   14f19:	shl    $0x20,%rdx
+   14f1d:	or     %rdx,%rax
+   14f20:	add    0x110(%r12),%rax
+   14f28:	sub    %rcx,%rax
+   14f2b:	mov    %rax,0x110(%r12)
+   14f33:	jmp    14c80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0xb0>
+   14f38:	movd   0x1(%rdx),%xmm0
+   14f3d:	mov    0x7(%rdx),%r9d
+   14f41:	movb   $0x59,0xa0(%rsp)
+   14f49:	movzwl 0x5(%rdx),%r8d
+   14f4e:	movdqa %xmm0,%xmm1
+   14f52:	psllw  $0x8,%xmm0
+   14f57:	bswap  %r9d
+   14f5a:	rol    $0x8,%r8w
+   14f5f:	psrlw  $0x8,%xmm1
+   14f64:	movzwl %r8w,%r8d
+   14f68:	mov    %r9d,%r9d
+   14f6b:	por    %xmm0,%xmm1
+   14f6f:	movd   %xmm1,0xa2(%rsp)
+   14f78:	shl    $0x20,%r8
+   14f7c:	or     %r9,%r8
+   14f7f:	mov    %r8,0xa8(%rsp)
+   14f87:	mov    0xd(%rbp,%rax,1),%rax
+   14f8c:	mov    %rax,0xb0(%rsp)
+   14f94:	movzbl 0x13(%rdx),%eax
+   14f98:	mov    %al,0xb8(%rsp)
+   14f9f:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   14fa4:	movzwl 0x5(%rdx),%eax
+   14fa8:	mov    0x7(%rdx),%r8d
+   14fac:	movb   $0x58,0x20(%rsp)
+   14fb1:	movd   0x1(%rdx),%xmm0
+   14fb6:	rol    $0x8,%ax
+   14fba:	bswap  %r8d
+   14fbd:	mov    %r8d,%r8d
+   14fc0:	movzwl %ax,%eax
+   14fc3:	movdqa %xmm0,%xmm1
+   14fc7:	psrlw  $0x8,%xmm1
+   14fcc:	shl    $0x20,%rax
+   14fd0:	psllw  $0x8,%xmm0
+   14fd5:	or     %r8,%rax
+   14fd8:	por    %xmm0,%xmm1
+   14fdc:	mov    %rax,0x28(%rsp)
+   14fe1:	mov    0xb(%rdx),%rax
+   14fe5:	movd   %xmm1,0x22(%rsp)
+   14feb:	bswap  %rax
+   14fee:	mov    %rax,0x30(%rsp)
+   14ff3:	mov    0x13(%rdx),%eax
+   14ff6:	bswap  %eax
+   14ff8:	mov    %eax,0x38(%rsp)
+   14ffc:	lea    0x20(%rsp),%rax
+   15001:	movzbl 0x20(%rsp),%eax
+   15006:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   1500b:	movzwl 0x5(%rdx),%eax
+   1500f:	mov    0x7(%rdx),%r8d
+   15013:	movb   $0x57,0x20(%rsp)
+   15018:	movd   0x1(%rdx),%xmm0
+   1501d:	rol    $0x8,%ax
+   15021:	bswap  %r8d
+   15024:	movzwl %ax,%eax
+   15027:	mov    %r8d,%r8d
+   1502a:	movdqa %xmm0,%xmm1
+   1502e:	psrlw  $0x8,%xmm1
+   15033:	shl    $0x20,%rax
+   15037:	psllw  $0x8,%xmm0
+   1503c:	or     %r8,%rax
+   1503f:	por    %xmm0,%xmm1
+   15043:	mov    %rax,0x28(%rsp)
+   15048:	movzbl 0xb(%rdx),%eax
+   1504c:	movd   %xmm1,0x22(%rsp)
+   15052:	mov    %al,0x30(%rsp)
+   15056:	lea    0x20(%rsp),%rax
+   1505b:	movzbl 0x20(%rsp),%eax
+   15060:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   15065:	movzwl 0x5(%rdx),%eax
+   15069:	mov    0x7(%rdx),%r8d
+   1506d:	movb   $0x56,0x20(%rsp)
+   15072:	movd   0x1(%rdx),%xmm0
+   15077:	rol    $0x8,%ax
+   1507b:	bswap  %r8d
+   1507e:	mov    %r8d,%r8d
+   15081:	movzwl %ax,%eax
+   15084:	movdqa %xmm0,%xmm1
+   15088:	psrlw  $0x8,%xmm1
+   1508d:	shl    $0x20,%rax
+   15091:	psllw  $0x8,%xmm0
+   15096:	or     %r8,%rax
+   15099:	por    %xmm0,%xmm1
+   1509d:	mov    %rax,0x28(%rsp)
+   150a2:	mov    0xb(%rdx),%rax
+   150a6:	movd   %xmm1,0x22(%rsp)
+   150ac:	bswap  %rax
+   150af:	mov    %rax,0x30(%rsp)
+   150b4:	mov    0x13(%rdx),%rax
+   150b8:	bswap  %rax
+   150bb:	mov    %rax,0x38(%rsp)
+   150c0:	mov    0x1b(%rdx),%rax
+   150c4:	bswap  %rax
+   150c7:	mov    %rax,0x40(%rsp)
+   150cc:	lea    0x20(%rsp),%rax
+   150d1:	movzbl 0x20(%rsp),%eax
+   150d6:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   150db:	movzwl 0x5(%rdx),%eax
+   150df:	mov    0x7(%rdx),%r8d
+   150e3:	movb   $0x55,0x20(%rsp)
+   150e8:	movd   0x1(%rdx),%xmm0
+   150ed:	rol    $0x8,%ax
+   150f1:	bswap  %r8d
+   150f4:	mov    %r8d,%r8d
+   150f7:	movzwl %ax,%eax
+   150fa:	movdqa %xmm0,%xmm1
+   150fe:	psrlw  $0x8,%xmm1
+   15103:	shl    $0x20,%rax
+   15107:	psllw  $0x8,%xmm0
+   1510c:	or     %r8,%rax
+   1510f:	por    %xmm0,%xmm1
+   15113:	mov    %rax,0x28(%rsp)
+   15118:	mov    0xb(%rdx),%rax
+   1511c:	movd   %xmm1,0x22(%rsp)
+   15122:	bswap  %rax
+   15125:	mov    %rax,0x30(%rsp)
+   1512a:	mov    0x13(%rdx),%rax
+   1512e:	bswap  %rax
+   15131:	mov    %rax,0x38(%rsp)
+   15136:	mov    0x1b(%rdx),%eax
+   15139:	bswap  %eax
+   1513b:	mov    %eax,0x40(%rsp)
+   1513f:	mov    0x1f(%rdx),%eax
+   15142:	bswap  %eax
+   15144:	mov    %eax,0x44(%rsp)
+   15148:	lea    0x20(%rsp),%rax
+   1514d:	movzbl 0x20(%rsp),%eax
+   15152:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   15157:	movzwl 0x5(%rdx),%eax
+   1515b:	mov    0x7(%rdx),%r8d
+   1515f:	movb   $0x53,0x20(%rsp)
+   15164:	movd   0x1(%rdx),%xmm0
+   15169:	rol    $0x8,%ax
+   1516d:	bswap  %r8d
+   15170:	jmp    15024 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x454>
+   15175:	mov    0xd(%rbp,%rax,1),%rax
+   1517a:	movzwl 0x5(%rdx),%r8d
+   1517f:	movb   $0x52,0xa0(%rsp)
+   15187:	mov    0x7(%rdx),%r9d
+   1518b:	movd   0x1(%rdx),%xmm0
+   15190:	mov    %rax,0xb0(%rsp)
+   15198:	movzwl 0x13(%rdx),%eax
+   1519c:	rol    $0x8,%r8w
+   151a1:	movzwl %r8w,%r8d
+   151a5:	bswap  %r9d
+   151a8:	mov    %r9d,%r9d
+   151ab:	movdqa %xmm0,%xmm1
+   151af:	psrlw  $0x8,%xmm1
+   151b4:	shl    $0x20,%r8
+   151b8:	psllw  $0x8,%xmm0
+   151bd:	mov    %ax,0xb8(%rsp)
+   151c5:	mov    0x15(%rdx),%eax
+   151c8:	or     %r9,%r8
+   151cb:	por    %xmm0,%xmm1
+   151cf:	mov    %r8,0xa8(%rsp)
+   151d7:	movd   %xmm1,0xa2(%rsp)
+   151e0:	bswap  %eax
+   151e2:	mov    %eax,0xbc(%rsp)
+   151e9:	mov    0x19(%rdx),%rax
+   151ed:	mov    %rax,0xc0(%rsp)
+   151f5:	movzbl 0x21(%rdx),%eax
+   151f9:	mov    %al,0xc8(%rsp)
+   15200:	mov    0x22(%rdx),%eax
+   15203:	bswap  %eax
+   15205:	mov    %eax,0xcc(%rsp)
+   1520c:	movzbl 0x26(%rdx),%eax
+   15210:	mov    %al,0xd0(%rsp)
+   15217:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   1521c:	movzwl 0x5(%rdx),%r8d
+   15221:	mov    0x15(%rbp,%rax,1),%rax
+   15226:	movb   $0x51,0xa0(%rsp)
+   1522e:	mov    0x7(%rdx),%r9d
+   15232:	movd   0x1(%rdx),%xmm0
+   15237:	rol    $0x8,%r8w
+   1523c:	mov    %rax,0xb8(%rsp)
+   15244:	mov    0x1b(%rdx),%eax
+   15247:	movzwl %r8w,%r8d
+   1524b:	bswap  %r9d
+   1524e:	mov    %r9d,%r9d
+   15251:	movdqa %xmm0,%xmm1
+   15255:	bswap  %eax
+   15257:	psrlw  $0x8,%xmm1
+   1525c:	shl    $0x20,%r8
+   15260:	mov    %eax,0xc0(%rsp)
+   15267:	or     %r9,%r8
+   1526a:	mov    0x1f(%rdx),%rax
+   1526e:	psllw  $0x8,%xmm0
+   15273:	mov    %r8,0xa8(%rsp)
+   1527b:	mov    0xb(%rdx),%r8
+   1527f:	por    %xmm0,%xmm1
+   15283:	movd   %xmm1,0xa2(%rsp)
+   1528c:	bswap  %rax
+   1528f:	bswap  %r8
+   15292:	mov    %rax,0xc8(%rsp)
+   1529a:	movzbl 0x27(%rdx),%eax
+   1529e:	mov    %r8,0xb0(%rsp)
+   152a6:	jmp    15210 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x640>
+   152ab:	movzwl 0x5(%rdx),%r8d
+   152b0:	mov    0x7(%rdx),%r9d
+   152b4:	movb   $0x50,0xa0(%rsp)
+   152bc:	mov    0x1a(%rbp,%rax,1),%rax
+   152c1:	movd   0x1(%rdx),%xmm0
+   152c6:	rol    $0x8,%r8w
+   152cb:	bswap  %r9d
+   152ce:	mov    %r9d,%r9d
+   152d1:	movzwl %r8w,%r8d
+   152d5:	mov    %rax,0xc0(%rsp)
+   152dd:	mov    0x20(%rdx),%eax
+   152e0:	movdqa %xmm0,%xmm1
+   152e4:	psrlw  $0x8,%xmm1
+   152e9:	shl    $0x20,%r8
+   152ed:	psllw  $0x8,%xmm0
+   152f2:	or     %r9,%r8
+   152f5:	bswap  %eax
+   152f7:	mov    %eax,0xc8(%rsp)
+   152fe:	mov    0x24(%rdx),%rax
+   15302:	mov    %r8,0xa8(%rsp)
+   1530a:	mov    0xb(%rdx),%r8
+   1530e:	por    %xmm0,%xmm1
+   15312:	movd   %xmm1,0xa2(%rsp)
+   1531b:	bswap  %rax
+   1531e:	bswap  %r8
+   15321:	mov    %r8,0xb0(%rsp)
+   15329:	movzbl 0x13(%rdx),%r8d
+   1532e:	mov    %rax,0xd0(%rsp)
+   15336:	mov    %r8b,0xb8(%rsp)
+   1533e:	mov    0x14(%rdx),%r8d
+   15342:	bswap  %r8d
+   15345:	mov    %r8d,0xbc(%rsp)
+   1534d:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   15352:	movd   0x1(%rdx),%xmm0
+   15357:	movzwl 0x5(%rdx),%r8d
+   1535c:	movb   $0x4e,0xa0(%rsp)
+   15364:	mov    0x7(%rdx),%r9d
+   15368:	movdqa %xmm0,%xmm1
+   1536c:	rol    $0x8,%r8w
+   15371:	psrlw  $0x8,%xmm0
+   15376:	psllw  $0x8,%xmm1
+   1537b:	bswap  %r9d
+   1537e:	jmp    14f64 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x394>
+   15383:	movzwl 0x5(%rdx),%r8d
+   15388:	mov    0x11(%rbp,%rax,1),%rax
+   1538d:	movb   $0x4c,0xa0(%rsp)
+   15395:	mov    0x7(%rdx),%r9d
+   15399:	movd   0x1(%rdx),%xmm0
+   1539e:	rol    $0x8,%r8w
+   153a3:	mov    %rax,0xb4(%rsp)
+   153ab:	movzwl 0x17(%rdx),%eax
+   153af:	movzwl %r8w,%r8d
+   153b3:	bswap  %r9d
+   153b6:	mov    %r9d,%r9d
+   153b9:	movdqa %xmm0,%xmm1
+   153bd:	psllw  $0x8,%xmm1
+   153c2:	shl    $0x20,%r8
+   153c6:	psrlw  $0x8,%xmm0
+   153cb:	mov    %ax,0xbc(%rsp)
+   153d3:	or     %r9,%r8
+   153d6:	movzbl 0x19(%rdx),%eax
+   153da:	por    %xmm0,%xmm1
+   153de:	mov    %r8,0xa8(%rsp)
+   153e6:	mov    0xb(%rdx),%r8d
+   153ea:	mov    %al,0xbe(%rsp)
+   153f1:	mov    %r8d,0xb0(%rsp)
+   153f9:	movd   %xmm1,0xa2(%rsp)
+   15402:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   15407:	mov    0xd(%rbp,%rax,1),%rax
+   1540c:	mov    0x7(%rdx),%r9d
+   15410:	movb   $0x4b,0xa0(%rsp)
+   15418:	movzwl 0x5(%rdx),%r8d
+   1541d:	movd   0x1(%rdx),%xmm0
+   15422:	mov    %rax,0xb0(%rsp)
+   1542a:	mov    0x13(%rdx),%eax
+   1542d:	bswap  %r9d
+   15430:	mov    %r9d,%r9d
+   15433:	rol    $0x8,%r8w
+   15438:	movdqa %xmm0,%xmm1
+   1543c:	bswap  %eax
+   1543e:	psllw  $0x8,%xmm1
+   15443:	psrlw  $0x8,%xmm0
+   15448:	movzwl %r8w,%r8d
+   1544c:	mov    %eax,0xb8(%rsp)
+   15453:	movzbl 0x17(%rdx),%eax
+   15457:	shl    $0x20,%r8
+   1545b:	por    %xmm0,%xmm1
+   1545f:	movd   %xmm1,0xa2(%rsp)
+   15468:	or     %r9,%r8
+   1546b:	mov    %al,0xbc(%rsp)
+   15472:	mov    0x18(%rdx),%eax
+   15475:	mov    %r8,0xa8(%rsp)
+   1547d:	bswap  %eax
+   1547f:	mov    %eax,0xc0(%rsp)
+   15486:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   1548b:	movd   0x1(%rdx),%xmm0
+   15490:	mov    0x7(%rdx),%r9d
+   15494:	movb   $0x4a,0xa0(%rsp)
+   1549c:	movzwl 0x5(%rdx),%r8d
+   154a1:	mov    0xd(%rbp,%rax,1),%rax
+   154a6:	movdqa %xmm0,%xmm1
+   154aa:	psrlw  $0x8,%xmm0
+   154af:	bswap  %r9d
+   154b2:	mov    %r9d,%r9d
+   154b5:	mov    %rax,0xb0(%rsp)
+   154bd:	rol    $0x8,%r8w
+   154c2:	mov    0x13(%rdx),%eax
+   154c5:	psllw  $0x8,%xmm1
+   154ca:	movzwl %r8w,%r8d
+   154ce:	por    %xmm0,%xmm1
+   154d2:	movd   %xmm1,0xa2(%rsp)
+   154db:	bswap  %eax
+   154dd:	shl    $0x20,%r8
+   154e1:	movd   %eax,%xmm0
+   154e5:	mov    0x17(%rdx),%eax
+   154e8:	or     %r9,%r8
+   154eb:	mov    %r8,0xa8(%rsp)
+   154f3:	bswap  %eax
+   154f5:	mov    %eax,%r8d
+   154f8:	mov    0x1b(%rdx),%eax
+   154fb:	mov    0x1f(%rdx),%edx
+   154fe:	movd   %r8d,%xmm3
+   15503:	bswap  %eax
+   15505:	bswap  %edx
+   15507:	movd   %eax,%xmm1
+   1550b:	movd   %edx,%xmm2
+   1550f:	punpckldq %xmm2,%xmm1
+   15513:	punpckldq %xmm3,%xmm0
+   15517:	punpcklqdq %xmm1,%xmm0
+   1551b:	movups %xmm0,0xb8(%rsp)
+   15523:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   15528:	movzwl 0x5(%rdx),%r8d
+   1552d:	mov    0x1e(%rbp,%rax,1),%rax
+   15532:	movb   $0x49,0xa0(%rsp)
+   1553a:	mov    0x7(%rdx),%r9d
+   1553e:	movd   0x1(%rdx),%xmm0
+   15543:	rol    $0x8,%r8w
+   15548:	mov    %rax,0xc1(%rsp)
+   15550:	mov    0x24(%rdx),%eax
+   15553:	movzwl %r8w,%r8d
+   15557:	bswap  %r9d
+   1555a:	mov    %r9d,%r9d
+   1555d:	movdqa %xmm0,%xmm1
+   15561:	bswap  %eax
+   15563:	psllw  $0x8,%xmm1
+   15568:	shl    $0x20,%r8
+   1556c:	mov    %eax,0xcc(%rsp)
+   15573:	or     %r9,%r8
+   15576:	mov    0x28(%rdx),%eax
+   15579:	psrlw  $0x8,%xmm0
+   1557e:	mov    %r8,0xa8(%rsp)
+   15586:	mov    0xb(%rdx),%r8
+   1558a:	por    %xmm0,%xmm1
+   1558e:	movd   %xmm1,0xa2(%rsp)
+   15597:	bswap  %eax
+   15599:	bswap  %r8
+   1559c:	mov    %eax,0xd0(%rsp)
+   155a3:	mov    0x2c(%rdx),%eax
+   155a6:	mov    %r8,0xb0(%rsp)
+   155ae:	mov    0x13(%rdx),%r8
+   155b2:	bswap  %eax
+   155b4:	mov    %eax,0xd4(%rsp)
+   155bb:	movzwl 0x30(%rdx),%eax
+   155bf:	bswap  %r8
+   155c2:	mov    %r8,0xb8(%rsp)
+   155ca:	movzbl 0x1b(%rdx),%r8d
+   155cf:	mov    %ax,0xd8(%rsp)
+   155d7:	mov    %r8b,0xc0(%rsp)
+   155df:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   155e4:	mov    0xd(%rbp,%rax,1),%rax
+   155e9:	mov    0x7(%rdx),%r9d
+   155ed:	movb   $0x48,0xa0(%rsp)
+   155f5:	movzwl 0x5(%rdx),%r8d
+   155fa:	movd   0x1(%rdx),%xmm0
+   155ff:	mov    %rax,0xb0(%rsp)
+   15607:	mov    0x13(%rdx),%eax
+   1560a:	bswap  %r9d
+   1560d:	mov    %r9d,%r9d
+   15610:	rol    $0x8,%r8w
+   15615:	movdqa %xmm0,%xmm1
+   15619:	movzwl %r8w,%r8d
+   1561d:	mov    %eax,0xb8(%rsp)
+   15624:	psllw  $0x8,%xmm1
+   15629:	movzwl 0x17(%rdx),%eax
+   1562d:	psrlw  $0x8,%xmm0
+   15632:	shl    $0x20,%r8
+   15636:	por    %xmm0,%xmm1
+   1563a:	or     %r9,%r8
+   1563d:	mov    %ax,0xbc(%rsp)
+   15645:	mov    %r8,0xa8(%rsp)
+   1564d:	movd   %xmm1,0xa2(%rsp)
+   15656:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   1565b:	movzwl 0x5(%rdx),%r8d
+   15660:	mov    0x7(%rdx),%r9d
+   15664:	movb   $0x46,0xa0(%rsp)
+   1566c:	mov    0x1a(%rbp,%rax,1),%rax
+   15671:	movd   0x1(%rdx),%xmm0
+   15676:	rol    $0x8,%r8w
+   1567b:	bswap  %r9d
+   1567e:	mov    %r9d,%r9d
+   15681:	movzwl %r8w,%r8d
+   15685:	mov    %rax,0xc0(%rsp)
+   1568d:	mov    0x20(%rdx),%eax
+   15690:	movdqa %xmm0,%xmm1
+   15694:	psllw  $0x8,%xmm1
+   15699:	shl    $0x20,%r8
+   1569d:	psrlw  $0x8,%xmm0
+   156a2:	or     %r9,%r8
+   156a5:	bswap  %eax
+   156a7:	mov    %eax,0xc8(%rsp)
+   156ae:	mov    0x24(%rdx),%eax
+   156b1:	mov    %r8,0xa8(%rsp)
+   156b9:	mov    0xb(%rdx),%r8
+   156bd:	por    %xmm0,%xmm1
+   156c1:	mov    %eax,0xcc(%rsp)
+   156c8:	movd   %xmm1,0xa2(%rsp)
+   156d1:	bswap  %r8
+   156d4:	mov    %r8,0xb0(%rsp)
+   156dc:	movzbl 0x13(%rdx),%r8d
+   156e1:	mov    %r8b,0xb8(%rsp)
+   156e9:	mov    0x14(%rdx),%r8d
+   156ed:	bswap  %r8d
+   156f0:	mov    %r8d,0xbc(%rsp)
+   156f8:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   156fd:	movzwl 0x5(%rdx),%eax
+   15701:	mov    0x7(%rdx),%r8d
+   15705:	movb   $0x45,0x20(%rsp)
+   1570a:	movd   0x1(%rdx),%xmm0
+   1570f:	rol    $0x8,%ax
+   15713:	bswap  %r8d
+   15716:	mov    %r8d,%r8d
+   15719:	movzwl %ax,%eax
+   1571c:	movdqa %xmm0,%xmm1
+   15720:	psllw  $0x8,%xmm1
+   15725:	shl    $0x20,%rax
+   15729:	psrlw  $0x8,%xmm0
+   1572e:	or     %r8,%rax
+   15731:	por    %xmm0,%xmm1
+   15735:	mov    %rax,0x28(%rsp)
+   1573a:	mov    0xb(%rdx),%rax
+   1573e:	movd   %xmm1,0x22(%rsp)
+   15744:	bswap  %rax
+   15747:	mov    %rax,0x30(%rsp)
+   1574c:	mov    0x13(%rdx),%eax
+   1574f:	bswap  %eax
+   15751:	mov    %eax,0x38(%rsp)
+   15755:	mov    0x17(%rdx),%rax
+   15759:	jmp    150c4 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x4f4>
+   1575e:	movzwl 0x5(%rdx),%eax
+   15762:	mov    0x7(%rdx),%r8d
+   15766:	movb   $0x44,0x20(%rsp)
+   1576b:	movd   0x1(%rdx),%xmm0
+   15770:	rol    $0x8,%ax
+   15774:	bswap  %r8d
+   15777:	movzwl %ax,%eax
+   1577a:	mov    %r8d,%r8d
+   1577d:	movdqa %xmm0,%xmm1
+   15781:	psllw  $0x8,%xmm1
+   15786:	shl    $0x20,%rax
+   1578a:	psrlw  $0x8,%xmm0
+   1578f:	or     %r8,%rax
+   15792:	por    %xmm0,%xmm1
+   15796:	mov    %rax,0x28(%rsp)
+   1579b:	mov    0xb(%rdx),%rax
+   1579f:	movd   %xmm1,0x22(%rsp)
+   157a5:	bswap  %rax
+   157a8:	mov    %rax,0x30(%rsp)
+   157ad:	lea    0x20(%rsp),%rax
+   157b2:	movzbl 0x20(%rsp),%eax
+   157b7:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   157bc:	movzwl 0x5(%rdx),%eax
+   157c0:	mov    0x7(%rdx),%r8d
+   157c4:	movb   $0x43,0x20(%rsp)
+   157c9:	movd   0x1(%rdx),%xmm0
+   157ce:	rol    $0x8,%ax
+   157d2:	bswap  %r8d
+   157d5:	mov    %r8d,%r8d
+   157d8:	movzwl %ax,%eax
+   157db:	movdqa %xmm0,%xmm1
+   157df:	psllw  $0x8,%xmm1
+   157e4:	shl    $0x20,%rax
+   157e8:	psrlw  $0x8,%xmm0
+   157ed:	or     %r8,%rax
+   157f0:	por    %xmm0,%xmm1
+   157f4:	mov    %rax,0x28(%rsp)
+   157f9:	mov    0xb(%rdx),%rax
+   157fd:	movd   %xmm1,0x22(%rsp)
+   15803:	bswap  %rax
+   15806:	mov    %rax,0x30(%rsp)
+   1580b:	mov    0x13(%rdx),%eax
+   1580e:	bswap  %eax
+   15810:	mov    %eax,0x38(%rsp)
+   15814:	mov    0x17(%rdx),%rax
+   15818:	bswap  %rax
+   1581b:	mov    %rax,0x40(%rsp)
+   15820:	movzbl 0x1f(%rdx),%eax
+   15824:	mov    %al,0x48(%rsp)
+   15828:	mov    0x20(%rdx),%eax
+   1582b:	bswap  %eax
+   1582d:	mov    %eax,0x4c(%rsp)
+   15831:	lea    0x20(%rsp),%rax
+   15836:	movzbl 0x20(%rsp),%eax
+   1583b:	jmp    14e80 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2b0>
+   15840:	movzwl 0x5(%rdx),%eax
+   15844:	mov    0x7(%rdx),%r8d
+   15848:	movb   $0x42,0x20(%rsp)
+   1584d:	movd   0x1(%rdx),%xmm0
+   15852:	rol    $0x8,%ax
+   15856:	bswap  %r8d
+   15859:	jmp    15777 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0xba7>
+   1585e:	movzwl 0x5(%rdx),%r8d
+   15863:	mov    0x7(%rdx),%r9d
+   15867:	movb   $0x41,0xa0(%rsp)
+   1586f:	movd   0x1(%rdx),%xmm0
+   15874:	mov    0x1a(%rbp,%rax,1),%rax
+   15879:	rol    $0x8,%r8w
+   1587e:	bswap  %r9d
+   15881:	mov    %r9d,%r9d
+   15884:	movzwl %r8w,%r8d
+   15888:	movdqa %xmm0,%xmm1
+   1588c:	mov    %rax,0xc0(%rsp)
+   15894:	mov    0x20(%rdx),%eax
+   15897:	psllw  $0x8,%xmm1
+   1589c:	shl    $0x20,%r8
+   158a0:	psrlw  $0x8,%xmm0
+   158a5:	or     %r9,%r8
+   158a8:	por    %xmm0,%xmm1
+   158ac:	bswap  %eax
+   158ae:	mov    %eax,0xc8(%rsp)
+   158b5:	mov    %r8,0xa8(%rsp)
+   158bd:	mov    0xb(%rdx),%r8
+   158c1:	movd   %xmm1,0xa2(%rsp)
+   158ca:	bswap  %r8
+   158cd:	mov    %r8,0xb0(%rsp)
+   158d5:	movzbl 0x13(%rdx),%r8d
+   158da:	mov    %r8b,0xb8(%rsp)
+   158e2:	mov    0x14(%rdx),%r8d
+   158e6:	bswap  %r8d
+   158e9:	mov    %r8d,0xbc(%rsp)
+   158f1:	jmp    14e70 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x2a0>
+   158f6:	cs nopw 0x0(%rax,%rax,1)
+   15900:	mov    0x50(%rsp),%rax
+   15905:	mov    0x80(%rsp),%r14
+   1590d:	mov    0x58(%rsp),%r15
+   15912:	mov    %rax,(%rsp)
+   15916:	jmp    14ed1 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)+0x301>
+   1591b:	call   4a10 <__stack_chk_fail@plt>
+   15920:	jmp    6752 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0x49>
+   15925:	endbr64
+   15929:	jmp    67ee <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xe5>
+   1592e:	endbr64
+   15932:	mov    %rax,%rbx
+   15935:	jmp    67c5 <itchbook::(anonymous namespace)::time_decode(itchbook::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) [clone .cold]+0xbc>
+   1593a:	nopw   0x0(%rax,%rax,1)
+
