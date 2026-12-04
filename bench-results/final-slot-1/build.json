@@ -1,0 +1,15 @@
+{
+ "builds": {
+  "native": {
+   "clean": true,
+   "commit": "416edacad1434192fbdb8d4df7802b4f96cafb02",
+   "flags": "-O3 -march=native -DNDEBUG"
+  },
+  "portable": {
+   "clean": true,
+   "commit": "416edacad1434192fbdb8d4df7802b4f96cafb02",
+   "flags": "-O2 -DNDEBUG"
+  }
+ },
+ "slot": "final"
+}
