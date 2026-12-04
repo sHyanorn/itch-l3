@@ -484,10 +484,10 @@ class FrameError : public std::runtime_error {
 };
 
 // Checks a payload against the length table and calls the visitor with the decoded message.
-// Throws FrameError for an empty payload, an unknown type or a wrong length. Always inlined, so
-// the switch and the decoding sit in every loop that calls it, at every optimisation level.
+// Throws FrameError for an empty payload, an unknown type or a wrong length. Kept out of line, one
+// call per message, to measure what that call costs.
 template <class Visitor>
-[[gnu::always_inline]] inline void dispatch(Payload p, std::uint64_t offset, Visitor&& v) {
+[[gnu::noinline]] void dispatch(Payload p, std::uint64_t offset, Visitor&& v) {
   if (p.empty()) throw FrameError(offset, 0, 0, 0);  // the end frame carries no message
   const unsigned char type = p[0];
   const std::size_t expected = kMessageLength[type];
