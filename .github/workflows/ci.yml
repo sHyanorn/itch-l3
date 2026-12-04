@@ -45,7 +45,7 @@ jobs:
       - run: cmake --preset portable -DITCHL3_WERROR=OFF
       - name: clang-tidy over every source of compile_commands.json
         run: |
-          git ls-files '*.cpp' ':!tests/consumer' |
+          git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' |
             xargs -P 4 -n 1 clang-tidy-18 -p build/portable --quiet
 
   lint:
