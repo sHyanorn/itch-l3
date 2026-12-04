@@ -1,0 +1,52 @@
+== base portable (801025c)
+out of line, with size in bytes:
+  1627 void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>
+  1627 void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>
+  1627 void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>
+callers (function: calls):
+  itchl3::run_bench(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::BenchO: 9
+  itchl3::run_check(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::CheckO: 3
+  itchl3::run_dump(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::DumpOpt: 2
+  void itchl3::detail::read_with<itchl3::MapLevels, itchl3::(anonymous namespace)::RowWriter>(itchl3::CheckResult&, std::_: 1
+== base native (801025c)
+out of line, with size in bytes:
+  377 void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode(itchl3::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::alloc
+  1500 void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>
+  1500 void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>
+  1500 void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>
+  2181 void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode(itchl3::BenchResult&, std::__cxx11::basic_string<char, std::char_traits<char>, std::allo
+callers (function: calls):
+  itchl3::run_bench(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::BenchO: 7
+  itchl3::run_check(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::CheckO: 3
+  itchl3::run_dump(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::DumpOpt: 1
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<char, : 3
+  void itchl3::detail::read_with<itchl3::MapLevels, itchl3::(anonymous namespace)::RowWriter>(itchl3::CheckResult&, std::_: 1
+  void itchl3::detail::read_with<itchl3::SortedLevels, itchl3::(anonymous namespace)::RowWriter>(itchl3::CheckResult&, std: 1
+== split portable (22e3c40)
+out of line, with size in bytes:
+  399 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::SortedLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::Stu
+  403 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::ArrayLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::Stud
+  708 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::MapLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::Study<
+  1906 void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&>
+  1906 void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&>
+  1906 void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&>
+  12484 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::ArrayLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::St
+  14863 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::SortedLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::S
+  15353 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::MapLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::Stud
+callers (function: calls):
+  itchl3::run_dump(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::DumpOpt: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::ArrayLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<char: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<char, : 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::SortedLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<cha: 3
+== split native (22e3c40)
+out of line, with size in bytes:
+  396 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::ArrayLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::Stud
+  2022 void itchl3::dispatch<itchl3::Study<itchl3::ArrayLevels>&>
+  2038 void itchl3::dispatch<itchl3::Study<itchl3::SortedLevels>&>
+  2038 void itchl3::dispatch<itchl3::Study<itchl3::MapLevels>&>
+  14967 void itchl3::dispatch<itchl3::read_frame<itchl3::Study<itchl3::ArrayLevels>, itchl3::(anonymous namespace)::RowWriter>(itchl3::Completeness&, itchl3::St
+callers (function: calls):
+  itchl3::run_dump(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, itchl3::DumpOpt: 1
+  void itchl3::(anonymous namespace)::time_book<itchl3::ArrayLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<char: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<char, : 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::SortedLevels>(itchl3::BenchResult&, std::__cxx11::basic_string<cha: 3

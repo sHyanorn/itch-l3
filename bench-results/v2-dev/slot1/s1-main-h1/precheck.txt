@@ -1,0 +1,75 @@
+# precheck 2026-12-04T09:17:16Z
+wsl uptime: 895 s (pass at 300 or more)
+wsl load average 1 min: 0.37 (37 hundredths; pass below 50)
+windows: PASS, written 2 s ago
+  windows precheck
+  start_utc: 2026-12-04T09:16:13Z
+  utc: 2026-12-04T09:17:14Z
+  cpu samples: 60 of 60
+  cpu sum hundredths: 24797 (pass below 60000)
+  cpu: PASS
+  battery status: 2
+  power: PASS
+  result: PASS
+result: PASS
+## processes
+    PID    PPID STAT %CPU ELAPSED COMMAND
+      1       0 Ss   13.1       1 systemd
+      2       1 Sl+   0.0       1 init-systemd(Ub
+      3       2 S+    0.0       1 init-watcher
+      7       2 Sl+   0.0       1 init
+     40       1 S<s   3.3       1 systemd-journal
+     88       1 Ss    2.7       1 systemd-udevd
+    102      88 S     0.0       1 (udev-worker)
+    103      88 S     0.0       1 (udev-worker)
+    104      88 S     0.0       1 (udev-worker)
+    105      88 S     0.0       1 (udev-worker)
+    106      88 S     0.0       1 (udev-worker)
+    107      88 S     0.0       1 (udev-worker)
+    108      88 S     0.0       1 (udev-worker)
+    109      88 S     0.0       1 (udev-worker)
+    110      88 S     0.0       1 (udev-worker)
+    112       1 Ss    2.1       1 systemd-resolve
+    113       1 Ssl   1.4       1 systemd-timesyn
+    114      88 S     0.0       1 (udev-worker)
+    115      88 S     0.0       1 (udev-worker)
+    117      88 S     0.0       1 (udev-worker)
+    118      88 S     0.0       1 (udev-worker)
+    119      88 S     0.0       1 (udev-worker)
+    120      88 S     0.0       1 (udev-worker)
+    121      88 S     0.0       1 (udev-worker)
+    122      88 S     0.0       1 (udev-worker)
+    123      88 S     0.0       1 (udev-worker)
+    124      88 S     0.0       1 (udev-worker)
+    125      88 S     0.0       1 (udev-worker)
+    127      88 S     0.0       1 (udev-worker)
+    128      88 S     0.0       1 (udev-worker)
+    129      88 S     0.0       1 (udev-worker)
+    131      88 S     0.0       1 (udev-worker)
+    132      88 S     0.0       1 (udev-worker)
+    134      88 S     0.0       1 (udev-worker)
+    136      88 S     0.0       1 (udev-worker)
+    138      88 S     0.0       1 (udev-worker)
+    139      88 S     0.0       1 (udev-worker)
+    140      88 S     0.0       1 (udev-worker)
+    141      88 S     0.0       1 (udev-worker)
+    143      88 S     0.0       1 (udev-worker)
+    156       1 Ss    0.0       1 cron
+    157       1 Ss    1.5       1 dbus-daemon
+    163       1 Ssl   5.3       1 snapd
+    164       1 Ss    1.5       1 systemd-logind
+    168       1 Ssl   1.5       1 wsl-pro-service
+    172       1 Ssl   1.5       1 rsyslogd
+    189       1 Ss+   0.0       1 agetty
+    190       1 Ssl   4.7       1 unattended-upgr
+    229       1 Ss    0.8       1 systemd-timedat
+    272       2 Ss    0.0       0 SessionLeader
+    273     272 S     0.0       0 Relay(274)
+    274     273 Ss+   0.0       0 bash
+    275       2 Ss    0.0       0 login
+    319       1 Ss   14.2       0 systemd
+    320     319 S     0.0       0 (sd-pam)
+    343     275 S+    5.0       0 bash
+    366     274 S+    0.0       0 bash
+    379     366 R+    0.0       0 ps
+

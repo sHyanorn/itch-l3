@@ -1,0 +1,34 @@
+== base portable: 827 instructions in 2 functions
+itchl3::(anonymous namespace)::time_decode
+itchl3::(anonymous namespace)::time_decode
+calls: 29; jumps through a table: 1; bswap 64, movbe 0
+      1 _Unwind_Resume@plt
+      4 __cxa_allocate_exception@plt
+      1 __cxa_free_exception@plt
+      4 __cxa_throw@plt
+      6 __stack_chk_fail@plt
+      2 itchl3::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)
+      1 itchl3::GzipReader::GzipReader(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+      1 itchl3::GzipReader::read(unsigned char*, unsigned long)
+      2 itchl3::GzipReader::~GzipReader()
+      1 itchl3::TruncatedStream::TruncatedStream(unsigned long, unsigned long)
+      1 memmove@plt
+      1 memset@plt
+      1 operator delete(void*, unsigned long)@plt
+      1 operator new(unsigned long)@plt
+      1 std::runtime_error::runtime_error(char const*)@plt
+      1 std::vector<unsigned char, std::allocator<unsigned char> >::~vector()
+== base native: 547 instructions in 2 functions
+void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode
+void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode
+calls: 22; jumps through a table: 1; bswap 0, movbe 79
+      3 _Unwind_Resume@plt
+      3 __cxa_allocate_exception@plt
+      3 __cxa_free_exception@plt
+      3 __cxa_throw@plt
+      7 __stack_chk_fail@plt
+      3 itchl3::FrameError::FrameError(unsigned long, unsigned char, unsigned long, unsigned long)
+== split portable: 0 instructions in 0 functions
+calls: 0; jumps through a table: 0; bswap 0, movbe 0
+== split native: 0 instructions in 0 functions
+calls: 0; jumps through a table: 0; bswap 0, movbe 0
