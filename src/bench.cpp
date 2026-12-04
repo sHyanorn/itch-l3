@@ -111,6 +111,7 @@ std::uint64_t anon_huge_bytes(const std::string& smaps_rollup) {
 std::uint64_t minor_faults() noexcept {
   rusage u{};
   getrusage(RUSAGE_SELF, &u);
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access): glibc declares ru_minflt in a union
   return static_cast<std::uint64_t>(u.ru_minflt);
 }
 
