@@ -203,4 +203,25 @@ TYPED_TEST(Book, AFullPoolStopsTheRunAndLeavesTheBooksWhole) {
   EXPECT_EQ(h->pool().live(), 4u);
 }
 
+// Orders with 0 shares, each at a new price, until the level arena is full: the order whose level
+// did not fit leaves no trace in the pool, its peak, the index or the counters.
+TYPED_TEST(Book, AFullLevelArenaStopsTheRunAndRollsTheAddBack) {
+  auto h =
+      std::make_unique<HandlerOf<TypeParam>>(HandlerConfig{1 << 14, 1 << 15, 4096, 16, 'Q', true});
+  Stream s = open_market();
+  constexpr std::uint64_t kOrders = 2000;
+  for (std::uint64_t r = 1; r <= kOrders; ++r)
+    s.add(1, r, 'B', 0, kP + 100 * static_cast<std::uint32_t>(r));
+  EXPECT_THROW(feed(*h, s), CapacityError);
+  h->check_invariants();
+  const std::uint64_t live = h->pool().live();
+  ASSERT_GT(live, 0u);
+  ASSERT_LT(live, kOrders);
+  EXPECT_EQ(h->pool().peak(), live);
+  EXPECT_EQ(h->added, live);
+  EXPECT_EQ(h->zero_share_orders, live);
+  EXPECT_NE(h->slot_of(live), kNil);
+  EXPECT_EQ(h->slot_of(live + 1), kNil);
+}
+
 }  // namespace

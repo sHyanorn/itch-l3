@@ -38,8 +38,25 @@ struct HandlerConfig {
   bool check_invariants_at_events = true;
 };
 
-// A1 kinds in the order PROTOCOL.md 4.2 checks them.
-enum A1Kind : std::uint8_t { kUnknownRef, kOtherLocate, kTooManyShares, kRefAlreadyLive };
+// A1 kinds in the order PROTOCOL.md 4.2 checks them; kA1Pass for a message that passes.
+enum A1Kind : std::uint8_t { kUnknownRef, kOtherLocate, kTooManyShares, kRefAlreadyLive, kA1Pass };
+
+// A1 for a message that names a live order (E, C, X, D, the original of U): slot is the index's
+// answer for its reference, shares those it removes (nullptr for D and U). The handler and the
+// distance recorder share it.
+inline A1Kind a1_named(const OrderPool& pool, std::uint32_t slot, std::uint16_t locate,
+                       const std::uint32_t* shares) noexcept {
+  if (slot == kNil) return kUnknownRef;
+  if (pool[slot].locate != locate) return kOtherLocate;
+  if (shares != nullptr && *shares > pool[slot].shares) return kTooManyShares;
+  return kA1Pass;
+}
+
+// A1 for an order to be added (A, F, the new order of U): slot is the index's answer for its
+// reference, which must not belong to a live order.
+inline A1Kind a1_new(std::uint32_t slot) noexcept {
+  return slot == kNil ? kA1Pass : kRefAlreadyLive;
+}
 
 // R-a by symbol, for Order Executed messages that pass A1 (PROTOCOL.md 4.3).
 struct SymbolRa {
@@ -211,16 +228,8 @@ template <template <class> class L>
 std::uint32_t Handler<L>::lookup(std::size_t type, const Header& h, std::uint64_t ref,
                                  const std::uint32_t* shares) {
   const std::uint32_t slot = index_.find(ref);
-  A1Kind kind;
-  if (slot == kNil) {
-    kind = kUnknownRef;
-  } else if (pool_[slot].locate != h.locate) {
-    kind = kOtherLocate;
-  } else if (shares != nullptr && *shares > pool_[slot].shares) {
-    kind = kTooManyShares;
-  } else {
-    return slot;
-  }
+  const A1Kind kind = a1_named(pool_, slot, h.locate, shares);
+  if (kind == kA1Pass) return slot;
   ++a1[type][kind];
   return kNil;
 }
@@ -228,7 +237,7 @@ std::uint32_t Handler<L>::lookup(std::size_t type, const Header& h, std::uint64_
 template <template <class> class L>
 void Handler<L>::add(const Header& h, std::size_t type, std::uint64_t ref, char side,
                      std::uint32_t shares, std::uint32_t price) {
-  if (index_.find(ref) != kNil) {
+  if (a1_new(index_.find(ref)) != kA1Pass) {
     ++a1[type][kRefAlreadyLive];
     return;
   }
@@ -372,7 +381,7 @@ void Handler<L>::operator()(const OrderReplace& m) {
   const std::size_t type = kTypeIndex['U'];
   const std::uint32_t slot = lookup(type, m.h, m.old_ref, nullptr);
   if (slot == kNil) return;
-  if (index_.find(m.new_ref) != kNil) {
+  if (a1_new(index_.find(m.new_ref)) != kA1Pass) {
     ++a1[type][kRefAlreadyLive];  // the original stays and the new order is not added
     return;
   }

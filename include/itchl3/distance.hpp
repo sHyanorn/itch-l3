@@ -84,13 +84,11 @@ class DistanceRecorder {
     return side == 'B' ? walk(book.bids, true) : walk(book.asks, false);
   }
 
-  // The live order of this symbol with this reference and at least these shares, else nullptr.
+  // The order a message names if the message passes A1, else nullptr.
   const Order* live(std::uint16_t locate, std::uint64_t ref, const std::uint32_t* shares) const {
     const std::uint32_t slot = h_.slot_of(ref);
-    if (slot == kNil) return nullptr;
-    const Order& o = h_.pool()[slot];
-    if (o.locate != locate || (shares != nullptr && *shares > o.shares)) return nullptr;
-    return &o;
+    if (a1_named(h_.pool(), slot, locate, shares) != kA1Pass) return nullptr;
+    return &h_.pool()[slot];
   }
 
   void count(DistanceKind kind, std::uint32_t better) {
@@ -103,7 +101,7 @@ class DistanceRecorder {
   }
 
   void add(std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t price) {
-    if (h_.slot_of(ref) != kNil) {
+    if (a1_new(h_.slot_of(ref)) != kA1Pass) {
       ++c_.failed_a1;
       return;
     }
@@ -132,7 +130,7 @@ class DistanceRecorder {
 template <class H>
 void DistanceRecorder<H>::operator()(const OrderReplace& m) {
   const Order* o = live(m.h.locate, m.old_ref, nullptr);
-  if (o == nullptr || h_.slot_of(m.new_ref) != kNil) {
+  if (o == nullptr || a1_new(h_.slot_of(m.new_ref)) != kA1Pass) {
     ++c_.failed_a1;
     return;
   }
