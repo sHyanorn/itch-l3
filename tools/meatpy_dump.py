@@ -27,11 +27,17 @@ import time
 # The final file's fingerprint; tools/test_tools.py checks it against include/itchl3/guard.hpp.
 FINAL_SIZE = 3_524_013_057
 FINAL_FIRST_MIB_SHA256 = "25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69"
-# The held-out files of 2020-01-30 by name and size, never decompressed or decoded before the tag
-# protocol-v2 (CLAUDE.md); tools/test_tools.py checks them against include/itchl3/guard.hpp.
+# The held-out files of 2020-01-30 by name, size and the SHA-256 of the first MiB, never
+# decompressed or decoded before the tag protocol-v2 (PROTOCOL.md version 2, section 1.4);
+# tools/test_tools.py checks them against include/itchl3/guard.hpp.
 HELD_OUT = {"01302020.NASDAQ_ITCH50.gz": 5_597_158_940, "20200130.BX_ITCH_50.gz": 721_906_618}
+HELD_OUT_FIRST_MIB_SHA256 = {
+    "01302020.NASDAQ_ITCH50.gz": None,  # until the file is downloaded
+    "20200130.BX_ITCH_50.gz": "49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078",
+}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN_LOG = os.path.join(REPO, "bench-results", "final", "runs.jsonl")
+HELD_OUT_RUN_LOG = os.path.join(REPO, "bench-results", "held-out", "runs.jsonl")
 DEPTH = 5
 BOOK_TYPES = frozenset(b"AFECXDU")
 
@@ -68,7 +74,11 @@ def build_state():
 
 
 def is_held_out(path):
-    return os.path.basename(path) in HELD_OUT or os.path.getsize(path) in HELD_OUT.values()
+    """By its name, its size or the first MiB's hash; reads at most the first MiB."""
+    if os.path.basename(path) in HELD_OUT or os.path.getsize(path) in HELD_OUT.values():
+        return True
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read(1 << 20)).hexdigest() in HELD_OUT_FIRST_MIB_SHA256.values()
 
 
 def v2_tagged():
@@ -89,7 +99,7 @@ def enforce_guard(path):
             raise GuardRefusal(
                 f"{path} is a held-out file of 2020-01-30; this tree (commit {commit}, "
                 f"{'clean' if clean else 'dirty'}, {'contains' if tagged else 'lacks'} the tag "
-                "protocol-v2) may not read it (CLAUDE.md)")
+                "protocol-v2) may not read it (PROTOCOL.md version 2, 1.4)")
     if not is_final_file(path):
         return False
     commit, frozen, clean = build_state()
@@ -114,9 +124,10 @@ def sha256_file(path):
 
 
 class RunLog:
-    """Start and end lines of PROTOCOL.md 1.5, in the format `itchl3` writes."""
+    """Start and end lines of PROTOCOL.md 1.5, in the format `itchl3` writes, to the log at path."""
 
-    def __init__(self, command):
+    def __init__(self, command, path):
+        self.path = path
         self.commit = build_state()[0]
         self.start = utc_now()
         self._append({"event": "start", "commit": self.commit, "start_utc": self.start,
@@ -131,8 +142,8 @@ class RunLog:
                       "end_utc": utc_now(), "exit_status": exit_status, "outputs": out})
 
     def _append(self, record):
-        os.makedirs(os.path.dirname(RUN_LOG), exist_ok=True)
-        with open(RUN_LOG, "a") as f:
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path, "a") as f:
             f.write(json.dumps(record, separators=(",", ":")) + "\n")
 
 
@@ -278,7 +289,10 @@ def main():
     except GuardRefusal as e:
         print(f"meatpy_dump: {e}", file=sys.stderr)
         return 3
-    log = RunLog(["tools/meatpy_dump.py", *sys.argv[1:]]) if final else None
+    # A held-out file gets here only from a clean tree that contains the tag protocol-v2.
+    held_out = not final and is_held_out(args.file)
+    command = ["tools/meatpy_dump.py", *sys.argv[1:]]
+    log = RunLog(command, RUN_LOG if final else HELD_OUT_RUN_LOG) if final or held_out else None
     outputs = [os.path.join(args.out, "meatpy-runs.jsonl")]
     for s in symbols:
         outputs += [os.path.join(args.out, s + ".csv"), os.path.join(args.out, s + ".exceptions.jsonl")]

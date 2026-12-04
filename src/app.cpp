@@ -252,7 +252,8 @@ int bench(const Args& a, const AppContext& ctx) {
 }  // namespace
 
 AppContext default_context() {
-  return {kBuildInfo, kFinalFile, ITCHL3_RUN_LOG, StudyConfig{}, BenchSettings{}};
+  return {kBuildInfo,      kFinalFile,    ITCHL3_RUN_LOG,         StudyConfig{},
+          BenchSettings{}, kHeldOutFiles, ITCHL3_HELD_OUT_RUN_LOG};
 }
 
 int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
@@ -267,9 +268,11 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
   }
   try {
     const bool final_file = enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out);
-    if (final_file && !a->out) {
+    // A held-out file gets here only from a clean build that contains the tag protocol-v2.
+    const bool held_out = is_held_out(a->file, ctx.held_out);
+    if ((final_file || held_out) && !a->out) {
       // The run log records the SHA-256 of every output, so the report must go to a file.
-      std::fputs("itchl3: on the final file, check needs --out PATH\n", stderr);
+      std::fputs("itchl3: on the final file or a held-out file, check needs --out PATH\n", stderr);
       return 2;
     }
     if (final_file && a->mode == BenchMode::kHandlerMemory) {
@@ -278,10 +281,10 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
       return 2;
     }
     std::optional<RunLog> log;
-    if (final_file) {
+    if (final_file || held_out) {
       std::vector<std::string> command{"itchl3"};
       command.insert(command.end(), args.begin(), args.end());
-      log.emplace(ctx.run_log, ctx.build, command);
+      log.emplace(final_file ? ctx.run_log : ctx.held_out_run_log, ctx.build, command);
     }
     int status = 3;
     std::vector<std::string> outputs;

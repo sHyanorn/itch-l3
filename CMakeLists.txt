@@ -70,6 +70,7 @@ add_dependencies(itchl3_tool itchl3_build_info)
 target_link_libraries(itchl3_tool PUBLIC itchl3_study PRIVATE itchl3_warnings)
 target_compile_definitions(itchl3_tool
   PRIVATE ITCHL3_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/final/runs.jsonl"
+          ITCHL3_HELD_OUT_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/held-out/runs.jsonl"
           # The build type and its compiler flags, recorded in every benchmark result (6.1).
           ITCHL3_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
           ITCHL3_CXX_FLAGS="${ITCHL3_CXX_FLAGS}")

@@ -30,7 +30,7 @@ bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
     throw GuardRefusal(path + " is a held-out file of 2020-01-30; this build (commit " +
                        build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
                        (build.v2_frozen ? "contains" : "lacks") +
-                       " the tag protocol-v2) may not read it (CLAUDE.md)");
+                       " the tag protocol-v2) may not read it (PROTOCOL.md version 2, 1.4)");
   }
   if (!matches_fingerprint(path, final_file)) return false;
   if (!build.frozen || !build.clean) {

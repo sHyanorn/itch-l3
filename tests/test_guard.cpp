@@ -144,10 +144,27 @@ TEST(HeldOut, RefusedBeforeTheTagProtocolV2) {
   EXPECT_FALSE(std::filesystem::exists(dir + "/raw"));
   EXPECT_FALSE(std::filesystem::exists(dir + "/check.json"));
   EXPECT_FALSE(std::filesystem::exists(dir + "/bench.json"));
-  AppContext v2 = ctx;
-  v2.build = kV2;
-  EXPECT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, v2), 0);
-  EXPECT_FALSE(std::filesystem::exists(dir + "/runs.jsonl"));  // not the v1 final file: no log
+  std::filesystem::remove_all(dir);
+}
+
+// After the tag protocol-v2, a run on a held-out file needs an output file and writes start and
+// end lines to the held-out run log, not to the final file's.
+TEST(RunLog, ARunOnAHeldOutFileWritesTheHeldOutLog) {
+  TempFile f(gzip(Stream::session(Stream{}).bytes));
+  const std::string dir = f.path() + ".d";
+  const std::vector<HeldOutFile> by_size{
+      {"other-name.gz", {std::filesystem::file_size(f.path()), std::nullopt}}};
+  AppContext ctx{kV2, {1, std::nullopt}, dir + "/final/runs.jsonl", kSmall, {}, by_size};
+  ctx.held_out_run_log = dir + "/held-out/runs.jsonl";
+  EXPECT_EQ(run_app({"check", f.path(), "--market", "Q"}, ctx), 2);
+  EXPECT_FALSE(std::filesystem::exists(ctx.held_out_run_log));
+  ASSERT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, ctx), 0);
+  const auto log = lines(ctx.held_out_run_log);
+  ASSERT_EQ(log.size(), 2u);
+  EXPECT_NE(log[0].find("\"command\":[\"itchl3\",\"check\""), std::string::npos);
+  EXPECT_NE(log[1].find("\"sha256\":\"" + sha256_file(dir + "/check.json") + "\""),
+            std::string::npos);
+  EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
   std::filesystem::remove_all(dir);
 }
 

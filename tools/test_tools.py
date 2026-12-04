@@ -9,6 +9,7 @@ import re
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -343,9 +344,25 @@ class MeatpyDump(unittest.TestCase):
     def test_the_held_out_files_match_the_guard(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "include", "itchl3", "guard.hpp")) as f:
-            found = re.findall(r'\{"([^"]+)", \{([0-9\x27]+), std::nullopt\}\}', f.read())
-        self.assertEqual({name: int(size.replace("'", "")) for name, size in found},
+            found = re.findall(r'\{"([^"]+)", \{([0-9\x27]+), (?:std::nullopt|"([0-9a-f]{64})")\}\}', f.read())
+        self.assertEqual({name: int(size.replace("'", "")) for name, size, _ in found},
                          meatpy_dump.HELD_OUT)
+        self.assertEqual({name: h or None for name, _, h in found}, meatpy_dump.HELD_OUT_FIRST_MIB_SHA256)
+
+    def test_a_held_out_file_is_known_by_its_first_mib_and_logged_apart(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "x.gz")
+            with open(path, "wb") as f:
+                f.write(b"\x1f\x8b" + bytes(100))
+            self.assertFalse(meatpy_dump.is_held_out(path))
+            with mock.patch.dict(meatpy_dump.HELD_OUT_FIRST_MIB_SHA256, {"y.gz": meatpy_dump.sha256_file(path)}):
+                self.assertTrue(meatpy_dump.is_held_out(path))
+            log = os.path.join(d, "held-out", "runs.jsonl")
+            meatpy_dump.RunLog(["tools/meatpy_dump.py", path], log).finish(0, [path])
+            with open(log) as f:
+                lines = [json.loads(line) for line in f]
+            self.assertEqual([r["event"] for r in lines], ["start", "end"])
+            self.assertEqual(lines[1]["outputs"], [{"path": path, "sha256": meatpy_dump.sha256_file(path)}])
 
     def test_the_guard_refuses_a_held_out_file_before_the_tag_protocol_v2(self):
         with tempfile.TemporaryDirectory() as d:

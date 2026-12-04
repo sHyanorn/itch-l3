@@ -6,7 +6,10 @@
 # `itchl3`. Each run's exit status and wall time go to DIR/martinobdl-runs.jsonl, its console
 # output to DIR/SYMBOL.log. If SOURCE.gz is the final file (by its size or the first-MiB hash in
 # include/itchl3/guard.hpp), the tree must contain the tag protocol-freeze and be clean, and the
-# runs are logged in bench-results/final/runs.jsonl (PROTOCOL.md 1.4 and 1.5).
+# runs are logged in bench-results/final/runs.jsonl (PROTOCOL.md 1.4 and 1.5). If it is a held-out
+# file (by its name, size or first-MiB hash in kHeldOutFiles), the tree must contain the tag
+# protocol-v2 and be clean, and the runs are logged in bench-results/held-out/runs.jsonl
+# (PROTOCOL.md version 2, sections 1.4 and 1.5).
 set -euo pipefail
 
 [ $# -ge 5 ] || { echo "usage: $0 ITCHL3 BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL..." >&2; exit 2; }
@@ -15,6 +18,7 @@ IB=$1; BIN=$2; SRC=$3; DIR=${4%/}; shift 4
 RAW=$DIR/raw.itch
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 LOG=$REPO/bench-results/final/runs.jsonl
+HELD_OUT_LOG=$REPO/bench-results/held-out/runs.jsonl
 
 fingerprint=$(grep -o "kFinalFile{[^}]*}" "$REPO/include/itchl3/guard.hpp")
 final_size=$(echo "$fingerprint" | sed -E "s/kFinalFile\{([0-9']+),.*/\1/; s/'//g")
@@ -26,15 +30,31 @@ elif [ -n "$final_hash" ] && [ "$(head -c 1048576 "$SRC" | sha256sum | cut -d' '
   final=1
 fi
 
+held_out=0
+src_name=$(basename "$SRC") src_size=$(stat -c %s "$SRC")
+src_mib=$(head -c 1048576 "$SRC" | sha256sum | cut -d' ' -f1)
+while read -r name size hash; do
+  if [ "$name" = "$src_name" ] || [ "$size" = "$src_size" ] || [ "$hash" = "$src_mib" ]; then
+    held_out=1
+  fi
+done < <(grep -oE '\{"[^"]+", \{[0-9'"'"']+, ("[0-9a-f]{64}"|std::nullopt)\}\}' "$REPO/include/itchl3/guard.hpp" |
+  tr -d "{}\"',")
+
 json_string() { local s=${1//\\/\\\\}; printf '"%s"' "${s//\"/\\\"}"; }
 utc() { date -u +%FT%TZ; }
 
+logged=0
 if [ $final = 1 ]; then
+  logged=1 tag=protocol-freeze what="the final file"
+elif [ $held_out = 1 ]; then
+  logged=1 tag=protocol-v2 what="a held-out file" LOG=$HELD_OUT_LOG
+fi
+if [ $logged = 1 ]; then
   commit=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)
-  if ! git -C "$REPO" merge-base --is-ancestor protocol-freeze HEAD 2>/dev/null ||
+  if ! git -C "$REPO" merge-base --is-ancestor "$tag" HEAD 2>/dev/null ||
     [ -n "$(git -C "$REPO" status --porcelain 2>/dev/null || echo dirty)" ]; then
-    echo "martinobdl.sh: $SRC is the final file; this tree (commit $commit) lacks the tag" \
-      "protocol-freeze or is dirty (PROTOCOL.md 1.4)" >&2
+    echo "martinobdl.sh: $SRC is $what; this tree (commit $commit) lacks the tag $tag" \
+      "or is dirty (PROTOCOL.md 1.4)" >&2
     exit 3
   fi
   start=$(utc)
@@ -68,7 +88,7 @@ for sym in "$@"; do
   outputs+=("$book" "$message")
 done
 
-if [ $final = 1 ]; then
+if [ $logged = 1 ]; then
   outs=""
   for o in "${outputs[@]}"; do
     h=null

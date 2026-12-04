@@ -18,6 +18,7 @@ struct AppContext {
   StudyConfig study{};
   BenchSettings bench{};
   std::vector<HeldOutFile> held_out = kHeldOutFiles;
+  std::string held_out_run_log{};  // bench-results/held-out/runs.jsonl of the source tree
 };
 
 AppContext default_context();

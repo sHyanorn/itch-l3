@@ -30,9 +30,10 @@ inline const FileFingerprint kFinalFile{3'524'013'057, "25cc37f670f9b742e5fe3837
 bool matches_fingerprint(const std::string& path, const FileFingerprint& fp);
 
 // The held-out day of v2, 2020-01-30: never decompressed or decoded before the tag protocol-v2
-// (CLAUDE.md). A file is one of them if its name or its fingerprint matches; sizes as
-// emi.nasdaq.com lists them, first-MiB hashes added once the files are downloaded. The initialisers
-// stay on one line each because tools/test_tools.py reads them from this file.
+// (PROTOCOL.md version 2, section 1.4). A file is one of them if its name or its fingerprint
+// matches: sizes as emi.nasdaq.com lists them, first-MiB hashes computed when they were downloaded.
+// The initialisers stay on one line each because tools/test_tools.py and scripts/martinobdl.sh
+// read them from this file.
 struct HeldOutFile {
   std::string name;
   FileFingerprint fingerprint;
@@ -40,7 +41,7 @@ struct HeldOutFile {
 // clang-format off
 inline const std::vector<HeldOutFile> kHeldOutFiles{
     {"01302020.NASDAQ_ITCH50.gz", {5'597'158'940, std::nullopt}},
-    {"20200130.BX_ITCH_50.gz", {721'906'618, std::nullopt}}};
+    {"20200130.BX_ITCH_50.gz", {721'906'618, "49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078"}}};
 // clang-format on
 
 bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files);
