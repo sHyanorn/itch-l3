@@ -51,13 +51,13 @@ def pair(mode, preset="native", labels=("base", "split")):
     return [cfg(mode, preset, l) for l in labels]
 
 
-ALL = range(0, 11)
+ALL = range(11)
 SLOTS = {
     "slot1": {
         "s1-bx": {"file": BX, "rounds": ALL, "configs": pair("handler") + pair("latency") + pair("decode") + pair("decode", "portable")},
-        "s1-main-h1": {"file": MAIN, "rounds": range(0, 6), "configs": pair("handler")},
+        "s1-main-h1": {"file": MAIN, "rounds": range(6), "configs": pair("handler")},
         "s1-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler")},
-        "s1-main-l1": {"file": MAIN, "rounds": range(0, 3), "configs": pair("latency")},
+        "s1-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency")},
         "s1-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency")},
     },
 }
@@ -249,7 +249,7 @@ def summary(slot):
     with open(os.path.join(slot, "runs.jsonl")) as f:
         entries = [json.loads(line) for line in f if line.strip()]
     cf = {}
-    for job, spec in SLOTS[slot].items():
+    for spec in SLOTS[slot].values():
         for c in spec["configs"]:
             key = f"{TAG[spec['file']]}/{c['name']}"
             if key not in cf:
