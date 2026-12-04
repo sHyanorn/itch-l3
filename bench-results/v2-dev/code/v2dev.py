@@ -26,8 +26,9 @@ import json
 import os
 import sys
 
-# tools/bench_summary.py of the clone of the last label (unchanged since v1 in what is used here)
-sys.path.insert(0, os.path.join(os.getcwd(), "clones", "split", "tools"))
+# tools/bench_summary.py of the first label's clone (unchanged since v1 in what is used here)
+CLONES = os.path.join(os.getcwd(), "clones")
+sys.path.insert(0, os.path.join(CLONES, min(os.listdir(CLONES)), "tools"))
 import bench_summary as bs
 
 LABELS = {
@@ -36,6 +37,8 @@ LABELS = {
     "inline": "7ac9d2d7cb3f99b4580d1fad5b9ba87d3f749f40",
     "noinline": "7661bd7f202fdd9e41a948e362be1ffca1ce6ec5",
     "search": "4fb133eb3abad2420676a34e6e05fbd0d87f6506",
+    "huge": "05c01551e73e5c823bc40fb630051063224b1f5a",
+    "prefetch": "9d9a4befce17aa7048b0c6c9917d4dd970ad7bd9",
 }
 FLAGS = {"portable": "-O2 -DNDEBUG", "native": "-O3 -march=native -DNDEBUG"}
 BX = "data/20191230.BX_ITCH_50.gz"
@@ -57,6 +60,9 @@ def pair(mode, preset="native", labels=("base", "split")):
 S2_DECODE = ("split", "inline", "noinline")  # noinline: measured, not kept (PLAN.md, inline)
 S2_BOOK = ("split", "inline", "search")
 S2_MAIN_DECODE = [cfg("decode", "native", l) for l in S2_DECODE] + [cfg("decode", "portable", "inline")]
+S3 = ("search", "huge", "prefetch")
+S3_PEAKS = (76126, 1924078)  # BX's own peak, and the main file's, whose index takes 64 MiB
+S3_BX = [cfg(m, "native", l, p) for p in S3_PEAKS for m in ("handler", "latency") for l in S3]
 
 
 ALL = range(11)
@@ -83,6 +89,14 @@ SLOTS = {
         "s2-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler", labels=("inline", "search"))},
         "s2-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=("inline", "search"))},
         "s2-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=("inline", "search"))},
+    },
+    "slot3": {
+        "s3-bx": {"file": BX, "rounds": ALL, "configs": S3_BX},
+        "s3-main-h1": {"file": MAIN, "rounds": range(4), "configs": pair("handler", labels=S3)},
+        "s3-main-h2": {"file": MAIN, "rounds": range(4, 8), "configs": pair("handler", labels=S3)},
+        "s3-main-h3": {"file": MAIN, "rounds": range(8, 11), "configs": pair("handler", labels=S3)},
+        "s3-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=S3)},
+        "s3-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=S3)},
     },
 }
 
@@ -181,6 +195,8 @@ def record(slot, job, rnd, name, attempt, out, exit_status, start, end):
         "valid": reason is None,
         "resources": resources(out + ".time"),
     }
+    if run and "memory" in run:
+        line["memory"] = run["memory"]
     if reason:
         line["reason"] = reason
     elif c["mode"] != "inflate":
@@ -211,6 +227,14 @@ def summarise(slot, key, c, entries):
     out["invalid"] = [{"round": e["round"], "attempt": e["attempt"], "reason": e["reason"]} for e in mine if not e["valid"]]
     every = [e["resources"] for e in entries if e["file"] == tag and e["config"] == name and e["resources"]]
     out["every_run"] = {k: figure([r[k] for r in every]) for k in ("minflt", "majflt", "maxrss_kib")}
+    mem = [e["memory"] for e in entries if e["file"] == tag and e["config"] == name and "memory" in e]
+    if mem:
+        out["every_run"]["loop_minor_faults"] = figure([m["loop_minor_faults"] for m in mem])
+        out["every_run"]["huge_page_bytes"] = figure([m["huge_page_bytes"] for m in mem])
+        # The least share of pool and index in huge pages over every run, per mille.
+        out["every_run"]["huge_cover_per_mille_min"] = min(
+            m["huge_page_bytes"] * 1000 // (m["pool_bytes"] + m["index_bytes"]) for m in mem
+        )
     if not out["figures"]:
         return out
     es = [valid[r] for r in sorted(valid)]
@@ -278,10 +302,12 @@ def apart(a, b, key="messages_per_second"):
     return {"a": x["median"], "b": y["median"], "verdict": v}
 
 
-def chain(cf, out, tag, mode, a, b, slower):
+def chain(cf, out, tag, mode, a, b, slower, peak=None):
     """b against a in one mode: throughput, or each percentile of the time per message; a slower
     throughput, p50 or p99 goes into slower."""
-    x, y = cf.get(f"{tag}/{mode}-native-{a}"), cf.get(f"{tag}/{mode}-native-{b}")
+    suffix = f"-p{peak}" if peak else ""
+    x, y = cf.get(f"{tag}/{mode}-native-{a}{suffix}"), cf.get(f"{tag}/{mode}-native-{b}{suffix}")
+    tag = tag + suffix.replace("-", "_")
     if mode == "latency":
         for p in bs.PERCENTILES:
             v = latency_compare(x, y, p)
@@ -336,7 +362,29 @@ def slot2_rule(cf):
     return {"inline": inline, "noinline": noinline, "search": search}
 
 
-RULES = {"slot1": slot1_rule, "slot2": slot2_rule}
+def slot3_rule(cf):
+    """PLAN.md, `huge` against `search` and `prefetch` against `huge`."""
+    out = {}
+    for a, b in (("search", "huge"), ("huge", "prefetch")):
+        r, slower = {}, []
+        for mode in ("handler", "latency"):
+            for peak in S3_PEAKS:
+                chain(cf, r, "bx", mode, a, b, slower, peak)
+            chain(cf, r, "main", mode, a, b, slower)
+        r["slower"] = slower
+        out[b] = r
+    huge = out["huge"]
+    covers = {k: c["every_run"].get("huge_cover_per_mille_min") for k, c in cf.items() if "-huge" in k}
+    huge["huge_cover_per_mille_min"] = covers
+    huge["applied"] = all(v is not None and v >= 900 for v in covers.values())
+    huge["keep"] = not huge["slower"]
+    pre = out["prefetch"]
+    bx_small = [s for s in pre["slower"] if s.startswith("bx_p76126")]
+    pre["keep"] = pre["main_handler"]["verdict"] == "faster" and not bx_small
+    return out
+
+
+RULES = {"slot1": slot1_rule, "slot2": slot2_rule, "slot3": slot3_rule}
 
 
 def summary(slot):
