@@ -2,6 +2,11 @@
 # Fetches one sample file from Nasdaq's sample directory.
 # Usage: scripts/fetch.sh development   (into $ITCH_DATA)
 #        scripts/fetch.sh final         (into $ITCH_FINAL; only after the development file passed)
+#        scripts/fetch.sh held-out-bx   (into $ITCH_HELD_OUT: 20200130.BX_ITCH_50.gz)
+#        scripts/fetch.sh held-out-main (into $ITCH_HELD_OUT: 01302020.NASDAQ_ITCH50.gz; only after
+#                                        held-out-bx's size matched)
+# The held-out files of 2020-01-30 are only fetched and hashed here; nothing decompresses or
+# decodes them before the tag protocol-v2 (PROTOCOL.md version 2, section 1).
 # One whole-file HTTPS GET: no range request, no retry; any HTTP status other than 200 for the data
 # file stops the script. Before it, one GET for the checksum file the directory lists beside it
 # (.md5sum): with 200, the MD5 it states must be the one computed here, or the download is deleted
@@ -31,8 +36,22 @@ case "${1:-}" in
       grep -q '"completeness":"met"' "$DEV/20191230.BX_ITCH_50.check.json" 2>/dev/null ||
       { echo "fetch and check the development file first" >&2; exit 1; }
     ;;
+  held-out-bx)
+    DIR=${ITCH_HELD_OUT:?set ITCH_HELD_OUT}
+    NAME=20200130.BX_ITCH_50.gz
+    URL="$BASE/Nasdaq%20BX%20ITCH/$NAME"
+    SIZE=721906618
+    ;;
+  held-out-main)
+    DIR=${ITCH_HELD_OUT:?set ITCH_HELD_OUT}
+    NAME=01302020.NASDAQ_ITCH50.gz
+    URL="$BASE/Nasdaq%20ITCH/$NAME"
+    SIZE=5597158940
+    grep -q '^size: match$' "$DIR/20200130.BX_ITCH_50.gz.fetch.txt" 2>/dev/null ||
+      { echo "fetch the held-out BX file first" >&2; exit 1; }
+    ;;
   *)
-    echo "usage: fetch.sh development|final" >&2
+    echo "usage: fetch.sh development|final|held-out-bx|held-out-main" >&2
     exit 2
     ;;
 esac
