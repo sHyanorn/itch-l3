@@ -7,6 +7,7 @@
 
 // The test executable is linked with --wrap for the C allocation functions (CMakeLists.txt), so
 // calls to them from this program and its static libraries, zlib among them, arrive here.
+// NOLINTBEGIN(bugprone-reserved-identifier): the names --wrap gives the wrapped functions
 extern "C" {
 void* __real_malloc(std::size_t);
 void* __real_calloc(std::size_t, std::size_t);
@@ -17,6 +18,7 @@ int __real_posix_memalign(void**, std::size_t, std::size_t);
 
 namespace {
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): what the wrappers count
 std::atomic<std::uint64_t> g_allocations{0};
 
 void count() noexcept { g_allocations.fetch_add(1, std::memory_order_relaxed); }
@@ -60,6 +62,7 @@ int __wrap_posix_memalign(void** p, std::size_t align, std::size_t size) {
   return __real_posix_memalign(p, align, size);
 }
 }
+// NOLINTEND(bugprone-reserved-identifier)
 
 namespace itchl3::test {
 

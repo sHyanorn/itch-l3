@@ -150,8 +150,20 @@ class Handler {
   void remove(std::uint32_t slot);
   template <class Levels>
   void unlink(Levels& levels, Level& level, std::uint32_t slot);
-  const Level* best_of(std::uint16_t locate, char side) const noexcept {
-    return side == 'B' ? books_[locate].bids.best() : books_[locate].asks.best();
+  // The best level of the side of a live order, which has one.
+  const Level& best_of(const Order& o) const {
+    const Level* best = o.side == 'B' ? books_[o.locate].bids.best() : books_[o.locate].asks.best();
+    if (best == nullptr) [[unlikely]]
+      throw InvariantError("live order " + std::to_string(o.ref) + " has an empty side");
+    return *best;
+  }
+  // The level of a live order, which exists.
+  template <class Levels>
+  static Level& level_of(Levels& levels, const Order& o) {
+    Level* level = levels.find(o.price);
+    if (level == nullptr) [[unlikely]]
+      throw InvariantError("live order " + std::to_string(o.ref) + " has no level");
+    return *level;
   }
   bool trading(std::uint16_t locate) const noexcept {
     return trading_state_[locate] == 'T' && (halt_[locate] == 0 || halt_[locate] == 'T');
@@ -314,7 +326,7 @@ template <template <class> class L>
 void Handler<L>::reduce(std::uint32_t slot, std::uint32_t shares) {
   Order& o = pool_[slot];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
-    Level& level = *levels.find(o.price);
+    Level& level = level_of(levels, o);
     level.total -= shares;
     o.shares -= shares;
     if (o.shares == 0) unlink(levels, level, slot);
@@ -325,7 +337,7 @@ template <template <class> class L>
 void Handler<L>::remove(std::uint32_t slot) {
   Order& o = pool_[slot];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
-    Level& level = *levels.find(o.price);
+    Level& level = level_of(levels, o);
     level.total -= o.shares;
     unlink(levels, level, slot);
   });
@@ -338,10 +350,10 @@ void Handler<L>::operator()(const OrderExecuted& m) {
   const Order& o = pool_[slot];
   SymbolRa& r = ra[m.h.locate];
   ++r.executed;
-  const Level* best = best_of(o.locate, o.side);  // the order is live, so its side has a level
-  if (best->price == o.price) {
+  const Level& best = best_of(o);
+  if (best.price == o.price) {
     ++r.a2_pass;
-    if (best->head == slot) ++a3_head;
+    if (best.head == slot) ++a3_head;
   } else if (!market_open_ || market_closed_) {
     ++r.k1;
   } else if (!trading(o.locate)) {
@@ -359,7 +371,7 @@ void Handler<L>::operator()(const OrderExecutedWithPrice& m) {
   const std::uint32_t slot = lookup(kTypeIndex['C'], m.h, m.ref, &m.shares);
   if (slot == kNil) return;
   const Order& o = pool_[slot];
-  const bool at_best = best_of(o.locate, o.side)->price == o.price;
+  const bool at_best = best_of(o).price == o.price;
   ++c_counts[m.printable == 'Y'][at_best];
   reduce(slot, m.shares);
 }

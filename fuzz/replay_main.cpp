@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <string>
 #include <vector>
 
@@ -12,6 +13,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
 
 namespace {
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): the generator's state
 std::uint64_t g_state = 0x9E3779B97F4A7C15u;
 
 std::uint64_t next() {
@@ -25,7 +27,7 @@ std::size_t below(std::size_t n) { return n == 0 ? 0 : static_cast<std::size_t>(
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int run(int argc, char** argv) {
   const long iterations = argc > 1 ? std::strtol(argv[1], nullptr, 10) : 10000;
   using itchl3::test::Stream;
   Stream body;
@@ -65,4 +67,13 @@ int main(int argc, char** argv) {
   }
   std::printf("%ld inputs\n", iterations);
   return 0;
+}
+
+int main(int argc, char** argv) {
+  try {
+    return run(argc, argv);
+  } catch (const std::exception& e) {
+    std::fprintf(stderr, "%s\n", e.what());
+    return 1;
+  }
 }

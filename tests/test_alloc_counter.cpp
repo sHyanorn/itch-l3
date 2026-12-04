@@ -53,7 +53,9 @@ TEST(AllocationCounter, CountsTheCAllocationFunctions) {
   escape(m);
   void* c = std::calloc(4, 4);
   escape(c);
-  m = std::realloc(m, 4096);
+  void* r = std::realloc(m, 4096);
+  ASSERT_NE(r, nullptr);
+  m = r;
   escape(m);
   void* a = std::aligned_alloc(64, 128);
   escape(a);

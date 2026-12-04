@@ -11,6 +11,7 @@
 #include <stdexcept>
 #include <vector>
 
+// NOLINTNEXTLINE(cppcoreguidelines-avoid-non-const-global-variables): POSIX declares it so
 extern char** environ;
 
 namespace itchl3 {
@@ -28,6 +29,11 @@ constexpr const char* kSha256sum = "/usr/bin/sha256sum";
 // Closes its descriptors and reaps its children on every exit path; a child not yet waited for
 // is killed first, so an error never leaves a process blocked on a pipe.
 struct Resources {
+  Resources() = default;
+  Resources(const Resources&) = delete;
+  Resources& operator=(const Resources&) = delete;
+  Resources(Resources&&) = delete;
+  Resources& operator=(Resources&&) = delete;
   std::vector<int> fds;
   std::vector<pid_t> children;
   ~Resources() {
@@ -61,6 +67,7 @@ pid_t spawn(Resources& res, std::vector<std::string> args, int in_fd, int out_fd
   posix_spawn_file_actions_adddup2(&actions, in_fd, STDIN_FILENO);
   posix_spawn_file_actions_adddup2(&actions, out_fd, STDOUT_FILENO);
   std::vector<char*> argv;
+  argv.reserve(args.size() + 1);
   for (auto& a : args) argv.push_back(a.data());
   argv.push_back(nullptr);
   pid_t pid = 0;
@@ -112,7 +119,7 @@ std::string sha256_file(const std::string& path, std::uint64_t limit) {
 
   std::string out;
   char buf[256];
-  for (ssize_t n; (n = read(result[0], buf, sizeof buf)) != 0;) {
+  for (ssize_t n = 0; (n = read(result[0], buf, sizeof buf)) != 0;) {
     if (n < 0) {
       if (errno == EINTR) continue;
       fail("read");

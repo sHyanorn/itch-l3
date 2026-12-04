@@ -15,7 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         compiler: [gcc, clang]
-        preset: [debug-asan, portable]
+        # native is the build of the published figures (PROTOCOL.md 6.2).
+        preset: [debug-asan, portable, native]
         packed: ["OFF"]
         include:
           # The packed-struct decoding variant of D005.
@@ -32,6 +33,20 @@ jobs:
           -DITCHL3_DECODE_PACKED=${{ matrix.packed }}
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
+
+  clang-tidy:
+    runs-on: ubuntu-24.04
+    env:
+      CC: clang-18
+      CXX: clang++-18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Configuring writes compile_commands.json and fetches the headers of the dependencies.
+      - run: cmake --preset portable -DITCHL3_WERROR=OFF
+      - name: clang-tidy over every source of compile_commands.json
+        run: |
+          git ls-files '*.cpp' ':!tests/consumer' |
+            xargs -P 4 -n 1 clang-tidy-18 -p build/portable --quiet
 
   lint:
     runs-on: ubuntu-24.04

@@ -117,8 +117,9 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
     std::uint32_t price = centre + offset * step_size;
     if (price > 2'000'000'000) price = 2'000'000'000 - (price - 2'000'000'000);
     if (model.contains(price)) {
-      ASSERT_NE(levels.find(price), nullptr);
-      ASSERT_EQ(levels.find(price)->count, model[price]);
+      const Level* found = levels.find(price);
+      ASSERT_TRUE(found != nullptr);
+      ASSERT_EQ(found->count, model[price]);
       if (rng() % 2 == 0) {
         levels.erase(price);
         model.erase(price);
@@ -145,7 +146,9 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
     if (model.empty()) {
       ASSERT_EQ(levels.best(), nullptr);
     } else {
-      ASSERT_EQ(levels.best()->price, expected.front());
+      const Level* best = levels.best();
+      ASSERT_TRUE(best != nullptr);
+      ASSERT_EQ(best->price, expected.front());
     }
   }
 }

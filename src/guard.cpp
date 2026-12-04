@@ -37,7 +37,8 @@ std::string utc_now() {
   return buf;
 }
 
-RunLog::RunLog(std::string log_path, const BuildInfo& build, std::vector<std::string> command)
+RunLog::RunLog(std::string log_path, const BuildInfo& build,
+               const std::vector<std::string>& command)
     : path_(std::move(log_path)), commit_(build.commit), start_(utc_now()) {
   Json j;
   j.begin_object().value("event", "start").value("commit", commit_).value("start_utc", start_);

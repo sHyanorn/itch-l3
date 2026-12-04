@@ -85,7 +85,9 @@ std::vector<std::uint64_t> busy_ticks(const std::string& proc_stat) {
     std::uint64_t t[7] = {};
     in >> cpu;
     for (std::uint64_t& v : t) in >> v;
-    if (!in) throw std::runtime_error("cannot parse " + proc_stat + ": " + line);
+    if (!in)
+      throw std::runtime_error(
+          std::string("cannot parse ").append(proc_stat).append(": ").append(line));
     if (busy.size() <= cpu) busy.resize(cpu + 1);
     busy[cpu] = t[0] + t[1] + t[2] + t[5] + t[6];
   }
@@ -107,7 +109,7 @@ void time_inflate(BenchResult& r, const std::string& path) {
   GzipReader gz(path);
   std::vector<std::uint8_t> buf(std::size_t{1} << 20);
   const std::uint64_t t0 = read_tsc();
-  for (std::size_t n; (n = gz.read(buf.data(), buf.size())) > 0;) r.stream_bytes += n;
+  for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) r.stream_bytes += n;
   r.cycles = read_tsc() - t0;
   if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.input_bytes = gz.compressed_bytes();

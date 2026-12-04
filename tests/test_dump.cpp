@@ -55,6 +55,7 @@ TEST(Dump, WritesOneRowAfterEachBookMessageOfTheSymbol) {
   EXPECT_EQ(d.result.symbols[0].locate, 1u);
   EXPECT_EQ(d.result.symbols[0].rows, 6u);
   const std::vector<std::string> want = {
+      // NOLINTNEXTLINE(bugprone-suspicious-missing-comma): one header line in two literals
       "timestamp,type,ref,a2_crossed,a1,1_bid_price,1_bid_shares,1_ask_price,1_ask_shares,"
       "2_bid_price,2_bid_shares,2_ask_price,2_ask_shares",
       "10,A,1,0,0,1000000,100,,,,,,",

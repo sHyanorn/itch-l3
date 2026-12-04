@@ -166,7 +166,11 @@ class RowWriter {
     std::string h = "timestamp,type,ref,a2_crossed,a1";
     for (std::size_t k = 1; k <= depth_; ++k) {
       const std::string n = std::to_string(k);
-      h += "," + n + "_bid_price," + n + "_bid_shares," + n + "_ask_price," + n + "_ask_shares";
+      for (const char* field : {"_bid_price", "_bid_shares", "_ask_price", "_ask_shares"}) {
+        h += ',';
+        h += n;
+        h += field;
+      }
     }
     h += '\n';
     write(i, h.data(), h.size());

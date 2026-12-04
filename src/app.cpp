@@ -47,7 +47,8 @@ constexpr std::uint32_t kMaxPeak = std::uint32_t{1} << 30;
 std::vector<std::string> split(const std::string& s) {
   std::vector<std::string> parts;
   std::size_t start = 0;
-  for (std::size_t comma; (comma = s.find(',', start)) != std::string::npos; start = comma + 1) {
+  for (std::size_t comma = 0; (comma = s.find(',', start)) != std::string::npos;
+       start = comma + 1) {
     parts.push_back(s.substr(start, comma - start));
   }
   parts.push_back(s.substr(start));
@@ -197,7 +198,7 @@ int inflate(const Args& a) {
   File f = open_out(*a.out);
   std::vector<std::uint8_t> buf(std::size_t{1} << 20);
   try {
-    for (std::size_t n; (n = gz.read(buf.data(), buf.size())) > 0;) {
+    for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) {
       write_all(f.get(), buf.data(), n, *a.out);
     }
   } catch (...) {
@@ -246,8 +247,7 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     return 2;
   }
   if (needs_market(*a) && !market_of(*a)) {
-    std::fputs("itchl3: cannot tell the market from the file name; give --market Q or B\n",
-               stderr);
+    std::fputs("itchl3: cannot tell the market from the file name; give --market Q or B\n", stderr);
     return 2;
   }
   try {

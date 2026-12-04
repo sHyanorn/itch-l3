@@ -48,7 +48,7 @@ Ranking rank_symbols(const std::vector<std::uint64_t>& book_messages) {
   Ranking r;
   r.n = order.size();
   std::vector<std::uint64_t> ranks;
-  for (const std::uint64_t k : {1, 2, 3, 5, 10, 30, 100, 300, 1000, 3000}) {
+  for (const std::uint64_t k : {1u, 2u, 3u, 5u, 10u, 30u, 100u, 300u, 1000u, 3000u}) {
     if (k <= r.n) ranks.push_back(k);
   }
   if (r.n > 0 && r.n < 3000 && std::find(ranks.begin(), ranks.end(), r.n) == ranks.end()) {

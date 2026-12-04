@@ -487,6 +487,8 @@ void dispatch(const std::uint8_t* p, std::size_t len, std::uint64_t offset, Visi
       return v(Noii::decode(p));
     case 'N':
       return v(RetailInterest::decode(p));
+    default:
+      break;
   }
   throw FrameError(offset, type, expected, len);  // unreachable: the table covers the switch
 }

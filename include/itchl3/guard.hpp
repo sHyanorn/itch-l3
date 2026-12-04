@@ -45,7 +45,7 @@ std::string utc_now();
 // file. A run that never finishes leaves its start line without an end line.
 class RunLog {
  public:
-  RunLog(std::string log_path, const BuildInfo& build, std::vector<std::string> command);
+  RunLog(std::string log_path, const BuildInfo& build, const std::vector<std::string>& command);
   // Records the end time, the exit status and the SHA-256 of every output file.
   void finish(int exit_status, const std::vector<std::string>& outputs);
 

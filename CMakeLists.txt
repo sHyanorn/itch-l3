@@ -19,7 +19,9 @@ include(cmake/Dependencies.cmake)
 
 add_library(itchl3_warnings INTERFACE)
 target_compile_options(itchl3_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-                                                   $<$<BOOL:${ITCHL3_WERROR}>:-Werror>)
+                                                 -Wsign-conversion -Wold-style-cast
+                                                 -Wnull-dereference
+                                                 $<$<BOOL:${ITCHL3_WERROR}>:-Werror>)
 
 # The commit, a clean tree and the tag protocol-freeze, recorded at every build for the guard.
 set(ITCHL3_BUILD_INFO ${PROJECT_BINARY_DIR}/generated/build_info.cpp)

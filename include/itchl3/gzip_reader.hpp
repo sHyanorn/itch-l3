@@ -26,6 +26,8 @@ class GzipReader {
   ~GzipReader();
   GzipReader(const GzipReader&) = delete;
   GzipReader& operator=(const GzipReader&) = delete;
+  GzipReader(GzipReader&&) = delete;
+  GzipReader& operator=(GzipReader&&) = delete;
 
   // Writes up to cap bytes to out and returns how many. Fewer than cap only at the end of the
   // input, after the last member's trailer was checked, or when damaged input follows: then the

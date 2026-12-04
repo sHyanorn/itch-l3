@@ -8,6 +8,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "itchl3/check.hpp"
 #include "itchl3/completeness.hpp"
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/handler.hpp"
@@ -35,11 +36,13 @@ bool run(const std::uint8_t* data, std::size_t size, std::uint64_t& digest) {
       if (len > 0) handler->on_payload(off, p, len);
     })) {
     }
-  } catch (const itchl3::FrameError&) {
-  } catch (const itchl3::TruncatedStream&) {
-  } catch (const itchl3::DataError&) {
+  } catch (const itchl3::InvariantError&) {
+    throw;  // a defect: ends the fuzz run as a crash
   } catch (const itchl3::CapacityError&) {
     comparable = false;
+  } catch (...) {
+    // C1, C2 or an invalid field: an expected way to stop. current_stop rethrows anything else.
+    static_cast<void>(itchl3::current_stop());
   }
   handler->check_invariants();  // throws InvariantError, which ends the fuzz run as a crash
   digest = handler->digest();

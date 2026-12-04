@@ -35,7 +35,7 @@ class OrderPool {
       : orders_(std::make_unique_for_overwrite<Order[]>(capacity)), capacity_(capacity) {}
 
   std::uint32_t allocate() {
-    std::uint32_t slot;
+    std::uint32_t slot = kNil;
     if (free_ != kNil) {
       slot = free_;
       free_ = orders_[slot].next;

@@ -29,6 +29,7 @@ inline void put_symbol(Bytes& b, std::size_t off, const std::string& s) {
 }
 
 inline Bytes message(char type, std::size_t len, std::uint16_t locate, std::uint64_t ts) {
+  if (len < 11) throw std::invalid_argument("a message has at least its 11-byte header");
   Bytes b(len);
   b[0] = static_cast<std::uint8_t>(type);
   put(b, 1, locate, 2);
@@ -155,7 +156,9 @@ inline Bytes gzip(const Bytes& data, std::size_t members = 1) {
       throw std::runtime_error("deflateInit2");
     }
     Bytes buf(deflateBound(&z, static_cast<uLong>(end > start ? end - start : 0)) + 64);
-    z.next_in = const_cast<Bytef*>(data.data() + (start < data.size() ? start : data.size()));
+    // zlib's input pointer is not const unless ZLIB_CONST is defined; deflate only reads it.
+    z.next_in = const_cast<Bytef*>(  // NOLINT(cppcoreguidelines-pro-type-const-cast)
+        data.data() + (start < data.size() ? start : data.size()));
     z.avail_in = static_cast<uInt>(end > start ? end - start : 0);
     z.next_out = buf.data();
     z.avail_out = static_cast<uInt>(buf.size());
@@ -182,6 +185,8 @@ class TempFile {
   ~TempFile() { std::filesystem::remove(path_); }
   TempFile(const TempFile&) = delete;
   TempFile& operator=(const TempFile&) = delete;
+  TempFile(TempFile&&) = delete;
+  TempFile& operator=(TempFile&&) = delete;
   const std::string& path() const { return path_; }
 
  private:
