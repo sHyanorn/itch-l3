@@ -1,15 +1,19 @@
 #!/usr/bin/env python3
 """The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5,
-6.7 and 6.8, TASKS.md M5).
+6.7 and 6.8, TASKS.md M5), and of version 2 (PROTOCOL.md version 2, sections 6 and 10).
 
 Usage:
-  bench_summary.py schedule CHECK_JSON [final]
-  bench_summary.py build SLOT_DIR COMMIT [final]
+  bench_summary.py schedule CHECK_JSON [final|v2]
+  bench_summary.py build SLOT_DIR COMMIT [final|v2]
   bench_summary.py record SLOT_DIR CHECK_JSON ROUND CONFIG ATTEMPT RUN_JSON EXIT_STATUS
   bench_summary.py summary SLOT_DIR CHECK_JSON
 
-Without `final`, the development file's slot; with it, the final file's. `record` and `summary`
-take the slot from SLOT_DIR/build.json.
+Without a kind, the development file's slot; with `final`, the final file's; with `v2`, a slot of
+version 2 on one file: the final file's list, `handler` and `latency` with the level arena's first
+mebibytes touched (64 on a main-market file, 8 on a BX file, by the name in CHECK_JSON). A `v2`
+slot runs pinned to vCPU $ITCHL3_CPU (default 2) and, with ITCHL3_BUSY_CHECK=0, without the check
+of the other vCPUs' busy time (the container of version 2 section 10); `build` records both in
+build.json. `record` and `summary` take the slot from SLOT_DIR/build.json.
 
 `schedule` prints one line per run, "ROUND CONFIG BUILD ARGS...", for scripts/bench_slot.sh:
 round 0 is the warm-up; rounds 1 to 5 run every configuration, rounds 6 to 10 every one but
@@ -78,6 +82,10 @@ BUILDS = {
     "portable": ("memcpy", "zlib-ng "),
 }
 FINAL_PRESETS = ["portable", "native"]  # the final file's builds, each from its preset (6.2)
+# The mebibytes of level arena touched before the first message in a v2 slot, by the market in the
+# file's name (PROTOCOL.md version 2, section 6.3).
+V2_ARENA_TOUCH_MIB = {"NASDAQ_ITCH": 64, "BX_ITCH": 8}
+SLOT_KINDS = ("final", "v2")
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -96,15 +104,39 @@ def slot_build(commit, preset="native"):
     return {"commit": commit, "clean": True, "flags": flags}
 
 
-def build_json(commit, final):
+def build_json(commit, kind):
     """SLOT_DIR/build.json: the development file's slot keeps the one build's form it had."""
-    if not final:
+    if kind is None:
         return slot_build(commit)
-    return {"slot": "final", "builds": {p: slot_build(commit, p) for p in FINAL_PRESETS}}
+    out = {"slot": kind, "builds": {p: slot_build(commit, p) for p in FINAL_PRESETS}}
+    if kind == "v2":
+        out["cpu"] = int(os.environ.get("ITCHL3_CPU", PINNED_VCPU))
+        out["busy_check"] = os.environ.get("ITCHL3_BUSY_CHECK", "1") != "0"
+    return out
 
 
 def is_final(build):
-    return build.get("slot") == "final"
+    """Whether the slot runs the final file's list in both builds."""
+    return build.get("slot") in SLOT_KINDS
+
+
+def arena_touch_mib(check):
+    """The arena touch of a v2 slot on the file that check reports on."""
+    name = os.path.basename(check["file"])
+    for market, mib in V2_ARENA_TOUCH_MIB.items():
+        if market in name:
+            return mib
+    raise ValueError(f"cannot tell the market of {name}")
+
+
+def rules_of(build, check):
+    """What a run is checked against besides its build: its vCPU, whether the other vCPUs' busy
+    time counts, and the arena touch of its configurations with a book (None: no touch)."""
+    return {
+        "cpu": build.get("cpu", PINNED_VCPU),
+        "busy_check": build.get("busy_check", True),
+        "arena_touch_mib": arena_touch_mib(check) if build.get("slot") == "v2" else None,
+    }
 
 
 def configs_of(build):
@@ -120,8 +152,9 @@ def rounds_of(mode):
     return LATENCY_ROUNDS if mode == "latency" else ROUNDS
 
 
-def schedule(check, configs=CONFIGS):
+def schedule(check, configs=CONFIGS, kind=None):
     peak = check["r_a"]["peak_live_orders"]
+    touch = arena_touch_mib(check) if kind == "v2" else None
     lines = []
     for r in range(ROUNDS + 1):
         shift = (r - 1) % len(configs) if r > 0 else 0
@@ -131,6 +164,8 @@ def schedule(check, configs=CONFIGS):
             args = ["--mode", mode]
             if levels:
                 args += ["--levels", levels, "--peak", str(peak)]
+                if touch is not None:
+                    args += ["--arena-touch", str(touch)]
             lines.append(" ".join([str(r), name, build] + args))
     return lines
 
@@ -145,8 +180,10 @@ def throughput(run, check):
     return messages * hz(run) // run["cycles"]
 
 
-def invalid_reason(config, run, exit_status, check, expected):
-    """Why a run is invalid under section 6.7, or None if it is valid. expected is expected_of()'s."""
+def invalid_reason(config, run, exit_status, check, expected, rules=None):
+    """Why a run is invalid under section 6.7, or None if it is valid. expected is expected_of()'s,
+    rules rules_of()'s (default: vCPU 2, the busy check, no arena touch)."""
+    rules = rules or {"cpu": PINNED_VCPU, "busy_check": True, "arena_touch_mib": None}
     if exit_status != 0 or run is None:
         return f"crashed or stopped: exit status {exit_status}"
     _, build, mode, levels = BY_NAME[config]
@@ -158,11 +195,15 @@ def invalid_reason(config, run, exit_status, check, expected):
     got = {k: run["build"].get(k) for k in expected}
     if got != expected:
         return f"build {got} is not the slot's {expected}"
+    if levels and rules["arena_touch_mib"] is not None:
+        touched = run.get("memory", {}).get("arena_touch_bytes")
+        if touched != rules["arena_touch_mib"] << 20:
+            return f"touched {touched} bytes of the level arena, not {rules['arena_touch_mib']} MiB"
     vcpus = run["vcpus"]
-    if vcpus["pinned"] != [PINNED_VCPU]:
-        return f"not pinned to vCPU {PINNED_VCPU} alone: {vcpus['pinned']}"
+    if vcpus["pinned"] != [rules["cpu"]]:
+        return f"not pinned to vCPU {rules['cpu']} alone: {vcpus['pinned']}"
     busy_ns = vcpus["other_busy_ticks"] * 1_000_000_000 // vcpus["ticks_per_second"]
-    if busy_ns * 100 > BUSY_PERCENT * vcpus["run_ns"]:
+    if rules["busy_check"] and busy_ns * 100 > BUSY_PERCENT * vcpus["run_ns"]:
         return f"other vCPUs busy for {busy_ns} ns of {vcpus['run_ns']} ns"
     before, after = run["timer"]["hz_before"], run["timer"]["hz_after"]
     if abs(before - after) * 1000 > min(before, after):
@@ -189,8 +230,9 @@ def record(slot, check, rnd, config, attempt, run_path, exit_status):
         run = load(run_path)
     except (OSError, ValueError):
         run = None
-    expected = expected_of(load(os.path.join(slot, "build.json")), config)
-    reason = invalid_reason(config, run, exit_status, check, expected)
+    build = load(os.path.join(slot, "build.json"))
+    expected = expected_of(build, config)
+    reason = invalid_reason(config, run, exit_status, check, expected, rules_of(build, check))
     line = {
         "round": rnd,
         "config": config,
@@ -234,7 +276,7 @@ def summarise_config(name, entries, slot, check):
             run = load(path)
         except (OSError, ValueError):
             run = None
-        reason = invalid_reason(name, run, e["exit"], check, expected_of(build, name))
+        reason = invalid_reason(name, run, e["exit"], check, expected_of(build, name), rules_of(build, check))
         if reason is None and e["round"] not in valid:
             valid[e["round"]] = run
         elif reason is not None:
@@ -329,13 +371,14 @@ def summary(slot, check):
 
 
 def main(argv):
-    final = argv[-1:] == ["final"]
-    if len(argv) - final == 3 and argv[1] == "schedule":
-        print("\n".join(schedule(load(argv[2]), FINAL_CONFIGS if final else CONFIGS)))
+    kind = argv[-1] if argv[-1] in SLOT_KINDS else None
+    n = len(argv) - (kind is not None)
+    if n == 3 and argv[1] == "schedule":
+        print("\n".join(schedule(load(argv[2]), FINAL_CONFIGS if kind else CONFIGS, kind)))
         return 0
-    if len(argv) - final == 4 and argv[1] == "build":
+    if n == 4 and argv[1] == "build":
         with open(os.path.join(argv[2], "build.json"), "w") as f:
-            json.dump(build_json(argv[3], final), f, indent=1, sort_keys=True)
+            json.dump(build_json(argv[3], kind), f, indent=1, sort_keys=True)
             f.write("\n")
         return 0
     if len(argv) == 9 and argv[1] == "record":

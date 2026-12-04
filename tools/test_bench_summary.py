@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -105,6 +106,46 @@ class Schedule(unittest.TestCase):
         self.assertEqual(len(runs), 8)
 
 
+class V2(unittest.TestCase):
+    """The slots of PROTOCOL.md version 2: the final file's list with the arena touched by market."""
+
+    def test_the_schedule_touches_the_arena_by_the_files_market(self):
+        for name, mib in (("01302020.NASDAQ_ITCH50.gz", "64"), ("20200130.BX_ITCH_50.gz", "8")):
+            lines = bs.schedule(dict(CHECK, file="/data/" + name), bs.FINAL_CONFIGS, "v2")
+            book = [line for line in lines if " --levels " in line]
+            self.assertEqual(len(book), 4 + 2 * 5 + 2 * 10)  # warm-up, latency in 5 rounds, handler in 10
+            self.assertTrue(all(line.endswith(" --arena-touch " + mib) for line in book))
+            self.assertFalse(any("--arena-touch" in line for line in lines if line not in book))
+        self.assertFalse(any("--arena-touch" in line for line in bs.schedule(CHECK, bs.FINAL_CONFIGS, "final")))
+        with self.assertRaises(ValueError):
+            bs.schedule(dict(CHECK, file="x.gz"), bs.FINAL_CONFIGS, "v2")
+
+    def test_the_build_records_the_vcpu_and_the_busy_check(self):
+        with mock.patch.dict(os.environ, {"ITCHL3_CPU": "5", "ITCHL3_BUSY_CHECK": "0"}):
+            b = bs.build_json(COMMIT, "v2")
+        self.assertEqual((b["slot"], b["cpu"], b["busy_check"]), ("v2", 5, False))
+        self.assertEqual(set(b["builds"]), set(bs.FINAL_PRESETS))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            self.assertEqual((bs.build_json(COMMIT, "v2")["cpu"], bs.build_json(COMMIT, "v2")["busy_check"]), (2, True))
+        self.assertNotIn("cpu", bs.build_json(COMMIT, "final"))
+
+    def test_a_run_is_checked_for_its_arena_touch_vcpu_and_busy_time_as_built(self):
+        check = dict(CHECK, file="/data/20200130.BX_ITCH_50.gz")
+        rules = bs.rules_of({"slot": "v2", "cpu": 5, "busy_check": False}, check)
+        expected = bs.slot_build(COMMIT)
+        run = run_json("handler", "sorted")
+        run["vcpus"].update(pinned=[5], other_busy_ticks=400)  # 4 s of a 5 s run
+        self.assertIn("not 8 MiB", bs.invalid_reason("handler-native", run, 0, check, expected, rules))
+        run["memory"] = {"arena_touch_bytes": 8 << 20}
+        self.assertIsNone(bs.invalid_reason("handler-native", run, 0, check, expected, rules))
+        run["vcpus"]["pinned"] = [2]
+        self.assertIn("not pinned to vCPU 5", bs.invalid_reason("handler-native", run, 0, check, expected, rules))
+        run["vcpus"]["pinned"] = [5]
+        busy = bs.rules_of({"slot": "v2", "cpu": 5, "busy_check": True}, check)
+        self.assertIn("busy", bs.invalid_reason("handler-native", run, 0, check, expected, busy))
+        self.assertIsNone(bs.invalid_reason("decode-native", run_json("decode") | {"vcpus": run["vcpus"]}, 0, check, expected, rules))
+
+
 class Validity(unittest.TestCase):
     def reason(self, config, run, status=0):
         return bs.invalid_reason(config, run, status, CHECK, bs.slot_build(COMMIT))
@@ -131,10 +172,10 @@ class Validity(unittest.TestCase):
             self.assertIn("not the slot's", self.reason("handler-map", r), change)
 
     def test_each_final_build_must_have_its_presets_flags(self):
-        expected = bs.build_json(COMMIT, final=True)
+        expected = bs.build_json(COMMIT, "final")
         self.assertEqual(expected["builds"]["portable"]["flags"], "-O2 -DNDEBUG")
         self.assertEqual(expected["builds"]["native"]["flags"], "-O3 -march=native -DNDEBUG")
-        self.assertEqual(bs.build_json(COMMIT, final=False), bs.slot_build(COMMIT))
+        self.assertEqual(bs.build_json(COMMIT, None), bs.slot_build(COMMIT))
 
         def reason(config, run):
             return bs.invalid_reason(config, run, 0, CHECK, bs.expected_of(expected, config))
@@ -258,6 +299,8 @@ run["cycles"] = cycles
 run["vcpus"]["pinned"] = sorted(os.sched_getaffinity(0))
 if mode == "inflate":
     run.pop("messages", None)
+if "--arena-touch" in opt:
+    run["memory"] = {"arena_touch_bytes": int(opt["--arena-touch"]) << 20}
 name = mode + "-" + (levels or "")
 count = os.path.join(os.environ["FAKE_STATE"], name)
 n = 1
@@ -322,14 +365,14 @@ class Slot(unittest.TestCase):
         with open(self.precheck, "w") as f:
             f.write('mkdir -p "$1"; echo "stand-in $PRECHECK_RESULT" >> "$1/precheck.txt"\n[ "$PRECHECK_RESULT" = PASS ]\n')
 
-    def run_slot(self, result="PASS", final=False, **env):
+    def run_slot(self, result="PASS", final=False, kind="final", **env):
         slot = os.path.join(self.dir, "slot")
         e = dict(os.environ, FAKE_STATE=os.path.join(self.dir, "state"))
         e.update(PRECHECK=self.precheck, PRECHECK_RESULT=result, **env)
         windows = os.path.join(self.dir, "windows.txt")
         script = os.path.join(ROOT, "scripts", "bench_slot.sh")
         if final:
-            args = ["bash", script, "final", slot, self.input, self.check, self.final_clone(), windows]
+            args = ["bash", script, kind, slot, self.input, self.check, self.final_clone(), windows]
         else:
             args = ["bash", script, slot, self.input, self.check, *self.builds, windows]
         return subprocess.run(args, env=e, capture_output=True, text=True, check=False)
@@ -366,9 +409,9 @@ class Slot(unittest.TestCase):
         self.assertIn("zlib is at", p.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "slot")))
 
-    def slot(self, final=False, **env):
+    def slot(self, final=False, kind="final", **env):
         slot = os.path.join(self.dir, "slot")
-        p = self.run_slot(final=final, **env)
+        p = self.run_slot(final=final, kind=kind, **env)
         self.assertEqual(p.returncode, 0, p.stderr)
         with open(os.path.join(slot, "runs.jsonl")) as f:
             runs = [json.loads(line) for line in f]
@@ -424,6 +467,19 @@ class Slot(unittest.TestCase):
         self.assertFalse(any(name.startswith("micro-") for name in os.listdir(slot)))
         with open(os.path.join(slot, "machine.txt")) as f:
             self.assertIn("portable: " + self.builds[0], f.read())
+
+    def test_a_v2_slot_runs_the_final_list_with_the_arena_touched(self):
+        with open(self.check, "w") as f:
+            json.dump(dict(CHECK, file="/data/01302020.NASDAQ_ITCH50.gz"), f)
+        runs, summary = self.slot(final=True, kind="v2")
+        n = len(bs.FINAL_CONFIGS)
+        self.assertEqual(len(runs), n + 5 * n + 5 * (n - 2))
+        self.assertTrue(all(r["valid"] for r in runs))
+        self.assertTrue(all(c["figures"] for c in summary["configs"].values()))
+        with open(os.path.join(self.dir, "slot", "schedule.txt")) as f:
+            self.assertIn("--arena-touch 64", f.read())
+        with open(os.path.join(self.dir, "slot", "build.json")) as f:
+            self.assertEqual(json.load(f)["slot"], "v2")
 
     def test_a_portable_run_with_the_native_flags_is_invalid_in_the_final_files_slot(self):
         clone = self.final_clone()

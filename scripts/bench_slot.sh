@@ -2,7 +2,7 @@
 # The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5 to
 # 6.8, TASKS.md M5).
 # Usage: scripts/bench_slot.sh SLOT_DIR INPUT CHECK_JSON NATIVE PACKED ZLIB WINDOWS_TXT
-#        scripts/bench_slot.sh final SLOT_DIR INPUT CHECK_JSON CLONE WINDOWS_TXT
+#        scripts/bench_slot.sh final|v2 SLOT_DIR INPUT CHECK_JSON CLONE WINDOWS_TXT
 # Development file: NATIVE, PACKED and ZLIB are git clones of one commit, each built with the
 # native preset: as is, with -DITCHL3_DECODE_PACKED=ON, and with -DITCHL3_INFLATE_LIB=zlib;
 # clones at different commits are refused. Final file: CLONE is one git clone built with the
@@ -14,13 +14,16 @@
 # report), runs/ with every run's JSON and stderr, runs.jsonl listing every attempt and its
 # validity, schedule.txt, the microbenchmarks' JSON (development file only) and summary.json.
 # Every run is pinned with taskset to vCPU 2 (section 6.5). $PRECHECK replaces
-# scripts/precheck.sh in tests; machine.txt names the precheck that ran.
+# scripts/precheck.sh in tests; machine.txt names the precheck that ran. v2 runs the final file's
+# list as PROTOCOL.md version 2 section 6 says, pinned to vCPU $ITCHL3_CPU (default 2); on the
+# container of its section 10, PRECHECK=scripts/precheck_container.sh, ITCHL3_BUSY_CHECK=0 and
+# WINDOWS_TXT /dev/null.
 set -euo pipefail
-usage() { sed -n '2,17p' "$0" >&2; exit 2; }
+usage() { sed -n '2,20p' "$0" >&2; exit 2; }
 declare -A CLONE BIN
-if [ "${1:-}" = final ]; then
+if [ "${1:-}" = final ] || [ "${1:-}" = v2 ]; then
   [ $# -eq 6 ] || usage
-  KIND=(final) SLOT=$2 INPUT=$3 CHECK=$4 WINDOWS=$6
+  KIND=("$1") SLOT=$2 INPUT=$3 CHECK=$4 WINDOWS=$6
   NAMES=(portable native)
   CLONE=([portable]=$5 [native]=$5)
   BIN=([portable]=$5/build/portable/itchl3 [native]=$5/build/native/itchl3)
@@ -32,6 +35,7 @@ else
   BIN=([native]=$4/build/native/itchl3 [packed]=$5/build/native/itchl3 [zlib]=$6/build/native/itchl3)
 fi
 CPU=2
+[ "${KIND[*]}" != v2 ] || CPU=${ITCHL3_CPU:-2}
 HERE=$(cd "$(dirname "$0")" && pwd)
 PRECHECK=${PRECHECK:-$HERE/precheck.sh}
 TOOLS=$(cd "$HERE/../tools" && pwd)
