@@ -19,6 +19,24 @@ const char* to_string(Status s) noexcept {
   return "not run";
 }
 
+Stop current_stop() {
+  try {
+    throw;
+  } catch (const FrameError& e) {
+    return {1, 1, e.what()};
+  } catch (const GzipError& e) {
+    return {1, 2, e.what()};
+  } catch (const TruncatedStream& e) {
+    return {1, 2, e.what()};
+  } catch (const DataError& e) {
+    return {3, 0, e.what()};
+  } catch (const CapacityError& e) {
+    return {3, 0, e.what()};
+  } catch (const InvariantError& e) {
+    return {3, 0, std::string("invariant broken: ") + e.what()};
+  }
+}
+
 Ranking rank_symbols(const std::vector<std::uint64_t>& book_messages) {
   std::vector<std::uint16_t> order;
   for (std::size_t l = 0; l < book_messages.size(); ++l) {

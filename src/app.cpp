@@ -166,7 +166,7 @@ int check(const Args& a, const AppContext& ctx) {
     write_all(stdout, report.data(), report.size(), "standard output");
   }
   if (!r.completed()) std::fprintf(stderr, "itchl3: %s\n", r.stop_reason.c_str());
-  return r.completed() ? 0 : 1;
+  return r.completed() ? 0 : r.stop_status;
 }
 
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {
@@ -188,6 +188,7 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
   for (const DumpedSymbol& s : r.symbols) {
     if (s.locate == 0) std::fprintf(stderr, "itchl3: %s was never announced\n", s.symbol.c_str());
   }
+  if (!r.check.completed()) return r.check.stop_status;
   return r.completed() ? 0 : 1;
 }
 
@@ -199,9 +200,10 @@ int inflate(const Args& a) {
     for (std::size_t n; (n = gz.read(buf.data(), buf.size())) > 0;) {
       write_all(f.get(), buf.data(), n, *a.out);
     }
-  } catch (const GzipError& e) {
-    std::fprintf(stderr, "itchl3: %s\n", e.what());
-    return 1;
+  } catch (...) {
+    const Stop s = current_stop();
+    std::fprintf(stderr, "itchl3: %s\n", s.reason.c_str());
+    return s.status;
   }
   if (std::fclose(f.release()) != 0) throw std::runtime_error("cannot write " + *a.out);
   return 0;
@@ -219,15 +221,10 @@ int bench(const Args& a, const AppContext& ctx) {
   BenchResult r;
   try {
     r = run_bench(a.file, options);
-  } catch (const FrameError& e) {
-    std::fprintf(stderr, "itchl3: %s\n", e.what());
-    return 1;
-  } catch (const GzipError& e) {
-    std::fprintf(stderr, "itchl3: %s\n", e.what());
-    return 1;
-  } catch (const TruncatedStream& e) {
-    std::fprintf(stderr, "itchl3: %s\n", e.what());
-    return 1;
+  } catch (...) {
+    const Stop s = current_stop();
+    std::fprintf(stderr, "itchl3: %s\n", s.reason.c_str());
+    return s.status;
   }
   const std::string report = bench_report(r, a.file) + "\n";
   File f = open_out(*a.out);

@@ -52,7 +52,7 @@ void GzipReader::fill() {
     if (z.avail_in == 0 && !eof_) {
       const std::size_t n = std::fread(input_.data(), 1, input_.size(), file_);
       if (n < input_.size()) {
-        if (std::ferror(file_)) throw std::runtime_error("read error on compressed input");
+        if (std::ferror(file_)) throw GzipError("read error on the compressed input");
         eof_ = true;
       }
       compressed_bytes_ += n;

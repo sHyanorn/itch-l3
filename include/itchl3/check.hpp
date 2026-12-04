@@ -55,6 +55,16 @@ struct BookResult {
   std::vector<EventDigest> digests;
 };
 
+// What stopped a run before the end of its input, the same for every command. Call it inside a
+// catch handler: FrameError breaks C1 and GzipError or TruncatedStream C2, with exit status 1;
+// DataError, CapacityError and InvariantError stop the run with status 3. Rethrows anything else.
+struct Stop {
+  int status;
+  int check;  // 1 or 2 for the check broken (C1, C2), 0 for none
+  std::string reason;
+};
+Stop current_stop();
+
 struct CheckResult {
   Completeness completeness;
   BookResult book;
@@ -63,6 +73,7 @@ struct CheckResult {
   std::uint64_t gzip_members = 0;
   Status c1 = Status::kNotRun, c2 = Status::kNotRun, c3 = Status::kNotRun, c5 = Status::kNotRun;
   std::string stop_reason;  // why the run stopped before the end of the file, if it did
+  int stop_status = 0;      // the exit status for that reason (Stop)
   Status overall() const noexcept;
   bool completed() const noexcept { return stop_reason.empty(); }
 };
@@ -95,21 +106,12 @@ void read_with(CheckResult& r, const std::string& path, const HandlerConfig& con
     r.c2 = Status::kMet;
     r.c3 = r.completeness.c3_met() ? Status::kMet : Status::kNotMet;
     r.c5 = r.completeness.c5_met() ? Status::kMet : Status::kNotMet;
-  } catch (const FrameError& e) {
-    r.c1 = Status::kNotMet;  // C1 stops the run; C2 to C6 are then not run
-    r.stop_reason = e.what();
-  } catch (const GzipError& e) {
-    r.c2 = Status::kNotMet;
-    r.stop_reason = e.what();
-  } catch (const TruncatedStream& e) {
-    r.c2 = Status::kNotMet;
-    r.stop_reason = e.what();
-  } catch (const DataError& e) {
-    r.stop_reason = e.what();
-  } catch (const CapacityError& e) {
-    r.stop_reason = e.what();
-  } catch (const InvariantError& e) {
-    r.stop_reason = std::string("invariant broken: ") + e.what();
+  } catch (...) {
+    Stop s = current_stop();
+    if (s.check == 1) r.c1 = Status::kNotMet;  // C1 stops the run; C2 to C6 are then not run
+    if (s.check == 2) r.c2 = Status::kNotMet;
+    r.stop_reason = std::move(s.reason);
+    r.stop_status = s.status;
   }
   r.input_bytes = gz.compressed_bytes();
   r.stream_bytes = frames.stream_bytes();

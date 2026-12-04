@@ -187,6 +187,27 @@ TEST_F(Bench, ThePeakSizesThePool) {
   EXPECT_FALSE(std::filesystem::exists(out));
 }
 
+// A full pool stops check and dump with the status bench gives (3), and their reports say why.
+TEST_F(Bench, EveryCommandGivesAFullPoolOneStatus) {
+  const std::string out = file_->path() + ".stop";
+  HandlerConfig full = kSmall;
+  full.orders = 128;
+  full.index_slots = 256;
+  const AppContext ctx{{"abc123", true, false}, {1, std::nullopt}, out + ".log", full, settings()};
+  EXPECT_EQ(run_app({"check", file_->path(), "--market", "Q", "--out", out + ".json"}, ctx), 3);
+  std::ifstream report(out + ".json");
+  std::stringstream text;
+  text << report.rdbuf();
+  EXPECT_NE(text.str().find("\"stop_reason\""), std::string::npos) << text.str();
+  std::filesystem::create_directories(out + ".rows");
+  EXPECT_EQ(
+      run_app({"dump", file_->path(), "--symbols", "S1", "--market", "Q", "--out", out + ".rows"},
+              ctx),
+      3);
+  std::filesystem::remove(out + ".json");
+  std::filesystem::remove_all(out + ".rows");
+}
+
 TEST(BenchUsage, RejectsBadArguments) {
   const AppContext ctx{{"abc123", true, false}, {1, std::nullopt}, "unused", kSmall, {}};
   const std::string f = "x.gz";

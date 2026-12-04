@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <filesystem>
+
 #include "itchl3/check.hpp"
 #include "synth.hpp"
 
@@ -166,6 +168,15 @@ TEST(Check, C2FailsOnADamagedMember) {
   const CheckResult r = run_check(f.path(), kOptions);
   EXPECT_EQ(r.c2, Status::kNotMet);
   EXPECT_FALSE(r.completed());
+}
+
+// A read error on the compressed input is a C2 failure with a report, as damage is: here the
+// input is a directory, which opens but cannot be read.
+TEST(Check, C2FailsOnAReadError) {
+  const CheckResult r = run_check(std::filesystem::temp_directory_path().string(), kOptions);
+  EXPECT_EQ(r.c2, Status::kNotMet);
+  EXPECT_EQ(r.stop_status, 1);
+  EXPECT_NE(r.stop_reason.find("read error"), std::string::npos) << r.stop_reason;
 }
 
 TEST(Ranking, FollowsProtocolSection53) {
