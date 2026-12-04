@@ -199,6 +199,7 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
   auto study = std::make_unique<Study<L>>(config);
   r.pool_bytes = std::uint64_t{config.orders} * sizeof(Order);
   r.index_bytes = std::uint64_t{config.index_slots} * OrderIndex::bytes_per_slot();
+  r.arena_touch_bytes = config.arena_touch_bytes;
   r.huge_page_bytes = anon_huge_bytes(o.settings.smaps_rollup);
   std::array<std::uint64_t, 32> digest_cycles{};  // filled while timing, so no allocation then
   if (o.mode == BenchMode::kLatency) r.latency.resize(kMessageTypes.size() + 1);
@@ -377,6 +378,7 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
     j.end_array();
     j.begin_object("memory").value("pool_bytes", r.pool_bytes).value("index_bytes", r.index_bytes);
     j.value("huge_page_bytes", r.huge_page_bytes).value("loop_minor_faults", r.loop_minor_faults);
+    j.value("arena_touch_bytes", r.arena_touch_bytes);
     j.end_object();
   }
 

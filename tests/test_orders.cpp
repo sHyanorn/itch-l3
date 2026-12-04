@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <sys/mman.h>
 #include <sys/resource.h>
 
 #include <algorithm>
@@ -92,6 +93,21 @@ TEST(HugeMemory, PoolAndIndexTakeNoFaultAfterConstruction) {
   for (std::uint32_t s = 0; s < pool.capacity(); s += 4096 / sizeof(Order)) pool[s].shares = 1;
   index.clear();  // writes every slot
   EXPECT_EQ(minor_faults() - before, 0);
+}
+
+// An arena's first touch_bytes are touched in its constructor: those pages are resident before
+// anything is allocated there, and the rest are not (residency by mincore, which a sanitizer's own
+// page faults cannot disturb).
+TEST(Arena, TouchesWhatItIsAskedTo) {
+  constexpr std::size_t kMiB = std::size_t{1} << 20;
+  Arena arena(8 * kMiB, 4 * kMiB);
+  void* all = arena.allocate(8 * kMiB);  // the whole arena; allocating touches nothing
+  std::vector<unsigned char> resident(8 * kMiB / 4096);
+  ASSERT_EQ(mincore(all, 8 * kMiB, resident.data()), 0);
+  const auto half = static_cast<std::ptrdiff_t>(resident.size() / 2);
+  const auto in = [](unsigned char r) { return (r & 1) != 0; };
+  EXPECT_EQ(std::count_if(resident.begin(), resident.begin() + half, in), half);
+  EXPECT_EQ(std::count_if(resident.begin() + half, resident.end(), in), 0);
 }
 
 TEST(Arena, ReusesBlocksBySizeAndStopsWhenFull) {

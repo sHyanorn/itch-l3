@@ -59,6 +59,14 @@ class HugeMemory {
   std::byte* data() const noexcept { return data_; }
   std::size_t size() const noexcept { return size_; }  // a multiple of 2 MiB
 
+  // Writes one byte of every 4 KiB page of the first bytes (all of the memory at most), so no later
+  // access to them takes a first-touch fault. The bytes hold no objects; whoever uses them starts
+  // their lifetimes.
+  void touch(std::size_t bytes) noexcept {
+    volatile std::byte* v = data_;
+    for (std::size_t i = 0; i < bytes && i < size_; i += 4096) v[i] = std::byte{0};
+  }
+
   // n value-initialised objects of the trivial type T at the start of the memory. Their lifetimes
   // start here, since mapped memory holds no objects, and writing their zeros touches every page
   // they cover, so no later access to them takes a first-touch fault.
@@ -79,8 +87,12 @@ class HugeMemory {
 // go to a free list per size and are reused; nothing returns to the system until destruction.
 class Arena {
  public:
-  // In 2 MiB pages, not touched here: how much a run uses is not known at start.
-  explicit Arena(std::size_t bytes) : memory_("level arena", bytes), capacity_(bytes) {}
+  // In 2 MiB pages. The first touch_bytes are touched here; the rest take their first-touch faults
+  // when first used, 2 MiB at a time where huge pages are granted.
+  explicit Arena(std::size_t bytes, std::size_t touch_bytes = 0)
+      : memory_("level arena", bytes), capacity_(bytes) {
+    memory_.touch(touch_bytes);
+  }
   // The level structures keep a pointer to their arena, so an arena never moves.
   Arena(Arena&&) = delete;
   Arena& operator=(Arena&&) = delete;

@@ -36,6 +36,7 @@ struct BookConfig {
   std::uint32_t index_slots = 16'777'216;
   std::size_t arena_bytes = std::size_t{512} << 20;
   LevelsConfig levels{};
+  std::size_t arena_touch_bytes = 0;  // the arena's first bytes, touched in the constructor
 };
 
 // One level of a side as a reader sees it.
@@ -252,7 +253,7 @@ template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 Book<L, Listener>::Book(const BookConfig& config, Listener listener)
     : listener_(std::move(listener)),
-      arena_(config.arena_bytes),
+      arena_(config.arena_bytes, config.arena_touch_bytes),
       pool_(config.orders),
       index_(config.index_slots),
       seen_flag_(kLocates),

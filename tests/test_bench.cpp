@@ -166,7 +166,7 @@ TEST_F(Bench, TheCommandWritesItsReport) {
   const AppContext ctx{
       {"abc123", true, false}, {1, std::nullopt}, out + ".log", kSmall, settings()};
   ASSERT_EQ(run_app({"bench", file_->path(), "--mode", "handler", "--peak", "40000", "--levels",
-                     "array", "--market", "Q", "--out", out},
+                     "array", "--arena-touch", "2", "--market", "Q", "--out", out},
                     ctx),
             0);
   const std::string json = read(out);
@@ -181,6 +181,7 @@ TEST_F(Bench, TheCommandWritesItsReport) {
                       "\"huge_page_bytes\":"),
             std::string::npos);
   EXPECT_NE(json.find(",\"loop_minor_faults\":"), std::string::npos);
+  EXPECT_NE(json.find(",\"arena_touch_bytes\":2097152}"), std::string::npos);
   EXPECT_FALSE(std::filesystem::exists(out + ".log"));  // not the final file: no run log
 }
 
@@ -231,6 +232,12 @@ TEST(BenchUsage, RejectsBadArguments) {
             2);
   EXPECT_EQ(run_app({"check", f, "--mode", "decode", "--market", "Q"}, ctx), 2);
   EXPECT_EQ(run_app({"check", f, "--peak", "5", "--market", "Q"}, ctx), 2);
+  EXPECT_EQ(run_app({"check", f, "--arena-touch", "2", "--market", "Q"}, ctx), 2);
+  EXPECT_EQ(run_app({"bench", f, "--mode", "decode", "--arena-touch", "2", "--out", "o"}, ctx), 2);
+  EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--arena-touch", "513",
+                     "--market", "Q", "--out", "o"},
+                    ctx),
+            2);
   // A mode with a book needs the market; the file name does not give it.
   EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--out", "o"}, ctx), 2);
 }

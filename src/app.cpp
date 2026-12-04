@@ -24,9 +24,11 @@ constexpr const char* kUsage =
     "                     [--levels map|sorted|array]\n"
     "       itchl3 inflate FILE --out PATH\n"
     "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory --out PATH\n"
-    "                      [--peak N] [--levels map|sorted|array] [--market Q|B]\n"
+    "                      [--peak N] [--levels map|sorted|array] [--arena-touch MIB]\n"
+    "                      [--market Q|B]\n"
     "                      (--peak, the correctness run's peak of live orders, is required in\n"
-    "                      the modes with a book, and --levels applies only to them)\n";
+    "                      the modes with a book; --levels and --arena-touch, the mebibytes of\n"
+    "                      the level arena touched before the first message, apply only to them)\n";
 
 struct Args {
   std::string command;
@@ -39,10 +41,13 @@ struct Args {
   std::size_t depth = 5;
   std::optional<BenchMode> mode;
   std::optional<std::uint32_t> peak;
+  std::optional<std::size_t> arena_touch_mib;
 };
 
 // Peaks up to 2^30, so that the pool and the index, twice its size, fit 32 bits.
 constexpr std::uint32_t kMaxPeak = std::uint32_t{1} << 30;
+// At most the whole level arena.
+constexpr std::size_t kMaxArenaTouchMib = StudyConfig{}.arena_bytes >> 20;
 
 std::vector<std::string> split(const std::string& s) {
   std::vector<std::string> parts;
@@ -93,6 +98,13 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
       const std::uint64_t peak = std::stoull(v);
       if (peak < 1 || peak > kMaxPeak) return std::nullopt;
       a.peak = static_cast<std::uint32_t>(peak);
+    } else if (args[i] == "--arena-touch" && has_value) {
+      const std::string& v = args[++i];
+      if (v.empty() || v.size() > 4 || v.find_first_not_of("0123456789") != std::string::npos) {
+        return std::nullopt;
+      }
+      a.arena_touch_mib = std::stoul(v);
+      if (*a.arena_touch_mib > kMaxArenaTouchMib) return std::nullopt;
     } else if (args[i] == "--symbols" && has_value) {
       a.symbols = split(args[++i]);
     } else if (args[i] == "--depth" && has_value) {
@@ -114,8 +126,8 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
   if (a.command == "bench") {
     if (!a.mode) return std::nullopt;
     if (has_book(*a.mode) != a.peak.has_value()) return std::nullopt;
-    if (!has_book(*a.mode) && a.levels_given) return std::nullopt;
-  } else if (a.mode || a.peak) {
+    if (!has_book(*a.mode) && (a.levels_given || a.arena_touch_mib)) return std::nullopt;
+  } else if (a.mode || a.peak || a.arena_touch_mib) {
     return std::nullopt;
   }
   if (a.command != "check" && a.command != "inflate" && a.command != "dump" &&
@@ -218,6 +230,7 @@ int bench(const Args& a, const AppContext& ctx) {
     options.study.orders = std::bit_ceil(*a.peak);
     options.study.index_slots = std::max<std::uint32_t>(8, 2 * options.study.orders);
     options.study.check_invariants_at_events = false;
+    options.study.arena_touch_bytes = a.arena_touch_mib.value_or(0) << 20;
   }
   BenchResult r;
   try {

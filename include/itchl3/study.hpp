@@ -195,9 +195,10 @@ struct StudyConfig {
   // Off, the study records no digest at a System Event until record_digest() is called, so a
   // benchmark can compute it outside its timed part.
   bool digest_at_events = true;
+  std::size_t arena_touch_bytes = 0;  // the level arena's first bytes, touched before any message
 
   BookConfig book() const noexcept {
-    return {orders, index_slots, arena_bytes, LevelsConfig{window}};
+    return {orders, index_slots, arena_bytes, LevelsConfig{window}, arena_touch_bytes};
   }
 };
 
