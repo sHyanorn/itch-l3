@@ -251,7 +251,7 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     return 2;
   }
   try {
-    const bool final_file = enforce_guard(a->file, ctx.final_file, ctx.build);
+    const bool final_file = enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out);
     if (final_file && !a->out) {
       // The run log records the SHA-256 of every output, so the report must go to a file.
       std::fputs("itchl3: on the final file, check needs --out PATH\n", stderr);

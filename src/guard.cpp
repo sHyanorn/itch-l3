@@ -1,5 +1,6 @@
 #include "itchl3/guard.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
@@ -16,8 +17,21 @@ bool matches_fingerprint(const std::string& path, const FileFingerprint& fp) {
   return fp.first_mib_sha256 && sha256_file(path, std::uint64_t{1} << 20) == *fp.first_mib_sha256;
 }
 
+bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files) {
+  const std::string name = std::filesystem::path(path).filename().string();
+  return std::any_of(files.begin(), files.end(), [&](const HeldOutFile& f) {
+    return name == f.name || matches_fingerprint(path, f.fingerprint);
+  });
+}
+
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
-                   const BuildInfo& build) {
+                   const BuildInfo& build, const std::vector<HeldOutFile>& held_out) {
+  if (is_held_out(path, held_out) && !(build.v2_frozen && build.clean)) {
+    throw GuardRefusal(path + " is a held-out file of 2020-01-30; this build (commit " +
+                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                       (build.v2_frozen ? "contains" : "lacks") +
+                       " the tag protocol-v2) may not read it (CLAUDE.md)");
+  }
   if (!matches_fingerprint(path, final_file)) return false;
   if (!build.frozen || !build.clean) {
     throw GuardRefusal(path + " is the final file; this build (commit " + build.commit + ", " +

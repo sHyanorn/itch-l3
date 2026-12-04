@@ -3,9 +3,10 @@
 namespace itchl3 {
 
 struct BuildInfo {
-  const char* commit;  // "unknown" outside a git checkout
-  bool clean;          // no change to tracked or untracked files when built
-  bool frozen;         // the commit contains the tag protocol-freeze
+  const char* commit;      // "unknown" outside a git checkout
+  bool clean;              // no change to tracked or untracked files when built
+  bool frozen;             // the commit contains the tag protocol-freeze
+  bool v2_frozen = false;  // the commit contains the tag protocol-v2
 };
 
 // Written at every build by cmake/BuildInfo.cmake.

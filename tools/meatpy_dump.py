@@ -10,7 +10,8 @@ a2_crossed and a1 columns, DIR/SYMBOL.exceptions.jsonl, and a line of DIR/meatpy
 count, the exceptions by class and the wall time. The intermediate file, the rows and the
 exceptions are row-level data and are deleted after the comparison (DATA.md).
 
-The guard of PROTOCOL.md 1.4 and the run log of 1.5 apply as in `itchl3`.
+The guard of PROTOCOL.md 1.4, the run log of 1.5 and the refusal of the held-out files of
+2020-01-30 before the tag protocol-v2 apply as in `itchl3`.
 """
 
 import argparse
@@ -26,6 +27,9 @@ import time
 # The final file's fingerprint; tools/test_tools.py checks it against include/itchl3/guard.hpp.
 FINAL_SIZE = 3_524_013_057
 FINAL_FIRST_MIB_SHA256 = "25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69"
+# The held-out files of 2020-01-30 by name and size, never decompressed or decoded before the tag
+# protocol-v2 (CLAUDE.md); tools/test_tools.py checks them against include/itchl3/guard.hpp.
+HELD_OUT = {"01302020.NASDAQ_ITCH50.gz": 5_597_158_940, "20200130.BX_ITCH_50.gz": 721_906_618}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN_LOG = os.path.join(REPO, "bench-results", "final", "runs.jsonl")
 DEPTH = 5
@@ -63,8 +67,29 @@ def build_state():
         return "unknown", False, False
 
 
+def is_held_out(path):
+    return os.path.basename(path) in HELD_OUT or os.path.getsize(path) in HELD_OUT.values()
+
+
+def v2_tagged():
+    """Whether HEAD contains the tag protocol-v2; no git metadata lacks it."""
+    try:
+        return git("merge-base", "--is-ancestor", "protocol-v2", "HEAD").returncode == 0
+    except OSError:
+        return False
+
+
 def enforce_guard(path):
-    """Returns whether path is the final file; refuses it unless the tree is tagged and clean."""
+    """Returns whether path is the final file; refuses it unless the tree is tagged and clean.
+    Refuses a held-out file unless the tree contains the tag protocol-v2 and is clean."""
+    if is_held_out(path):
+        commit, _, clean = build_state()
+        tagged = v2_tagged()
+        if not (tagged and clean):
+            raise GuardRefusal(
+                f"{path} is a held-out file of 2020-01-30; this tree (commit {commit}, "
+                f"{'clean' if clean else 'dirty'}, {'contains' if tagged else 'lacks'} the tag "
+                "protocol-v2) may not read it (CLAUDE.md)")
     if not is_final_file(path):
         return False
     commit, frozen, clean = build_state()

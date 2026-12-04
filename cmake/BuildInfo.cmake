@@ -1,11 +1,13 @@
 # Run at every build (cmake -P) by the build_info target: records the commit, whether the tree is
-# clean and whether the commit contains the tag protocol-freeze, for the guard of PROTOCOL.md 1.4.
+# clean and whether the commit contains the tags protocol-freeze and protocol-v2, for the guard of
+# PROTOCOL.md 1.4 and the held-out files of v2 (CLAUDE.md).
 # A tree without git metadata (an archive copy) records an unknown commit that lacks the tag.
 # Inputs: SOURCE_DIR, OUTPUT.
 find_package(Git QUIET)
 set(commit "unknown")
 set(clean "false")
 set(frozen "false")
+set(v2_frozen "false")
 if(GIT_FOUND AND EXISTS "${SOURCE_DIR}/.git")
   execute_process(COMMAND "${GIT_EXECUTABLE}" rev-parse HEAD WORKING_DIRECTORY "${SOURCE_DIR}"
                   OUTPUT_VARIABLE out RESULT_VARIABLE rc OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
@@ -22,12 +24,17 @@ if(GIT_FOUND AND EXISTS "${SOURCE_DIR}/.git")
   if(rc EQUAL 0)
     set(frozen "true")
   endif()
+  execute_process(COMMAND "${GIT_EXECUTABLE}" merge-base --is-ancestor protocol-v2 HEAD
+                  WORKING_DIRECTORY "${SOURCE_DIR}" RESULT_VARIABLE rc OUTPUT_QUIET ERROR_QUIET)
+  if(rc EQUAL 0)
+    set(v2_frozen "true")
+  endif()
 endif()
 set(content "#include \"itchl3/build_info.hpp\"
 
 namespace itchl3 {
 
-const BuildInfo kBuildInfo{\"${commit}\", ${clean}, ${frozen}};
+const BuildInfo kBuildInfo{\"${commit}\", ${clean}, ${frozen}, ${v2_frozen}};
 
 }  // namespace itchl3
 ")

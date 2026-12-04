@@ -340,6 +340,41 @@ class MeatpyDump(unittest.TestCase):
         self.assertEqual(int(m.group(1).replace("'", "")), meatpy_dump.FINAL_SIZE)
         self.assertEqual(m.group(3), meatpy_dump.FINAL_FIRST_MIB_SHA256)
 
+    def test_the_held_out_files_match_the_guard(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "include", "itchl3", "guard.hpp")) as f:
+            found = re.findall(r'\{"([^"]+)", \{([0-9\x27]+), std::nullopt\}\}', f.read())
+        self.assertEqual({name: int(size.replace("'", "")) for name, size in found},
+                         meatpy_dump.HELD_OUT)
+
+    def test_the_guard_refuses_a_held_out_file_before_the_tag_protocol_v2(self):
+        with tempfile.TemporaryDirectory() as d:
+            named = os.path.join(d, "20200130.BX_ITCH_50.gz")
+            other = os.path.join(d, "x.gz")
+            for path in (named, other):
+                with open(path, "wb") as f:
+                    f.write(b"\x1f\x8b" + bytes(100))
+            saved = meatpy_dump.build_state, meatpy_dump.v2_tagged, dict(meatpy_dump.HELD_OUT)
+            try:
+                meatpy_dump.build_state = lambda: ("abc", True, True)
+                meatpy_dump.v2_tagged = lambda: False
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(named)
+                self.assertFalse(meatpy_dump.enforce_guard(other))
+                meatpy_dump.HELD_OUT["y.gz"] = 102  # the size of other
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(other)
+                meatpy_dump.v2_tagged = lambda: True
+                meatpy_dump.build_state = lambda: ("abc", True, False)
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(named)
+                meatpy_dump.build_state = lambda: ("abc", True, True)
+                self.assertFalse(meatpy_dump.enforce_guard(named))
+            finally:
+                meatpy_dump.build_state, meatpy_dump.v2_tagged = saved[0], saved[1]
+                meatpy_dump.HELD_OUT.clear()
+                meatpy_dump.HELD_OUT.update(saved[2])
+
     def test_the_guard_recognises_the_final_file_by_size_or_first_mib(self):
         with tempfile.TemporaryDirectory() as d:
             path = os.path.join(d, "x.gz")

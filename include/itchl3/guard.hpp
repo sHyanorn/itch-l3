@@ -29,15 +29,33 @@ inline const FileFingerprint kFinalFile{3'524'013'057, "25cc37f670f9b742e5fe3837
 // set and matches (PROTOCOL.md 1.4). Reads at most its first MiB.
 bool matches_fingerprint(const std::string& path, const FileFingerprint& fp);
 
+// The held-out day of v2, 2020-01-30: never decompressed or decoded before the tag protocol-v2
+// (CLAUDE.md). A file is one of them if its name or its fingerprint matches; sizes as
+// emi.nasdaq.com lists them, first-MiB hashes added once the files are downloaded. The initialisers
+// stay on one line each because tools/test_tools.py reads them from this file.
+struct HeldOutFile {
+  std::string name;
+  FileFingerprint fingerprint;
+};
+// clang-format off
+inline const std::vector<HeldOutFile> kHeldOutFiles{
+    {"01302020.NASDAQ_ITCH50.gz", {5'597'158'940, std::nullopt}},
+    {"20200130.BX_ITCH_50.gz", {721'906'618, std::nullopt}}};
+// clang-format on
+
+bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files);
+
 class GuardRefusal : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
 };
 
 // Returns whether path is the final file. Throws GuardRefusal, before any of the file is
-// decompressed, if it is and the build lacks the tag protocol-freeze or came from a dirty tree.
+// decompressed, if it is and the build lacks the tag protocol-freeze or came from a dirty tree, or
+// if it is a held-out file and the build lacks the tag protocol-v2 or came from a dirty tree.
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
-                   const BuildInfo& build);
+                   const BuildInfo& build,
+                   const std::vector<HeldOutFile>& held_out = kHeldOutFiles);
 
 std::string utc_now();
 

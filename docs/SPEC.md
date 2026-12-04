@@ -26,7 +26,7 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 - Counts the checks of PROTOCOL.md and writes them as JSON.
 - Writes the top N levels of chosen symbols after each of their book messages, for the comparison of R-b.
 - Times decompression, decoding, the book and each message.
-- Refuses the final file unless it was built from a commit that contains the tag `protocol-freeze`, and logs every run on that file (PROTOCOL.md sections 1.4 and 1.5).
+- Refuses the final file unless it was built from a commit that contains the tag `protocol-freeze`, and logs every run on that file (PROTOCOL.md sections 1.4 and 1.5). Refuses the files of 2020-01-30 unless it was built from a clean commit that contains the tag `protocol-v2`.
 
 ### Does not
 

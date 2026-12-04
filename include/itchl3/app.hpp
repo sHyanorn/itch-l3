@@ -17,6 +17,7 @@ struct AppContext {
   std::string run_log;  // bench-results/final/runs.jsonl of the source tree
   HandlerConfig handler{};
   BenchSettings bench{};
+  std::vector<HeldOutFile> held_out = kHeldOutFiles;
 };
 
 AppContext default_context();

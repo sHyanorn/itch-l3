@@ -18,6 +18,8 @@ using namespace itchl3::test;
 constexpr BuildInfo kTagged{"abc123", true, true};
 constexpr BuildInfo kUntagged{"abc123", true, false};
 constexpr BuildInfo kDirty{"abc123", false, true};
+constexpr BuildInfo kV2{"abc123", true, true, true};
+constexpr BuildInfo kV2Dirty{"abc123", false, true, true};
 const HandlerConfig kSmall{1 << 18, 1 << 19, 16 << 20, 256, 'Q', true};
 
 // A gzip file larger than 1 MiB, so the first-MiB hash covers part of it.
@@ -104,6 +106,48 @@ TEST(Guard, CommandsRefuseBeforeWritingAnything) {
   EXPECT_FALSE(std::filesystem::exists(dir + "/check.json"));
   EXPECT_FALSE(std::filesystem::exists(dir + "/rows"));
   EXPECT_FALSE(std::filesystem::exists(dir + "/runs.jsonl"));
+  std::filesystem::remove_all(dir);
+}
+
+// The two files of 2020-01-30 are named and sized as emi.nasdaq.com lists them.
+TEST(HeldOut, NamesTheTwoFilesOf20200130) {
+  ASSERT_EQ(kHeldOutFiles.size(), 2u);
+  EXPECT_EQ(kHeldOutFiles[0].name, "01302020.NASDAQ_ITCH50.gz");
+  EXPECT_EQ(kHeldOutFiles[0].fingerprint.size, 5'597'158'940u);
+  EXPECT_EQ(kHeldOutFiles[1].name, "20200130.BX_ITCH_50.gz");
+  EXPECT_EQ(kHeldOutFiles[1].fingerprint.size, 721'906'618u);
+}
+
+// A held-out file, known by its fingerprint or by its name, is refused before the tag protocol-v2
+// and from a dirty tree, whatever the tag protocol-freeze; every command refuses it before writing.
+TEST(HeldOut, RefusedBeforeTheTagProtocolV2) {
+  TempFile f(gzip(Stream::session(Stream{}).bytes));
+  const std::vector<HeldOutFile> by_size{
+      {"other-name.gz", {std::filesystem::file_size(f.path()), std::nullopt}}};
+  const FileFingerprint no_final{1, std::nullopt};
+  EXPECT_THROW(enforce_guard(f.path(), no_final, kTagged, by_size), GuardRefusal);
+  EXPECT_THROW(enforce_guard(f.path(), no_final, kV2Dirty, by_size), GuardRefusal);
+  EXPECT_FALSE(enforce_guard(f.path(), no_final, kV2, by_size));
+  EXPECT_FALSE(enforce_guard(f.path(), no_final, kUntagged, {}));
+
+  const std::string dir = f.path() + ".d";
+  std::filesystem::create_directories(dir);
+  const std::string named = dir + "/20200130.BX_ITCH_50.gz";
+  std::filesystem::copy_file(f.path(), named);
+  EXPECT_THROW(enforce_guard(named, no_final, kTagged), GuardRefusal);
+  EXPECT_FALSE(enforce_guard(named, no_final, kV2));
+
+  const AppContext ctx{kTagged, no_final, dir + "/runs.jsonl", kSmall, {}, by_size};
+  EXPECT_EQ(run_app({"inflate", f.path(), "--out", dir + "/raw"}, ctx), 3);
+  EXPECT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, ctx), 3);
+  EXPECT_EQ(run_app({"bench", f.path(), "--mode", "decode", "--out", dir + "/bench.json"}, ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(dir + "/raw"));
+  EXPECT_FALSE(std::filesystem::exists(dir + "/check.json"));
+  EXPECT_FALSE(std::filesystem::exists(dir + "/bench.json"));
+  AppContext v2 = ctx;
+  v2.build = kV2;
+  EXPECT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, v2), 0);
+  EXPECT_FALSE(std::filesystem::exists(dir + "/runs.jsonl"));  // not the v1 final file: no log
   std::filesystem::remove_all(dir);
 }
 
