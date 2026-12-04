@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <sys/resource.h>
 
 #include <algorithm>
 #include <map>
@@ -62,17 +63,35 @@ TEST(OrderIndex, StopsAtSevenEighthsFull) {
   EXPECT_NO_THROW(index.insert(99, 1));
 }
 
-// Mapped memory starts at a 2 MiB boundary, spans whole 2 MiB pages and reads as zeros, touched or
-// not, so the index's empty slots need no clearing.
+// Mapped memory starts at a 2 MiB boundary and spans whole 2 MiB pages; objects() starts zeroed
+// objects over all of it.
 TEST(HugeMemory, IsAlignedWholeAndZero) {
-  for (const bool touch : {false, true}) {
-    const HugeMemory m((std::size_t{3} << 20) + 1, touch);
-    EXPECT_EQ(reinterpret_cast<std::uintptr_t>(m.data()) % HugeMemory::kAlign, 0u);
-    EXPECT_EQ(m.size(), std::size_t{4} << 20);
-    EXPECT_EQ(m.data()[0], std::byte{0});
-    EXPECT_EQ(m.data()[m.size() - 1], std::byte{0});
-    m.data()[m.size() - 1] = std::byte{1};  // every byte is writable
-  }
+  HugeMemory m("test memory", (std::size_t{3} << 20) + 1);
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(m.data()) % HugeMemory::kAlign, 0u);
+  EXPECT_EQ(m.size(), std::size_t{4} << 20);
+  const std::size_t n = m.size() / sizeof(std::uint64_t);
+  std::uint64_t* words = m.objects<std::uint64_t>(n);
+  EXPECT_EQ(words[0], 0u);
+  EXPECT_EQ(words[n - 1], 0u);
+  words[n - 1] = 1;  // every byte is writable
+}
+
+long minor_faults() {
+  rusage u{};
+  getrusage(RUSAGE_SELF, &u);
+  // NOLINTNEXTLINE(cppcoreguidelines-pro-type-union-access): glibc declares ru_minflt in a union
+  return u.ru_minflt;
+}
+
+// Pool and index are written whole in their constructors, so writing every 4 KiB page of them
+// afterwards takes no page fault.
+TEST(HugeMemory, PoolAndIndexTakeNoFaultAfterConstruction) {
+  OrderPool pool(1 << 17);    // 4 MiB
+  OrderIndex index(1 << 18);  // 4 MiB
+  const long before = minor_faults();
+  for (std::uint32_t s = 0; s < pool.capacity(); s += 4096 / sizeof(Order)) pool[s].shares = 1;
+  index.clear();  // writes every slot
+  EXPECT_EQ(minor_faults() - before, 0);
 }
 
 TEST(Arena, ReusesBlocksBySizeAndStopsWhenFull) {

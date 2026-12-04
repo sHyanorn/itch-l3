@@ -26,12 +26,12 @@ struct Order {
 static_assert(sizeof(Order) == 32);
 
 // A fixed array of orders with a free list; slots never move, so queues link them by slot. Its
-// memory is taken in 2 MiB pages and touched in the constructor.
+// memory is taken in 2 MiB pages and written in the constructor.
 class OrderPool {
  public:
   explicit OrderPool(std::uint32_t capacity)
-      : memory_(std::size_t{capacity} * sizeof(Order), true),
-        orders_(reinterpret_cast<Order*>(memory_.data())),
+      : memory_("order pool", std::size_t{capacity} * sizeof(Order)),
+        orders_(memory_.objects<Order>(capacity)),
         capacity_(capacity) {}
 
   std::uint32_t allocate() {
@@ -81,21 +81,17 @@ class OrderPool {
 };
 
 // Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion. Its
-// memory is taken in 2 MiB pages and touched in the constructor.
+// memory is taken in 2 MiB pages and written in the constructor.
 class OrderIndex {
  public:
   // slots must be a power of two of at least 8; the index holds at most 7/8 of them, so every probe
   // run ends at an empty slot.
   explicit OrderIndex(std::uint32_t slots)
-      : memory_(std::size_t{slots} * sizeof(Slot), true),
-        slots_(reinterpret_cast<Slot*>(memory_.data())),
+      : memory_("order index", std::size_t{checked(slots)} * sizeof(Slot)),
+        slots_(memory_.objects<Slot>(slots)),
         mask_(slots - 1),
         shift_(64 - static_cast<unsigned>(std::countr_zero(slots))),
-        limit_(slots - slots / 8) {
-    if (slots < 8 || (slots & (slots - 1)) != 0) {
-      throw std::invalid_argument("index slots must be a power of two of at least 8");
-    }
-  }
+        limit_(slots - slots / 8) {}
 
   // Where a reference is, or would go: the position of its entry, or of the empty slot that ends
   // its probe run, and the pool slot it maps to, kNil if it is absent.
@@ -165,9 +161,17 @@ class OrderIndex {
  private:
   struct Slot {
     std::uint64_t key;
-    std::uint32_t value_plus1;  // 0 marks an empty slot; mapped memory starts empty
+    std::uint32_t value_plus1;  // 0 marks an empty slot; value-initialised slots are empty
     std::uint32_t pad;
   };
+
+  static std::uint32_t checked(std::uint32_t slots) {
+    if (slots < 8 || (slots & (slots - 1)) != 0) {
+      throw std::invalid_argument("index slots must be a power of two of at least 8, not " +
+                                  std::to_string(slots));
+    }
+    return slots;
+  }
 
   std::uint32_t home(std::uint64_t ref) const noexcept {
     return static_cast<std::uint32_t>((ref * 0x9E3779B97F4A7C15u) >> shift_);

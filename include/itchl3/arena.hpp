@@ -7,8 +7,10 @@
 
 #include <array>
 #include <bit>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -24,26 +26,26 @@ class CapacityError : public std::runtime_error {
 };
 
 // Zeroed memory mapped once, its start aligned to 2 MiB, with transparent huge pages asked for
-// (MADV_HUGEPAGE): where the kernel grants them, one TLB entry covers 2 MiB. With touch, one byte
-// of every 4 KiB page is written in the constructor, so no later access takes a first-touch fault.
+// (MADV_HUGEPAGE): where the kernel grants them, one TLB entry covers 2 MiB. Nothing is touched
+// here; objects() starts an array at the start of the memory and touches every page it covers.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
-  HugeMemory(std::size_t bytes, bool touch) : size_((bytes + kAlign - 1) / kAlign * kAlign) {
+  // what names the memory in the error raised if it cannot be mapped.
+  HugeMemory(const char* what, std::size_t bytes) : size_((bytes + kAlign - 1) / kAlign * kAlign) {
     void* p =
         ::mmap(nullptr, size_ + kAlign, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (p == MAP_FAILED) throw std::bad_alloc{};
+    if (p == MAP_FAILED) {
+      throw CapacityError("cannot map " + std::to_string(size_ + kAlign) + " bytes for the " +
+                          what + ": " + std::strerror(errno));
+    }
     auto* raw = static_cast<std::byte*>(p);
     const std::size_t lead = (kAlign - reinterpret_cast<std::uintptr_t>(raw) % kAlign) % kAlign;
     if (lead > 0) ::munmap(raw, lead);
     ::munmap(raw + lead + size_, kAlign - lead);
     data_ = raw + lead;
     ::madvise(data_, size_, MADV_HUGEPAGE);  // advice: refused, the memory works on 4 KiB pages
-    if (touch) {
-      volatile std::byte* v = data_;
-      for (std::size_t i = 0; i < bytes; i += 4096) v[i] = std::byte{0};
-    }
   }
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}
@@ -57,6 +59,17 @@ class HugeMemory {
   std::byte* data() const noexcept { return data_; }
   std::size_t size() const noexcept { return size_; }  // a multiple of 2 MiB
 
+  // n value-initialised objects of the trivial type T at the start of the memory. Their lifetimes
+  // start here, since mapped memory holds no objects, and writing their zeros touches every page
+  // they cover, so no later access to them takes a first-touch fault.
+  template <class T>
+  T* objects(std::size_t n) {
+    static_assert(std::is_trivial_v<T>);
+    auto* first = reinterpret_cast<T*>(data_);
+    std::uninitialized_value_construct_n(first, n);
+    return std::launder(first);
+  }
+
  private:
   std::byte* data_ = nullptr;
   std::size_t size_;
@@ -67,7 +80,7 @@ class HugeMemory {
 class Arena {
  public:
   // In 2 MiB pages, not touched here: how much a run uses is not known at start.
-  explicit Arena(std::size_t bytes) : memory_(bytes, false), capacity_(bytes) {}
+  explicit Arena(std::size_t bytes) : memory_("level arena", bytes), capacity_(bytes) {}
   // The level structures keep a pointer to their arena, so an arena never moves.
   Arena(Arena&&) = delete;
   Arena& operator=(Arena&&) = delete;
