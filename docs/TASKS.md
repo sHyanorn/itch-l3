@@ -52,7 +52,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] Correctness run: C1 to C6, R-a, ranking, peak live orders; run log committed
 - [x] R-b: `itchbook inflate`, dump, martinobdl/ITCH, MeatPy, comparison; R-a classified; run log committed
 - [ ] Benchmark slot: `inflate`, `decode`, `handler` and `latency` in both builds
-- [ ] Reference outputs, the decompressed copy and MeatPy's intermediate file deleted
+- [x] Reference outputs, the decompressed copy and MeatPy's intermediate file deleted
 
 ## M6 Results
 - [ ] `docs/BENCHMARKS.md`: machine, method, results, every run of the run log, limits
