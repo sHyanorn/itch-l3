@@ -33,35 +33,49 @@ add_custom_target(itchl3_build_info
 
 string(TOUPPER "${CMAKE_BUILD_TYPE}" ITCHL3_BUILD_TYPE_UPPER)
 string(STRIP "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${ITCHL3_BUILD_TYPE_UPPER}}" ITCHL3_CXX_FLAGS)
-add_library(itchl3_core
-  src/app.cpp
-  src/bench.cpp
+
+# The book: messages, framing, gzip input, order pool and index, level structures and Book.
+add_library(itchl3_book
+  src/gzip_reader.cpp
+  src/messages.cpp
+)
+add_library(itchl3::book ALIAS itchl3_book)
+target_include_directories(itchl3_book PUBLIC include)
+target_compile_features(itchl3_book PUBLIC cxx_std_20)
+target_link_libraries(itchl3_book PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE itchl3_warnings)
+target_compile_definitions(itchl3_book
+  PUBLIC $<$<BOOL:${ITCHL3_DECODE_PACKED}>:ITCHL3_DECODE_PACKED>)
+
+# The study built on the book: checks C1 to C6, R-a's counters, digests, check, dump and JSON.
+add_library(itchl3_study
   src/check.cpp
   src/completeness.cpp
   src/dump.cpp
-  src/guard.cpp
-  src/study.cpp
-  src/gzip_reader.cpp
   src/json.cpp
-  src/messages.cpp
+  src/study.cpp
+)
+add_library(itchl3::study ALIAS itchl3_study)
+target_link_libraries(itchl3_study PUBLIC itchl3_book PRIVATE itchl3_warnings)
+
+# What the itchl3 executable adds: the command line, the benchmark, the guard and the run log.
+add_library(itchl3_tool
+  src/app.cpp
+  src/bench.cpp
+  src/guard.cpp
   src/sha256.cpp
   src/timer.cpp
   ${ITCHL3_BUILD_INFO}
 )
-add_library(itchl3::core ALIAS itchl3_core)
-add_dependencies(itchl3_core itchl3_build_info)
-target_include_directories(itchl3_core PUBLIC include)
-target_compile_features(itchl3_core PUBLIC cxx_std_20)
-target_link_libraries(itchl3_core PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE itchl3_warnings)
-target_compile_definitions(itchl3_core
-  PUBLIC $<$<BOOL:${ITCHL3_DECODE_PACKED}>:ITCHL3_DECODE_PACKED>
+add_dependencies(itchl3_tool itchl3_build_info)
+target_link_libraries(itchl3_tool PUBLIC itchl3_study PRIVATE itchl3_warnings)
+target_compile_definitions(itchl3_tool
   PRIVATE ITCHL3_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/final/runs.jsonl"
           # The build type and its compiler flags, recorded in every benchmark result (6.1).
           ITCHL3_BUILD_TYPE="${CMAKE_BUILD_TYPE}"
           ITCHL3_CXX_FLAGS="${ITCHL3_CXX_FLAGS}")
 
 add_executable(itchl3 src/main.cpp)
-target_link_libraries(itchl3 PRIVATE itchl3_core itchl3_warnings)
+target_link_libraries(itchl3 PRIVATE itchl3_tool itchl3_warnings)
 
 # Fuzz targets: fuzz_stream takes bytes as a stream, fuzz_book a valid session it generates from
 # them. libFuzzer under Clang, else replay drivers run as tests; fuzz_corpus writes the seeds.
@@ -78,7 +92,7 @@ endif()
 if(ITCHL3_LIBFUZZER OR ITCHL3_BUILD_TESTS)
   add_executable(fuzz_corpus fuzz/make_corpus.cpp)
   foreach(target fuzz_stream fuzz_book fuzz_corpus)
-    target_link_libraries(${target} PRIVATE itchl3_core itchl3_warnings)
+    target_link_libraries(${target} PRIVATE itchl3_study itchl3_warnings)
   endforeach()
 endif()
 
@@ -102,7 +116,7 @@ if(ITCHL3_BUILD_TESTS)
     tests/test_property.cpp
     tests/test_sha256.cpp
   )
-  target_link_libraries(itchl3_tests PRIVATE itchl3_core itchl3_warnings GTest::gtest_main)
+  target_link_libraries(itchl3_tests PRIVATE itchl3_tool itchl3_warnings GTest::gtest_main)
   # Count calls to the C allocation functions as well (tests/alloc_counter.cpp).
   target_link_options(itchl3_tests PRIVATE
     -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign)
@@ -113,7 +127,7 @@ if(ITCHL3_BUILD_TESTS)
     add_test(NAME fuzz_book_replay COMMAND fuzz_book 1000)
   endif()
   add_test(NAME fuzz_corpus COMMAND fuzz_corpus ${PROJECT_BINARY_DIR}/fuzz-corpus)
-  # Another project adds this one with add_subdirectory, links itchl3::core and runs; the
+  # Another project adds this one with add_subdirectory, links itchl3::book and runs; the
   # dependency sources already fetched here are reused, so the test downloads nothing.
   add_test(NAME consumer_add_subdirectory
     COMMAND ${CMAKE_CTEST_COMMAND}
@@ -124,16 +138,16 @@ if(ITCHL3_BUILD_TESTS)
                       -DCMAKE_BUILD_TYPE=Release -DITCHL3_INFLATE_LIB=${ITCHL3_INFLATE_LIB}
                       -DFETCHCONTENT_SOURCE_DIR_ZLIB-NG=${zlib-ng_SOURCE_DIR}
                       -DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}
-      --test-command consumer)
+      --test-command sh -c "./consumer && ./run_log_check")
   set_tests_properties(consumer_add_subdirectory PROPERTIES
     ENVIRONMENT CMAKE_BUILD_PARALLEL_LEVEL=2 TIMEOUT 900)
 endif()
 
 if(ITCHL3_BUILD_BENCHMARKS)
   add_executable(itchl3_micro bench/micro.cpp)
-  target_link_libraries(itchl3_micro PRIVATE itchl3_core itchl3_warnings benchmark::benchmark)
+  target_link_libraries(itchl3_micro PRIVATE itchl3_book itchl3_warnings benchmark::benchmark)
   add_executable(machine_check bench/machine_check.cpp)
-  target_link_libraries(machine_check PRIVATE itchl3_core itchl3_warnings)
+  target_link_libraries(machine_check PRIVATE itchl3_tool itchl3_warnings)
   add_executable(itchl3_distance bench/distance.cpp)
-  target_link_libraries(itchl3_distance PRIVATE itchl3_core itchl3_warnings)
+  target_link_libraries(itchl3_distance PRIVATE itchl3_tool itchl3_warnings)
 endif()

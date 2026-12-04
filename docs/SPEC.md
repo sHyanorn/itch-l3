@@ -70,17 +70,18 @@ A payload whose length differs from the table for its type, or whose type is not
 ## 5. Architecture
 
 ```text
-.gz file → inflate (1 MiB blocks) → framer → decoder → handler → checks, digests, dumps
+.gz file → inflate (1 MiB blocks) → framer → decoder → book ──listener──→ study: checks, digests, dumps
                                                          │
-                                       per stock locate: book (two sides of price levels)
+                                       per stock locate: two sides of price levels
                                        shared: order index → order pool
 ```
 
 - **Inflate** reads the file through zlib's streaming API into 1 MiB blocks, linked against the library chosen on the development file: zlib-ng unless zlib is faster (DECISIONS.md, D006; PROTOCOL.md section 6.8). A frame cut by a block boundary is carried into the next block.
 - **Framer and decoder** check each frame's length against the table and read fields at fixed offsets (D005).
-- **Handler** routes each message by its stock locate code, an index from 1 that the specification provides for array lookup, to that symbol's book (D008), and updates the order index and pool (D007).
-- **Checks** count what PROTOCOL.md defines. **Digests** fold the state of all books at fixed points, so that every timed run can be checked against the correctness run. **Dumps** write rows for R-b.
-- One thread runs all of it (D011). The handler allocates no memory after start (D012).
+- **Book** routes each message by its stock locate code, an index from 1 that the specification provides for array lookup, to that symbol's book (D008), and updates the order index and pool (D007). It reports each change to a listener, a template parameter called inline; the default listener does nothing.
+- **Study**, built on the book: **checks** count what PROTOCOL.md defines, R-a's counters as a listener; **digests** fold the state of all books at fixed points, so that every timed run can be checked against the correctness run; **dumps** write rows for R-b.
+- Three CMake targets: `itchl3::book`, `itchl3::study` on top of it, and the `itchl3` executable with the benchmark, the guard and the run log.
+- One thread runs all of it (D011). The book and the study allocate no memory after start (D012).
 
 ## 6. Data structures
 

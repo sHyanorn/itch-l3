@@ -9,6 +9,10 @@ foreach(t itchl3_tests itchl3_micro fuzz_stream fuzz_book fuzz_corpus)
   endif()
 endforeach()
 
+# The book alone, as a program that reads the feed would use it.
 add_executable(consumer main.cpp)
-target_link_libraries(consumer PRIVATE itchl3::core)
-target_compile_definitions(consumer PRIVATE ITCHL3_DIR="${ITCHL3_DIR}")
+target_link_libraries(consumer PRIVATE itchl3::book)
+# The executable's internal library, whose run log must lie in itchl3's tree.
+add_executable(run_log_check run_log_check.cpp)
+target_link_libraries(run_log_check PRIVATE itchl3_tool)
+target_compile_definitions(run_log_check PRIVATE ITCHL3_DIR="${ITCHL3_DIR}")
