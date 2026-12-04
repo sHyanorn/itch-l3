@@ -50,7 +50,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 
 ## M5 Final file
 - [x] Correctness run: C1 to C6, R-a, ranking, peak live orders; run log committed
-- [ ] R-b: `itchbook inflate`, dump, martinobdl/ITCH, MeatPy, comparison; R-a classified; run log committed
+- [x] R-b: `itchbook inflate`, dump, martinobdl/ITCH, MeatPy, comparison; R-a classified; run log committed
 - [ ] Benchmark slot: `inflate`, `decode`, `handler` and `latency` in both builds
 - [ ] Reference outputs, the decompressed copy and MeatPy's intermediate file deleted
 

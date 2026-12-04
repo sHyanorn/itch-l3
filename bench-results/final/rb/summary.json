@@ -1,0 +1,319 @@
+{
+ "r_b": "met",
+ "r_a": {
+  "status": "met",
+  "a1_failures": 0,
+  "k3": 0,
+  "k4": 0
+ },
+ "symbols_are_the_ranking": true,
+ "mechanisms": [],
+ "symbols": [
+  {
+   "symbol": "QQQ",
+   "rows": 2373946,
+   "agree": 2373946,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 10
+   },
+   "seconds": {
+    "martinobdl": 35.143,
+    "meatpy": 100.235
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "SPY",
+   "rows": 2132141,
+   "agree": 2132141,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 24.031,
+    "meatpy": 73.459
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "IWM",
+   "rows": 1938573,
+   "agree": 1938573,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 23.207,
+    "meatpy": 56.17
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "AAPL",
+   "rows": 1512179,
+   "agree": 1512179,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 24
+   },
+   "seconds": {
+    "martinobdl": 23.947,
+    "meatpy": 131.624
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "XLK",
+   "rows": 942648,
+   "agree": 942648,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 781,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 19.82,
+    "meatpy": 40.745
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "VNQ",
+   "rows": 648510,
+   "agree": 648510,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 17.57,
+    "meatpy": 39.619
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "EFA",
+   "rows": 351458,
+   "agree": 351458,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 16.672,
+    "meatpy": 34.584
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "URBN",
+   "rows": 179352,
+   "agree": 179352,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 9,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 15.172,
+    "meatpy": 30.594
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "GPRO",
+   "rows": 58817,
+   "agree": 58817,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 1
+   },
+   "seconds": {
+    "martinobdl": 14.373,
+    "meatpy": 30.196
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "SPTI",
+   "rows": 15113,
+   "agree": 15113,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 353,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 14.625,
+    "meatpy": 27.246
+   },
+   "status": "met"
+  }
+ ]
+}
