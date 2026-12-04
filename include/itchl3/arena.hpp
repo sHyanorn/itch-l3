@@ -68,6 +68,9 @@ class Arena {
  public:
   // In 2 MiB pages, not touched here: how much a run uses is not known at start.
   explicit Arena(std::size_t bytes) : memory_(bytes, false), capacity_(bytes) {}
+  // The level structures keep a pointer to their arena, so an arena never moves.
+  Arena(Arena&&) = delete;
+  Arena& operator=(Arena&&) = delete;
 
   void* allocate(std::size_t bytes) {
     const unsigned k = size_class(bytes);

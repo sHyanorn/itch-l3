@@ -5,6 +5,7 @@
 #include <array>
 #include <optional>
 #include <span>
+#include <type_traits>
 
 #include "book_helpers.hpp"
 
@@ -308,6 +309,15 @@ TYPED_TEST(BookRules, TheSymbolTableFollowsTheDirectory) {
   feed(*h, s);
   EXPECT_EQ(book.locate_of(padded("THREE")), std::uint16_t{2});
   EXPECT_EQ(book.locate_of(padded("TWO")), std::nullopt);
+}
+
+// The level structures point at the book's arena, so a book can be neither moved nor copied.
+TEST(BookOwnership, ABookCannotBeMovedOrCopied) {
+  EXPECT_FALSE(std::is_move_constructible_v<Book<MapLevels>>);
+  EXPECT_FALSE(std::is_move_constructible_v<Book<SortedLevels>>);
+  EXPECT_FALSE(std::is_move_constructible_v<Book<ArrayLevels>>);
+  EXPECT_FALSE(std::is_copy_constructible_v<Book<SortedLevels>>);
+  EXPECT_FALSE(std::is_move_assignable_v<Book<SortedLevels>>);
 }
 
 // A stub quote far from the market places each side's window of 256 ticks first. As the market
