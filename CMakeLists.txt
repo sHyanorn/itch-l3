@@ -63,15 +63,23 @@ target_compile_definitions(itchl3_core
 add_executable(itchl3 src/main.cpp)
 target_link_libraries(itchl3 PRIVATE itchl3_core itchl3_warnings)
 
-# Fuzz target over framer and decoder: libFuzzer under Clang, else a replay driver run as a test.
+# Fuzz targets: fuzz_stream takes bytes as a stream, fuzz_book a valid session it generates from
+# them. libFuzzer under Clang, else replay drivers run as tests; fuzz_corpus writes the seeds.
 if(ITCHL3_LIBFUZZER)
-  add_executable(fuzz_stream fuzz/fuzz_stream.cpp)
-  target_compile_options(fuzz_stream PRIVATE -fsanitize=fuzzer)
-  target_link_options(fuzz_stream PRIVATE -fsanitize=fuzzer)
-  target_link_libraries(fuzz_stream PRIVATE itchl3_core itchl3_warnings)
+  foreach(target fuzz_stream fuzz_book)
+    add_executable(${target} fuzz/${target}.cpp)
+    target_compile_options(${target} PRIVATE -fsanitize=fuzzer)
+    target_link_options(${target} PRIVATE -fsanitize=fuzzer)
+  endforeach()
 elseif(ITCHL3_BUILD_TESTS)
   add_executable(fuzz_stream fuzz/fuzz_stream.cpp fuzz/replay_main.cpp)
-  target_link_libraries(fuzz_stream PRIVATE itchl3_core itchl3_warnings)
+  add_executable(fuzz_book fuzz/fuzz_book.cpp fuzz/replay_random.cpp)
+endif()
+if(ITCHL3_LIBFUZZER OR ITCHL3_BUILD_TESTS)
+  add_executable(fuzz_corpus fuzz/make_corpus.cpp)
+  foreach(target fuzz_stream fuzz_book fuzz_corpus)
+    target_link_libraries(${target} PRIVATE itchl3_core itchl3_warnings)
+  endforeach()
 endif()
 
 if(ITCHL3_BUILD_TESTS)
@@ -102,7 +110,9 @@ if(ITCHL3_BUILD_TESTS)
   gtest_discover_tests(itchl3_tests DISCOVERY_MODE PRE_TEST)
   if(NOT ITCHL3_LIBFUZZER)
     add_test(NAME fuzz_stream_replay COMMAND fuzz_stream 20000)
+    add_test(NAME fuzz_book_replay COMMAND fuzz_book 1000)
   endif()
+  add_test(NAME fuzz_corpus COMMAND fuzz_corpus ${PROJECT_BINARY_DIR}/fuzz-corpus)
   # Another project adds this one with add_subdirectory, links itchl3::core and runs; the
   # dependency sources already fetched here are reused, so the test downloads nothing.
   add_test(NAME consumer_add_subdirectory

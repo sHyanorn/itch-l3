@@ -3,7 +3,7 @@ cmake_minimum_required(VERSION 3.28)
 project(itchl3_consumer LANGUAGES C CXX)
 
 add_subdirectory(${ITCHL3_DIR} itchl3)
-foreach(t itchl3_tests itchl3_micro fuzz_stream)
+foreach(t itchl3_tests itchl3_micro fuzz_stream fuzz_book fuzz_corpus)
   if(TARGET ${t})
     message(FATAL_ERROR "${t} is built for a project that only adds itchl3")
   endif()

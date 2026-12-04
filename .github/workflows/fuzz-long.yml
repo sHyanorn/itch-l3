@@ -1,0 +1,27 @@
+name: fuzz-long
+
+# Each fuzz target for an hour, weekly and on demand; ci.yml runs them for a minute on every push.
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CC: clang-18
+      CXX: clang++-18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake --preset fuzz -DITCHL3_WERROR=OFF
+      - run: cmake --build --preset fuzz --target fuzz_stream fuzz_book fuzz_corpus
+      - run: build/fuzz/fuzz_corpus build/fuzz/corpus
+      - run: >-
+          build/fuzz/fuzz_stream -max_total_time=3600 -rss_limit_mb=2048 -dict=fuzz/itch.dict
+          build/fuzz/corpus/stream
+      - run: build/fuzz/fuzz_book -max_total_time=3600 -rss_limit_mb=2048 build/fuzz/corpus/book

@@ -72,5 +72,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: cmake --preset fuzz -DITCHL3_WERROR=OFF
-      - run: cmake --build --preset fuzz --target fuzz_stream
-      - run: build/fuzz/fuzz_stream -max_total_time=60 -rss_limit_mb=2048
+      - run: cmake --build --preset fuzz --target fuzz_stream fuzz_book fuzz_corpus
+      - run: build/fuzz/fuzz_corpus build/fuzz/corpus
+      - run: >-
+          build/fuzz/fuzz_stream -max_total_time=60 -rss_limit_mb=2048 -dict=fuzz/itch.dict
+          build/fuzz/corpus/stream
+      - run: build/fuzz/fuzz_book -max_total_time=60 -rss_limit_mb=2048 build/fuzz/corpus/book
