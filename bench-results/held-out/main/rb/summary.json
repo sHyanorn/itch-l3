@@ -1,0 +1,321 @@
+{
+ "r_b": "met",
+ "r_a": {
+  "status": "met",
+  "a1_failures": 0,
+  "k3": 0,
+  "k4": 0
+ },
+ "symbols_are_the_ranking": true,
+ "mechanisms": [],
+ "symbols": [
+  {
+   "symbol": "QQQ",
+   "rows": 4750091,
+   "agree": 4750091,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 5
+   },
+   "seconds": {
+    "martinobdl": 43.384,
+    "meatpy": 158.426
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "SPY",
+   "rows": 4456521,
+   "agree": 4456521,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 44.399,
+    "meatpy": 120.531
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "TQQQ",
+   "rows": 3353716,
+   "agree": 3353716,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 5
+   },
+   "seconds": {
+    "martinobdl": 43.535,
+    "meatpy": 130.844
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "AMD",
+   "rows": 2367456,
+   "agree": 2367456,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 28
+   },
+   "seconds": {
+    "martinobdl": 37.453,
+    "meatpy": 173.266
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "TVIX",
+   "rows": 1757417,
+   "agree": 1757417,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 5,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {
+    "ExecutionPriorityExceptionList": 8
+   },
+   "seconds": {
+    "martinobdl": 39.059,
+    "meatpy": 129.177
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "XLY",
+   "rows": 1230550,
+   "agree": 1230550,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 35.344,
+    "meatpy": 69.793
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "UWT",
+   "rows": 601672,
+   "agree": 601672,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 1286,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 31.319,
+    "meatpy": 65.892
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "UGLD",
+   "rows": 284520,
+   "agree": 284520,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 6850,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 38.448,
+    "meatpy": 58.706
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "MTOR",
+   "rows": 86432,
+   "agree": 86432,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 53,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 94.083,
+    "meatpy": 56.329
+   },
+   "status": "met"
+  },
+  {
+   "symbol": "CAJ",
+   "rows": 19990,
+   "agree": 19990,
+   "r2": {},
+   "r2_unexplained": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "r1": 0,
+   "unpaired": {
+    "martinobdl": 0,
+    "meatpy": 0
+   },
+   "high_priced": {
+    "agree": 0,
+    "unpaired": 0,
+    "r2": 0,
+    "r1": 0
+   },
+   "alignment_mismatch": null,
+   "k3_candidates": 0,
+   "k3": 0,
+   "meatpy_exceptions": {},
+   "seconds": {
+    "martinobdl": 93.971,
+    "meatpy": 56.251
+   },
+   "status": "met"
+  }
+ ]
+}
