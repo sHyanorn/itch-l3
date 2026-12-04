@@ -1,0 +1,11 @@
+{"pass": 1, "messages": 423285709, "message_bytes": 12952050754, "stream_bytes": 12952050754, "end_frame": false, "seconds": 1017.338}
+{"symbol": "QQQ", "completed": true, "locate": 6562, "rows": 4750091, "exceptions": {"ExecutionPriorityExceptionList": 5}, "seconds": 158.426}
+{"symbol": "SPY", "completed": true, "locate": 7457, "rows": 4456521, "exceptions": {}, "seconds": 120.531}
+{"symbol": "TQQQ", "completed": true, "locate": 7939, "rows": 3353716, "exceptions": {"ExecutionPriorityExceptionList": 5}, "seconds": 130.844}
+{"symbol": "AMD", "completed": true, "locate": 347, "rows": 2367456, "exceptions": {"ExecutionPriorityExceptionList": 28}, "seconds": 173.266}
+{"symbol": "TVIX", "completed": true, "locate": 8036, "rows": 1757417, "exceptions": {"ExecutionPriorityExceptionList": 8}, "seconds": 129.177}
+{"symbol": "XLY", "completed": true, "locate": 8765, "rows": 1230550, "exceptions": {}, "seconds": 69.793}
+{"symbol": "UWT", "completed": true, "locate": 8276, "rows": 601672, "exceptions": {}, "seconds": 65.892}
+{"symbol": "UGLD", "completed": true, "locate": 8137, "rows": 284520, "exceptions": {}, "seconds": 58.706}
+{"symbol": "MTOR", "completed": true, "locate": 5323, "rows": 86432, "exceptions": {}, "seconds": 56.329}
+{"symbol": "CAJ", "completed": true, "locate": 1183, "rows": 19990, "exceptions": {}, "seconds": 56.251}
