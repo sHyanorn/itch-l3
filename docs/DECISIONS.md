@@ -120,6 +120,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: GitHub Actions on `ubuntu-24.04`, named explicitly because GitHub has announced that `ubuntu-latest` will use Ubuntu 26.04 from November 2026. Jobs: GCC 13 and Clang 18, each in Debug with AddressSanitizer and UndefinedBehaviorSanitizer and in Release; the libFuzzer target for 60 s on Clang; `clang-format` 23.1.5 and `ruff` 0.17.6 from PyPI, run through `pipx` in CI and through `uvx` on the laptop, the same versions on both. Actions are pinned by full commit hash. CI never sees the data files
 - Rationale: The data cannot be given to a third party (D017), so CI tests what can be built from the specification. One version of each checker on both sides keeps their results from disagreeing
 - Alternatives: `ubuntu-latest` (the compilers would change under the project); the image's `clang-format` 18.1.3 (the laptop has no Clang)
+- Update 2026-12-04: CI also builds `native`, the configuration of the published figures; runs clang-tidy 18 over `compile_commands.json` with the checks `.clang-tidy` names; builds a project that adds this one with `add_subdirectory` (a test); and runs two libFuzzer targets for 60 s each from seeds that `fuzz_corpus` writes, the stream target with a dictionary of the 22 types, and each for an hour every week (`fuzz-long.yml`). The warning set adds `-Wsign-conversion`, `-Wold-style-cast` and `-Wnull-dereference`
 
 ## D020 The reference implementations run as published
 - Date: 2026-12-03

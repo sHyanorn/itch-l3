@@ -145,7 +145,7 @@ The benchmarks set no threshold (PROTOCOL.md section 6.9): throughput and time p
 - Framing: frames cut at every byte position across a block boundary; a file of several gzip members; a damaged gzip trailer; a truncated file; a zero-length message; an unknown type; a wrong length.
 - Book: table-driven scenarios for every rule in section 7; the three level structures share one typed test suite.
 - Property test: random valid message flows checked after every message against a plain model (a map of orders), with the invariants of section 8.
-- Fuzzing: a libFuzzer target feeds arbitrary bytes through framer, decoder and handler; no crash, no sanitizer report, invariants hold.
+- Fuzzing: two libFuzzer targets. One feeds arbitrary bytes through framer, decoder and handler; the other turns its input into a valid session of book messages over the orders it has added, so it reaches books with many levels and orders. Both run all three level structures: no crash, no sanitizer report, invariants hold, equal books.
 - Guard and run log: with the final file's fingerprint replaced by that of a synthetic file, a build without the tag refuses it, and a run on it writes start and end lines.
 - Sanitizers: AddressSanitizer and UndefinedBehaviorSanitizer on the debug builds.
 - No allocation after start: a test counts allocations during a synthetic day.
