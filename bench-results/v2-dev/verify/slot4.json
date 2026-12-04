@@ -68,5 +68,15 @@
     }
    ]
   }
- ]
+ ],
+ "main_file": {
+  "commit": "58bab7fe3b1e4031773404f3d9438998d2a596c8",
+  "levels": "sorted",
+  "check_sha256": "e2813262338241c0c3574a7fecb2f5e11f7c908f9dbabba5c63de39502463927",
+  "equals_bench_results_final_check_apart_from_file": true,
+  "start_utc": "2026-12-04T15:43:52Z",
+  "end_utc": "2026-12-04T15:44:42Z",
+  "exit_status": 0,
+  "run_log": "the start and end lines itchl3 wrote to its clone's run log; the output's directory, a path of this machine, is left out"
+ }
 }

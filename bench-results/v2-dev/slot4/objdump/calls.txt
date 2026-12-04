@@ -1,0 +1,19 @@
+== base portable (801025c)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>: 3
+== base native (801025c)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::(anonymous namespace)::time_decode: 1
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::ArrayLevels>&>: 3
+  itchl3::run_bench -> void itchl3::dispatch<itchl3::Handler<itchl3::SortedLevels>&>: 3
+  void itchl3::(anonymous namespace)::time_book<itchl3::MapLevels> -> void itchl3::dispatch<itchl3::Handler<itchl3::MapLevels>&>: 3
+== huge portable (05c0155)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== huge native (05c0155)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== window portable (58bab7f)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):
+== window native (58bab7f)
+calls to dispatch or a decoder from the bench's loops and its dispatch (caller -> callee: calls):

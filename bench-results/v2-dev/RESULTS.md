@@ -1,5 +1,7 @@
 # v2 development: results
 
+Part 1 separated the book from the study built on it (a `PriceLevels` concept, spans for payloads, `Book` with a listener, three targets, one dispatch per frame, the state digest outside the timed part, queries on the book) and changed nothing any command writes; no figure that its rule reads became slower. Part 2 made five changes for speed, one at a time: the dispatch and the decoders forced inline (kept), one index search per message (kept), 2 MiB pages for pool, index and level arena (kept), the index slot of a message 8 frames ahead prefetched (no difference shown; reverted), and the price-indexed array's window recentred on the best price (kept; the sorted array stays the default). Measured in one slot, `tip` (58bab7f, the sorted array) against `base` (801025c): `handler` throughput with the digests added back is 14.6% higher on BX and 21.1% higher on the main file, `native` decode 21.8% and 21.7% higher; on the main file every percentile of the time per message is lower (p50 from 180 to 161 ns, p99 from 634 to 554 ns) and the maximum falls from 97 ms, the digest at System Event `M`, to 4.4 ms. A main file `handler` run peaks 9.9 MiB higher, 9.3 MiB of it from touching pool and index whole in 2 MiB pages (slot 3).
+
 Results of the slots that PLAN.md fixed before any change or run, one section per slot. Every figure is copied or computed from `SLOT/summary.json` (which `code/v2dev.py summary` computes from `SLOT/runs.jsonl` and the run files) unless it names another file. Medians with minimum and maximum over valid rounds; "different" means the ranges do not overlap (PROTOCOL.md 6.5). These are development results; none of v1's results changes.
 
 ## Slot 1: `base` (801025c) against `split` (22e3c40)
@@ -221,3 +223,93 @@ From `summary.json`, `rule`:
 - `prefetch`, rule: keep if the main file's `handler` is faster and BX at 76,126 is not slower; otherwise revert. The main file's `handler` shows no difference. **Dropped**, reverted by 998d800.
 
 Slot 4 starts from `huge`, at 998d800 (its code equal to 05c0155's).
+
+## Slot 4: `window` (58bab7f), D009's comparison, and `base` (801025c) against `tip`
+
+Found: recentring the window moves the price-indexed array's lookups from the sorted array into the window (580 to 3 per mille on BX) and makes its `handler` 8.7% faster, so the recentring is kept; its p99 per message is 11 ns higher. Run again with it, D009's comparison keeps the sorted array as the default: the array's range lies below the sorted array's. `tip` is therefore 58bab7f with the sorted array. Against `base` it is faster in `handler` and `native` decode on both files, and on the main file at every percentile of the time per message.
+
+### The slot
+
+2026-12-04, 14:42:22Z to 15:43:10Z, in a slot reserved for timing. 180 runs, all valid; every job passed its precheck at the first attempt. The first job decided `tip` by the rules below: `window`'s build with `--levels sorted`, as each later job's `schedule.txt` shows. `itchl3` wrote 112 lines to its run logs for the 56 runs on the main file, all with exit status 0. The state digests of every valid run equal the correctness run's. `objdump/calls.txt`: `base` calls `dispatch` once per message in the book's loops of both builds and in the `native` decode loop; `huge` and `window` call neither `dispatch` nor a decoder in the bench.
+
+| Job | Runs | Valid | From | To |
+|---|---|---|---|---|
+| `s4-bx-levels` | 68 | 68 | 14:42:22Z | 14:49:03Z |
+| `s4-bx-confirm` | 56 | 56 | 14:50:05Z | 14:54:48Z |
+| `s4-main-decode` | 22 | 22 | 14:55:51Z | 15:02:34Z |
+| `s4-main-h1` | 12 | 12 | 15:03:36Z | 15:14:56Z |
+| `s4-main-h2` | 10 | 10 | 15:15:59Z | 15:25:23Z |
+| `s4-main-l1` | 6 | 6 | 15:26:25Z | 15:34:17Z |
+| `s4-main-l2` | 6 | 6 | 15:35:19Z | 15:43:10Z |
+
+`itchl3 check` on the main file at `tip`, after the timed jobs: the report equals `bench-results/final/check.json` apart from the file field (`verify/slot4.json`, `main_file`).
+
+### The window's lookups
+
+Counted before the slot by `code/probe.sh` on BX (`probe/`): every level lookup of the book, by whether its price lives in the window or in the sorted array. At `huge` the probe used a copy of its `levels.hpp` with `in_window()` added.
+
+| | `huge` (05c0155) | `window` (58bab7f) |
+|---|---|---|
+| Lookups served by the window | 11,950,588 | 28,376,571 |
+| Lookups served by the sorted array | 16,539,216 (580 per mille) | 113,233 (3 per mille) |
+| Windows placed or moved | not counted | 77,194 (2.6 per 1,000 messages) |
+| Level arena used, bytes | 118,008,576 | 116,797,728 |
+
+Both counts cover 28,489,804 lookups in 29,156,757 messages. The count of placements and moves includes each window's first placement.
+
+### D009's comparison
+
+BX, `native`, `handler` messages per second and `latency` ns over all messages; `map`, `sorted` and `array` at `window`, and `array` at `huge` for `window`'s rule:
+
+| | `map` | `sorted` | `array` | `array` at `huge` |
+|---|---|---|---|---|
+| `handler` | 16,659,048 (16,521,991 to 16,866,027) | 24,375,431 (23,954,883 to 24,720,623) | 20,699,911 (19,667,777 to 20,971,968) | 19,048,581 (18,720,123 to 19,293,421) |
+| p50 | 75 (75 to 75) | 55 (55 to 55) | 62 (62 to 62) | 63 (63 to 64) |
+| p99 | 291 (281 to 301) | 210 (207 to 216) | 308 (305 to 329) | 297 (294 to 302) |
+| p99.9 | 508 (486 to 549) | 348 (339 to 370) | 506 (503 to 540) | 499 (499 to 503) |
+| p99.99 | 7,131 (6,860 to 8,100) | 702 (634 to 804) | 6,279 (1,695 to 7,984) | 4,360 (2,403 to 7,441) |
+
+- `array` at `window` against `huge`: `handler` faster by 8.7% (52.50 to 48.31 ns per message); `latency` p50 faster by 1 ns, p99 slower by 11 ns, the other percentiles no difference shown.
+- Peak resident memory of a `handler` run: `sorted` 27,840 KiB, `map` 29,884 KiB, `array` 146,624 KiB at `window` and 143,548 KiB at `huge`; each side's window takes an 8 KiB block of the arena.
+
+### `base` against `tip`
+
+Messages per second, `native`:
+
+| File, mode | `base` | `tip` as measured | `tip` with digests added back | |
+|---|---|---|---|---|
+| BX, `handler` | 21,377,178 (21,187,470 to 21,576,655) | 24,526,653 (24,368,590 to 24,830,470) | 24,491,876 (24,335,533 to 24,793,947) | faster |
+| Main file, `handler` | 6,222,965 (5,954,348 to 6,276,595) | 7,562,959 (7,336,905 to 7,593,129) | 7,539,066 (7,313,646 to 7,568,266) | faster |
+| BX, `decode` | 128,321,405 (126,927,605 to 128,933,155) | 156,280,018 (155,310,792 to 156,939,428) | | faster |
+| Main file, `decode` | 133,376,174 (131,711,667 to 133,778,681) | 162,300,335 (160,839,444 to 162,749,632) | | faster |
+
+Per message at the median: BX `handler` 46.78 to 40.77 ns, main file `handler` 160.70 to 132.22 ns, BX `decode` 7.79 to 6.40 ns, main file `decode` 7.50 to 6.16 ns.
+
+`latency`, `native`, ns, over all messages:
+
+| | BX `base` | BX `tip` | Main `base` | Main `tip` |
+|---|---|---|---|---|
+| p50 | 59 (59 to 60) | 55 (55 to 56) | 180 (180 to 181) | 161 (161 to 162) |
+| p90 | 113 (110 to 122) | 101 (101 to 106) | 387 (387 to 392) | 331 (329 to 331) |
+| p99 | 224 (219 to 247) | 210 (204 to 222) | 634 (634 to 644) | 554 (549 to 557) |
+| p99.9 | 375 (365 to 438) | 353 (336 to 390) | 1,424 (1,414 to 1,453) | 1,109 (1,104 to 1,124) |
+| p99.99 | 4,031 (2,771 to 7,093) | 692 (654 to 901) | 16,046 (15,426 to 16,976) | 14,651 (14,496 to 14,961) |
+| Maximum | 1,256,367 (1,214,880 to 6,931,771) | 706,166 (652,842 to 2,266,490) | 97,462,449 (94,270,392 to 99,679,406) | 4,407,323 (2,211,742 to 9,428,698) |
+| Slowest System Event | 1,256,367 (1,214,880 to 1,283,944) | 304 (266 to 1,813) | the maximum | 420 (353 to 486) |
+
+- BX: p50, p90 and p99.99 faster; p99, p99.9 and the maximum no difference shown.
+- Main file: faster at every percentile and at the maximum. In `base` the maximum is the System Event `M` with its digest; at `tip` the digest of `M` takes 95,701,029 ns outside the timed part (median over the `handler` runs).
+- Peak resident memory of a main file `handler` run: 187,656 KiB at `base`, 197,828 KiB at `tip`; minor faults 62,615 and 2,768.
+
+### Against the prediction
+
+- `window`. Prediction: lookups served by the sorted array from about 575 per mille to under 50: 580 to 3, as predicted. Fewer than one recentring per 1,000 messages: 2.6 per 1,000, missed. `array` `handler` on BX faster by 15% to 40%: 8.7%, missed. Its `latency` p99 lower: 11 ns higher, missed. Arena use unchanged: 116,797,728 against 118,008,576 bytes, as predicted. In D009's comparison `sorted` stays the default, `array`'s range below `sorted`'s: as predicted.
+- `base` against `tip`: PLAN.md predicts no figure; reported as measured.
+
+### Verdicts
+
+From `summary.json`, `rule`:
+
+- `window`, rule (PLAN.md): keep the recentring if `array`'s `handler` on BX is not slower and the sorted array serves under 100 per mille of lookups. Faster, and 3 per mille. **Kept.**
+- D009, PROTOCOL.md 6.8: all three structures take part; the sorted array has the highest median `handler` throughput and its range overlaps neither other range, so it is the only candidate. **The sorted array stays the default**; no commit changes it. DECISIONS.md D009 has the dated update line.
+- `tip` is 58bab7f with the sorted array.

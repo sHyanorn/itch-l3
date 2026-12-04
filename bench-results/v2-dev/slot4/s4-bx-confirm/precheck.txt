@@ -1,0 +1,45 @@
+# precheck 2026-12-04T14:50:05Z
+wsl uptime: 15728 s (pass at 300 or more)
+wsl load average 1 min: 0.35 (35 hundredths; pass below 50)
+windows: PASS, written 1 s ago
+  windows precheck
+  start_utc: 2026-12-04T14:49:04Z
+  utc: 2026-12-04T14:50:04Z
+  cpu samples: 60 of 60
+  cpu sum hundredths: 23832 (pass below 60000)
+  cpu: PASS
+  battery status: 2
+  power: PASS
+  result: PASS
+result: PASS
+## processes
+    PID    PPID STAT %CPU ELAPSED COMMAND
+      1       0 Ss    0.0    1006 systemd
+      2       1 Sl+   0.0    1006 init-systemd(Ub
+      3       2 S+    0.0    1006 init-watcher
+      7       2 Sl+   0.0    1006 init
+     40       1 S<s   0.0    1006 systemd-journal
+     87       1 Ss    0.0    1006 systemd-udevd
+    139       1 Ss    0.0    1006 systemd-resolve
+    141       1 Ssl   0.0    1006 systemd-timesyn
+    156       1 Ss    0.0    1006 cron
+    157       1 Ss    0.0    1006 dbus-daemon
+    165       1 Ss    0.0    1006 systemd-logind
+    181       1 Ssl   0.0    1006 rsyslogd
+    188       1 Ss+   0.0    1006 agetty
+    191       1 Ssl   0.0    1006 unattended-upgr
+    277       2 Ss    0.0    1005 login
+    310       1 Ss    0.0    1005 systemd
+    311     310 S     0.0    1005 (sd-pam)
+    331     277 S+    0.0    1005 bash
+   2414       2 Ss    0.0     525 SessionLeader
+   2416    2414 S     0.0     525 Relay(2418)
+   2418    2416 Ss+   0.0     525 sleep
+   3051       2 Ss    0.0       0 SessionLeader
+   3052      87 S     0.0       0 (udev-worker)
+   3053    3051 S     0.0       0 Relay(3055)
+   3054      87 S     0.0       0 (udev-worker)
+   3055    3053 Ss+   0.0       0 bash
+   3063    3055 S+    0.0       0 bash
+   3076    3063 R+    0.0       0 ps
+
