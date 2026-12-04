@@ -1,15 +1,14 @@
 #pragma once
 
-// The price levels of one side of one book, in three structures with one interface (D009):
+// The price levels of one side of one book, in three structures with one interface (D009), the
+// PriceLevels concept at the end of this file:
 //   MapLevels     std::map, the baseline
 //   SortedLevels  a sorted array with the best price at the end
 //   ArrayLevels   an array indexed by price tick from a base that moves, with a sorted array for
 //                 prices outside it
-// Interface: find(price) -> Level* or nullptr; insert(price) -> Level& (the price must be absent);
-// erase(price) (the price must be present); best() -> const Level* or nullptr;
-// for_each(f) calls f(const Level&) from the best price to the worst while f returns true;
-// size(); clear(). Level pointers are invalidated by insert and erase.
 
+#include <concepts>
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -38,10 +37,15 @@ struct AskSide {
 
 inline Level empty_level(std::uint32_t price) noexcept { return {price, 0, 0, kNil, kNil}; }
 
+// What a level structure may be configured with; each takes what applies to it.
+struct LevelsConfig {
+  std::uint32_t window = 256;  // ArrayLevels: the width of the window in ticks
+};
+
 template <class Side>
 class MapLevels {
  public:
-  explicit MapLevels(Arena& arena) : map_(Better{}, Alloc(arena)) {}
+  explicit MapLevels(Arena& arena, const LevelsConfig& = {}) : map_(Better{}, Alloc(arena)) {}
 
   Level* find(std::uint32_t price) noexcept {
     const auto it = map_.find(price);
@@ -72,7 +76,7 @@ class MapLevels {
 template <class Side>
 class SortedLevels {
  public:
-  explicit SortedLevels(Arena& arena) noexcept : arena_(&arena) {}
+  explicit SortedLevels(Arena& arena, const LevelsConfig& = {}) noexcept : arena_(&arena) {}
   SortedLevels(SortedLevels&& o) noexcept
       : arena_(o.arena_),
         data_(std::exchange(o.data_, nullptr)),
@@ -159,11 +163,10 @@ class SortedLevels {
 template <class Side>
 class ArrayLevels {
  public:
-  static constexpr std::uint32_t kDefaultWindow = 256;
   static constexpr std::uint32_t kNoTick = UINT32_MAX;
 
-  explicit ArrayLevels(Arena& arena, std::uint32_t window = kDefaultWindow) noexcept
-      : arena_(&arena), outside_(arena), width_(window) {}
+  explicit ArrayLevels(Arena& arena, const LevelsConfig& config = {}) noexcept
+      : arena_(&arena), outside_(arena), width_(config.window) {}
   ArrayLevels(ArrayLevels&& o) noexcept
       : arena_(o.arena_),
         outside_(std::move(o.outside_)),
@@ -310,5 +313,31 @@ class ArrayLevels {
   std::uint32_t in_window_ = 0;
   std::uint32_t best_ = kNil;  // slot of the best level in the window
 };
+
+// What a book needs of one side's levels. find(price) returns the level or nullptr; insert(price)
+// adds an empty level at a price that has none; erase(price) removes a level that exists; best()
+// returns the best level or nullptr; for_each(f) calls f(const Level&) from the best price to the
+// worst while f returns true; size() counts the levels; clear() removes them all. insert and erase
+// invalidate pointers to levels.
+template <class L>
+concept PriceLevels =
+    std::constructible_from<L, Arena&, const LevelsConfig&> && std::move_constructible<L> &&
+    requires(L& l, const L& c, std::uint32_t price, bool (&visit)(const Level&)) {
+      { l.find(price) } -> std::same_as<Level*>;
+      { l.insert(price) } -> std::same_as<Level&>;
+      { l.erase(price) } -> std::same_as<void>;
+      { c.best() } -> std::same_as<const Level*>;
+      { c.size() } -> std::same_as<std::size_t>;
+      { l.clear() } -> std::same_as<void>;
+      c.for_each(visit);
+    };
+
+// A book's two sides in one structure family.
+template <template <class> class L>
+concept PriceLevelsFamily = PriceLevels<L<BidSide>> && PriceLevels<L<AskSide>>;
+
+static_assert(PriceLevelsFamily<MapLevels>);
+static_assert(PriceLevelsFamily<SortedLevels>);
+static_assert(PriceLevelsFamily<ArrayLevels>);
 
 }  // namespace itchl3

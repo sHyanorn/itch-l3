@@ -74,6 +74,25 @@ TEST(Arena, ReusesBlocksBySizeAndStopsWhenFull) {
   EXPECT_EQ(arena.allocate(128), b);
 }
 
+// The concept rejects a structure that lacks an operation or returns another type.
+template <bool kErase, class Best>
+struct FakeLevels {
+  FakeLevels(Arena&, const LevelsConfig&) {}
+  Level* find(std::uint32_t) { return nullptr; }
+  Level& insert(std::uint32_t);
+  void erase(std::uint32_t)
+    requires kErase
+  {}
+  Best best() const { return nullptr; }
+  template <class F>
+  void for_each(F&&) const {}
+  std::size_t size() const { return 0; }
+  void clear() {}
+};
+static_assert(PriceLevels<FakeLevels<true, const Level*>>);
+static_assert(!PriceLevels<FakeLevels<false, const Level*>>);
+static_assert(!PriceLevels<FakeLevels<true, Level*>>);
+
 // The three level structures against an ordered map of prices.
 template <class T>
 class LevelsTest : public ::testing::Test {};
@@ -87,13 +106,10 @@ using Structures = ::testing::Types<Pick<MapLevels, BidSide>, Pick<MapLevels, As
                                     Pick<ArrayLevels, BidSide>, Pick<ArrayLevels, AskSide>>;
 TYPED_TEST_SUITE(LevelsTest, Structures);
 
+// A narrow window, so ArrayLevels moves prices between its window and its sorted array.
 template <class Levels>
 Levels make(Arena& arena) {
-  if constexpr (std::is_constructible_v<Levels, Arena&, std::uint32_t>) {
-    return Levels(arena, 8);  // a narrow window, so prices move between window and array
-  } else {
-    return Levels(arena);
-  }
+  return Levels(arena, LevelsConfig{8});
 }
 
 TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {

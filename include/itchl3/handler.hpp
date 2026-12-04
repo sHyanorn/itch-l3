@@ -7,7 +7,6 @@
 #include <cstdint>
 #include <stdexcept>
 #include <string>
-#include <type_traits>
 #include <vector>
 
 #include "itchl3/arena.hpp"
@@ -74,6 +73,7 @@ struct EventDigest {
 };
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 class Handler {
  public:
   using Bids = L<BidSide>;
@@ -195,6 +195,7 @@ class Handler {
 };
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 Handler<L>::Handler(const HandlerConfig& config)
     : ra(kLocates),
       config_(config),
@@ -205,17 +206,15 @@ Handler<L>::Handler(const HandlerConfig& config)
       halt_(kLocates),
       touched_flag_(kLocates) {
   books_.reserve(kLocates);
+  const LevelsConfig levels{config.window};
   for (std::size_t i = 0; i < kLocates; ++i) {
-    if constexpr (std::is_constructible_v<Bids, Arena&, std::uint32_t>) {
-      books_.push_back(Book{Bids(arena_, config.window), Asks(arena_, config.window)});
-    } else {
-      books_.push_back(Book{Bids(arena_), Asks(arena_)});
-    }
+    books_.push_back(Book{Bids(arena_, levels), Asks(arena_, levels)});
   }
   touched_.reserve(kLocates);
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const SystemEvent& m) {
   if (m.event_code == 'Q') market_open_ = true;
   if (m.event_code == 'M') market_closed_ = true;
@@ -224,12 +223,14 @@ void Handler<L>::operator()(const SystemEvent& m) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const StockTradingAction& m) {
   touch(m.h.locate);
   trading_state_[m.h.locate] = m.trading_state;
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OperationalHalt& m) {
   if (m.market_code != config_.market) return;
   touch(m.h.locate);
@@ -237,6 +238,7 @@ void Handler<L>::operator()(const OperationalHalt& m) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 std::uint32_t Handler<L>::lookup(std::size_t type, const Header& h, std::uint64_t ref,
                                  const std::uint32_t* shares) {
   const std::uint32_t slot = index_.find(ref);
@@ -247,6 +249,7 @@ std::uint32_t Handler<L>::lookup(std::size_t type, const Header& h, std::uint64_
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::add(const Header& h, std::size_t type, std::uint64_t ref, char side,
                      std::uint32_t shares, std::uint32_t price) {
   if (a1_new(index_.find(ref)) != kA1Pass) {
@@ -263,6 +266,7 @@ void Handler<L>::add(const Header& h, std::size_t type, std::uint64_t ref, char 
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::insert_order(std::uint16_t locate, std::uint64_t ref, char side,
                               std::uint32_t shares, std::uint32_t price) {
   // Each step that can run out of capacity comes before any change, so a CapacityError leaves every
@@ -302,6 +306,7 @@ void Handler<L>::insert_order(std::uint16_t locate, std::uint64_t ref, char side
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 template <class Levels>
 void Handler<L>::unlink(Levels& levels, Level& level, std::uint32_t slot) {
   const Order& o = pool_[slot];
@@ -323,6 +328,7 @@ void Handler<L>::unlink(Levels& levels, Level& level, std::uint32_t slot) {
 
 // Removes shares from an order that keeps its place, and the order once none are left.
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::reduce(std::uint32_t slot, std::uint32_t shares) {
   Order& o = pool_[slot];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
@@ -334,6 +340,7 @@ void Handler<L>::reduce(std::uint32_t slot, std::uint32_t shares) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::remove(std::uint32_t slot) {
   Order& o = pool_[slot];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
@@ -344,6 +351,7 @@ void Handler<L>::remove(std::uint32_t slot) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OrderExecuted& m) {
   const std::uint32_t slot = lookup(kTypeIndex['E'], m.h, m.ref, &m.shares);
   if (slot == kNil) return;
@@ -367,6 +375,7 @@ void Handler<L>::operator()(const OrderExecuted& m) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OrderExecutedWithPrice& m) {
   const std::uint32_t slot = lookup(kTypeIndex['C'], m.h, m.ref, &m.shares);
   if (slot == kNil) return;
@@ -377,18 +386,21 @@ void Handler<L>::operator()(const OrderExecutedWithPrice& m) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OrderCancel& m) {
   const std::uint32_t slot = lookup(kTypeIndex['X'], m.h, m.ref, &m.shares);
   if (slot != kNil) reduce(slot, m.shares);
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OrderDelete& m) {
   const std::uint32_t slot = lookup(kTypeIndex['D'], m.h, m.ref, nullptr);
   if (slot != kNil) remove(slot);
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::operator()(const OrderReplace& m) {
   const std::size_t type = kTypeIndex['U'];
   const std::uint32_t slot = lookup(type, m.h, m.old_ref, nullptr);
@@ -403,6 +415,7 @@ void Handler<L>::operator()(const OrderReplace& m) {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::check_invariants() const {
   std::uint64_t orders = 0;
   const auto fail = [](std::uint16_t locate, char side, std::uint32_t price, const char* what) {
@@ -458,6 +471,7 @@ void Handler<L>::check_invariants() const {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 std::uint64_t Handler<L>::digest() const {
   std::uint64_t h = 0xcbf29ce484222325u;  // FNV-1a, 64 bits
   const auto mix = [&h](std::uint64_t v) {
@@ -490,6 +504,7 @@ std::uint64_t Handler<L>::digest() const {
 }
 
 template <template <class> class L>
+  requires PriceLevelsFamily<L>
 void Handler<L>::reset() {
   for (const std::uint16_t locate : touched_) {
     books_[locate].bids.clear();

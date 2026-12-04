@@ -150,11 +150,7 @@ constexpr std::uint32_t kTick = 100;
 
 template <class L>
 L make_side(Arena& arena) {
-  if constexpr (std::is_constructible_v<L, Arena&, std::uint32_t>) {
-    return L(arena, 256);
-  } else {
-    return L(arena);
-  }
+  return L(arena, LevelsConfig{256});
 }
 
 template <class L>
