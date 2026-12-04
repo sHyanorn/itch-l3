@@ -46,6 +46,8 @@ LABELS = {
     "huge": "05c01551e73e5c823bc40fb630051063224b1f5a",
     "prefetch": "9d9a4befce17aa7048b0c6c9917d4dd970ad7bd9",
     "window": "58bab7fe3b1e4031773404f3d9438998d2a596c8",
+    "fixed": "9c61b338f8743f315db3c504937dc772ef4f1a34",
+    "touch": "3d1cc292800556f80e4c3771067fb0a4353623b9",
 }
 FLAGS = {"portable": "-O2 -DNDEBUG", "native": "-O3 -march=native -DNDEBUG"}
 BX = "data/20191230.BX_ITCH_50.gz"
@@ -78,6 +80,9 @@ S3_BX = [cfg(m, "native", l, p) for p in S3_PEAKS for m in ("handler", "latency"
 S4_STRUCTURES = (("window", "map"), ("window", "sorted"), ("window", "array"), ("huge", "array"))
 S4_LEVELS = [cfg(m, "native", l, levels=s) for m in ("handler", "latency") for l, s in S4_STRUCTURES]
 S4 = ("base", "tip")
+S5 = ("fixed", "touch")
+# PLAN.md, `touch`: the mebibytes of level arena `touch` touches before the first message.
+ARENA_TOUCH_MIB = {BX: 8, MAIN: 64}
 
 
 ALL = range(11)
@@ -126,6 +131,13 @@ SLOTS = {
         "s4-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=S4)},
         "s4-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=S4)},
     },
+    "slot5": {
+        "s5-bx": {"file": BX, "rounds": ALL, "configs": pair("handler", labels=S5) + pair("latency", labels=S5)},
+        "s5-main-h1": {"file": MAIN, "rounds": range(6), "configs": pair("handler", labels=S5)},
+        "s5-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler", labels=S5)},
+        "s5-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=S5)},
+        "s5-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=S5)},
+    },
 }
 
 
@@ -154,6 +166,8 @@ def args(f, c):
     a = [f, "--mode", c["mode"]]  # the file's name gives its market
     if c["mode"] in BOOK_MODES:
         a += ["--levels", c["levels"] or "sorted", "--peak", str(c["peak"] or PEAK[f])]
+        if c["clone"] == "touch":
+            a += ["--arena-touch", str(ARENA_TOUCH_MIB[f])]
     return a
 
 
@@ -476,7 +490,31 @@ def tip():
     return rule["tip"]
 
 
-RULES = {"slot1": slot1_rule, "slot2": slot2_rule, "slot3": slot3_rule, "slot4": slot4_rule}
+def slot5_rule(cf):
+    """PLAN.md, `touch`: keep if every `touch` run on the main file takes at least 20 fewer loop
+    minor faults than the median `fixed` run of its mode, and no configuration is slower."""
+    out, slower = {}, []
+    for tag in ("bx", "main"):
+        for mode in ("handler", "latency"):
+            chain(cf, out, tag, mode, "fixed", "touch", slower)
+    faults, removed = {}, True
+    for tag in ("bx", "main"):
+        for mode in ("handler", "latency"):
+            a = cf[f"{tag}/{mode}-native-fixed"]["every_run"].get("loop_minor_faults")
+            b = cf[f"{tag}/{mode}-native-touch"]["every_run"].get("loop_minor_faults")
+            faults[f"{tag}_{mode}"] = {"fixed": a, "touch": b}
+            if tag == "main":
+                removed = removed and bool(a and b) and b["max"] + 20 <= a["median"]
+    out["loop_minor_faults"] = faults
+    out["faults_removed"] = removed
+    out["slower"] = slower
+    out["keep"] = removed and not slower and all(
+        out[k]["verdict"] != "not run" for k in ("bx_handler", "main_handler", "bx_latency_p50_ns", "main_latency_p50_ns")
+    )
+    return out
+
+
+RULES = {"slot1": slot1_rule, "slot2": slot2_rule, "slot3": slot3_rule, "slot4": slot4_rule, "slot5": slot5_rule}
 
 
 def summaries(slot, jobs=None):
