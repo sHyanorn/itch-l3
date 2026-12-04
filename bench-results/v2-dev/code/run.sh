@@ -14,9 +14,9 @@ SLOT=$1 JOB=$2 WINDOWS=$3
 # WORK_DIR and PRECHECK are overridden only by the test on a synthetic file.
 WORK=${WORK_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 MARKER=${MARKER:?the slot marker file}
-PRECHECK=${PRECHECK:-$(ls -d clones/*/ | head -1)scripts/precheck.sh}
 CPU=2
 cd "$WORK"
+PRECHECK=${PRECHECK:-$(ls -d clones/*/ | head -1)scripts/precheck.sh}
 OUT=$SLOT/$JOB
 [ ! -e "$OUT/runs" ] || { echo "run.sh: $OUT already holds runs" >&2; exit 2; }
 [ -e "$MARKER" ] || { echo "run.sh: no slot marker" >&2; exit 4; }
