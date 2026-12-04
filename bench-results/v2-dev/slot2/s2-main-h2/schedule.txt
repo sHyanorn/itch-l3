@@ -1,0 +1,10 @@
+6 handler-native-search clones/search/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+6 handler-native-inline clones/inline/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+7 handler-native-inline clones/inline/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+7 handler-native-search clones/search/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+8 handler-native-search clones/search/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+8 handler-native-inline clones/inline/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+9 handler-native-inline clones/inline/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+9 handler-native-search clones/search/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+10 handler-native-search clones/search/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078
+10 handler-native-inline clones/inline/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode handler --levels sorted --peak 1924078

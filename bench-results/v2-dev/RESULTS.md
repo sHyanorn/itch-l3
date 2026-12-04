@@ -86,3 +86,80 @@ Found: at `split` the decode loop calls some message decoders out of line, while
 These are the calls the disassembly shows; whether they are the whole cause, slot 2 measures. For `inline` this means: PLAN.md's change puts the switch and the decoding in every loop that calls `dispatch`, and the disassembly is to show no out-of-line call in the `decode`, `handler` and `latency` loops of both builds. At `split` the decoding no longer sits inside `dispatch` alone, so `inline` marks `decode_header` and each message's `decode` `[[gnu::always_inline]]` together with `dispatch`. If these calls are the cause, `portable` decode at `inline` is faster than at `split` and close to `base`'s; PLAN.md's prediction for `portable` (no difference shown) stays as written and is read as measured. The `noinline` build, measured and not kept, is `inline` with `dispatch` marked `[[gnu::noinline]]` and the decoders still inline inside it, so `noinline` against `inline` differs in the call to `dispatch` per message.
 
 Slot 2 therefore runs PLAN.md's table with `noinline` added: `decode` in both builds on BX and in `native` on the main file. The main file's `decode` then has four configurations (`native` at `split`, `inline` and `noinline`, `portable` at `inline`), 44 runs, in two jobs, `s2-main-d1` (warm-up and rounds 1 to 5) and `s2-main-d2` (rounds 6 to 10). `code/v2dev.py` reads `inline` and `search` by their rules and reports `noinline` against `inline` apart, with no rule.
+
+## Slot 2: `inline` (7ac9d2d), `noinline` (7661bd7) and `search` (4fb133e)
+
+Found: forcing the dispatch and the decoders inline makes `native` decode faster by 11% on BX and 12% on the main file and puts it above `portable`, so the explanation experiments' mechanism is confirmed by intervention; putting the call to `dispatch` back costs 1.0 to 1.4 ns per message. `inline` and `search` are kept: no configuration is slower. `search` is faster in the main file's time per message from p50 to p99.9; its throughput gains (4.0% on BX, 3.7% on the main file at the median) are inside the ranges. `portable` decode is not faster at `inline`, so the out-of-line decoders that the trace found are not what made it slower at `split`; that cause is still not traced.
+
+### The slot
+
+2026-12-04, 11:06:19Z to 12:13:16Z, in a slot reserved for timing. 197 runs; 195 valid. Every job passed its precheck at the first attempt. The two invalid runs are round 1 of `s2-main-d1`, `decode-native-inline` and `decode-native-noinline`: other vCPUs were busy for 4.27 s and 3.40 s of about 18.8 s. Each was repeated at the end of its round, and the repeat was valid.
+
+| Job | Runs | Valid | From | To |
+|---|---|---|---|---|
+| `s2-bx` | 117 | 117 | 11:06:19Z | 11:15:40Z |
+| `s2-main-d1` | 26 | 24 | 11:16:43Z | 11:24:41Z |
+| `s2-main-d2` | 20 | 20 | 11:25:44Z | 11:31:49Z |
+| `s2-main-h1` | 12 | 12 | 11:32:52Z | 11:44:25Z |
+| `s2-main-h2` | 10 | 10 | 11:45:28Z | 11:55:08Z |
+| `s2-main-l1` | 6 | 6 | 11:56:10Z | 12:04:11Z |
+| `s2-main-l2` | 6 | 6 | 12:05:14Z | 12:13:16Z |
+
+`itchl3` wrote 160 lines to its run logs for the 80 runs on the main file, all with exit status 0 (`itchl3-runlog.jsonl`). The state digests of every valid run equal the correctness run's. `objdump/calls.txt`: at `inline` and `search` neither build calls `dispatch` or a decoder anywhere in the bench; at `noinline` the decode loop and the book's loops call `dispatch` once per message and no decoder.
+
+### Decode
+
+Messages per second, median (minimum to maximum), and ns per message at the median:
+
+| File, build | `split` | `inline` | `noinline` |
+|---|---|---|---|
+| BX, `native` | 138,350,936 (136,517,928 to 139,778,628), 7.23 | 153,958,818 (151,781,878 to 155,381,737), 6.50 | 126,306,857 (121,951,401 to 126,600,004), 7.92 |
+| BX, `portable` | 144,552,393 (142,893,948 to 145,713,253), 6.92 | 143,206,298 (141,966,961 to 143,864,232), 6.98 | 124,484,338 (120,942,440 to 125,154,086), 8.03 |
+| Main file, `native` | 142,041,165 (141,199,159 to 142,402,670), 7.04 | 159,672,896 (158,513,341 to 161,144,470), 6.26 | 130,833,142 (129,744,499 to 131,278,343), 7.64 |
+| Main file, `portable` | | 149,518,655 (147,062,535 to 149,997,464), 6.69 | |
+
+- `inline` against `split`: `native` faster on both files, by 0.73 and 0.78 ns per message; `portable` on BX no difference shown.
+- `inline`, `native` against `portable`: above on both files, by 7.5% on BX and 6.8% on the main file.
+- `noinline` against `inline`: slower in all three, by 1.42 ns per message (`native`, BX), 1.05 ns (`portable`, BX) and 1.38 ns (`native`, main file). `noinline`'s `native` decode on BX is within 1.5% of `base`'s in slot 1 (128,243,794), where `base` also called `dispatch` once per message.
+
+### Throughput and time per message
+
+`handler`, `native`, messages per second:
+
+| File | `split` | `inline` | `search` |
+|---|---|---|---|
+| BX | 22,042,010 (21,746,315 to 22,129,521) | 23,096,577 (21,127,707 to 23,246,209) | 24,030,751 (21,938,369 to 24,399,018) |
+| Main file | | 6,527,869 (6,201,903 to 6,586,183) | 6,768,306 (6,518,147 to 6,890,793) |
+
+`latency`, `native`, ns:
+
+| | BX `split` | BX `inline` | BX `search` | Main `inline` | Main `search` |
+|---|---|---|---|---|---|
+| p50 | 59 (59 to 59) | 58 (58 to 58) | 56 (56 to 58) | 175 (175 to 176) | 173 (173 to 174) |
+| p90 | 113 (112 to 115) | 112 (109 to 114) | 109 (106 to 125) | 380 (377 to 380) | 373 (370 to 375) |
+| p99 | 226 (221 to 230) | 227 (220 to 227) | 230 (219 to 262) | 620 (620 to 625) | 610 (605 to 617) |
+| p99.9 | 377 (368 to 402) | 377 (368 to 390) | 399 (363 to 460) | 1,395 (1,385 to 1,395) | 1,240 (1,220 to 1,279) |
+| p99.99 | 2,887 (2,558 to 5,000) | 2,868 (2,199 to 5,193) | 3,139 (2,151 to 7,480) | 15,038 (14,651 to 15,193) | 14,728 (14,418 to 15,891) |
+| Maximum | 608,347 | 643,317 | 638,799 | 2,194,539 | 2,250,393 |
+
+- `inline` against `split`, BX: `handler` no difference shown (4.8% at the median; `inline`'s lowest round is below `split`'s range); `latency` p50 faster by 1 ns, the other percentiles no difference shown.
+- `search` against `inline`: `handler` no difference shown on either file (4.0% and 3.7% at the median); BX `latency` no difference shown at any percentile; main file `latency` faster at p50, p90, p99 and p99.9, no difference shown at p99.99.
+
+Peak resident memory of a main file `handler` run: 188,356 KiB at `inline`, 188,340 KiB at `search`; minor faults 62,788 and 62,789.
+
+### Against the prediction
+
+- `inline`. Prediction: `native` decode faster by 10% to 20% on both files, its range then overlapping `portable`'s or above it; `portable` decode no difference shown; BX `handler` no difference shown or faster by up to 5%; BX `latency` p50 and p99 no difference shown. Result: 11.3% and 12.4%, above `portable`; `portable` no difference shown; BX `handler` no difference shown; p99 no difference shown, p50 faster by 1 ns. As predicted except BX p50, missed by being faster.
+- The trace's expectation, written before this slot, that `portable` decode at `inline` would be faster than at `split` and close to `base`'s: not met. The out-of-line `decode_header<19>` call per `D` does not explain the slower `portable` decode of `split`.
+- `noinline` (no prediction of its own; the mechanism run the other way): one call per message costs 1.0 to 1.4 ns, in line with the explanation experiments' estimate of about 1 ns.
+- `search`. Prediction: BX `handler` faster by 3% to 10%; main file `handler` faster by 1% to 4%, ranges possibly overlapping; BX `latency` p50 lower by 1 to 4 ns; main file `latency` no difference shown. Result: BX `handler` 4.0% at the median, ranges overlapping, so no difference shown: missed. Main file `handler` 3.7% at the median, ranges overlapping: as predicted. BX p50 2 ns lower at the median, ranges overlapping: missed. Main file `latency` faster at p50 to p99.9: missed, by being faster.
+
+### Verdicts
+
+From `summary.json`, `rule`:
+
+- `inline`, rule (PLAN.md): keep if `native` decode is faster on both files and no configuration is slower. Faster on both; none slower. **Kept.** The mechanism is **confirmed by intervention**: `native` decode became faster and lies above `portable` on both files.
+- `noinline`: measured, not kept; reverted by caa8d28 before this slot.
+- `search`, rule: keep unless a configuration is slower. None is slower. **Kept.**
+
+Slot 3 starts from `search`.

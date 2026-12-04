@@ -1,0 +1,117 @@
+0 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+0 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+0 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+0 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+0 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+0 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+1 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+1 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+1 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+1 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+1 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+1 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+2 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+2 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+2 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+2 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+2 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+2 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+2 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+3 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+3 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+3 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+3 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+3 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+3 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+4 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+4 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+4 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+4 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+4 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+4 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+5 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+5 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+5 latency-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+5 latency-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+5 latency-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126
+5 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+6 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+6 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+6 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+7 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+7 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+7 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+8 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+8 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+9 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+9 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+9 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+10 decode-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-native-noinline clones/noinline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-portable-split clones/split/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-portable-inline clones/inline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-portable-noinline clones/noinline/build/portable/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 handler-native-split clones/split/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+10 handler-native-inline clones/inline/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
+10 handler-native-search clones/search/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126
