@@ -310,4 +310,46 @@ TYPED_TEST(BookRules, TheSymbolTableFollowsTheDirectory) {
   EXPECT_EQ(book.locate_of(padded("TWO")), std::nullopt);
 }
 
+// A stub quote far from the market places each side's window of 256 ticks first. As the market
+// then climbs from 20.00 in steps of 0.10 and trades at each step, its levels must be in the
+// window, and the stubs stay in the book outside it. The window moves when the best price leaves
+// the middle half of the window: placed on the stub, moved to the market, then at 20.70 and 21.40.
+TEST(ArrayWindow, FollowsTheMarketAwayFromAStubQuote) {
+  StudyConfig config = small_config();
+  config.window = 256;
+  auto h = std::make_unique<StudyOf<UseArray>>(config);
+  constexpr std::uint32_t kStubBid = 100, kStubAsk = 2'000'000'000;  // 0.0100 and 200,000.0000
+  Stream s = open_market();
+  s.add(1, 1, 'B', 100, kStubBid).add(1, 2, 'S', 100, kStubAsk);
+  feed(*h, s);
+  const auto& sides = h->book().sides(1);
+  std::uint32_t bid = 0;
+  std::uint64_t ref = 1;
+  for (std::uint32_t step = 0; step <= 15; ++step) {
+    bid = 200'000 + 1'000 * step;
+    ref += 2;
+    Stream m;
+    if (step > 0) m.del(1, ref - 2).del(1, ref - 1);
+    m.add(1, ref, 'B', 300, bid).add(1, ref + 1, 'S', 300, bid + 100);
+    m.executed(1, ref, 100).executed(1, ref + 1, 100);
+    feed(*h, m);
+    EXPECT_TRUE(sides.bids.in_window(bid)) << "step " << step;
+    EXPECT_TRUE(sides.asks.in_window(bid + 100)) << "step " << step;
+  }
+  EXPECT_FALSE(sides.bids.in_window(kStubBid));
+  EXPECT_FALSE(sides.asks.in_window(kStubAsk));
+  const auto bids = side_of(*h, 1, 'B');
+  ASSERT_EQ(bids.size(), 2u);
+  EXPECT_EQ(bids[0].first, (LevelRow{bid, 200, 1}));
+  EXPECT_EQ(bids[0].second, (Q{{ref, 200}}));
+  EXPECT_EQ(bids[1].first, (LevelRow{kStubBid, 100, 1}));
+  const auto asks = side_of(*h, 1, 'S');
+  ASSERT_EQ(asks.size(), 2u);
+  EXPECT_EQ(asks[0].first, (LevelRow{bid + 100, 200, 1}));
+  EXPECT_EQ(asks[1].first, (LevelRow{kStubAsk, 100, 1}));
+  EXPECT_EQ(sides.bids.recentrings(), 4u);
+  EXPECT_EQ(sides.asks.recentrings(), 4u);
+  h->book().check_invariants();
+}
+
 }  // namespace

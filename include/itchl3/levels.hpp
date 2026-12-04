@@ -4,15 +4,20 @@
 // PriceLevels concept at the end of this file:
 //   MapLevels     std::map, the baseline
 //   SortedLevels  a sorted array with the best price at the end
-//   ArrayLevels   an array indexed by price tick from a base that moves, with a sorted array for
+//   ArrayLevels   an array indexed by price tick around the best price, with a sorted array for
 //                 prices outside it
 
+#include <algorithm>
+#include <array>
+#include <bit>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <functional>
 #include <map>
+#include <stdexcept>
+#include <string>
 #include <utility>
 
 #include "itchl3/arena.hpp"
@@ -129,6 +134,10 @@ class SortedLevels {
     size_ = capacity_ = 0;
   }
 
+  // For ArrayLevels: room for n levels, so that inserts up to n levels allocate nothing.
+  void reserve(std::uint32_t n) {
+    if (n > capacity_) reallocate(std::bit_ceil(n));
+  }
   // For ArrayLevels: the level at position i, 0 being the worst.
   const Level& at(std::uint32_t i) const noexcept { return data_[i]; }
   // Removes the levels for which pred(level) is true, after passing each to take(level).
@@ -146,8 +155,8 @@ class SortedLevels {
   }
 
  private:
-  void grow() {
-    const std::uint32_t capacity = capacity_ == 0 ? 8 : capacity_ * 2;
+  void grow() { reallocate(capacity_ == 0 ? 8 : capacity_ * 2); }
+  void reallocate(std::uint32_t capacity) {
     Level* data = arena_->allocate_objects<Level>(capacity);
     if (size_ > 0) std::memcpy(data, data_, size_ * sizeof(Level));
     if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
@@ -164,21 +173,35 @@ class SortedLevels {
 // Ticks: below 1.0000 every price unit is a tick; from 1.0000 on, a tick is 0.0100, the smallest
 // increment Regulation NMS Rule 612 allows there. A price at or above 1.0000 that is not a whole
 // cent has no tick and lives in the sorted array, as do prices outside the window.
+//
+// The window holds the levels whose ticks lie in [base, base + width), a mask marking the slots in
+// use. When a level is inserted and the side's best price then lies outside the middle half of the
+// window, the window first recentres on the best: its levels that fall outside move to the sorted
+// array, and the sorted array's levels inside the new window move in. An erase moves nothing, so
+// that erase never allocates; the next insert on the side catches up.
 template <class Side>
 class ArrayLevels {
  public:
   static constexpr std::uint32_t kNoTick = UINT32_MAX;
+  static constexpr std::uint32_t kMaxWidth = 256;  // the bits of the mask
 
-  explicit ArrayLevels(Arena& arena, const LevelsConfig& config = {}) noexcept
-      : arena_(&arena), outside_(arena), width_(config.window) {}
+  explicit ArrayLevels(Arena& arena, const LevelsConfig& config = {})
+      : arena_(&arena), outside_(arena), width_(config.window) {
+    if (width_ == 0 || width_ > kMaxWidth) {
+      throw std::invalid_argument("ArrayLevels window of " + std::to_string(width_) +
+                                  " ticks; expected 1 to " + std::to_string(kMaxWidth));
+    }
+  }
   ArrayLevels(ArrayLevels&& o) noexcept
       : arena_(o.arena_),
         outside_(std::move(o.outside_)),
         width_(o.width_),
         slots_(std::exchange(o.slots_, nullptr)),
+        used_(std::exchange(o.used_, {})),
         base_(o.base_),
-        in_window_(o.in_window_),
-        best_(o.best_) {}
+        in_window_(std::exchange(o.in_window_, 0)),
+        best_(std::exchange(o.best_, kNil)),
+        recentrings_(o.recentrings_) {}
   ArrayLevels(const ArrayLevels&) = delete;
   ArrayLevels& operator=(const ArrayLevels&) = delete;
   ArrayLevels& operator=(ArrayLevels&&) = delete;
@@ -189,29 +212,33 @@ class ArrayLevels {
     if ((price - 10'000) % 100 != 0) return kNoTick;
     return 10'000 + (price - 10'000) / 100;
   }
-  static constexpr std::uint32_t price_of(std::uint32_t t) noexcept {
-    return t < 10'000 ? t : 10'000 + (t - 10'000) * 100;
+  // The tick of the price, or of the whole cent below it.
+  static constexpr std::uint32_t tick_at_or_below(std::uint32_t price) noexcept {
+    return price < 10'000 ? price : 10'000 + (price - 10'000) / 100;
   }
 
   Level* find(std::uint32_t price) noexcept {
     const std::uint32_t t = tick(price);
     if (inside(t)) {
-      Slot& s = slots_[t - base_];
-      return s.used ? &s.level : nullptr;
+      const std::uint32_t i = t - base_;
+      return used(i) ? &slots_[i] : nullptr;
     }
     return outside_.find(price);
   }
 
   Level& insert(std::uint32_t price) {
+    const Level* b = best();
+    const std::uint32_t best_price =
+        b == nullptr || Side::better(price, b->price) ? price : b->price;
+    const std::uint32_t centre = tick_at_or_below(best_price);
+    if (!central(centre)) recentre(centre);
     const std::uint32_t t = tick(price);
-    if (t != kNoTick && in_window_ == 0) rebase(t);
     if (!inside(t)) return outside_.insert(price);
     const std::uint32_t i = t - base_;
-    slots_[i].used = true;
-    slots_[i].level = empty_level(price);
+    mark(i);
     ++in_window_;
     if (best_ == kNil || better_slot(i, best_)) best_ = i;
-    return slots_[i].level;
+    return slots_[i] = empty_level(price);
   }
 
   // A level in the window by its tick, one in the sorted array at its position.
@@ -222,17 +249,13 @@ class ArrayLevels {
       return;
     }
     const std::uint32_t i = t - base_;
-    slots_[i].used = false;
-    if (--in_window_ == 0) {
-      best_ = kNil;
-    } else if (i == best_) {
-      do best_ = worse(best_);
-      while (!slots_[best_].used);
-    }
+    unmark(i);
+    --in_window_;
+    if (i == best_) best_ = next_used(i);
   }
 
   const Level* best() const noexcept {
-    const Level* w = best_ == kNil ? nullptr : &slots_[best_].level;
+    const Level* w = best_ == kNil ? nullptr : &slots_[best_];
     const Level* o = outside_.best();
     if (w == nullptr) return o;
     if (o == nullptr) return w;
@@ -246,9 +269,9 @@ class ArrayLevels {
     std::uint32_t o = static_cast<std::uint32_t>(outside_.size());
     while (w != kNil || o > 0) {
       const bool take_window =
-          o == 0 || (w != kNil && Side::better(slots_[w].level.price, outside_.at(o - 1).price));
+          o == 0 || (w != kNil && Side::better(slots_[w].price, outside_.at(o - 1).price));
       if (take_window) {
-        if (!f(slots_[w].level)) return;
+        if (!f(slots_[w])) return;
         w = next_used(w);
       } else {
         if (!f(outside_.at(o - 1))) return;
@@ -260,63 +283,126 @@ class ArrayLevels {
   std::size_t size() const noexcept { return in_window_ + outside_.size(); }
 
   void clear() noexcept {
-    if (slots_ != nullptr) arena_->deallocate(slots_, width_ * sizeof(Slot));
+    if (slots_ != nullptr) arena_->deallocate(slots_, width_ * sizeof(Level));
     slots_ = nullptr;
+    used_ = {};
     in_window_ = 0;
     best_ = kNil;
     outside_.clear();
   }
 
- private:
-  struct Slot {
-    Level level;
-    bool used;
-  };
+  // Whether a level at this price lives in the window.
+  bool in_window(std::uint32_t price) const noexcept { return inside(tick(price)); }
+  // How many times the window was placed or moved.
+  std::uint64_t recentrings() const noexcept { return recentrings_; }
 
+ private:
+  static constexpr std::uint32_t kWords = kMaxWidth / 64;
+  using Mask = std::array<std::uint64_t, kWords>;
   // Higher ticks are better for bids, lower ticks for asks.
   static constexpr bool kHigherIsBetter = Side::better(2, 1);
 
   bool inside(std::uint32_t t) const noexcept {
     return slots_ != nullptr && t != kNoTick && t >= base_ && t - base_ < width_;
   }
+  // Whether tick t lies in the middle half of the window, or below it where the base is 0 and the
+  // window can move no lower.
+  bool central(std::uint32_t t) const noexcept {
+    return slots_ != nullptr && (t >= base_ + width_ / 4 || base_ == 0) &&
+           t < base_ + width_ - width_ / 4;
+  }
   bool better_slot(std::uint32_t a, std::uint32_t b) const noexcept {
     return kHigherIsBetter ? a > b : a < b;
   }
-  std::uint32_t worse(std::uint32_t i) const noexcept { return kHigherIsBetter ? i - 1 : i + 1; }
-  std::uint32_t next_used(std::uint32_t i) const noexcept {
-    for (std::uint32_t seen = 0; seen < width_; ++seen) {
-      if ((kHigherIsBetter && i == 0) || (!kHigherIsBetter && i + 1 == width_)) return kNil;
-      i = worse(i);
-      if (slots_[i].used) return i;
+
+  static void set(Mask& m, std::uint32_t i) noexcept { m[i / 64] |= std::uint64_t{1} << (i % 64); }
+  bool used(std::uint32_t i) const noexcept { return (used_[i / 64] >> (i % 64)) & 1; }
+  void mark(std::uint32_t i) noexcept { set(used_, i); }
+  void unmark(std::uint32_t i) noexcept { used_[i / 64] &= ~(std::uint64_t{1} << (i % 64)); }
+  // The highest used slot below i (i at most kMaxWidth), or kNil.
+  std::uint32_t used_below(std::uint32_t i) const noexcept {
+    for (std::uint32_t w = (i + 63) / 64; w-- > 0;) {
+      std::uint64_t bits = used_[w];
+      if (w == i / 64) bits &= (std::uint64_t{1} << (i % 64)) - 1;
+      if (bits != 0) return w * 64 + 63 - static_cast<std::uint32_t>(std::countl_zero(bits));
     }
     return kNil;
   }
-
-  // Centres the empty window on tick t and moves in the levels of the sorted array that fall in
-  // it, so that a price lives in the window exactly when its tick is inside the window.
-  void rebase(std::uint32_t t) {
-    if (slots_ == nullptr) {
-      slots_ = arena_->allocate_objects<Slot>(width_);
-      for (std::uint32_t i = 0; i < width_; ++i) slots_[i].used = false;
+  // The lowest used slot at or above i, or kNil.
+  std::uint32_t used_from(std::uint32_t i) const noexcept {
+    for (std::uint32_t w = i / 64; w < kWords; ++w) {
+      std::uint64_t bits = used_[w];
+      if (w == i / 64) bits &= ~std::uint64_t{0} << (i % 64);
+      if (bits != 0) return w * 64 + static_cast<std::uint32_t>(std::countr_zero(bits));
     }
-    base_ = t >= width_ / 2 ? t - width_ / 2 : 0;
+    return kNil;
+  }
+  // The used slot after slot i from the best price to the worst, the best if i is kNil; or kNil.
+  std::uint32_t next_used(std::uint32_t i) const noexcept {
+    if constexpr (kHigherIsBetter) {
+      return used_below(i == kNil ? kMaxWidth : i);
+    } else {
+      return used_from(i == kNil ? 0 : i + 1);
+    }
+  }
+  template <class F>
+  void for_each_used(F&& f) const {
+    for (std::uint32_t w = 0; w < kWords; ++w) {
+      for (std::uint64_t bits = used_[w]; bits != 0; bits &= bits - 1) {
+        f(w * 64 + static_cast<std::uint32_t>(std::countr_zero(bits)));
+      }
+    }
+  }
+
+  // Places the window with tick t in its middle. Both allocations come before any level moves, so
+  // a CapacityError leaves the levels where they were.
+  void recentre(std::uint32_t t) {
+    const std::uint32_t base = t >= width_ / 2 ? t - width_ / 2 : 0;
+    const auto stays = [&](std::uint32_t i) {
+      return base_ + i >= base && base_ + i - base < width_;
+    };
+    std::uint32_t leaving = 0;
+    for_each_used([&](std::uint32_t i) {
+      if (!stays(i)) ++leaving;
+    });
+    outside_.reserve(static_cast<std::uint32_t>(outside_.size()) + leaving);
+    if (slots_ == nullptr) slots_ = arena_->allocate_objects<Level>(width_);
+    Mask used{};
+    for_each_used([&](std::uint32_t i) {
+      if (stays(i)) {
+        set(used, base_ + i - base);
+      } else {
+        outside_.insert(slots_[i].price) = slots_[i];
+      }
+    });
+    // The slots the old and the new window share move together; memmove allows the overlap.
+    const std::uint32_t lo = std::max(base, base_), hi = std::min(base, base_) + width_;
+    if (lo < hi) {
+      std::memmove(slots_ + (lo - base), slots_ + (lo - base_), (hi - lo) * sizeof(Level));
+    }
+    used_ = used;
+    base_ = base;
+    in_window_ -= leaving;
     outside_.extract_if([this](const Level& l) { return inside(tick(l.price)); },
                         [this](const Level& l) {
                           const std::uint32_t i = tick(l.price) - base_;
-                          slots_[i].used = true;
-                          slots_[i].level = l;
+                          mark(i);
+                          slots_[i] = l;
                           ++in_window_;
-                          if (best_ == kNil || better_slot(i, best_)) best_ = i;
                         });
+    best_ = next_used(kNil);
+    ++recentrings_;
   }
 
   Arena* arena_;
   SortedLevels<Side> outside_;
   std::uint32_t width_;
-  Slot* slots_ = nullptr;
+  Level* slots_ = nullptr;  // width_ levels by tick from base_; those marked in used_ are live
+  Mask used_{};
   std::uint32_t base_ = 0;
   std::uint32_t in_window_ = 0;
   std::uint32_t best_ = kNil;  // slot of the best level in the window
+  std::uint64_t recentrings_ = 0;
 };
 
 // What a book needs of one side's levels. find(price) returns the level or nullptr; insert(price)

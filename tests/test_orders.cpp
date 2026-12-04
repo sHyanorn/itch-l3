@@ -136,8 +136,9 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
   const std::uint32_t centres[] = {50, 9'990, 10'000, 1'500'000, 2'000'000'000};
   for (int step = 0; step < 20'000; ++step) {
     const std::uint32_t centre = centres[(step / 2000) % 5];
-    if (step % 2000 == 0) {
-      // A new centre: empty the side, so the window rebases there.
+    if (step % 4000 == 0) {
+      // Every other new centre starts on an empty side; at the others the last centre's levels
+      // stay, so ArrayLevels moves levels both ways when its window recentres.
       for (const auto& [p, c] : model) {
         const Level* level = levels.find(p);
         ASSERT_TRUE(level != nullptr);
