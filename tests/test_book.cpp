@@ -94,6 +94,27 @@ TYPED_TEST(BookRules, ReplaceMovesToTheTailUnderTheNewReference) {
   EXPECT_TRUE(side_of(*h, 1, 'B').empty());
 }
 
+// A replace whose references share one probe run of the index with a live order: erasing the
+// original empties a slot ahead of where the new reference's first probe ended, so the new order
+// must go where a second probe finds room.
+TYPED_TEST(BookRules, AReplaceProbesTheIndexAgainAfterErasingTheOriginal) {
+  OrderIndex empty(8);  // in an empty index, find_slot gives a reference's home position
+  std::vector<std::uint64_t> refs;
+  const std::uint32_t home = empty.find_slot(1).pos;
+  for (std::uint64_t r = 1; refs.size() < 3; ++r) {
+    if (empty.find_slot(r).pos == home) refs.push_back(r);
+  }
+  auto h = std::make_unique<StudyOf<TypeParam>>(StudyConfig{8, 8, 1 << 20, 16, 'Q', true});
+  Stream s = open_market();
+  s.add(1, refs[0], 'B', 100, kP).add(1, refs[1], 'B', 200, kP);  // at home and home + 1
+  s.replace(1, refs[1], refs[2], 300, kP);  // the first probe of refs[2] ends at home + 2
+  feed(*h, s);
+  EXPECT_EQ(h->book().slot_of(refs[1]), kNil);
+  ASSERT_NE(h->book().slot_of(refs[2]), kNil) << "the new reference is not found in the index";
+  h->book().check_invariants();
+  EXPECT_EQ(side_of(*h, 1, 'B')[0].second, (Q{{refs[0], 100}, {refs[2], 300}}));
+}
+
 TYPED_TEST(BookRules, TradeMessagesChangeNothing) {
   auto h = make_study<TypeParam>();
   Stream s = open_market();

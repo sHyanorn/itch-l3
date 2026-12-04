@@ -95,14 +95,24 @@ class OrderIndex {
     if (!slots_) throw std::bad_alloc{};
   }
 
-  // The slot of the live order with this reference, or kNil.
-  std::uint32_t find(std::uint64_t ref) const noexcept {
+  // Where a reference is, or would go: the position of its entry, or of the empty slot that ends
+  // its probe run, and the pool slot it maps to, kNil if it is absent.
+  struct Probe {
+    std::uint32_t pos;
+    std::uint32_t value;
+  };
+
+  // One search, whose answer insert_at and erase_at use as long as the index does not change.
+  Probe find_slot(std::uint64_t ref) const noexcept {
     for (std::uint32_t i = home(ref);; i = (i + 1) & mask_) {
       const Slot& s = slots_[i];
-      if (s.value_plus1 == 0) return kNil;
-      if (s.key == ref) return s.value_plus1 - 1;
+      if (s.value_plus1 == 0) return {i, kNil};
+      if (s.key == ref) return {i, s.value_plus1 - 1};
     }
   }
+
+  // The slot of the live order with this reference, or kNil.
+  std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
 
   // Throws CapacityError unless one more reference fits.
   void ensure_room() const {
@@ -111,19 +121,21 @@ class OrderIndex {
     }
   }
 
-  // The reference must not be in the index.
-  void insert(std::uint64_t ref, std::uint32_t value) {
-    ensure_room();
-    std::uint32_t i = home(ref);
-    while (slots_[i].value_plus1 != 0) i = (i + 1) & mask_;
-    slots_[i] = {ref, value + 1, 0};
+  // Adds an absent reference where find_slot found room for it; ensure_room must have passed.
+  void insert_at(Probe at, std::uint64_t ref, std::uint32_t value) noexcept {
+    slots_[at.pos] = {ref, value + 1, 0};
     ++size_;
   }
 
-  // The reference must be in the index.
-  void erase(std::uint64_t ref) noexcept {
-    std::uint32_t i = home(ref);
-    while (slots_[i].key != ref || slots_[i].value_plus1 == 0) i = (i + 1) & mask_;
+  // The reference must not be in the index.
+  void insert(std::uint64_t ref, std::uint32_t value) {
+    ensure_room();
+    insert_at(find_slot(ref), ref, value);
+  }
+
+  // Removes the entry where find_slot found a present reference.
+  void erase_at(Probe at) noexcept {
+    std::uint32_t i = at.pos;
     // Move later entries of the probe run back into the hole while that keeps them reachable.
     for (std::uint32_t j = (i + 1) & mask_; slots_[j].value_plus1 != 0; j = (j + 1) & mask_) {
       const std::uint32_t k = home(slots_[j].key);
@@ -135,6 +147,9 @@ class OrderIndex {
     slots_[i] = {};
     --size_;
   }
+
+  // The reference must be in the index.
+  void erase(std::uint64_t ref) noexcept { erase_at(find_slot(ref)); }
 
   void clear() noexcept {
     std::fill(slots_.get(), slots_.get() + mask_ + 1, Slot{});

@@ -203,17 +203,19 @@ class Book {
       f(b.asks);
     }
   }
-  // The slot of the live order a message names, or kNil after telling the listener why not.
-  std::uint32_t lookup(char type, std::uint16_t locate, std::uint64_t ref,
-                       const std::uint32_t* shares);
+  using Probe = OrderIndex::Probe;
+  // Where the index holds the live order a message names; its value is kNil after the listener has
+  // been told why the message is refused.
+  Probe lookup(char type, std::uint16_t locate, std::uint64_t ref, const std::uint32_t* shares);
   void add(char type, std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t shares,
            std::uint32_t price);
+  // at: where find_slot found room for ref, with no change to the index since.
   void insert_order(std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t shares,
-                    std::uint32_t price);
-  void reduce(std::uint32_t slot, std::uint32_t shares);
-  void remove(std::uint32_t slot);
+                    std::uint32_t price, Probe at);
+  void reduce(Probe at, std::uint32_t shares);
+  void remove(Probe at);
   template <class Levels>
-  void unlink(Levels& levels, Level& level, std::uint32_t slot);
+  void unlink(Levels& levels, Level& level, Probe at);
   // The level of a live order, which exists.
   template <class Levels>
   static Level& level_of(Levels& levels, const Order& o) {
@@ -273,20 +275,21 @@ void Book<L, Listener>::operator()(const StockDirectory& m) {
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
-std::uint32_t Book<L, Listener>::lookup(char type, std::uint16_t locate, std::uint64_t ref,
-                                        const std::uint32_t* shares) {
-  const std::uint32_t slot = index_.find(ref);
-  const Refusal why = check_named(pool_, slot, locate, shares);
-  if (why == kAccepted) return slot;
+OrderIndex::Probe Book<L, Listener>::lookup(char type, std::uint16_t locate, std::uint64_t ref,
+                                            const std::uint32_t* shares) {
+  const Probe at = index_.find_slot(ref);
+  const Refusal why = check_named(pool_, at.value, locate, shares);
+  if (why == kAccepted) return at;
   listener_.refused(*this, type, why);
-  return kNil;
+  return {at.pos, kNil};
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::add(char type, std::uint16_t locate, std::uint64_t ref, char side,
                             std::uint32_t shares, std::uint32_t price) {
-  if (check_new(index_.find(ref)) != kAccepted) {
+  const Probe at = index_.find_slot(ref);
+  if (check_new(at.value) != kAccepted) {
     listener_.refused(*this, type, kRefAlreadyLive);
     return;
   }
@@ -296,13 +299,13 @@ void Book<L, Listener>::add(char type, std::uint16_t locate, std::uint64_t ref, 
                     std::to_string(static_cast<unsigned>(static_cast<unsigned char>(side))) +
                     ", expected 'B' or 'S'");
   }
-  insert_order(locate, ref, side, shares, price);
+  insert_order(locate, ref, side, shares, price, at);
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::insert_order(std::uint16_t locate, std::uint64_t ref, char side,
-                                     std::uint32_t shares, std::uint32_t price) {
+                                     std::uint32_t shares, std::uint32_t price, Probe at) {
   // Each step that can run out of capacity comes before any change, so a CapacityError leaves every
   // live order in its queue. A U whose new order does not fit has already removed the original;
   // the run stops there either way.
@@ -323,7 +326,7 @@ void Book<L, Listener>::insert_order(std::uint16_t locate, std::uint64_t ref, ch
         throw;
       }
     }
-    index_.insert(ref, slot);
+    index_.insert_at(at, ref, slot);
     o.prev = level->tail;  // a new order joins the tail of its queue
     if (level->tail != kNil) {
       pool_[level->tail].next = slot;
@@ -342,7 +345,8 @@ void Book<L, Listener>::insert_order(std::uint16_t locate, std::uint64_t ref, ch
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 template <class Levels>
-void Book<L, Listener>::unlink(Levels& levels, Level& level, std::uint32_t slot) {
+void Book<L, Listener>::unlink(Levels& levels, Level& level, Probe at) {
+  const std::uint32_t slot = at.value;
   const Order& o = pool_[slot];
   if (o.prev != kNil) {
     pool_[o.prev].next = o.next;
@@ -355,12 +359,12 @@ void Book<L, Listener>::unlink(Levels& levels, Level& level, std::uint32_t slot)
     level.tail = o.prev;
   }
   if (--level.count == 0) {
-    levels.erase(o.price);  // level is gone after this
+    levels.erase(level);  // level is gone after this
     listener_.level_removed(*this, o.locate, o.side, o.price);
   } else {
     listener_.level_changed(*this, o.locate, o.side, level);
   }
-  index_.erase(o.ref);
+  index_.erase_at(at);
   pool_.release(slot);
   ++removed_;
 }
@@ -368,14 +372,14 @@ void Book<L, Listener>::unlink(Levels& levels, Level& level, std::uint32_t slot)
 // Removes shares from an order that keeps its place, and the order once none are left.
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
-void Book<L, Listener>::reduce(std::uint32_t slot, std::uint32_t shares) {
-  Order& o = pool_[slot];
+void Book<L, Listener>::reduce(Probe at, std::uint32_t shares) {
+  Order& o = pool_[at.value];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
     Level& level = level_of(levels, o);
     level.total -= shares;
     o.shares -= shares;
     if (o.shares == 0) {
-      unlink(levels, level, slot);
+      unlink(levels, level, at);
     } else {
       listener_.level_changed(*this, o.locate, o.side, level);
     }
@@ -384,64 +388,66 @@ void Book<L, Listener>::reduce(std::uint32_t slot, std::uint32_t shares) {
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
-void Book<L, Listener>::remove(std::uint32_t slot) {
-  Order& o = pool_[slot];
+void Book<L, Listener>::remove(Probe at) {
+  Order& o = pool_[at.value];
   with_side(books_[o.locate], o.side, [&](auto& levels) {
     Level& level = level_of(levels, o);
     level.total -= o.shares;
-    unlink(levels, level, slot);
+    unlink(levels, level, at);
   });
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::operator()(const OrderExecuted& m) {
-  const std::uint32_t slot = lookup('E', m.h.locate, m.ref, &m.shares);
-  if (slot == kNil) return;
-  listener_.executing(*this, m, slot);
-  reduce(slot, m.shares);
+  const Probe at = lookup('E', m.h.locate, m.ref, &m.shares);
+  if (at.value == kNil) return;
+  listener_.executing(*this, m, at.value);
+  reduce(at, m.shares);
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::operator()(const OrderExecutedWithPrice& m) {
-  const std::uint32_t slot = lookup('C', m.h.locate, m.ref, &m.shares);
-  if (slot == kNil) return;
-  listener_.executing(*this, m, slot);
-  reduce(slot, m.shares);
+  const Probe at = lookup('C', m.h.locate, m.ref, &m.shares);
+  if (at.value == kNil) return;
+  listener_.executing(*this, m, at.value);
+  reduce(at, m.shares);
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::operator()(const OrderCancel& m) {
-  const std::uint32_t slot = lookup('X', m.h.locate, m.ref, &m.shares);
-  if (slot == kNil) return;
-  listener_.canceling(*this, m, slot);
-  reduce(slot, m.shares);
+  const Probe at = lookup('X', m.h.locate, m.ref, &m.shares);
+  if (at.value == kNil) return;
+  listener_.canceling(*this, m, at.value);
+  reduce(at, m.shares);
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::operator()(const OrderDelete& m) {
-  const std::uint32_t slot = lookup('D', m.h.locate, m.ref, nullptr);
-  if (slot == kNil) return;
-  listener_.deleting(*this, m, slot);
-  remove(slot);
+  const Probe at = lookup('D', m.h.locate, m.ref, nullptr);
+  if (at.value == kNil) return;
+  listener_.deleting(*this, m, at.value);
+  remove(at);
 }
 
 template <template <class> class L, class Listener>
   requires PriceLevelsFamily<L>
 void Book<L, Listener>::operator()(const OrderReplace& m) {
-  const std::uint32_t slot = lookup('U', m.h.locate, m.old_ref, nullptr);
-  if (slot == kNil) return;
+  const Probe at = lookup('U', m.h.locate, m.old_ref, nullptr);
+  if (at.value == kNil) return;
   if (check_new(index_.find(m.new_ref)) != kAccepted) {
     listener_.refused(*this, 'U', kRefAlreadyLive);  // the original stays; no new order
     return;
   }
-  listener_.replacing(*this, m, slot);
-  const Order o = pool_[slot];
-  remove(slot);
-  insert_order(o.locate, m.new_ref, o.side, m.shares, m.price);
+  listener_.replacing(*this, m, at.value);
+  const Order o = pool_[at.value];
+  remove(at);
+  // Erasing the original can empty a slot in the new reference's probe run, ahead of where its
+  // first probe ended, so the new reference is probed again.
+  insert_order(o.locate, m.new_ref, o.side, m.shares, m.price, index_.find_slot(m.new_ref));
 }
 
 template <template <class> class L, class Listener>

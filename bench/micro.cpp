@@ -173,8 +173,9 @@ void BM_LevelsInsertErase(benchmark::State& state) {
   const auto d = static_cast<std::uint32_t>(state.range(1));
   const std::uint32_t price = d == 0 ? kBest + kTick : kBest - (2 * d - 1) * kTick;
   for (auto _ : state) {
-    benchmark::DoNotOptimize(side.insert(price));
-    side.erase(price);
+    Level& level = side.insert(price);
+    benchmark::DoNotOptimize(level);
+    side.erase(level);
   }
   state.SetItemsProcessed(state.iterations());
 }

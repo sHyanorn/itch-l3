@@ -80,7 +80,7 @@ struct FakeLevels {
   FakeLevels(Arena&, const LevelsConfig&) {}
   Level* find(std::uint32_t) { return nullptr; }
   Level& insert(std::uint32_t);
-  void erase(std::uint32_t)
+  void erase(const Level&)
     requires kErase
   {}
   Best best() const { return nullptr; }
@@ -125,7 +125,11 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
     const std::uint32_t centre = centres[(step / 2000) % 5];
     if (step % 2000 == 0) {
       // A new centre: empty the side, so the window rebases there.
-      for (const auto& [p, c] : model) levels.erase(p);
+      for (const auto& [p, c] : model) {
+        const Level* level = levels.find(p);
+        ASSERT_TRUE(level != nullptr);
+        levels.erase(*level);
+      }
       model.clear();
     }
     const auto offset = static_cast<std::uint32_t>(rng() % 40);
@@ -137,7 +141,7 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
       ASSERT_TRUE(found != nullptr);
       ASSERT_EQ(found->count, model[price]);
       if (rng() % 2 == 0) {
-        levels.erase(price);
+        levels.erase(*found);
         model.erase(price);
       }
     } else {

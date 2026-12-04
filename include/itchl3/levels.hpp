@@ -54,7 +54,10 @@ class MapLevels {
   Level& insert(std::uint32_t price) {
     return map_.emplace(price, empty_level(price)).first->second;
   }
-  void erase(std::uint32_t price) { map_.erase(price); }
+  void erase(const Level& level) {
+    const std::uint32_t price = level.price;  // a copy: erase frees the node that holds the key
+    map_.erase(price);
+  }
   const Level* best() const noexcept { return map_.empty() ? nullptr : &map_.begin()->second; }
   template <class F>
   void for_each(F&& f) const {
@@ -105,8 +108,9 @@ class SortedLevels {
     return data_[i] = empty_level(price);
   }
 
-  void erase(std::uint32_t price) noexcept {
-    const std::uint32_t i = static_cast<std::uint32_t>(find(price) - data_);
+  // At the level's position, with no search.
+  void erase(const Level& level) noexcept {
+    const auto i = static_cast<std::uint32_t>(&level - data_);
     std::memmove(data_ + i, data_ + i + 1, (size_ - i - 1) * sizeof(Level));
     --size_;
   }
@@ -210,10 +214,11 @@ class ArrayLevels {
     return slots_[i].level;
   }
 
-  void erase(std::uint32_t price) noexcept {
-    const std::uint32_t t = tick(price);
+  // A level in the window by its tick, one in the sorted array at its position.
+  void erase(const Level& level) noexcept {
+    const std::uint32_t t = tick(level.price);
     if (!inside(t)) {
-      outside_.erase(price);
+      outside_.erase(level);
       return;
     }
     const std::uint32_t i = t - base_;
@@ -315,17 +320,18 @@ class ArrayLevels {
 };
 
 // What a book needs of one side's levels. find(price) returns the level or nullptr; insert(price)
-// adds an empty level at a price that has none; erase(price) removes a level that exists; best()
-// returns the best level or nullptr; for_each(f) calls f(const Level&) from the best price to the
-// worst while f returns true; size() counts the levels; clear() removes them all. insert and erase
-// invalidate pointers to levels.
+// adds an empty level at a price that has none; erase(level) removes a level that find or insert
+// returned; best() returns the best level or nullptr; for_each(f) calls f(const Level&) from the
+// best price to the worst while f returns true; size() counts the levels; clear() removes them
+// all. insert and erase invalidate pointers to levels.
 template <class L>
 concept PriceLevels =
     std::constructible_from<L, Arena&, const LevelsConfig&> && std::move_constructible<L> &&
-    requires(L& l, const L& c, std::uint32_t price, bool (&visit)(const Level&)) {
+    requires(L& l, const L& c, std::uint32_t price, const Level& level,
+             bool (&visit)(const Level&)) {
       { l.find(price) } -> std::same_as<Level*>;
       { l.insert(price) } -> std::same_as<Level&>;
-      { l.erase(price) } -> std::same_as<void>;
+      { l.erase(level) } -> std::same_as<void>;
       { c.best() } -> std::same_as<const Level*>;
       { c.size() } -> std::same_as<std::size_t>;
       { l.clear() } -> std::same_as<void>;
