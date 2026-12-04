@@ -157,6 +157,11 @@ TEST(RunLog, ARunOnAHeldOutFileWritesTheHeldOutLog) {
   AppContext ctx{kV2, {1, std::nullopt}, dir + "/final/runs.jsonl", kSmall, {}, by_size};
   ctx.held_out_run_log = dir + "/held-out/runs.jsonl";
   EXPECT_EQ(run_app({"check", f.path(), "--market", "Q"}, ctx), 2);
+  // handler-memory is for development files only.
+  EXPECT_EQ(run_app({"bench", f.path(), "--mode", "handler-memory", "--peak", "100", "--market",
+                     "Q", "--out", dir + "/bench.json"},
+                    ctx),
+            2);
   EXPECT_FALSE(std::filesystem::exists(ctx.held_out_run_log));
   ASSERT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, ctx), 0);
   const auto log = lines(ctx.held_out_run_log);

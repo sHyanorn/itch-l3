@@ -23,7 +23,8 @@ target_compile_options(itchl3_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshad
                                                  -Wnull-dereference
                                                  $<$<BOOL:${ITCHL3_WERROR}>:-Werror>)
 
-# The commit, a clean tree and the tag protocol-freeze, recorded at every build for the guard.
+# The commit, a clean tree and the tags protocol-freeze and protocol-v2, recorded at every build
+# for the guard.
 set(ITCHL3_BUILD_INFO ${PROJECT_BINARY_DIR}/generated/build_info.cpp)
 add_custom_target(itchl3_build_info
   COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${PROJECT_SOURCE_DIR} -DOUTPUT=${ITCHL3_BUILD_INFO}

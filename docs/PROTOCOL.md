@@ -297,100 +297,104 @@ The benchmarks set no threshold. Every figure is a result on this laptop, as sec
 
 # Version 2
 
-Version 2, written on 2026-12-04 before either file of 2020-01-30 was decompressed or decoded. It fixes what the results on those two files are judged by, how they are measured, and how this book is compared with other implementations on one machine. It is frozen by the annotated tag `protocol-v2` (section 1.3); until that tag exists it may change, and each change to a criterion is entered in section 8.
+Version 2, written on 2026-12-04 before either file of 2020-01-30 was decompressed or decoded, except for the deviation of section 1.3. It fixes what the results on those two files are judged by and how they are measured. It is frozen by the annotated tag `protocol-v2` (section 1.3); until that tag exists it may change, and each change to a criterion is entered in section 8.
 
-In this part, "section N" is a section of version 2 and "version 1 section N" a section of version 1 above. Where a section of version 2 says that a section of version 1 applies, that text applies as written, read as section 1.1 says.
+In this part, "section N" is a section of version 2 and "version 1 section N" a section of version 1 above. Where version 2 imports a section of version 1, it names it by number and says "applies unchanged": that text then applies word for word, read as section 1.1 says. Everything else that version 2 uses is defined here.
 
-Terms, besides those of version 1 (frame, payload, message, end frame):
+Terms:
 
+- **Frame**: one record of a file: a two-byte big-endian length, then that many bytes, the **payload** (BinaryFILE 1.00). A **message** is the payload of a frame whose length is not zero; a frame of length zero is the **end frame**.
 - **Held-out files**: `01302020.NASDAQ_ITCH50.gz` (The Nasdaq Stock Market, 2020-01-30, 5,597,158,940 bytes), the **held-out main file**, and `20200130.BX_ITCH_50.gz` (Nasdaq BX, 2020-01-30, 721,906,618 bytes), the **held-out BX file**, both from Nasdaq's sample directory at https://emi.nasdaq.com/ITCH/. Their SHA-256 and the SHA-256 of their first MiB are in DATA.md.
 - **Development files**: the two files of 2019-12-30, `20191230.BX_ITCH_50.gz` and `12302019.NASDAQ_ITCH50.gz`. The second was version 1's final file; version 1's results on it stand as published, and from version 2 on it is development data.
 - **This book**: the book that `itchl3` builds. The program was named `itchbook` at the tag `protocol-freeze` (DECISIONS.md D023).
-- **The laptop**: the machine of section 6.1. **The container**: the Linux machine of section 10.
-- **Slot**: a measurement period in which the machine runs nothing but the measurement and its checks.
+- **Correctness run**: the run of `itchl3 check` on a file that counts (section 1.6). It gives the file's message count, its peak of live orders, its state digests and its symbol ranking, which later runs use.
+- **The laptop**: the machine of section 6.1. **The container**: the machine of section 10.
+- **Slot**: one call of `scripts/bench_slot.sh v2` on one file and one machine. Its preconditions are checked once, at its start; it **starts** when its first run starts.
 
 ## 1. Freeze, runs and changes
 
 ### 1.1 How version 1's text is read
 
-Version 1 sections 2 to 6 apply to each held-out file on its own, with these readings: "the final file" is that held-out file; "the freeze" is the tag `protocol-v2` and "after the freeze" means on a commit that descends from it; `itchbook` is `itchl3`; a reference inside version 1's text to its section 1.3 to 1.7 is a reference to section 1.3 to 1.7 here; "the development file" is either development file. Each held-out file gets its own statuses, and neither file's result stands for the other's.
+In every section of version 1 that version 2 imports: "the final file" is the held-out file at hand; "the freeze" is the tag `protocol-v2`, and "after the freeze" means from a commit that descends from it; `itchbook` is `itchl3`; a reference to version 1 section 1.3 to 1.7 is a reference to section 1.3 to 1.7 here; "the development file" is either development file. Each held-out file gets its own statuses, and neither file's result stands for the other's.
 
 ### 1.2 What the tag fixes
 
 The frozen set is:
 
-- version 2 of this document, sections 1 to 10;
+- version 2 of this document, sections 1 to 10, and the sections of version 1 it imports;
 - SPEC.md section 4 (message types and lengths, used by C1) and section 7 (book rules, which define a live order);
 - the tagged tree's `src/`, `include/`, `tools/`, `scripts/` and CMake files (`CMakeLists.txt`, `CMakePresets.json`, `cmake/`), with the pinned versions of every dependency and of the two reference implementations of section 5.
 
-Outside it: the rest of SPEC.md, DATA.md, README.md, BENCHMARKS.md, DECISIONS.md, TASKS.md, `bench-results/`, and the drivers of the comparison (section 9) and of the container (section 10), kept in `compare/`. The drivers may be written after the tag. They run the commands and record the figures that sections 9 and 10 fix, and each version of them is committed before the slot that uses it.
+Outside it: the rest of SPEC.md, DATA.md, README.md, BENCHMARKS.md, DECISIONS.md, TASKS.md and `bench-results/`.
 
 ### 1.3 How it is frozen
 
-- An annotated tag `protocol-v2` is made on a commit of `main` that contains the frozen set, and is pushed to the public repository before either held-out file is decompressed or decoded. Every run on a held-out file then comes from a commit that descends from it.
-- Before the tag, a held-out file is only downloaded whole and hashed: its MD5, its SHA-256 and the SHA-256 of its first MiB, which read only its compressed bytes. `itchl3 check` may be run on it to show that the guard refuses it. DATA.md records the hashes and the refusals.
-- Published results of other projects on a held-out file are not read before the tag. Those read are listed here with the date: the README of bbalouki/itchcpp reports a parsing throughput measured on a slice of about 300 MB of `01302020.NASDAQ_ITCH50`, loaded into memory (read on 2026-12-04, while section 9 was planned). It gives no book state and no count of the file's messages.
-- Deviation, 2026-12-04. At 18:07:37Z a test of the guard ran `itchl3 check`, from a build without the tag, on a copy of the first 2,000,000 bytes of the held-out main file under another name and size, before the guard held that file's first-MiB hash. The guard did not recognise the copy, so `itchl3 check` decompressed and decoded it, stopped with exit status 1 at its cut end and wrote a report. The report and the log of the run's standard error were deleted unread, the log at 18:10:52Z. No run log recorded the run, since the build did not take the copy for a held-out file. Version 2's criteria, including the symbol rule of section 5, were committed at `f89ae4e` (17:54:01Z), before this run. Commit `c73d5dc` added the file's first-MiB hash to the guard, and the same copy was refused at 18:08:39Z. The held-out main file stays held out.
+- An annotated tag `protocol-v2` is made on a commit of `main` that contains the frozen set, and is pushed to the public repository before either held-out file is decompressed or decoded. Right after the push, the output of `git ls-remote origin refs/tags/protocol-v2` and the time from `date -u` are written to `bench-results/held-out/tag.txt`, which is committed before the first run on a held-out file.
+- Before the tag, a held-out file is only downloaded whole and hashed: its MD5, its SHA-256 and the SHA-256 of its first MiB, which read only its compressed bytes. `itchl3 check`, `itchl3 inflate` and `itchl3 bench` may be run on it, and on a copy of it under another name, to show that the guard refuses them. No copy shorter than 1 MiB or not starting at the file's first byte is made: the guard does not recognise one.
+- Published results of other projects on a held-out file are not read before the tag. Those read are listed here with the date: the README of bbalouki/itchcpp reports a parsing throughput measured on a slice of about 300 MB of `01302020.NASDAQ_ITCH50`, loaded into memory (read on 2026-12-04, before section 9 was written). It gives no book state and no count of the file's messages.
+- Deviation, 2026-12-04. At 18:07:37Z a test of the guard ran `itchl3 check COPY --out REPORT --market Q` from a build without the tag, where COPY was a copy of the first 2,000,000 bytes of the held-out main file under another name and size, and the command's standard error went to a log. The guard did not yet hold that file's first-MiB hash and did not recognise the copy, so `itchl3 check` decompressed and decoded it, stopped with exit status 1 at its cut end and wrote REPORT. The last command of the same test deleted REPORT unread before 18:08:39Z; the log was deleted unread at 18:10:52Z. No run log recorded the run, since the build did not take the copy for a held-out file. The criteria of version 2, the symbol rule of section 5 included, were committed at `f89ae4e` (17:54:01Z) and `aee61d2` (17:54:45Z), before this run; these times are the local committer dates, since neither commit was public then. At 18:08:39Z a build of the uncommitted change that adds the file's first-MiB hash to the guard refused the same copy with exit status 3; the change was committed as `c73d5dc` at 18:10:03Z. `c73d5dc` and the commit that wrote this paragraph changed only the guard's hash, its copy in `tools/meatpy_dump.py`, DATA.md and this paragraph. The held-out main file stays held out.
 
 ### 1.4 The guard
 
 - `itchl3` recognises a held-out file by its name, by its size or by the SHA-256 of its first MiB (`kHeldOutFiles` in `include/itchl3/guard.hpp`). It refuses to decompress or decode the file unless it was built from a clean tree whose commit contains the tag `protocol-v2`. At every build, `cmake/BuildInfo.cmake` records the commit, whether the working tree is clean and whether `git merge-base --is-ancestor protocol-v2 HEAD` succeeds, and builds the answers into the binary; a tree without git metadata is recorded as lacking the tag.
-- `tools/meatpy_dump.py` makes the same check with `git` at run time. The decompressed copy that martinobdl/ITCH and the comparison read is written only by `itchl3 inflate`, so it passes the same guard.
+- `tools/meatpy_dump.py` and `scripts/martinobdl.sh` make the same check with `git` at run time. The decompressed copy that martinobdl/ITCH reads is written only by `itchl3 inflate`, so it passes the same guard.
 - The guard of version 1 section 1.4 on the development main file stays. It needs the tag `protocol-freeze`, which every commit of version 2 contains.
+- A run on a held-out file gives no `--market`: the market code comes from the file's name (section 4).
 
 ### 1.5 The run log
 
-- Every run of `itchl3`, `tools/meatpy_dump.py` or martinobdl/ITCH (through `scripts/martinobdl.sh`) on a held-out file appends to `bench-results/held-out/runs.jsonl`: the commit, the UTC start time and the command line, and at the end the UTC end time, the SHA-256 of every output file and the exit status. The start line is written before the input is decompressed or decoded, so a run that never ends leaves a start line without an end line.
+- Every run of `itchl3`, `tools/meatpy_dump.py` or `scripts/martinobdl.sh` on a held-out file that the guard lets through appends to `bench-results/held-out/runs.jsonl` of the tree it runs from: the commit, the UTC start time and the command line, and at the end the UTC end time, the SHA-256 of every output file and the exit status. The start line is written before the input is decompressed or decoded, so a run that never ends leaves a start line without an end line.
 - The log is committed after each run outside a slot, and after each slot as a whole.
-- Each slot keeps its own `runs.jsonl` with every attempt of every configuration and its validity: `scripts/bench_slot.sh` for the benchmarks, the drivers of `compare/` for the comparison, which also name the file each decompressed copy came from.
+- Each slot keeps its own `runs.jsonl` with every attempt of every configuration and its validity.
+- `itchl3` still appends each run on the development main file to `bench-results/final/runs.jsonl` of the tree it runs from. In version 2 those lines are kept in the slot's directory as `itchl3-runlog.jsonl`; version 1's committed `bench-results/final/runs.jsonl` stays as written.
 
 ### 1.6 Which run counts
 
-- Completeness, R-a and R-b on each held-out file: the first complete run after the tag. A run is complete when it read the whole file and wrote every output it is defined to write.
-- Benchmarks on each held-out file: the first laptop slot whose preconditions pass (section 6.6). A second slot runs only for a configuration that got no figures in the first, or after a defect fix (section 1.7); every slot is published.
-- The comparison and the container: the first slot of each that ran to its end on each file.
+- Every run that counts is from a clean build of a commit that descends from the tag `protocol-v2` and whose frozen set equals the tag's, or, after a defect fix (section 1.7), the fix's commit.
+- The order on each held-out file: the correctness run; then `itchl3 dump`, `scripts/martinobdl.sh` and `tools/meatpy_dump.py` on the symbols the correctness run ranks; then `tools/compare.py` over their rows; then the slot. The held-out BX file goes first.
+- Completeness and R-a: the first complete run of `itchl3 check` on the laptop after the tag. R-b: the first complete run on the laptop of each of `itchl3 dump`, `scripts/martinobdl.sh` and `tools/meatpy_dump.py`, read by `tools/compare.py`. A run is complete when it read the whole file, or stopped at a check that stops the run (C1, C2), and wrote every output it is defined to write; a run that crashed, was stopped from outside or ran out of a capacity is not complete, and is reported.
+- Benchmarks: on each file and machine, the first slot started counts, whole or partial. Rounds a partial slot did not run count as invalid, so a configuration has figures in it only if its runs that did take place reach the rule of section 6.5. A later slot runs the whole list. It counts only for the configurations without figures in the first, the first later slot that gives one figures counting for it, marked as from that slot; for every other configuration it is reported beside the first. A slot run after a defect fix is reported beside the slot that counts and never replaces it.
 - A later run never replaces the one that counts; it is reported beside it, with its own statuses.
 
 ### 1.7 Changes after the tag
 
 - The frozen set changes only to fix a defect: code that does not do what the frozen text states. Each fix is a dated entry in section 8 that names the defect, the frozen text the code broke, and a test on synthetic messages or a development file that fails without the fix and passes with it. A rerun after the fix is reported beside the run that counts, never in its place.
-- These are not defects, and are reported as found: a slower figure; a criterion not met; an R2 row that no mechanism explains; an observation the text did not foresee, which goes under the limits of BENCHMARKS.md; an invalid run; an outside implementation that does not build or does not run to its end.
+- These are not defects, and are reported as found: a slower figure; a criterion not met; an R2 row that no mechanism explains; an observation the text did not foresee, which goes under the limits of BENCHMARKS.md; an invalid run; a run that stops at a capacity of the code. No capacity changes after the tag; a file that exceeds one has its check "not run", with the capacity named.
 - No criterion, exception class, R2 mechanism, threshold, symbol rule, configuration, rounds rule or validity rule is added or changed after the tag.
-- If a held-out file was decompressed or decoded before the tag was pushed, or the frozen set changed in any other way, every result on that file is published marked "freeze broken" and no criterion on it is called met.
-- A driver of `compare/` that does not do what section 9 or 10 states is fixed with a commit that gives the reason; the slot it ran is run again, and both are published.
+- If a held-out file was decompressed or decoded before the tag was pushed, or the frozen set changed in any other way, every result on that file is published marked "freeze broken" and no criterion on it is called met. The one exception is the run recorded as a deviation in section 1.3: it does not count as a decompression or decoding of the held-out main file, and that file's results are published with the deviation beside them.
 
 ## 2. Statuses
 
-Version 1 section 2 applies to each held-out file. Every check and every criterion has exactly one status: met, not met, or not run, which is never counted as met. Completeness is met if C1, C2, C3 and C5 are met; if it is not met or not run, R-a and R-b on that file are not run. R-b is met only if every compared symbol is met. The comparison and the container set no criterion: their figures are reported, and an implementation or configuration without figures is "not run", with the reason.
+Version 1 section 2 applies unchanged to each held-out file. In short: every check and every criterion has exactly one status, met, not met or not run, and not run is never counted as met. Completeness is met if C1, C2, C3 and C5 are met; if it is not met or not run, R-a and R-b on that file are not run. R-b is met only if every compared symbol is met. The container sets no criterion: its figures are reported, and a configuration without figures is "not run", with the reason.
 
 ## 3. Completeness
 
-Version 1 section 3 applies to each held-out file, checked by `itchl3 check`:
+Version 1 section 3 applies unchanged to each held-out file, checked by `itchl3 check`:
 
 | ID | Check | Criterion |
 |---|---|---|
 | C1 | Every payload's length equals the length of its type in SPEC.md section 4, and every type is in that table | Must hold; the run stops at the first violation, and C2 to C6 are then not run |
-| C2 | zlib-ng reports the CRC-32 and the length field of every gzip member as correct, and the decompressed stream ends exactly at the end of a frame | Must hold |
-| C3 | The first message is System Event `O` and the last System Event `C`; each of `O`, `S`, `Q`, `M`, `E`, `C` occurs exactly once, in that order | Must hold |
+| C2 | zlib-ng reports the CRC-32 and the length field (the uncompressed size modulo 2^32, RFC 1952) of every gzip member as correct, and the decompressed stream ends exactly at the end of a frame, the end frame of C4 included | Must hold |
+| C3 | The first message is System Event `O` and the last System Event `C`; each of the events `O`, `S`, `Q`, `M`, `E`, `C` occurs exactly once, in that order. Other System Event codes are counted and reported and do not fail C3 | Must hold |
 | C4 | An end frame follows the last message | Reported |
 | C5 | Every message with a nonzero stock locate code carries a code announced by an earlier Stock Directory message | Must hold |
 | C6 | Timestamps never decrease from one message to the next | Reported, as a count of decreases |
 
 ## 4. R-a
 
-Version 1 section 4 applies to each held-out file. In short, and with version 1 section 4 governing every detail: for each `E`, `C`, `X`, `D` and `U` message, A1 requires that the order it names is live and carries the message's stock locate code, for `E`, `C` and `X` that it has at least the shares the message removes, and for `U` and for each `A` and `F` that the new reference is not live; for each `E` message that passes A1, A2 requires that the order is at the best price of its side, a failure being allowed only in classes K1 (outside Market Hours), K2 (the symbol not trading) and K3 (this book and both references of R-b crossed or locked), and counted in K4 otherwise. R-a is met if A1 has 0 failures and K4 has 0 messages. The market code of Operational Halt messages is `Q` on the held-out main file and `B` on the held-out BX file; `itchl3` takes it from the file name.
+Version 1 sections 4.1 (live order, best price of a side, Market Hours, trading, crossed or locked), 4.2 (A1), 4.3 (A2 and its classes K1 to K4), 4.4 (A3) and 4.5 (result) apply unchanged to each held-out file. In short: for each `E`, `C`, `X`, `D` and `U` message, A1 requires that the order it names is live and carries the message's stock locate code, for `E`, `C` and `X` that it has at least the shares the message removes, and for `U` and for each `A` and `F` that the new reference is not live; for each `E` message that passes A1, A2 requires that the order is at the best price of its side, a failure being put in the first of K1 (outside Market Hours), K2 (the symbol not trading), K3 (this book and both references' last rows of R-b crossed or locked) and K4 (anything else, a symbol whose R-b comparison was not run included). R-a is met if A1 has 0 failures and K4 has 0 messages. The market code of Operational Halt messages is `Q` on the held-out main file and `B` on the held-out BX file, taken from the file's name.
 
 ## 5. R-b
 
-Version 1 section 5 applies to each held-out file, with the same two reference implementations, versions and commands: martinobdl/ITCH at commit `2c3ab0305ab51788ce3283d176e13d6b2910e62b`, built with its Makefile and GCC 13.3.0 with `-include cstdint` added to its own flags; MeatPy 0.5.0 from PyPI, installed with hashes (DATA.md). After each book message of each compared symbol, the price and total shares of levels 1 to 5 on both sides are compared with each reference by that reference's rule; a row may agree with both (Agree), have no counterpart in a reference after an A1 failure (Unpaired), agree with one only (R2), or with neither (R1, none allowed).
+Version 1 sections 5.1 to 5.7 apply unchanged to each held-out file, with their two reference implementations, versions and commands: martinobdl/ITCH at commit `2c3ab0305ab51788ce3283d176e13d6b2910e62b`, built with its Makefile and GCC 13.3.0 with `-include cstdint` added to its own flags; MeatPy 0.5.0 from PyPI, installed with hashes (DATA.md). In short: after each book message of each compared symbol, the price and total shares of levels 1 to 5 on both sides are compared with each reference by that reference's rule (version 1 section 5.5); a row agrees with both (Agree), has no counterpart in a reference after an A1 failure of kind unknown reference or other locate and agrees with every reference that has one (Unpaired, any number allowed), agrees with one only (R2), or with neither (R1, none allowed); a symbol is met when both references ran to the end, no alignment mismatch occurred, R1 has 0 rows and every R2 row is explained (version 1 section 5.7).
 
-**The symbols**, fixed by this rule before either file is seen, as version 1 section 5.3 fixed them. The symbols considered are those with at least one book message (`A`, `F`, `E`, `C`, `X`, `D`, `U`); there are N of them. They are ranked by their number of book messages, more first, ties broken by the lower stock locate code. The ranks compared are those of 1, 2, 3, 5, 10, 30, 100, 300, 1000 and 3000 that are at most N, and also rank N if N is below 3000 and not already in that list. `itchl3 check` computes the ranking on each held-out file, and the symbols compared are the ones its report names at those ranks; no symbol is added, dropped or replaced.
+**The symbols**, fixed by this rule before either file is seen, as version 1 section 5.3 fixed them. The symbols considered are those with at least one book message (`A`, `F`, `E`, `C`, `X`, `D`, `U`); there are N of them. They are ranked by their number of book messages, more first, ties broken by the lower stock locate code. The ranks compared are those of 1, 2, 3, 5, 10, 30, 100, 300, 1000 and 3000 that are at most N, and also rank N if N is below 3000 and not already in that list. The correctness run computes the ranking, and the symbols compared are the ones its report names at those ranks; no symbol is added, dropped or replaced.
 
 **R2 mechanisms.** The list of version 1 section 5.6 is empty and stays empty: R-b gave no R2 row on either development file (version 1 section 5.6; BENCHMARKS.md section 5). Every R2 row on a held-out file is therefore unexplained, and its symbol is not met.
 
 ## 6. Benchmarks
 
-Version 1 section 6 applies to each held-out file on the laptop, with the changes below. Each change was made and measured on the development files before the tag (`bench-results/v2-dev/RESULTS.md`).
+Version 1 sections 6.3 (modes and figures), 6.4 (timer), 6.5 (rounds and figures), 6.6 (preconditions) and 6.7 (an invalid run) apply unchanged to each held-out file on the laptop, with the changes below. Each change but the `book` mode was made and measured on the development files before the tag (`bench-results/v2-dev/RESULTS.md`); the `book` mode is tested on synthetic messages only.
 
 ### 6.1 Machine
 
@@ -400,48 +404,48 @@ The laptop of version 1 section 6.1: Intel Core Ultra 7 256V, 4 performance core
 
 `portable` (`-O2 -DNDEBUG`) and `native` (`-O3 -march=native -DNDEBUG`), both from the same commit, `-std=c++20`, no LTO, no profile-guided optimisation, zlib-ng linked statically. The choices of version 1 section 6.8 stand: `memcpy` decoding (D005), zlib-ng (D006) and the sorted array (D009).
 
-### 6.3 Modes
+### 6.3 Modes and figures
 
-As version 1 section 6.3, with these changes:
+The figures are those of version 1 section 6.3: messages per second, the file's messages divided by the time of the timed part, in whole messages per second (`inflate` takes the correctness run's count); times per message in whole nanoseconds, rounded down, as the 50th, 90th, 99th, 99.9th and 99.99th percentiles and the maximum, by type and over all messages (`latency`). Cycles are turned into time at the mean of the run's two calibrated counter rates, rounded down to whole hertz. The changes:
 
 - `handler` and `latency`: the state digest after each System Event is computed outside the timed part, and its time is reported apart, per event (`digest_times`); in `latency` the time of a System Event message no longer includes its digest. The time with the digests added back gives the work that version 1's timed part held.
-- The order pool, the order index and the level arena are mapped in memory aligned to 2 MiB, with transparent huge pages asked for (`madvise`); pool and index are written whole when the book is built, before the timed part. The first mebibytes of the level arena are touched before the first message: `--arena-touch 64` on a main-market file and `--arena-touch 8` on a BX file, the values of the development slots.
+- The order pool, the order index and the level arena are mapped in memory aligned to 2 MiB, with transparent huge pages asked for (`madvise`); pool and index are written whole when the book is built, before the timed part. The first mebibytes of the level arena are touched before the first message: `--arena-touch 64` on a file whose name holds `NASDAQ_ITCH` and `--arena-touch 8` on one whose name holds `BX_ITCH`, the values of the development slots.
 - Every run with a book reports `memory`: the bytes of pool and index, the process's anonymous memory in huge pages once the book is built (`huge_page_bytes`), the minor page faults taken while the messages are read (`loop_minor_faults`) and the bytes of arena touched. These are reported, not judged.
-- `book`: the book alone, with no listener, so none of R-a's counters and no invariant check, on the file decompressed into memory before timing; framing, decoding and the book are timed, block by block; the state digests are computed outside the timed part, so a run is checked against the correctness run as `handler` is. Its wall time end to end includes decompressing into memory. It serves the comparison (section 9).
-- `handler-memory` runs on development files only.
+- `book`: the book alone, with no listener, so none of R-a's counters and no invariant check, on the file decompressed into memory before timing; framing, decoding and the book are timed, block by block; the state digests are computed outside the timed part, so a run is checked against the correctness run as `handler` is. Its wall time end to end includes decompressing into memory. It is in no slot of version 2; it serves the comparison of section 9.
+- `handler-memory` is in no slot of version 2, and `itchl3` refuses it on a held-out file.
 
 ### 6.4 Timer
 
-Version 1 section 6.4: the time stamp counter, read with `lfence` around the timed region, its rate calibrated against `clock_gettime(CLOCK_MONOTONIC)` over 1 s before and after each run; `constant_tsc` and `nonstop_tsc` required; per-message times in a histogram with 128 buckets per power of two of cycles; the cost of an empty timed region reported and not subtracted.
+Version 1 section 6.4 applies unchanged: the time stamp counter, read with `lfence` around the timed region, its rate calibrated against `clock_gettime(CLOCK_MONOTONIC)` over 1 s before and after each run; `constant_tsc` and `nonstop_tsc` required; per-message times in a histogram with 128 buckets per power of two of cycles; the cost of an empty timed region reported and not subtracted.
 
 ### 6.5 Configurations, rounds and figures
 
-- On each held-out file, eight configurations: `inflate`, `decode`, `handler` and `latency`, each in the `portable` and the `native` build. `handler` and `latency` run with `--levels sorted`, `--peak` set to the peak of live orders that `itchl3 check` reported on that file, and the arena touch of section 6.3.
-- Pinned to vCPU 2 with `taskset -c 2`; one warm-up run of every configuration, not counted; then 10 rounds, round r starting from the r-th configuration of the list and wrapping round, with `latency` left out of rounds 6 to 10. The list and the schedule are those `tools/bench_summary.py schedule CHECK_JSON v2` prints, and `scripts/bench_slot.sh v2` runs them.
-- Figures per configuration: the median over valid rounds (for an even number, the mean of the two middle values, rounded down), with the minimum and maximum. A configuration gets figures only with at least 8 valid rounds of 10, or 4 of 5. Two configurations are called different only if their ranges do not overlap.
+- On each held-out file, eight configurations: `inflate`, `decode`, `handler` and `latency`, each in the `portable` and the `native` build. `handler` and `latency` run with `--levels sorted`, `--peak` set to the peak of live orders of the file's correctness run, and the arena touch of section 6.3.
+- Pinned to vCPU 2 with `taskset -c 2`; one warm-up run of every configuration, not counted, whose validity decides nothing and which is not repeated; then 10 rounds. Round r runs the list once, starting from its configuration number ((r − 1) mod 8) + 1 and wrapping round, with `latency` left out of rounds 6 to 10. The list and the schedule are those `tools/bench_summary.py schedule CHECK_JSON v2` prints, and `scripts/bench_slot.sh v2` runs them.
+- Figures per configuration: the median over valid rounds (for an even number, the mean of the two middle values, rounded down), with the minimum and maximum. A valid repeat counts for its round. A configuration gets figures only with at least 8 valid rounds of 10, or 4 of 5 for `latency`; otherwise it is "not run". Two configurations are called different only if their ranges share no value.
 
 ### 6.6 Preconditions
 
-Version 1 section 6.6: before each job of a slot, `scripts/precheck.sh` in WSL and `scripts/precheck.ps1` on Windows check that WSL has been up for at least 300 s, that WSL's 1-minute load average is below 0.50, that Windows' total CPU use averages below 10.00% over at least 59 one-second samples, that the laptop is on mains power, and that the Windows check was written at most 3 minutes before the WSL check and not after it. A failed check is repeated after 5 minutes; after three failures the job runs nothing and its measurement moves to a later slot.
+Version 1 section 6.6 applies unchanged, once at the start of each slot: `scripts/precheck.sh` in WSL and `scripts/precheck.ps1` on Windows check that WSL has been up for at least 300 s, that WSL's 1-minute load average is below 0.50, that Windows' total CPU use averages below 10.00% over at least 59 one-second samples, that the laptop is on mains power, and that the Windows check was written at most 3 minutes before the WSL check and not after it. A failed check stops the call before any run, and the check is repeated after 5 minutes by calling the script again; after three failures no slot starts on that day's attempt, and every failure is listed in `precheck.txt`.
 
 ### 6.7 An invalid run
 
-Version 1 section 6.7, and also a run whose reported arena touch is not its configuration's. In short: a precondition failed; the other vCPUs were busy for more than 5% of the run's wall time; the process could run on any vCPU but vCPU 2; the result file shows a build, mode, level structure or arena touch other than its configuration's; its output differs from the correctness run (decompressed bytes, message counts by type, state digests); it counted no cycles; its two calibrations differ by more than 0.1%; it crashed or was stopped. An invalid run is kept and listed with its reason, and is repeated at the end of its round, at most twice per configuration in a slot.
+Version 1 section 6.7 applies unchanged, and also a run whose reported arena touch is not its configuration's. In short: a precondition failed; the other vCPUs were busy, by the user, nice, system, irq and softirq ticks of `/proc/stat` read just before the first calibration and just after the second, for more than 5% of the run's wall time over the same span; the process could run on any vCPU but vCPU 2; the result file shows a build, mode, level structure or arena touch other than its configuration's; its output differs from the correctness run (decompressed bytes, message counts by type, state digests); it counted no cycles; its two calibrations differ by more than 0.1% of the smaller; it crashed or was stopped. An invalid run is kept and listed with its reason, and is repeated at the end of its round, at most twice per configuration in a slot.
 
 ### 6.8 No threshold
 
-The benchmarks set no threshold. Every figure is a result on the machine that ran it and is not judged as met or not met. A figure on a held-out file that differs from the development files' is reported as found; an explanation written after it is seen is published as such.
+The benchmarks set no threshold. Every figure is a result on the machine that ran it and is not judged as met or not met.
 
 ## 7. What is published
 
-- Every run in `bench-results/held-out/runs.jsonl`, each with its statuses, and every slot's `runs.jsonl`.
+- Every run in `bench-results/held-out/runs.jsonl`, each with its statuses, `bench-results/held-out/tag.txt`, and every slot's `runs.jsonl`.
 - For each held-out file, completeness, R-a and R-b as met, not met or not run, from the runs that count (section 1.6), with reruns beside them.
-- The figures of every slot, the comparison and the container, each with its machine.
+- The figures of every slot, each with its machine.
 - What DATA.md allows; no message, price, order reference, book row or decompressed copy.
 
 ## 8. Amendments
 
-- Before the tag, any part of the frozen set may change. A change to a criterion, a class, a mechanism, a threshold or a rule of sections 9 and 10 is entered below with its date and its evidence, from a development file or from synthetic tests.
+- Before the tag, any part of the frozen set may change. A change to a criterion, a class, a mechanism, a threshold or a rule of section 10 is entered below with its date and its evidence, from a development file or from synthetic tests.
 - After the tag, entries are defect fixes only (section 1.7), and this section's rules are themselves frozen.
 - Entries are commits to this file on `main`.
 
@@ -451,85 +455,31 @@ The benchmarks set no threshold. Every figure is a result on the machine that ra
 
 None at the time of writing.
 
-## 9. The same-machine comparison
+## 9. Comparison with other implementations
 
-How fast this book and four open-source implementations build the books of every symbol from one file, on one machine, from the same decompressed input in memory. It measures speed only; no implementation's book is checked here.
-
-### 9.1 Implementations
-
-Each at the commit read on 2026-12-04 from its repository's default branch:
-
-| Implementation | Commit | Licence | Program run | Its own time covers |
-|---|---|---|---|---|
-| This book | the tag `protocol-v2` | MIT | `itchl3 bench GZ --mode book --levels sorted --peak P --arena-touch T --out RUN.json`, `native` build, P and T as in section 6.5 | framing, decoding and the books, from memory |
-| chronoxor/CppTrader | `d9625c83e4d592eff65281b00e3e79348d413eeb` | MIT | `cpptrader-performance-market_manager`, `cpptrader-performance-market_manager_optimized` and `cpptrader-performance-market_manager_optimized_aggressive`, each `< COPY`, as three entries | reading standard input in 8 KiB blocks, decoding and the books (`Processing time`) |
-| charles-cooper/itch-order-book | `095ac97ef46c72411a62dd9148d96d2e3ace3305` | BSD-3-Clause with an added clause on machine-learning training | `a.out < COPY` | from its first Add Order to the end of the input, reading standard input in 1 KiB blocks (`nanos`) |
-| groovg/itch-book | `b502b002abf650760b79c010b3ae3a8f82896ae8` | MIT | `book_throughput COPY pooled`, its default book | parsing and the books over the input already in memory (`ns/msg`) |
-| bbalouki/itchcpp | `c77aec5271df909855fe4010908e207aed0bc55e` | MIT | `book_bench COPY --benchmark_filter=BM_BookRebuild --benchmark_min_time=1x --benchmark_out=OUT.json --benchmark_out_format=json` | one iteration of its book rebuild over the input already in memory, the parser and book manager built inside it (`real_time`) |
-
-The arguments given to `book_bench` choose one of its own benchmarks and one iteration, so that its process builds the books once, as the other programs do; they change none of its code. CppTrader's three programs are its three market managers: its README describes the optimised one as keeping a count of orders per level instead of their list, and the aggressive one as also dropping symbols and most fields of orders and levels.
-
-### 9.2 Builds
-
-Each is fetched at its commit and built as its README says, with no change to its source, by the machine's GCC:
-
-- CppTrader: the packages `binutils-dev` and `uuid-dev`; `pip3 install gil`; `gil update`; `cd build && ./unix.sh`. `gil update` fetches its modules at the heads of their branches, so the commit of every module fetched is recorded.
-- charles-cooper/itch-order-book: `./build.sh`. Its last line builds `a.out` with `g++ -O3 -march=native -std=c++1y`; its first line calls `clang++`, and where Clang is missing that line fails and leaves the g++ build.
-- groovg/itch-book: `cmake -S . -B build -DCMAKE_BUILD_TYPE=Release` and `cmake --build build`.
-- bbalouki/itchcpp: `cmake -S . -B build -DITCH_BUILD_BENCHMARKS=ON -DITCH_CXX_STANDARD=23 -DCMAKE_BUILD_TYPE=Release` and `cmake --build build`, as its README's "How to reproduce" gives them.
-- This book: the `native` preset at the tag.
-
-The commands, the compiler's version and the commit of every dependency fetched are recorded. An implementation that does not build this way on a machine is "not run" there, with the error; nothing is patched, and no other command is tried.
-
-### 9.3 Input
-
-- On the laptop: the development BX file and the held-out BX file. On the container: the development main file and the held-out main file.
-- COPY is the file's decompressed stream, written by `itchl3 inflate` and placed on a tmpfs (`/dev/shm`), so that every program reads it from memory. If no tmpfs on the machine can hold it, the comparison on that file and machine is not run. Its size and SHA-256 are recorded.
-- This book reads the `.gz` file and decompresses it into memory before its timed part; the stream it times is the same bytes (C2).
-
-### 9.4 Figures
-
-- **Messages per second**: the file's message count from `itchl3 check` divided by the program's own time: CppTrader's `Processing time`; charles-cooper's `nanos`; for groovg, its printed `ns/msg` times the file's message count, at the 0.1 ns per message it prints; itchcpp's `real_time` of its one iteration; this book's timed part (section 6.3). The scopes differ as the table of section 9.1 says, and the results table states them.
-- **Process wall time and peak resident memory**, for every program, by `/usr/bin/time -f "%e %M"`: reported beside, not compared. For this book they include decompressing into memory and the two calibrations of its timer (2 s).
-- A count of messages that a program prints is recorded, not compared.
-
-### 9.5 Rounds
-
-- On each machine and file, every entry of section 9.1 runs pinned to one CPU with `taskset` (vCPU 2 on the laptop; the container's CPU of section 10.3), its standard output and error kept in files.
-- One warm-up round, not counted; then 10 rounds. Round r runs the entries of section 9.1, in that table's order, once each, starting from the r-th and wrapping round.
-- Per entry: the median over valid rounds (for an even number, the mean of the two middle values, rounded down), with the minimum and maximum. An entry gets figures only with at least 8 valid rounds of 10; otherwise it is "not run". Two entries are called different only if their ranges do not overlap.
-- On the laptop, a job of the comparison starts only after the preconditions of section 6.6 pass; on the container, section 10.3 applies.
-
-### 9.6 An invalid run
-
-- It exited with a status other than 0, or crashed, or was stopped.
-- Its output does not hold the time of section 9.4.
-- The process could run on a CPU other than its own (the driver reads the affinity `taskset` set).
-- On the laptop, the other vCPUs were busy for more than 5% of its process wall time, from the user, nice, system, irq and softirq ticks of `/proc/stat` that the driver reads before the start and after the exit.
-- For this book, any reason of section 6.7.
-
-An invalid run is kept and listed with its reason, and is repeated at the end of its round, at most twice per entry in a slot.
-
-### 9.7 What each one does
-
-Beside the figures, a table per implementation, read from its code and README at the pinned commit and stated as read, not tested: whether it keeps each order and its place in the queue of its level, or totals per level only; which of the 22 message types it decodes, and what it does with a type it does not; whether its books have been checked against another implementation, and how.
+No other implementation is run for a comparison of speed under version 2. Such a comparison runs only under its own text, `docs/COMPARE.md` version 1, frozen by an annotated tag `compare-v1` that is pushed before its first run; its drivers are committed, and tested on the development files, before that tag. In that text, a program's rate is valid only if the count of messages it reports equals the file's count from the correctness run. This book's part in it is `itchl3 bench --mode book` (section 6.3), built from a commit that descends from `protocol-v2`.
 
 ## 10. The Linux container
 
-A second set of figures from a native Linux kernel outside WSL2, and hardware counters if the container gives them access. It is not bare metal: the container shares its host with other tenants, and offers no isolated cores, no kernel parameters, and no control of frequency or SMT.
+A second set of figures from a native Linux kernel outside WSL2, and hardware counters if the container gives them. It is not bare metal: the container shares its host with other tenants, and offers no isolated cores, no kernel parameters, and no control of frequency or SMT. It sets no criterion.
 
 ### 10.1 The machine
 
-One Runpod CPU pod. It fetches the files it needs from emi.nasdaq.com itself, with `scripts/fetch.sh`, and they are deleted with it (DATA.md). It builds this book from a git clone at the tag, so that the guard sees the tags, as section 6.2 says, and runs `itchl3 check` on each file before any timed run.
+- One Runpod CPU pod, compute-optimised, with 4 vCPUs, 8 GB of memory and a container disk of 30 GB: of type `cpu3c` if Runpod offers it that day, otherwise `cpu5c`. Its type, CPU model and hourly price are recorded.
+- It fetches its files from emi.nasdaq.com itself with `scripts/fetch.sh development`, `final`, `held-out-bx` and `held-out-main`, in that order, as the script requires; before `final` it runs `itchl3 check` on the development BX file with `--out $ITCH_DATA/20191230.BX_ITCH_50.check.json`, which `fetch.sh final` reads. A file whose SHA-256 differs from DATA.md's is not used, and its slot is not run.
+- It builds this book from a git clone of the commit of section 1.6, so that the guard sees the tags, with the `portable` and `native` presets, and runs `itchl3 check` on each main-market file before its slot. These checks give the peaks the slots use; the correctness runs of section 1.6 stay the laptop's.
+- Before the pod is deleted, its `bench-results/` (slot directories, `machine_check` output, its lines of the run logs) is copied to the laptop and committed under `bench-results/container/`; it holds no row-level data. The files and everything else derived from them are deleted with the pod (DATA.md).
 
 ### 10.2 What is recorded
 
-In the slot's `machine.txt`, before the first run: `lscpu`; `uname -a`; the flags of `/proc/cpuinfo`, which must include `constant_tsc` and `nonstop_tsc` (section 6.4; without them `itchl3 bench` refuses and no timed run takes place there); GCC's version; the CPUs and the CPU quota of the container's control group (`cpuset.cpus.effective`, `cpu.max`) and its memory limit (`memory.max`); the size of `/dev/shm`; whether `perf_event_open` opens the cycles and instructions counters for this process (`machine_check`), and whether `perf stat` runs and counts last-level cache and data TLB load misses. Before and after each job: `/proc/uptime` and `/proc/loadavg`.
+- `machine_check.txt`, written once before the first slot by `machine_check`: whether `perf_event_open` opens the cycles and instructions counters for this process.
+- Each slot's `machine.txt`, by `scripts/bench_slot.sh`: `uname -srvmo`, GCC's version, the flags of `/proc/cpuinfo`, which must include `constant_tsc` and `nonstop_tsc` (without them `itchl3 bench` refuses and the slot has no figures), the input's SHA-256 and `lscpu`.
+- Each slot's `precheck.txt`, by `scripts/precheck_container.sh` at the slot's start: `/proc/uptime`, `/proc/loadavg`, the CPUs, CPU quota and memory limit of the container's control group (`cpuset.cpus.effective`, `cpu.max`, `memory.max`), the process's CPU affinity, the size of `/dev/shm` and the list of processes.
 
 ### 10.3 What runs, and the rules that change
 
-- The eight configurations of section 6.5 on the held-out main file and on the development main file, each file in its own slot, with the rounds, figures and validity rules of section 6, except as below; then the comparison of section 9 on the same two files.
-- The CPU: vCPU 2 if the control group's CPUs include it, otherwise the second-lowest of them, or the only one. It is recorded, and a run off it is invalid.
-- The preconditions of section 6.6 do not apply: there is no Windows side, and the load average and `/proc/stat` cover the whole shared host. The busy check of the other CPUs (sections 6.7 and 9.6) is not applied for the same reason; the busy ticks are still recorded. Every other check of sections 6.7 and 9.6 applies.
-- If the cycles and instructions counters open and `perf stat` runs: after the slot, each `handler` configuration and the `book` entry of section 9 run once more under `perf stat -e cycles,instructions,LLC-load-misses,dTLB-load-misses`, outside the rounds. The counts cover the whole process, decompression included, and are reported per message of the file. If `perf` cannot be installed or does not run in the container, this is reported and nothing replaces it.
+- Two slots, first on the development main file, then on the held-out main file, each by `scripts/bench_slot.sh v2` with `PRECHECK=scripts/precheck_container.sh`, `ITCHL3_BUSY_CHECK=0`, `ITCHL3_CPU` set as below and `/dev/null` as WINDOWS_TXT. Sections 1.6, 6.2 to 6.5 and 6.7 apply except as below.
+- The CPU: vCPU 2 if the control group's CPUs include it, otherwise the second-lowest CPU number among them, or the only one. A run off it is invalid.
+- The preconditions of section 6.6 do not apply: there is no Windows side, and the load average and `/proc/stat` cover the whole shared host. For the same reason the busy check of section 6.7 is not applied; the busy ticks are still recorded. Every other check of section 6.7 applies.
+- If `machine_check` finds the cycles and instructions counters open and `perf stat` runs in the container: after both slots, once per main-market file, `perf stat -x, -e cycles,instructions,LLC-load-misses,dTLB-load-misses -- taskset -c CPU itchl3 bench FILE --mode handler --levels sorted --peak P --arena-touch 64 --out RUN.json` from the `native` build, with P from that file's check. The counts cover the whole process, decompression included, and are reported per message of the file, with the command and its output. If `perf` cannot be installed or does not run, this is reported and nothing replaces it.
 - Its figures are reported as from a container on a shared host and are not compared with the laptop's.

@@ -1,6 +1,6 @@
 # Run at every build (cmake -P) by the build_info target: records the commit, whether the tree is
 # clean and whether the commit contains the tags protocol-freeze and protocol-v2, for the guard of
-# PROTOCOL.md 1.4 and the held-out files of v2 (CLAUDE.md).
+# PROTOCOL.md 1.4 and the held-out files of version 2 (PROTOCOL.md version 2, section 1.4).
 # A tree without git metadata (an archive copy) records an unknown commit that lacks the tag.
 # Inputs: SOURCE_DIR, OUTPUT.
 find_package(Git QUIET)

@@ -275,8 +275,8 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
       std::fputs("itchl3: on the final file or a held-out file, check needs --out PATH\n", stderr);
       return 2;
     }
-    if (final_file && a->mode == BenchMode::kHandlerMemory) {
-      std::fputs("itchl3: handler-memory runs only on the development file (PROTOCOL.md 6.3)\n",
+    if ((final_file || held_out) && a->mode == BenchMode::kHandlerMemory) {
+      std::fputs("itchl3: handler-memory runs only on the development files (PROTOCOL.md 6.3)\n",
                  stderr);
       return 2;
     }
