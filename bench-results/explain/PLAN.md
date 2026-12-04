@@ -1,6 +1,6 @@
 # Explaining three v1 results: plan
 
-Written 2026-12-04 from 05:07:23Z (`date -u`), before any run of these experiments on either file. The code is in `code/` beside this file. Results go to RESULTS.md.
+Written 2026-12-04 from 05:07:23Z to 05:21Z (`date -u`), before any run of these experiments on either file. The code is in `code/` beside this file. Results go to RESULTS.md.
 
 v1 left three results unexplained (BENCHMARKS.md section 9): the development file ran the book 3.55 times faster than the final file (Limit 6); `portable` decoded faster than `native` (Limit 7); and no memory figure exists (Limit 11). A fourth question comes from the code: whether the tail of the time per message and its maximum come from page faults (the pool, the index and the level arena are mapped on first touch: include/itchbook/orders.hpp:35 and 88, include/itchbook/arena.hpp:26) and from the System Event digest (include/itchbook/handler.hpp:194). Each experiment below changes one factor and states its prediction and decision rule before it runs.
 
@@ -35,7 +35,7 @@ Configurations, all on BX, `native`, sorted array (job `bx`): `handler` and `lat
 
 Measure. Time per message t = 10^12 / median messages per second, in picoseconds. Share of the gap = (t(BX, 1924078) − t(BX, 76126)) / (t(final) − t(BX, 76126)), computed for the prefaulted and the lazy pair (`e1` in `summary.json`, per mille). The same for latency p50 and p99. Also reported: whether the BX figure falls below the geometric middle of the two files (T_b² ≤ T_s × T_f), at least half of the gap on a log scale (12 million on v1's figures).
 
-Prediction. Prefaulted share 300 to 700 per mille, most likely near 500: each add probes a fresh line of the 64 MiB index and misses the 12 MiB L3 (adds are 42% of BX's messages), and index pages spread over 16,384 pages miss the TLB; the live lines (76,126) still fit in L3, which the final file's do not. Lazy share 150 to 250 per mille higher, from the first-touch faults. Prefaulting at peak 76126 raises BX's throughput by 2% to 6% (about 3,700 faults inside the loop).
+Prediction. Prefaulted share 300 to 700 per mille, most likely near 500: each add probes a fresh line of the 64 MiB index and misses the 12 MiB L3 (adds are 42% of BX's messages), and the index's 16,384 pages exceed the TLB's reach; the lines that hold live orders (at most 76,126, about 4.6 MiB) still fit in L3, which the final file's do not. Lazy share 150 to 250 per mille higher, from the first-touch faults. Prefaulting at peak 76126 raises BX's throughput by 2% to 6% (about 3,700 faults inside the loop).
 
 Decision rule, prefaulted share s, its two configurations' ranges apart:
 - s ≥ 500: the index's spread over 64 MiB on 4 KiB pages accounts for most of the gap; A2's working-set changes (huge pages, a smaller or paged index) target the main cause.
@@ -51,7 +51,7 @@ Three measurements:
 - E2b, attribution, the probe, one run each (job `probe`): final file at 1924078; BX at 76126 and at 1924078. Reported: faults inside messages and outside them (decompression into the block buffer), messages with at least one fault, by type; how many of the slowest messages/10,000 had a fault; p50 to p99.99 and maximum of messages with and without a fault; the time of faulting messages as a share of all message time.
 - E2c, intervention: `latency-native` on the final file, lazy against prefaulted, 5 rounds each (job `final-latency`).
 
-Prediction. On the final file 50,000 to 70,000 faults inside the loop: the pool's 15,032 pages once (fresh slots taken in order up to the peak), the index's 16,384 pages twice, and 5,000 to 20,000 arena pages; 37,000 to 52,000 faulting messages, more than the 26,874 above p99.99. At least 90% of the slowest messages/10,000 have a fault; messages without a fault have p99.99 below 3,000 ns. Prefaulted p99.99 below 3,000 ns, lazy near 15,000 ns, ranges apart; p50 and p99 no difference shown; the maximum stays the System Event digest. On BX at 76126, 3,500 to 4,000 faults inside the loop (an earlier count on the same code gave 3,725). Faults cost 1% to 4% of the final file's message time.
+Prediction. On the final file 50,000 to 70,000 faults inside the loop: the pool's 15,032 pages once (fresh slots taken in order up to the peak), the index's 16,384 pages twice, and 5,000 to 20,000 arena pages; 37,000 to 52,000 faulting messages, more than the 26,874 above p99.99. At least 90% of the slowest messages/10,000 have a fault; messages without a fault have p99.99 below 3,000 ns. Prefaulted p99.99 below 3,000 ns, lazy near 15,000 ns, ranges apart; p50 and p99 no difference shown; the maximum stays the System Event digest. On BX at 76126, 3,500 to 4,000 faults inside the loop (an earlier count on the same code gave 3,725); at 1924078, 33,000 to 36,000 (the index's 16,384 pages twice, the rest as at 76126). Faults cost 1% to 4% of the final file's message time.
 
 Decision rule:
 - E2b: if at least 900 per mille of the slowest messages/10,000 had a fault and faulting messages outnumber them, the p99.99 is a page-fault figure; if fewer than 500 per mille did, faults do not set it.
@@ -112,7 +112,9 @@ taskset -c 2 /usr/bin/time -o OUT.time -f '%e %U %S %M %R %F %c %w' \
   bin/probe data/FILE PEAK MARKET > OUT
 ```
 
-`code/explain.py schedule JOB` prints each job's full list (round, configuration, binary, arguments) and `run.sh` writes it to `JOB/schedule.txt` before the first run. Preparation, done before the slot, outside it: `git bundle` of the tag, `git archive` of this branch into `src/` of the work directory, `code/build.sh`; a test of the whole chain on a synthetic file (`tools/synth_a1.py`) under a fake slot marker, so no figure of either real file is seen before the runs.
+`code/explain.py schedule JOB` prints each job's full list (round, configuration, binary, arguments) and `run.sh` writes it to `JOB/schedule.txt` before the first run. Preparation, done before the slot, outside it: `git bundle` of the tag, `git archive` of this branch into `src/` of the work directory, `code/build.sh` (four builds, 0 warnings each, 05:10Z); `code/smoke.sh`, every job on a synthetic file (`tools/synth_a1.py`) under a fake slot marker, so no figure of either real file is seen before the runs (05:10Z to 05:20Z: 224 runs, the prefault shim touched 679,542,785 bytes in 7 allocations per run, the summary computed).
+
+The slot needs WSL idle. During the synthetic test other work in WSL kept two vCPUs busy, and the busy check of PROTOCOL.md 6.7 marked 219 of the 224 runs invalid, as it should; in the slot the precheck's load average below 0.50 stops a job before it starts. The job `final-latency` holds the machine about 18 minutes, the longest of the five.
 
 ## Logs and files
 

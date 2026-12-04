@@ -219,12 +219,13 @@ def summarise(job, c, entries):
     rounds = bs.rounds_of(c["mode"])
     out = {"valid_rounds": len(valid), "rounds": rounds, "figures": len(valid) >= bs.MIN_VALID[rounds]}
     out["invalid"] = [{"round": e["round"], "attempt": e["attempt"], "reason": e["reason"]} for e in mine if not e["valid"]]
+    # Counts and memory do not depend on timing: every run of the configuration, warm-up included.
+    every = [e["resources"] for e in entries if e["job"] == job and e["config"] == c["name"] and e["resources"]]
+    out["every_run"] = {k: figure([r[k] for r in every]) for k in ("minflt", "majflt", "maxrss_kib")}
     if not out["figures"]:
         return out
     es = [valid[r] for r in sorted(valid)]
     out["messages_per_second"] = figure([e["messages_per_second"] for e in es if "messages_per_second" in e])
-    for k in ("minflt", "maxrss_kib", "majflt"):
-        out[k] = figure([e["resources"][k] for e in es if e["resources"]])
     if c["mode"] == "latency":
         runs = [load(os.path.join("explain", e["file"])) for e in es]
         out["latency_ns"] = {p: figure([r["latency"]["all"][p] for r in runs]) for p in bs.PERCENTILES}
@@ -248,6 +249,8 @@ def e1(cf):
         return {"note": "a configuration without figures"}
     m = {k: x["messages_per_second"] for k, x in (("s", s), ("b", b), ("spf", spf), ("bpf", bpf), ("f", f))}
     gap = ps(m["f"]["median"]) - ps(m["s"]["median"])
+    if gap <= 0:
+        return {"note": "the final file was not slower than BX in this slot", "medians": {k: v["median"] for k, v in m.items()}}
     out = {
         "ps_per_message": {k: ps(v["median"]) for k, v in m.items()},
         "gap_ps": gap,
