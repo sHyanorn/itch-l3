@@ -223,4 +223,23 @@ TYPED_TEST(BookRules, AFullLevelArenaStopsTheRunAndRollsTheAddBack) {
   EXPECT_EQ(h->book().slot_of(live + 1), kNil);
 }
 
+// With digest_at_events off, a System Event records no digest until record_digest() is called,
+// and the digest it then records is the one the study would have recorded itself.
+TYPED_TEST(BookRules, ADigestCanBeTakenAfterItsSystemEvent) {
+  StudyConfig config = small_config();
+  auto at_events = std::make_unique<StudyOf<TypeParam>>(config);
+  config.digest_at_events = false;
+  auto later = std::make_unique<StudyOf<TypeParam>>(config);
+  Stream s = open_market();
+  s.add(1, 1, 'B', 100, kP).system_event('M');
+  feed(*at_events, s);
+  feed(*later, s);
+  EXPECT_EQ(at_events->digest_count, 4u);
+  EXPECT_EQ(later->digest_count, 0u);
+  later->record_digest();
+  ASSERT_EQ(later->digest_count, 1u);
+  EXPECT_EQ(later->digests[0].event, 'M');
+  EXPECT_EQ(later->digests[0].digest, at_events->digests[3].digest);
+}
+
 }  // namespace

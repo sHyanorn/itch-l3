@@ -49,6 +49,8 @@ struct BenchResult {
   std::uint64_t wall_ns = 0;  // modes with a book: from opening the file to the last message
   std::vector<CycleHistogram> latency;  // latency: one per type, then one over all messages
   std::vector<EventDigest> digests;     // modes with a book
+  // The time of each digest, in cycles, taken right after its System Event outside the timed part.
+  std::vector<std::uint64_t> digest_cycles;
   // For the busy check of section 6.7: the vCPUs the process may run on, the busy ticks of
   // /proc/stat summed over every other vCPU between the start and the end of the run, and the
   // run's wall time over the same interval.

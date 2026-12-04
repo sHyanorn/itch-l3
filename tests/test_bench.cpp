@@ -113,6 +113,9 @@ TEST_F(Bench, TheModesWithABookGiveCheckDigestsOnEveryStructure) {
         EXPECT_EQ(r.digests[i].event, check_->book.digests[i].event);
         EXPECT_EQ(r.digests[i].digest, check_->book.digests[i].digest);
       }
+      // Each digest was timed apart, outside the timed part.
+      ASSERT_EQ(r.digest_cycles.size(), r.digests.size());
+      for (const std::uint64_t c : r.digest_cycles) EXPECT_GT(c, 0u);
       EXPECT_GT(r.cycles, 0u);
       EXPECT_GE(r.wall_ns, cycles_to_ns(r.cycles, r.hz()) / 2);
     }
@@ -172,6 +175,7 @@ TEST_F(Bench, TheCommandWritesItsReport) {
   EXPECT_NE(json.find("\"messages\":" + std::to_string(check_->completeness.messages) + ","),
             std::string::npos);
   EXPECT_NE(json.find("\"digests\":[{\"event\":\"O\""), std::string::npos);
+  EXPECT_NE(json.find("\"digest_times\":[{\"event\":\"O\",\"cycles\":"), std::string::npos);
   EXPECT_FALSE(std::filesystem::exists(out + ".log"));  // not the final file: no run log
 }
 

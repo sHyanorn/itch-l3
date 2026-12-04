@@ -192,6 +192,9 @@ struct StudyConfig {
   std::uint32_t window = 256;  // ArrayLevels only
   char market = 'Q';           // the file's own market code in Operational Halt messages
   bool check_invariants_at_events = true;
+  // Off, the study records no digest at a System Event until record_digest() is called, so a
+  // benchmark can compute it outside its timed part.
+  bool digest_at_events = true;
 
   BookConfig book() const noexcept {
     return {orders, index_slots, arena_bytes, LevelsConfig{window}};
@@ -199,7 +202,7 @@ struct StudyConfig {
 };
 
 // Reads messages into the book with R-a's counters attached, and at every System Event checks the
-// invariants (if configured) and records the state digest.
+// invariants and records the state digest, each if configured.
 template <template <class> class L>
   requires PriceLevelsFamily<L>
 class Study {
@@ -223,8 +226,9 @@ class Study {
 
   void operator()(const SystemEvent& m) {
     book_.listener().on(m);
+    last_event_ = m.event_code;
     if (config_.check_invariants_at_events) book_.check_invariants();
-    if (digest_count < digests.size()) digests[digest_count++] = {m.event_code, digest(book_)};
+    if (config_.digest_at_events) record_digest();
   }
   void operator()(const StockTradingAction& m) { book_.listener().on(m); }
   void operator()(const OperationalHalt& m) { book_.listener().on(m); }
@@ -235,6 +239,11 @@ class Study {
 
   const BookType& book() const noexcept { return book_; }
   const RaCounts& counts() const noexcept { return book_.listener(); }
+
+  // Records the digest of every book under the last System Event's code.
+  void record_digest() {
+    if (digest_count < digests.size()) digests[digest_count++] = {last_event_, digest(book_)};
+  }
 
   // Empties the books and counters, keeping the memory (for the fuzz targets).
   void reset() {
@@ -250,6 +259,7 @@ class Study {
   StudyConfig config_;
   BookType book_;
   std::uint64_t offset_ = 0;
+  char last_event_ = 0;
 };
 
 extern template class Study<MapLevels>;

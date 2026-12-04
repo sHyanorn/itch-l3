@@ -136,9 +136,13 @@ void time_decode(BenchResult& r, const std::string& path) {
 }
 
 // Framing, decoding and the book are timed block by block; in latency mode each message as well.
+// The state digest after each System Event is timed apart and left out of both.
 template <bool kPerMessage, template <class> class L, class Source>
-void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames) {
+void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
+                 std::array<std::uint64_t, 32>& digest_cycles) {
+  std::size_t digests = 0;
   while (frames.fill() > 0) {
+    std::uint64_t excluded = 0;
     const std::uint64_t t0 = read_tsc();
     frames.parse([&](std::uint64_t off, Payload p) {
       if (p.empty()) return;
@@ -152,15 +156,25 @@ void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames) {
         study.on_payload(off, p);
       }
       ++r.messages;
+      if (p[0] == SystemEvent::kType) [[unlikely]] {
+        const std::uint64_t a = read_tsc();
+        study.record_digest();
+        const std::uint64_t d = read_tsc() - a;
+        excluded += d;
+        if (digests < digest_cycles.size()) digest_cycles[digests++] = d;
+      }
     });
-    r.cycles += read_tsc() - t0;
+    r.cycles += read_tsc() - t0 - excluded;
   }
   r.stream_bytes = frames.stream_bytes();
 }
 
 template <template <class> class L>
 void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
-  auto study = std::make_unique<Study<L>>(o.study);
+  StudyConfig config = o.study;
+  config.digest_at_events = false;  // time_frames takes each digest outside the timed part
+  auto study = std::make_unique<Study<L>>(config);
+  std::array<std::uint64_t, 32> digest_cycles{};  // filled while timing, so no allocation then
   if (o.mode == BenchMode::kLatency) r.latency.resize(kMessageTypes.size() + 1);
   const std::uint64_t open_ns = monotonic_ns();
   GzipReader gz(path);
@@ -175,13 +189,13 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
     }
     MemorySource source(all.data(), all.size());
     FrameReader<MemorySource> frames(source);
-    time_frames<false>(r, *study, frames);
+    time_frames<false>(r, *study, frames, digest_cycles);
   } else {
     FrameReader<GzipReader> frames(gz);
     if (o.mode == BenchMode::kLatency) {
-      time_frames<true>(r, *study, frames);
+      time_frames<true>(r, *study, frames, digest_cycles);
     } else {
-      time_frames<false>(r, *study, frames);
+      time_frames<false>(r, *study, frames, digest_cycles);
     }
   }
   r.wall_ns = monotonic_ns() - open_ns;
@@ -189,6 +203,8 @@ void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
   r.input_bytes = gz.compressed_bytes();
   r.digests.assign(study->digests.begin(),
                    study->digests.begin() + static_cast<std::ptrdiff_t>(study->digest_count));
+  r.digest_cycles.assign(digest_cycles.begin(),
+                         digest_cycles.begin() + static_cast<std::ptrdiff_t>(r.digests.size()));
 }
 
 }  // namespace
@@ -322,7 +338,18 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
     }
     j.end_object().end_object();
   }
-  if (has_book(r.mode)) write_digests(j, r.digests);
+  if (has_book(r.mode)) {
+    write_digests(j, r.digests);
+    // Each digest's time, outside the timed part: added to cycles, it gives the work of a timed
+    // part that holds the digests, as v1 timed them.
+    j.begin_array("digest_times");
+    for (std::size_t i = 0; i < r.digests.size() && i < r.digest_cycles.size(); ++i) {
+      j.begin_object().value("event", std::string(1, r.digests[i].event));
+      j.value("cycles", r.digest_cycles[i]).value("ns", cycles_to_ns(r.digest_cycles[i], hz));
+      j.end_object();
+    }
+    j.end_array();
+  }
 
   j.begin_object("vcpus").begin_array("pinned");
   for (const std::uint32_t c : r.pinned) j.value("", std::uint64_t{c});
