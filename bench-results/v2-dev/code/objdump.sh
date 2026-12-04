@@ -21,7 +21,7 @@ for label in "$@"; do
     {
       echo "$head"
       echo "out of line, with size in bytes:"
-      nm -C -S --size-sort "$bin" | grep -E ' [tTwW] .*dispatch<' |
+      nm -C -S --size-sort "$bin" | { grep -E ' [tTwW] .*dispatch<' || true; } |
         sed -E 's/^[0-9a-f]+ ([0-9a-f]+) . /\1 /; s/\(std::span.*//; s/\(unsigned char const\*.*//' |
         awk '{printf "  %d %s\n", strtonum("0x" $1), substr($0, index($0, " ") + 1)}' | cut -c1-160
       echo "callers (function: calls):"
