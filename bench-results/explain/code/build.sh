@@ -5,12 +5,12 @@
 # the prefault shim and the probe, the inputs as links and the two correctness reports. Builds
 # happen here only: a run on the final file writes clone/bench-results/final/runs.jsonl, after
 # which the tree is no longer clean and a rebuild would record that.
-# Usage: build.sh REPO BRANCH_COMMIT, from the work directory (REPO: a git repository with the
-#        tag; BRANCH_COMMIT: the commit whose bench-results/explain/code is used; environment:
+# Usage: build.sh BUNDLE, from the work directory (BUNDLE: `git bundle` of the tag; the commit
+#        whose files are used is extracted beforehand into src/ by git archive; environment:
 #        DEPS, CMAKE_BIN, BX_FILE, FINAL_FILE, as the lines below say)
 set -euo pipefail
-[ $# -eq 2 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
-REPO=$1 CODE_COMMIT=$2
+[ $# -eq 1 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
+REPO=$1
 WORK=$PWD
 DEPS=${DEPS:?the directory with the pinned sources of googletest, benchmark, zlib-ng and zlib}
 TAG_COMMIT=416edacad1434192fbdb8d4df7802b4f96cafb02
@@ -24,10 +24,9 @@ git -C clone checkout -q --detach protocol-freeze
 [ -z "$(git -C clone status --porcelain)" ] || { echo "clone is not clean" >&2; exit 1; }
 [ ! -e clone/bench-results/final/runs.jsonl ] || { echo "clone already ran the final file" >&2; exit 1; }
 
-git -C "$REPO" -c core.autocrlf=false archive "$CODE_COMMIT" bench-results/explain/code |
-  tar -x --strip-components=3 -C code
-git -C "$REPO" archive "$CODE_COMMIT" bench-results/dev-slot-1/slot.check.json | tar -x -O > check/bx.check.json
-git -C "$REPO" archive "$CODE_COMMIT" bench-results/final/check.json | tar -x -O > check/final.check.json
+cp src/bench-results/explain/code/* code/
+cp src/bench-results/dev-slot-1/slot.check.json check/bx.check.json
+cp src/bench-results/final/check.json check/final.check.json
 ln -sfn "${BX_FILE:?the path of 20191230.BX_ITCH_50.gz}" data/20191230.BX_ITCH_50.gz
 ln -sfn "${FINAL_FILE:?the path of 12302019.NASDAQ_ITCH50.gz}" data/12302019.NASDAQ_ITCH50.gz
 
