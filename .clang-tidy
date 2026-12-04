@@ -1,7 +1,7 @@
 # Run by CI over compile_commands.json (D019). Left out: checks that flag what this code does on
 # purpose (pointer arithmetic over frames and blocks, offsets and lengths from the specification,
 # public result counters, decoded messages without default values, non-owning references kept as
-# members, calloc for the lazily zeroed order index, options the argument parser has checked) and
+# members, malloc and calloc in the test allocation counter, options the argument parser has checked) and
 # checks of style only.
 Checks: >
   -*,

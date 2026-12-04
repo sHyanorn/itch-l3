@@ -42,6 +42,7 @@ Build and test:
 ```bash
 cmake --preset native && cmake --build --preset native && ctest --preset native
 cmake --preset debug-asan && cmake --build --preset debug-asan && ctest --preset debug-asan
+scripts/lint.sh  # ruff, clang-format and, with clang-tidy-18, clang-tidy, as CI runs them
 ```
 
 Fetch the development file and check it (fetched whole, once; its size is checked against [docs/DATA.md](docs/DATA.md) and its hashes recorded):
