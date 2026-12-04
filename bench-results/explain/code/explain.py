@@ -37,8 +37,6 @@ FLAGS = {
     "native": "-O3 -march=native -DNDEBUG",
     "o2native": "-O2 -march=native -DNDEBUG",
     "o3": "-O3 -DNDEBUG",
-    "o2tune": "-O2 -mtune=native -DNDEBUG",
-    "o2isa": "-O2 -march=native -mtune=generic -DNDEBUG",
 }
 BX = "data/20191230.BX_ITCH_50.gz"
 FINAL = "data/12302019.NASDAQ_ITCH50.gz"
@@ -67,7 +65,6 @@ JOBS = {
         + DECODE4,
         "once": [],
     },
-    "e3b": {"file": BX, "configs": [bench(b, "decode") for b in ("portable", "o2tune", "o2isa", "o2native")], "once": []},
     "final-decode": {"file": FINAL, "configs": DECODE4, "once": []},
     "final-handler": {
         "file": FINAL,
@@ -334,8 +331,6 @@ def summary():
                 item["probe"] = load(os.path.join("explain", e["file"]))
             once.setdefault(key, []).append(item)
     out = {"configs": cf, "once": once, "e1": e1(cf), "e3_bx": e3(cf, "bx"), "e3_final": e3(cf, "final-decode")}
-    if any(c["figures"] for k, c in cf.items() if k.startswith("e3b/")):
-        out["e3b"] = {b: effect(cf, "e3b", "portable", b) for b in ("o2tune", "o2isa", "o2native")}
     e2c = [cf[f"final-latency/latency-native-p1924078{s}"] for s in ("", "-pf")]
     if all(x["figures"] for x in e2c):
         out["e2c"] = {

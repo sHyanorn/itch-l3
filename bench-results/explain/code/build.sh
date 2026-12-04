@@ -47,11 +47,10 @@ build portable portable
 build native native
 build o2native portable "-O2 -march=native -DNDEBUG"
 build o3 portable "-O3 -DNDEBUG"
-build o2tune portable "-O2 -mtune=native -DNDEBUG"
-build o2isa portable "-O2 -march=native -mtune=generic -DNDEBUG"
 [ -z "$(git -C clone status --porcelain)" ] || { echo "clone not clean after building" >&2; exit 1; }
 
-gcc -march=native -Q --help=target | grep -E '^ +-m(arch|tune)=' > logs/march-native.txt
+# What -march=native expands to on this CPU (the options the compiler proper receives).
+gcc -march=native -E -v - < /dev/null 2>&1 | grep -m1 cc1 > logs/march-native.txt
 nice -n 19 gcc -O2 -shared -fPIC -Wall -Wextra -o bin/prefault.so code/prefault.c
 lib=clone/build/native
 nice -n 19 g++ -std=c++20 -O3 -march=native -DNDEBUG -Wall -Wextra -Iclone/include code/probe.cpp \

@@ -6,6 +6,7 @@
 # Usage: job.sh JOB
 set -uo pipefail
 [ $# -eq 1 ] || { sed -n '2,6p' "$0" >&2; exit 2; }
+export MSYS_NO_PATHCONV=1  # Git Bash must pass the WSL paths below unchanged
 JOB=$1
 # Environment: MARKER and MARKER_WSL, the slot marker file as Git Bash and as WSL see it; PRE and
 # PRE_WSL, a directory for the Windows prechecks, likewise; WORK_WSL, the work directory in WSL.

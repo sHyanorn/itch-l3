@@ -11,8 +11,10 @@
 set -euo pipefail
 [ $# -eq 2 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
 JOB=$1 WINDOWS=$2
-WORK=$(cd "$(dirname "$0")/.." && pwd)
+# WORK_DIR and PRECHECK are overridden only by the test on a synthetic file.
+WORK=${WORK_DIR:-$(cd "$(dirname "$0")/.." && pwd)}
 MARKER=${MARKER:?the slot marker file}
+PRECHECK=${PRECHECK:-clone/scripts/precheck.sh}
 CPU=2
 cd "$WORK"
 OUT=explain/$JOB
@@ -24,15 +26,17 @@ mkdir -p "$OUT"
 n=1
 while [ -e "$OUT/precheck-windows-$n.txt" ]; do n=$((n + 1)); done
 tr -d '\r' < "$WINDOWS" > "$OUT/precheck-windows-$n.txt"
-bash clone/scripts/precheck.sh "$OUT" "$OUT/precheck-windows-$n.txt" || exit 3
+bash "$PRECHECK" "$OUT" "$OUT/precheck-windows-$n.txt" || exit 3
 mkdir -p "$OUT/runs"
 explain schedule "$JOB" > "$OUT/schedule.txt"
 {
   echo "# Job $JOB started $(date -u +%FT%TZ)"
+  echo "precheck: $PRECHECK"
   echo "clone: $(git -C clone rev-parse HEAD), clean: $([ -z "$(git -C clone status --porcelain)" ] && echo yes || echo no)"
   echo "pinned to vCPU $CPU"
   uname -srvmo
   gcc --version | head -1
+  echo "gcc -march=native passes: $(cat logs/march-native.txt)"
   grep -m1 '^flags' /proc/cpuinfo
   echo "transparent_hugepage: $(cat /sys/kernel/mm/transparent_hugepage/enabled)"
   free -m
