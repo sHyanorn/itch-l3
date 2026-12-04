@@ -31,11 +31,6 @@ class InvariantError : public std::logic_error {
   using std::logic_error::logic_error;
 };
 
-// How many frames ahead of the one being applied a reader passes frames to Book::prefetch: at
-// about 40 ns per message, 8 frames are more than 300 ns ahead, longer than a memory access, and
-// few enough that the lines fetched stay in L1.
-inline constexpr std::size_t kPrefetchAhead = 8;
-
 struct BookConfig {
   std::uint32_t orders = 8'388'608;  // D007: the correctness run's pool and index
   std::uint32_t index_slots = 16'777'216;
@@ -130,28 +125,6 @@ class Book {
   void apply(std::uint64_t offset, const M& m) {
     offset_ = offset;
     (*this)(m);
-  }
-
-  // Starts loading the index slots that a message some frames ahead will search first: its
-  // reference, and a replace's new reference. Its length is not checked yet, so a payload whose
-  // length the table does not give is left alone.
-  void prefetch(Payload p) const noexcept {
-    if (p.empty() || p.size() != kMessageLength[p[0]]) return;
-    switch (p[0]) {
-      case 'U':
-        index_.prefetch(load_be<std::uint64_t>(p.data() + 19));
-        [[fallthrough]];
-      case 'A':
-      case 'F':
-      case 'E':
-      case 'C':
-      case 'X':
-      case 'D':
-        index_.prefetch(load_be<std::uint64_t>(p.data() + 11));
-        return;
-      default:
-        return;
-    }
   }
 
   void operator()(const AddOrder& m) { add('A', m.h.locate, m.ref, m.side, m.shares, m.price); }

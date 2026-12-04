@@ -72,36 +72,6 @@ class FrameReader {
     read_ = 0;
   }
 
-  // parse, and before each frame calls ahead(payload) for every frame up to kAhead frames later in
-  // the block not passed to it yet, so that a reader can prefetch what those frames will touch.
-  // Each frame of the block goes to ahead once, in order, and before it goes to on_frame.
-  template <std::size_t kAhead, class OnFrame, class Ahead>
-  void parse_ahead(OnFrame&& on_frame, Ahead&& ahead) {
-    const std::size_t end = carry_ + read_;
-    std::size_t pos = 0;
-    std::size_t next = 0;  // the first frame not yet passed to ahead
-    std::size_t lead = 0;  // frames passed to ahead and not yet to on_frame
-    while (end - pos >= 2) {
-      const std::size_t len = load_be<std::uint16_t>(buf_.data() + pos);
-      if (end - pos - 2 < len) break;
-      while (lead <= kAhead && end - next >= 2) {
-        const std::size_t n = load_be<std::uint16_t>(buf_.data() + next);
-        if (end - next - 2 < n) break;
-        ahead(Payload(buf_.data() + next + 2, n));
-        next += 2 + n;
-        ++lead;
-      }
-      on_frame(offset_ + pos, Payload(buf_.data() + pos + 2, len));
-      --lead;
-      pos += 2 + len;
-    }
-    carry_ = end - pos;
-    std::memmove(buf_.data(), buf_.data() + pos, carry_);
-    offset_ += pos;
-    stream_bytes_ += read_;
-    read_ = 0;
-  }
-
   std::uint64_t stream_bytes() const noexcept { return stream_bytes_; }
 
  private:

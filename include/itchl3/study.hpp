@@ -237,9 +237,6 @@ class Study {
     book_.apply(offset_, m);
   }
 
-  // See Book::prefetch.
-  void prefetch(Payload payload) const noexcept { book_.prefetch(payload); }
-
   const BookType& book() const noexcept { return book_; }
   const RaCounts& counts() const noexcept { return book_.listener(); }
 

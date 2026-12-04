@@ -116,9 +116,6 @@ class OrderIndex {
   // The slot of the live order with this reference, or kNil.
   std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
 
-  // Starts loading the slot where a search for this reference begins.
-  void prefetch(std::uint64_t ref) const noexcept { __builtin_prefetch(&slots_[home(ref)]); }
-
   // Throws CapacityError unless one more reference fits.
   void ensure_room() const {
     if (size_ + 1 > limit_) {

@@ -107,10 +107,8 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   try {
-    while (frames.fill() > 0) {
-      frames.template parse_ahead<kPrefetchAhead>(
-          [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); },
-          [&](Payload p) { study->prefetch(p); });
+    while (frames.next_block(
+        [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); })) {
     }
     if (gz.members() == 0) throw GzipError("no gzip member in the input");
     r.c1 = Status::kMet;

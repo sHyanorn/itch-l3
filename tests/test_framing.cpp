@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 
-#include <algorithm>
 #include <tuple>
 #include <vector>
 
@@ -106,38 +105,6 @@ TEST(FrameReader, FillThenParseGivesWhatNextBlockGives) {
   FrameReader<MemorySource> reader(cut, 16);
   EXPECT_THROW(while (reader.fill() > 0) reader.parse([](std::uint64_t, Payload) {}),
                TruncatedStream);
-}
-
-// parse_ahead gives on_frame what parse gives, and passes every frame to ahead once, in order and
-// before on_frame; within a block, up to 2 frames further ahead (the lookahead of this test).
-TEST(FrameReader, ParseAheadPassesEachFrameAheadOnceAndFirst) {
-  const Bytes b = sample_stream().bytes;
-  const auto expected = reference_frames(b);
-  for (std::size_t block = 1; block <= b.size(); ++block) {
-    MemorySource src(b.data(), b.size());
-    FrameReader<MemorySource> reader(src, block);
-    std::vector<Frame> out;
-    std::vector<Bytes> ahead;
-    std::vector<std::size_t> ahead_before;  // frames passed to ahead when each frame was read
-    while (reader.fill() > 0) {
-      reader.parse_ahead<2>(
-          [&](std::uint64_t off, Payload p) {
-            ahead_before.push_back(ahead.size());
-            out.emplace_back(off, Bytes(p.begin(), p.end()));
-          },
-          [&](Payload p) { ahead.emplace_back(p.begin(), p.end()); });
-    }
-    ASSERT_EQ(out, expected) << "block " << block;
-    ASSERT_EQ(ahead.size(), expected.size()) << "block " << block;
-    for (std::size_t i = 0; i < expected.size(); ++i) {
-      EXPECT_EQ(ahead[i], std::get<1>(expected[i])) << "block " << block << " frame " << i;
-      EXPECT_GT(ahead_before[i], i) << "block " << block << " frame " << i;
-      // With the whole stream in one block, frame i is read once frames up to i + 2 went ahead.
-      if (block >= b.size()) {
-        EXPECT_EQ(ahead_before[i], std::min(i + 3, expected.size())) << "frame " << i;
-      }
-    }
-  }
 }
 
 TEST(FrameReader, ReportsAStreamEndingInsideAFrame) {

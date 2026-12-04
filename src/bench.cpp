@@ -165,30 +165,26 @@ void time_frames(BenchResult& r, Study<L>& study, FrameReader<Source>& frames,
   while (frames.fill() > 0) {
     std::uint64_t excluded = 0;
     const std::uint64_t t0 = read_tsc();
-    // Frames ahead go to the study's prefetch before each message, outside its own timing.
-    const auto ahead = [&study](Payload p) { study.prefetch(p); };
-    frames.template parse_ahead<kPrefetchAhead>(
-        [&](std::uint64_t off, Payload p) {
-          if (p.empty()) return;
-          if constexpr (kPerMessage) {
-            const std::uint64_t a = read_tsc();
-            study.on_payload(off, p);
-            const std::uint64_t d = read_tsc() - a;
-            r.latency[kTypeIndex[p[0]]].add(d);
-            r.latency.back().add(d);
-          } else {
-            study.on_payload(off, p);
-          }
-          ++r.messages;
-          if (p[0] == SystemEvent::kType) [[unlikely]] {
-            const std::uint64_t a = read_tsc();
-            study.record_digest();
-            const std::uint64_t d = read_tsc() - a;
-            excluded += d;
-            if (digests < digest_cycles.size()) digest_cycles[digests++] = d;
-          }
-        },
-        ahead);
+    frames.parse([&](std::uint64_t off, Payload p) {
+      if (p.empty()) return;
+      if constexpr (kPerMessage) {
+        const std::uint64_t a = read_tsc();
+        study.on_payload(off, p);
+        const std::uint64_t d = read_tsc() - a;
+        r.latency[kTypeIndex[p[0]]].add(d);
+        r.latency.back().add(d);
+      } else {
+        study.on_payload(off, p);
+      }
+      ++r.messages;
+      if (p[0] == SystemEvent::kType) [[unlikely]] {
+        const std::uint64_t a = read_tsc();
+        study.record_digest();
+        const std::uint64_t d = read_tsc() - a;
+        excluded += d;
+        if (digests < digest_cycles.size()) digest_cycles[digests++] = d;
+      }
+    });
     r.cycles += read_tsc() - t0 - excluded;
   }
   r.loop_minor_faults = minor_faults() - faults;
