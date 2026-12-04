@@ -15,7 +15,7 @@ ln -s "$WORK/clones" clones
 cp -r "$WORK/code" code
 cp "$WORK"/logs/march-native.txt "$WORK"/logs/runlog-lines-*.txt logs/
 python3 -I clones/split/tools/synth_a1.py synth.gz
-clones/base/build/native/itchl3 check synth.gz --market B --out check/bx.check.json > /dev/null || true
+clones/split/build/native/itchl3 check synth.gz --market B --out check/bx.check.json > /dev/null || true
 cp check/bx.check.json check/main.check.json
 ln -s ../synth.gz data/20191230.BX_ITCH_50.gz
 ln -s ../synth.gz data/12302019.NASDAQ_ITCH50.gz

@@ -33,6 +33,9 @@ import bench_summary as bs
 LABELS = {
     "base": "801025c891c9b4fbdaaa28dc81f25a17bd2f2804",
     "split": "22e3c402c1aaef8fb6db00c6889a42171294f789",
+    "inline": "7ac9d2d7cb3f99b4580d1fad5b9ba87d3f749f40",
+    "noinline": "7661bd7f202fdd9e41a948e362be1ffca1ce6ec5",
+    "search": "4fb133eb3abad2420676a34e6e05fbd0d87f6506",
 }
 FLAGS = {"portable": "-O2 -DNDEBUG", "native": "-O3 -march=native -DNDEBUG"}
 BX = "data/20191230.BX_ITCH_50.gz"
@@ -51,6 +54,11 @@ def pair(mode, preset="native", labels=("base", "split")):
     return [cfg(mode, preset, l) for l in labels]
 
 
+S2_DECODE = ("split", "inline", "noinline")  # noinline: measured, not kept (PLAN.md, inline)
+S2_BOOK = ("split", "inline", "search")
+S2_MAIN_DECODE = [cfg("decode", "native", l) for l in S2_DECODE] + [cfg("decode", "portable", "inline")]
+
+
 ALL = range(11)
 SLOTS = {
     "slot1": {
@@ -59,6 +67,22 @@ SLOTS = {
         "s1-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler")},
         "s1-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency")},
         "s1-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency")},
+    },
+    "slot2": {
+        "s2-bx": {
+            "file": BX,
+            "rounds": ALL,
+            "configs": pair("decode", labels=S2_DECODE)
+            + pair("decode", "portable", S2_DECODE)
+            + pair("handler", labels=S2_BOOK)
+            + pair("latency", labels=S2_BOOK),
+        },
+        "s2-main-d1": {"file": MAIN, "rounds": range(6), "configs": S2_MAIN_DECODE},
+        "s2-main-d2": {"file": MAIN, "rounds": range(6, 11), "configs": S2_MAIN_DECODE},
+        "s2-main-h1": {"file": MAIN, "rounds": range(6), "configs": pair("handler", labels=("inline", "search"))},
+        "s2-main-h2": {"file": MAIN, "rounds": range(6, 11), "configs": pair("handler", labels=("inline", "search"))},
+        "s2-main-l1": {"file": MAIN, "rounds": range(3), "configs": pair("latency", labels=("inline", "search"))},
+        "s2-main-l2": {"file": MAIN, "rounds": range(3, 6), "configs": pair("latency", labels=("inline", "search"))},
     },
 }
 
@@ -245,6 +269,76 @@ def slot1_rule(cf):
     return out
 
 
+def apart(a, b, key="messages_per_second"):
+    """'overlaps or above' if b's range overlaps a's or lies above it, else 'below'."""
+    if not (a and b and a.get("figures") and b.get("figures")):
+        return {"verdict": "not run"}
+    x, y = a[key], b[key]
+    v = "overlaps or above" if bs.overlap(x, y) or y["median"] > x["median"] else "below"
+    return {"a": x["median"], "b": y["median"], "verdict": v}
+
+
+def chain(cf, out, tag, mode, a, b, slower):
+    """b against a in one mode: throughput, or each percentile of the time per message; a slower
+    throughput, p50 or p99 goes into slower."""
+    x, y = cf.get(f"{tag}/{mode}-native-{a}"), cf.get(f"{tag}/{mode}-native-{b}")
+    if mode == "latency":
+        for p in bs.PERCENTILES:
+            v = latency_compare(x, y, p)
+            out[f"{tag}_latency_{p}"] = v
+            if p in ("p50_ns", "p99_ns") and v["verdict"] == "slower":
+                slower.append(f"{tag} latency {p}")
+    else:
+        v = compare(x, y)
+        out[f"{tag}_{mode}"] = v
+        if v["verdict"] == "slower":
+            slower.append(f"{tag} {mode}")
+
+
+def slot2_rule(cf):
+    """PLAN.md, `inline` and `search`, each against the label before it; `noinline` against
+    `inline`, measured and not kept."""
+    inline, slower = {}, []
+    for tag in ("bx", "main"):
+        inline[f"{tag}_decode_native"] = compare(cf[f"{tag}/decode-native-split"], cf[f"{tag}/decode-native-inline"])
+        inline[f"{tag}_native_against_portable"] = apart(cf[f"{tag}/decode-portable-inline"], cf[f"{tag}/decode-native-inline"])
+        if inline[f"{tag}_decode_native"]["verdict"] == "slower":
+            slower.append(f"{tag} decode native")
+    inline["bx_decode_portable"] = compare(cf["bx/decode-portable-split"], cf["bx/decode-portable-inline"])
+    if inline["bx_decode_portable"]["verdict"] == "slower":
+        slower.append("bx decode portable")
+    chain(cf, inline, "bx", "handler", "split", "inline", slower)
+    chain(cf, inline, "bx", "latency", "split", "inline", slower)
+    faster = all(inline[f"{t}_decode_native"]["verdict"] == "faster" for t in ("bx", "main"))
+    above = all(inline[f"{t}_native_against_portable"]["verdict"] == "overlaps or above" for t in ("bx", "main"))
+    shown = any(inline[f"{t}_decode_native"]["verdict"] == "faster" for t in ("bx", "main"))
+    inline["mechanism"] = (
+        "confirmed by intervention" if faster and above else "part of the gap" if shown else "not confirmed"
+    )
+    inline["slower"] = slower
+    inline["keep"] = faster and not slower
+
+    noinline = {}
+    for tag, preset in (("bx", "native"), ("bx", "portable"), ("main", "native")):
+        noinline[f"{tag}_decode_{preset}"] = compare(
+            cf[f"{tag}/decode-{preset}-inline"], cf[f"{tag}/decode-{preset}-noinline"]
+        )
+
+    search, slower = {}, []
+    chain(cf, search, "bx", "handler", "inline", "search", slower)
+    chain(cf, search, "bx", "latency", "inline", "search", slower)
+    chain(cf, search, "main", "handler", "inline", "search", slower)
+    chain(cf, search, "main", "latency", "inline", "search", slower)
+    search["slower"] = slower
+    search["keep"] = not slower and all(
+        search[k]["verdict"] != "not run" for k in ("bx_handler", "main_handler", "bx_latency_p50_ns", "main_latency_p50_ns")
+    )
+    return {"inline": inline, "noinline": noinline, "search": search}
+
+
+RULES = {"slot1": slot1_rule, "slot2": slot2_rule}
+
+
 def summary(slot):
     with open(os.path.join(slot, "runs.jsonl")) as f:
         entries = [json.loads(line) for line in f if line.strip()]
@@ -255,8 +349,7 @@ def summary(slot):
             if key not in cf:
                 cf[key] = summarise(slot, key, c, entries)
     out = {"configs": cf}
-    if slot == "slot1":
-        out["rule"] = slot1_rule(cf)
+    out["rule"] = RULES[slot](cf)
     with open(os.path.join(slot, "summary.json"), "w") as f:
         json.dump(out, f, indent=1, sort_keys=True)
         f.write("\n")
