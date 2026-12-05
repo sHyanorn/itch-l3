@@ -1,6 +1,8 @@
 # Benchmarks and results
 
-This file reports every result of itch-book on the two files of DATA.md. The results on the final file, `12302019.NASDAQ_ITCH50.gz`, are judged by the criteria of PROTOCOL.md, which were tagged before that file was decompressed or decoded. The results on the development file, `20191230.BX_ITCH_50.gz`, are development results (PROTOCOL.md section 1.1). Every result is copied from a committed file, named beside it; times are UTC.
+Sections 1 to 10 report every result of version 1 of PROTOCOL.md, made when the project was named itch-book and its program `itchbook`, on the two files of 2019-12-30. The results on the final file, `12302019.NASDAQ_ITCH50.gz`, are judged by the criteria of PROTOCOL.md, which were tagged before that file was decompressed or decoded. The results on the development file, `20191230.BX_ITCH_50.gz`, are development results (PROTOCOL.md section 1.1). In sections 1 to 10, "PROTOCOL.md section N" is a section of version 1.
+
+Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. None of version 1's results changes. Every result is copied from a committed file, named beside it; times are UTC.
 
 ## Verdicts on the final file
 
@@ -327,3 +329,147 @@ python3 tools/compare.py --check check.json --dump rb/ours/dump.json --ours rb/o
 ```
 
 The rows these commands write, the decompressed copy that `scripts/martinobdl.sh` writes and the intermediate file of MeatPy's `ITCH50Writer` are market data: they stay on the computer that made them and are deleted after the comparison (DATA.md).
+
+## 11. Version 2: the held-out files
+
+PROTOCOL.md version 2 judges the two files of 2020-01-30, `20200130.BX_ITCH_50.gz` (the held-out BX file) and `01302020.NASDAQ_ITCH50.gz` (the held-out main file), by version 1's criteria, with the changes to the benchmarks in its section 6. The annotated tag `protocol-v2` (tag object 38948c3, tagger date 2026-12-04T18:41:35Z) points to commit c3a3189. `git ls-remote` showed it on the public repository at 18:50:44Z (`bench-results/held-out/tag.txt`), and the first run on a held-out file started at 18:59:57Z (`bench-results/held-out/runs.jsonl`, line 1). Every `itchl3` run on either file was built from c3a3189 in a clean tree. `bench-results/held-out/README.md` describes each record and how it was checked.
+
+Deviation (PROTOCOL.md version 2, section 1.3): at 18:07:37Z, before the tag, a test of the guard decoded a copy of the first 2,000,000 bytes of the held-out main file under another name; its report and its log were deleted unread. Section 1.7 does not count that run as a decoding of the file, and the main file's results are published with the deviation beside them.
+
+| | Held-out BX file | Held-out main file |
+|---|---|---|
+| Messages | 53,268,643 | 423,285,709 |
+| Completeness (C1, C2, C3, C5) | met | met |
+| C4, end frame after the last message | no | no |
+| C6, timestamp decreases | 0 | 0 |
+| R-a: A1 failures; K4 | 0; 0 | 0; 0 |
+| R-a: `E` messages at the best price | 831,687 of 831,687 | 8,415,610 of 8,415,610 |
+| R-a | met | met |
+| Peak live orders | 69,067 | 1,925,638 |
+| R-b: symbols met | 10 of 10 | 10 of 10 |
+| R-b: rows, all agreeing with both references | 4,642,640 | 18,908,365 |
+| R-b | met | met |
+
+From `bench-results/held-out/bx/` and `main/`: `check.json` for the messages, completeness and the peak, `rb/summary.json` for R-a and R-b. The symbols compared were SPY, QQQ, TQQQ, VXX, IWO, AMD, VWO, HEFA, GCC and BEP on the BX file, and QQQ, SPY, TQQQ, AMD, TVIX, XLY, UWT, UGLD, MTOR and CAJ on the main file (`ranking.compared`). No row was unpaired, R2 or R1. On the main file 8,194 rows are high-priced, all agreeing; against martinobdl/ITCH they are compared to six significant digits only. MeatPy raised 46 priority exceptions on the main file and none on the BX file.
+
+**Benchmarks on the laptop.** One slot per file on 2026-12-04, the BX file's from 19:09:20Z to 19:18:05Z and the main file's from 20:11:59Z to 21:26:21Z, each by `scripts/bench_slot.sh v2` on the machine of section 1. Each precheck passed on the first attempt; each slot made 78 runs, all valid, none repeated (`bench-results/held-out/bx-slot-1/` and `main-slot-1/`, `runs.jsonl` and `summary.json`). Messages per second, median over valid rounds (minimum to maximum), 10 rounds (`latency`: 5):
+
+| Mode | Build | held-out main file | held-out BX file |
+|---|---|---|---|
+| `inflate` | `portable` | 18,432,863 (18,104,572 to 19,054,296) | 18,757,268 (18,685,263 to 18,840,560) |
+| `inflate` | `native` | 18,841,228 (18,281,981 to 18,940,824) | 18,780,091 (18,439,040 to 18,861,437) |
+| `decode` | `portable` | 122,740,846 (120,041,248 to 124,842,874) | 118,650,164 (116,455,520 to 119,392,993) |
+| `decode` | `native` | 155,247,798 (149,860,001 to 158,145,156) | 149,648,341 (147,807,148 to 151,177,956) |
+| `handler` | `portable` | 7,125,086 (6,932,846 to 7,409,150) | 22,659,587 (21,644,378 to 22,985,611) |
+| `handler` | `native` | 7,302,258 (7,100,624 to 7,419,832) | 23,830,360 (23,660,815 to 24,133,261) |
+| `latency` | `portable` | 4,593,781 (4,551,390 to 4,648,986) | 11,086,818 (10,941,619 to 11,186,643) |
+| `latency` | `native` | 4,566,083 (4,447,538 to 4,599,223) | 11,011,607 (10,593,957 to 11,448,402) |
+
+`native` decoded faster than `portable` on both files, and ran `handler` faster on the BX file; the ranges of every other pair of builds overlap. Time per message over all messages in `latency` mode, ns, median (minimum to maximum) over 5 rounds; the figures by type are in each slot's `summary.json`:
+
+| Build, file | p50 | p90 | p99 | p99.9 | p99.99 | Maximum |
+|---|---|---|---|---|---|---|
+| `portable`, held-out main file | 163 (162 to 164) | 336 (334 to 339) | 569 (562 to 583) | 1,196 (1,172 to 1,288) | 14,496 (14,031 to 14,573) | 2,231,496 (1,754,270 to 2,465,170) |
+| `native`, held-out main file | 163 (163 to 165) | 339 (336 to 343) | 564 (562 to 581) | 1,225 (1,201 to 1,269) | 14,573 (14,186 to 15,116) | 2,276,974 (1,954,138 to 10,530,339) |
+| `portable`, held-out BX file | 58 (58 to 59) | 108 (105 to 113) | 216 (209 to 219) | 353 (348 to 365) | 857 (712 to 1,027) | 1,743,712 (1,013,436 to 2,385,292) |
+| `native`, held-out BX file | 56 (56 to 58) | 107 (102 to 121) | 224 (207 to 249) | 426 (346 to 469) | 1,375 (697 to 6,511) | 715,609 (546,956 to 1,916,772) |
+
+The empty timed region cost a median p50 of 13 ns and p99 of 15 ns or 16 ns in every configuration. Every run with a book reported its memory (`memory` in each run's file): on the main file a pool and an index of 67,108,864 bytes each, 67,108,864 bytes of level arena touched before the first message, 201,326,592 bytes in huge pages, and 21 to 23 minor page faults while the messages were read; on the BX file 4,194,304, 4,194,304 and 8,388,608 bytes, 16,777,216 bytes in huge pages and 20 to 22 faults. The counts cover every such run, warm-ups included.
+
+What these figures are: version 2 times the book with the state digests outside the timed part, reported apart (`digest_times`), and with pool, index and level arena in 2 MiB pages (PROTOCOL.md version 2, section 6.3). The work timed and the files differ from version 1's, so these figures are not compared with sections 6 and 8. The slots depart from version 2's rules in two ways, described in `bench-results/held-out/README.md`: the 300 s uptime check read the uptime of WSL's virtual machine, while the Ubuntu distribution in it had been up for 71 s and 134 s; and work on the Windows side was neither stopped nor measured during either slot.
+
+The results of version 2 refer to the tag `protocol-v2`. Release 1.0.0 adds packaging after it; every run of version 2 and of the comparison came from a commit whose frozen set equals the tag's, and the packaging leaves every compile and link command of the measured targets unchanged (DECISIONS.md D024).
+
+## 12. Version 2: the Linux container
+
+PROTOCOL.md version 2, section 10: a second set of figures from a native Linux kernel outside WSL2. It sets no criterion, and its figures are not compared with the laptop's.
+
+The machine (`bench-results/container/pod.txt`, `machine_check.txt`): a Runpod `cpu3c` pod at 0.12 USD per hour, with 4 vCPUs of a host with an AMD EPYC 7702P (64 cores, 128 CPUs), a memory limit of 8,000,000,000 bytes, Ubuntu 24.04.5, kernel 6.8.0-138-generic, GCC 13.3.0 and CMake 3.28.3. The container could run on CPUs 32, 59, 96 and 123, and every timed run was pinned to CPU 59, the second-lowest (section 10.3). The time stamp counter ran at 1,996,252,150 Hz, with `constant_tsc` and `nonstop_tsc`. This book was built from a clone at c3a3189, the commit of `protocol-v2`.
+
+The pod fetched the four files from emi.nasdaq.com itself, each with the size and SHA-256 that DATA.md gives (`fetch/`). Its `itchl3 check` reports on the two main-market files (`dev-main/check.json`, `held-out-main/check.json`) equal the laptop's correctness runs (`bench-results/final/check.json`, `bench-results/held-out/main/check.json`) in every field but the file's path.
+
+Hardware counters: `perf_event_paranoid` was 4 and `perf_event_open` refused the cycles and instructions counters (errno 1, Operation not permitted), so `perf stat` was not run (`perf/not-run.txt`). No hardware counter figure exists.
+
+Two slots on 2026-12-05 (`steps.txt`): `12302019.NASDAQ_ITCH50.gz` from 01:01:04Z to 02:01:41Z, then `01302020.NASDAQ_ITCH50.gz` from 02:01:41Z to 03:38:50Z. The host's 1-minute load average at their starts was 33.95 and 7.83 (`precheck.txt`); it covers the whole shared host, so section 10.3 applies no precondition and no busy check. Each slot made 78 runs, all valid, none repeated (`dev-main-slot-1/` and `held-out-main-slot-1/`). Messages per second, median (minimum to maximum):
+
+| Mode | Build | `12302019.NASDAQ_ITCH50.gz` | `01302020.NASDAQ_ITCH50.gz` |
+|---|---|---|---|
+| `inflate` | `portable` | 14,768,133 (14,627,214 to 14,868,726) | 13,575,475 (13,515,608 to 13,674,957) |
+| `inflate` | `native` | 14,859,448 (14,808,239 to 14,920,243) | 13,691,562 (13,654,758 to 13,715,327) |
+| `decode` | `portable` | 73,335,137 (73,166,434 to 73,545,366) | 72,728,706 (72,592,394 to 72,873,723) |
+| `decode` | `native` | 90,196,658 (89,181,213 to 90,626,433) | 89,601,867 (89,302,953 to 89,686,258) |
+| `handler` | `portable` | 5,214,766 (5,172,282 to 5,261,754) | 5,160,292 (5,108,048 to 5,177,618) |
+| `handler` | `native` | 5,335,991 (5,271,394 to 5,415,955) | 5,307,482 (5,278,688 to 5,330,398) |
+| `latency` | `portable` | 3,991,956 (3,971,935 to 4,009,968) | 3,969,338 (3,963,306 to 3,991,456) |
+| `latency` | `native` | 4,041,025 (3,991,548 to 4,063,259) | 4,025,425 (4,023,393 to 4,035,801) |
+
+`native` ran faster than `portable` in `decode` and `handler` on both files, and in `latency` on the held-out main file; the ranges of `inflate` overlap. Time per message over all messages in `latency` mode, ns:
+
+| Build, file | p50 | p90 | p99 | p99.9 | p99.99 | Maximum |
+|---|---|---|---|---|---|---|
+| `portable`, `12302019.NASDAQ_ITCH50.gz` | 180 (180 to 180) | 380 (380 to 390) | 721 (721 to 729) | 2,051 (2,051 to 2,067) | 7,854 (7,758 to 7,950) | 8,732,244 (8,502,243 to 8,759,585) |
+| `native`, `12302019.NASDAQ_ITCH50.gz` | 180 (180 to 180) | 380 (380 to 380) | 709 (709 to 721) | 1,963 (1,947 to 2,019) | 7,790 (7,694 to 8,656) | 8,626,926 (8,449,343 to 8,719,289) |
+| `portable`, `01302020.NASDAQ_ITCH50.gz` | 180 (180 to 180) | 380 (380 to 380) | 741 (729 to 741) | 2,212 (2,196 to 2,212) | 7,373 (7,277 to 7,405) | 8,314,771 (8,288,793 to 8,340,460) |
+| `native`, `01302020.NASDAQ_ITCH50.gz` | 180 (180 to 180) | 380 (380 to 380) | 729 (729 to 729) | 2,099 (2,099 to 2,099) | 7,213 (7,181 to 7,213) | 8,361,909 (8,299,221 to 8,483,338) |
+
+The empty timed region cost 20 ns at p50 and 30 ns at p99 in every run. Every run with a book had a pool and an index of 67,108,864 bytes each, 67,108,864 bytes of arena touched, 201,326,592 bytes in huge pages, and 19 to 24 minor page faults while the messages were read, warm-ups included (`memory` in each run's file).
+
+What these figures are: one rented container on a host that other tenants shared, with no isolated core and no control of frequency or SMT (section 10). The other tenants' load falls inside every run and every range.
+
+## 13. Comparison with other implementations
+
+COMPARE.md version 1 fixes the method: eight entries from this book and four outside implementations at pinned commits, each built as its repository publishes it, every entry run from the same file, decompressed into memory before timing, in the same rounds on one machine, and a run valid only if it reports the correctness run's message count. The annotated tag `compare-v1` (tag object b26b8bf, tagger date 2026-12-05T02:58:37Z) points to commit 3abb3e9; `git ls-remote` showed it at 02:58:40Z (`bench-results/compare/tag.txt`), and the pod was created at 02:59:08Z (`pod/created.txt`). Between c3a3189 and 3abb3e9 no file of PROTOCOL.md version 2's frozen set changed.
+
+The machine (`pod/created.txt`, `pod/pod.txt`): a Runpod `cpu3m` pod in Secure Cloud, data centre US-MD-1, at 0.22 USD per hour, with 4 vCPUs of a host with an AMD EPYC 7702P, a memory limit of 32,000,000,000 bytes, Ubuntu 24.04.5 and kernel 6.8.0-138-generic. The container could run on CPUs 4, 18, 68 and 82, and every run was pinned to CPU 18. All five implementations and all seven drivers built (`pod/build.txt`). The pod fetched the three files itself, each with the size and SHA-256 that DATA.md gives (`pod/*.fetch.txt`).
+
+Slots on 2026-12-05 (`pod/pod.log`): `20191230.BX_ITCH_50.gz` from 03:24:52Z to 03:36:21Z, `20200130.BX_ITCH_50.gz` from 03:36:21Z to 03:54:11Z, `12302019.NASDAQ_ITCH50.gz` from 03:54:11Z to 05:35:13Z. The host's 1-minute load average at their starts was 19.77, 17.54 and 21.54 (`precheck.txt`). The slots made 88, 88 and 68 runs. Every run in rounds 1 to 10 was valid and reported the correctness run's message count, and none was repeated. On `12302019.NASDAQ_ITCH50.gz` the warm-up runs of `cpptrader-optimized` and `cpptrader-aggressive` stopped at their capacity with exit status 4: the file holds order references of 300,000,000 or more, the size of the array `MarketManagerOptimized::_orders` that both index without a check (COMPARE.md section 4). Both are "not run" on that file (section 6).
+
+Messages per second, median of 10 rounds (minimum to maximum), from each slot's `summary.json`:
+
+| Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
+|---|---|---|---|
+| `itchl3-book` | 15,340,879 (12,448,638 to 18,422,294) | 14,628,082 (13,394,211 to 17,926,315) | 4,999,199 (4,791,895 to 5,177,678) |
+| `itchl3-harness` | 15,523,167 (15,033,840 to 18,888,722) | 15,250,772 (14,728,909 to 18,298,450) | 5,065,245 (4,844,110 to 5,220,485) |
+| `cpptrader-market-manager` | 5,837,754 (5,402,439 to 7,113,323) | 6,263,217 (5,784,534 to 7,103,667) | 2,358,683 (2,218,030 to 2,446,706) |
+| `cpptrader-optimized` | 9,656,341 (8,571,019 to 11,550,642) | 11,114,456 (9,379,135 to 11,983,045) | not run |
+| `cpptrader-aggressive` | 14,273,354 (12,614,069 to 17,293,672) | 16,704,761 (13,943,071 to 17,800,878) | not run |
+| `charles-cooper` | 22,404,521 (19,662,171 to 24,730,678) | 25,703,969 (23,688,780 to 27,733,574) | 14,504,606 (13,224,814 to 15,946,403) |
+| `groovg` | 12,048,777 (10,671,519 to 12,979,490) | 12,485,639 (11,619,605 to 13,766,476) | 5,066,985 (4,710,548 to 5,327,868) |
+| `itchcpp` | 6,200,854 (5,263,251 to 6,904,676) | 6,289,546 (5,336,434 to 7,041,398) | 3,207,694 (3,035,975 to 3,357,967) |
+
+Pairs called different, their ranges sharing no value (COMPARE.md section 6): 21 of 28 on `20191230.BX`, 22 of 28 on `20200130.BX` and 12 of 15 on `12302019.NASDAQ`. The pairs not called different:
+
+- on both BX files: `itchl3-book` and `itchl3-harness`; `itchl3-book` and `cpptrader-aggressive`; `itchl3-book` and `groovg`; `itchl3-harness` and `cpptrader-aggressive`; `cpptrader-market-manager` and `itchcpp`; `cpptrader-optimized` and `groovg`; on `20191230.BX` also `cpptrader-aggressive` and `groovg`;
+- on `12302019.NASDAQ`: `itchl3-book` and `itchl3-harness`; `itchl3-book` and `groovg`; `itchl3-harness` and `groovg`.
+
+`charles-cooper` is the fastest entry on every file, and its range shares no value with any other entry's. Its median is 1.46, 1.76 and 2.90 times `itchl3-book`'s on the three files. On the main file this book is level with `groovg`, and faster than `itchcpp` and `cpptrader-market-manager`. `itchl3-book`, this book's `book` mode with its own loader and clock, and `itchl3-harness`, the same book driven by the harness of the other entries, are not different on any file.
+
+Peak resident memory, bytes, median over the 10 rounds, the decompressed input included (8,251,407,909 bytes on the main file); memory is reported and not compared:
+
+| Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
+|---|---|---|---|
+| `itchl3-book` | 1,100,963,840 | 2,174,699,520 | 8,801,693,696 |
+| `itchl3-harness` | 886,276,096 | 1,604,161,536 | 8,459,288,576 |
+| `cpptrader-market-manager` | 892,362,752 | 1,610,625,024 | 8,703,834,112 |
+| `cpptrader-optimized` | 10,472,140,800 | 11,189,368,832 | not run |
+| `cpptrader-aggressive` | 5,670,707,200 | 6,388,985,856 | not run |
+| `charles-cooper` | 5,287,976,960 | 6,005,200,896 | 12,698,261,504 |
+| `groovg` | 1,129,320,448 | 1,936,728,064 | 9,619,173,376 |
+| `itchcpp` | 997,197,824 | 1,713,381,376 | 8,563,728,384 |
+
+What these figures are, by COMPARE.md section 1: messages per second for decoding a decompressed file and building every symbol's book with no output, each entry built as published and not tuned. They do not show that the other books are correct: a run is checked only by its message count. Of the five implementations only this one was checked here against other implementations; groovg's README reports agreement with Databento's XNAS.ITCH feed, which was not checked here (section 10). The entries do different work. This book, `groovg`, `itchcpp` and `cpptrader-market-manager` keep each level's orders one by one in arrival order; `charles-cooper` and `cpptrader-aggressive` keep a price and a total per level, and `cpptrader-optimized` a total and an order count. No run isolates how much of any gap that accounts for. The authors' own published figures come from other machines, files and harnesses and are not comparable with these (section 10).
+
+Departures from COMPARE.md and events of the run:
+
+- Section 7 asks for the image digest to be read from Runpod with `get-pod`. `get-pod` reported the image as `ubuntu:24.04` with no digest, so none is recorded (`pod/created.txt`). The system that ran is recorded in `pod/pod.txt` and `pod/packages.txt`.
+- The first call of `comparison/pod.sh` installed the packages, cloned the repository and built every entry; its first request to emi.nasdaq.com, for the checksum file beside the development BX file, could not connect and received no HTTP status, and nothing was downloaded. COMPARE.md section 7 lets a second call of `pod.sh` skip the steps that finished, and does not say how often a failed connection may be tried again. The rule set for this pod before the second call allowed at most three attempts per file, after a connection that fails before any HTTP status only; any status other than 200 still stops it. One second call was needed: at 03:21:42Z it skipped the steps already done and fetched the three files whole (`pod/*.fetch.txt`). `pod/pod.log` shows the fetch step starting at 03:11:59Z and again at 03:21:42Z; the failed request itself left no line in the records.
+- The busy check is not a departure: COMPARE.md section 5 records the other CPUs' ticks without judging them, since in a container they cover the whole host.
+
+## 14. Limits of version 2 and the comparison
+
+1. One laptop for the criteria and their benchmarks, as in Limit 1 of section 9; work on the Windows side was not stopped during either slot, and the 300 s uptime check read the virtual machine's uptime (section 11).
+2. Shared errors and high-priced rows, as Limits 3 and 4 of section 9 describe them, apply to each held-out file: 8,194 high-priced rows on the held-out main file are compared with martinobdl/ITCH to six significant digits.
+3. Shared hosts. The container and the comparison pod each ran on a host shared with other tenants, with load averages of 7.83 to 33.95 at slot starts. Their ranges include the other tenants' load, and neither machine's figures say anything about another machine.
+4. The comparison's figures are throughput only, for different work, from programs built as published and checked by their message count only (section 13).
+5. On the laptop the held-out BX file ran `handler` in `native` 3.3 times as fast as the held-out main file. On the files of 2019-12-30 with version 1's code, spreading the order index over 64 MiB accounts for about a fifth of the same gap, and the rest is not isolated (`bench-results/explain/RESULTS.md`, E1).
+6. No hardware counters: the container refused `perf_event_open` (section 12).

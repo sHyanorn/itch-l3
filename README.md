@@ -1,89 +1,111 @@
 # itch-l3
 
-itch-l3 is a C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes a full trading day of the exchange's binary messages, rebuilds the order-level book of every symbol, checks that book against the exchange's own executions and two open-source implementations, and measures it. On Nasdaq's sample file of 2019-12-30, 268,744,780 messages, the project's own criteria, fixed and tagged before the file was decoded, were all met. The file was complete, and all 5,722,824 Order Executed messages named a live order at the best price of its side. For ten symbols, QQQ, SPY, IWM, AAPL, XLK, VNQ, EFA, URBN, GPRO and SPTI, the top five levels agreed with both reference implementations after every book message; on rows priced at 10,000.0000 or more, the comparison with martinobdl/ITCH cannot see the cents. In the `native` build, one thread on one vCPU rebuilt the book at a median of 6,752,563 messages per second, decompression not counted. The median p99 time per message, 595 ns, comes from `latency` mode, which times each message on its own, runs at 4,346,342 messages per second, and does not subtract the cost of the timing itself. These figures come from one laptop under WSL2, and the comparison cannot see an error that all three implementations share.
+itch-l3 is a C++20 library and program that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0, and checks it against the exchange's own executions and two open-source implementations. Its criteria were tagged before the held-out day, 2020-01-30, was decoded. On that day's main-market file, 423,285,709 messages, every criterion was met: the file was complete, all 8,415,610 Order Executed messages named a live order at the best price of its side, and for ten symbols the top five levels agreed with both references after every book message. On a laptop under WSL2, one thread rebuilt that book at a median of 7,302,258 messages per second, decompression not counted, with a p99 of 564 ns per message. On a rented Linux container, in the same rounds as four other open-source books, it was level with groovg/itch-book on the 2019-12-30 main file, and charles-cooper/itch-order-book, which keeps a total per price level and no orders, ran 2.9 times as fast. The checks rest on agreement, so an error that all three implementations share stays invisible, and every timing comes from one laptop or one shared rented host.
 
 ## Results
 
-Machine: a laptop with an Intel Core Ultra 7 256V (4 performance and 4 low-power cores, 16 GB LPDDR5X), Windows 11, WSL2 with Ubuntu 24.04, GCC 13.3.0.
+Correctness, by the criteria of [docs/PROTOCOL.md](docs/PROTOCOL.md):
 
-Input: `12302019.NASDAQ_ITCH50.gz`, the main Nasdaq market on 2019-12-30: 3,524,013,057 bytes compressed, 8,251,407,909 decompressed, 268,744,780 messages, 8,892 symbols with book messages, 1,924,078 live orders at the peak.
+| File | Messages | Completeness | R-a: `E` at the best price | R-b: symbols, rows agreeing |
+|---|---|---|---|---|
+| 2020-01-30, main, held out (version 2) | 423,285,709 | met | met, 8,415,610 of 8,415,610 | met, 10 of 10, 18,908,365 |
+| 2020-01-30, BX, held out (version 2) | 53,268,643 | met | met, 831,687 of 831,687 | met, 10 of 10, 4,642,640 |
+| 2019-12-30, main, final file (version 1) | 268,744,780 | met | met, 5,722,824 of 5,722,824 | met, 10 of 10, 10,152,737 |
 
-| Check | Status | What it means |
-|---|---|---|
-| Completeness | met | Every message had its type's length; the gzip checksums held; the day opened with System Event `O` and closed with `C`; every stock locate code was announced first |
-| R-a | met | Every execution, cancel, delete and replace named a live order of its symbol, executions and cancels with enough shares, and no add reused a live reference; every one of the 5,722,824 `E` messages executed at the best price of its side |
-| R-b | met, 10 of 10 symbols | After every book message of the ten symbols above (ranks 1, 2, 3, 5, 10, 30, 100, 300, 1000 and 3000 by number of book messages), the top five levels on both sides agreed with martinobdl/ITCH and MeatPy |
+- Completeness: every message had its type's length, the gzip checksums held, the day opened with System Event `O` and closed with `C`, and every stock locate code was announced first.
+- R-a rests on the exchange's own reports: every execution, cancel, delete and replace named a live order of its symbol with enough shares, no add reused a live reference, and every Order Executed (`E`) message was at the best price of its side.
+- R-b: after every book message of ten symbols, chosen by rank in message count, the top five levels on both sides agreed with [martinobdl/ITCH](https://github.com/martinobdl/ITCH) and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0, both run unchanged at pinned versions.
 
-Throughput in messages per second, median of 10 rounds (`latency`: 5) with the minimum and maximum:
+Speed on the laptop (Intel Core Ultra 7 256V, WSL2, GCC 13.3.0, `native` build), held-out files, median of 10 rounds (`latency`: 5) with the minimum and maximum on the main file:
 
-| Mode | What is timed | `portable` (`-O2`) | `native` (`-O3 -march=native`) |
+| Mode | What is timed | Main file, messages/s | BX file, messages/s |
 |---|---|---|---|
-| `inflate` | Decompression | 19,341,970 (19,074,176 to 19,387,341) | 19,298,518 (19,217,462 to 19,349,194) |
-| `decode` | Framing and decoding | 158,133,568 (156,453,649 to 158,789,997) | 134,951,774 (134,552,484 to 135,462,700) |
-| `handler` | Framing, decoding and the book | 6,636,590 (6,547,774 to 6,654,418) | 6,752,563 (6,683,455 to 6,793,663) |
-| `latency` | As `handler`, every message timed | 4,335,399 (4,323,357 to 4,346,644) | 4,346,342 (4,317,751 to 4,353,976) |
+| `inflate` | Decompression | 18,841,228 (18,281,981 to 18,940,824) | 18,780,091 |
+| `decode` | Framing and decoding | 155,247,798 (149,860,001 to 158,145,156) | 149,648,341 |
+| `handler` | Framing, decoding and the book | 7,302,258 (7,100,624 to 7,419,832) | 23,830,360 |
+| `latency` | As `handler`, each message timed | 4,566,083 (4,447,538 to 4,599,223) | 11,011,607 |
 
-Time per message over all messages, `native`, median of 5 rounds: p50 171 ns, p90 363 ns, p99 595 ns, p99.9 1,337 ns, p99.99 15,038 ns. The maximum, 93,374,827 ns, is a System Event message, whose time includes its state digest. Percentiles by type for both builds, every run and the development file's results are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+Time per message on the main file: p50 163 ns, p99 564 ns, p99.9 1,225 ns, p99.99 14,573 ns. The timing's own cost, 13 ns at p50, is not subtracted.
 
-## Freeze and checks
+Comparison on one Runpod container (AMD EPYC 7702P, 4 vCPUs, a host shared with other tenants), each program built as its author publishes it, from the same input decompressed in memory; median messages per second of 10 rounds ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 13, gives the ranges and memory):
 
-[docs/PROTOCOL.md](docs/PROTOCOL.md) fixes what completeness, R-a and R-b require, which exceptions are allowed, and how a benchmark runs and when a run is invalid. The code and the protocol were developed on a second file, Nasdaq BX of the same day, about a ninth of the size. Then the annotated tag `protocol-freeze` was made on commit 416edac, with the tagger date 2026-12-03T18:22:42Z; the first run on the final file started at 2026-12-04T01:09:25Z ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 2). `itchl3` refuses that file unless it was built from a clean tree that contains the tag, and every run on it is appended to `bench-results/final/runs.jsonl` and committed. Every run in that log ended with exit status 0, and every benchmark run was valid.
+| Entry | Orders kept one by one | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
+|---|---|---|---|---|
+| itch-l3 (`book` mode) | yes | 15,340,879 | 14,628,082 | 4,999,199 |
+| itch-l3 (common harness) | yes | 15,523,167 | 15,250,772 | 5,065,245 |
+| CppTrader, market manager | yes | 5,837,754 | 6,263,217 | 2,358,683 |
+| CppTrader, optimized | no | 9,656,341 | 11,114,456 | not run |
+| CppTrader, aggressive | no | 14,273,354 | 16,704,761 | not run |
+| charles-cooper/itch-order-book | no | 22,404,521 | 25,703,969 | 14,504,606 |
+| groovg/itch-book | yes | 12,048,777 | 12,485,639 | 5,066,985 |
+| bbalouki/itchcpp | yes | 6,200,854 | 6,289,546 | 3,207,694 |
 
-At the tag the project was named itch-book and the program `itchbook`; v1's commands, its run log, the files in `bench-results/`, PROTOCOL.md version 1 and BENCHMARKS.md keep those names.
+charles-cooper's range shares no value with any other entry's on any file. On the main file itch-l3 and groovg are not different (their ranges overlap). The two optimized CppTrader managers index an array of 300,000,000 orders by reference without a check, and the main file holds larger order references, so they were not run on it.
 
-R-a rests on the exchange's own reports: the exchange reports each execution by naming the order, so a correct book must hold that order with the shares and, for an `E` message, at the best price of its side. R-b runs [martinobdl/ITCH](https://github.com/martinobdl/ITCH) at a pinned commit and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0 on the same file, unchanged, and compares the top five levels after every book message.
+On a smaller container of the same host type, version 2's slot on the held-out main file gave 5,307,482 messages per second in `handler`, a p99 of 729 ns and 19 to 24 minor page faults per run while reading the messages; it refused hardware counters. These figures are not compared with the laptop's.
 
-## How to run
+## Method
 
-Requirements: Linux (the results used WSL2 with Ubuntu 24.04), CMake 3.28 or newer, GCC 13.3.0, Python 3, and `uv` for the reference implementations.
+- Criteria first. Each protocol was tagged and pushed before its files were decoded: `protocol-freeze` for 2019-12-30, `protocol-v2` (commit c3a3189, 2026-12-04T18:41:35Z) for 2020-01-30. `itchl3` refuses those files unless built from a clean tree that contains the tag, and every run on them is logged and committed. One deviation stands beside the held-out main file's results: before the tag, a test of that guard decoded a 2,000,000-byte copy of the file's start, and its outputs were deleted unread (PROTOCOL.md version 2, section 1.3).
+- Timing: the time stamp counter, calibrated against `CLOCK_MONOTONIC`; one vCPU; a warm-up, then 10 rounds that alternate the configurations; median with minimum and maximum; two figures are called different only if their ranges do not overlap.
+- The comparison follows [docs/COMPARE.md](docs/COMPARE.md), tagged before its pod started; a run counts only if it reports the file's message count.
+- Version 1 named the project itch-book and the program `itchbook`; its records keep those names. Release 1.0.0 adds packaging after `protocol-v2` and leaves every compile and link command of the measured targets unchanged ([D024](docs/DECISIONS.md)).
 
-Build and test:
+## Build and use
+
+Requirements: Linux, CMake 3.28 or newer, GCC 13.3 or Clang 18.
 
 ```bash
 cmake --preset native && cmake --build --preset native && ctest --preset native
-cmake --preset debug-asan && cmake --build --preset debug-asan && ctest --preset debug-asan
-scripts/lint.sh  # ruff, clang-format and, with clang-tidy-18, clang-tidy, as CI runs them
+cmake --install build/native --prefix "$HOME/.local"
 ```
 
-Fetch the development file and check it (fetched whole, once; its size is checked against [docs/DATA.md](docs/DATA.md) and its hashes recorded):
+```cmake
+find_package(itchl3 1.0 CONFIG REQUIRED)
+target_link_libraries(app PRIVATE itchl3::book)  # itchl3::study adds the checks
+```
+
+```cpp
+#include "itchl3/book.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
+
+auto book = std::make_unique<itchl3::Book<itchl3::SortedLevels>>(itchl3::BookConfig{});
+itchl3::GzipReader gz(path);
+itchl3::FrameReader<itchl3::GzipReader> frames(gz);
+while (frames.next_block([&](std::uint64_t offset, itchl3::Payload p) {
+  if (!p.empty()) book->on_payload(offset, p);  // an empty payload is the end frame
+})) {
+}
+std::optional<itchl3::LevelView> bid = book->best(locate, 'B');  // price, shares, orders
+```
+
+[docs/API.md](docs/API.md) describes the interface; `add_subdirectory` also works.
+
+## Reproduce
 
 ```bash
-export ITCH_DATA=$HOME/itch-data
-scripts/fetch.sh development
-build/native/itchl3 check "$ITCH_DATA/20191230.BX_ITCH_50.gz" --out check.json
+export ITCH_DATA=$HOME/itch-data ITCH_HELD_OUT=$HOME/itch-held-out
+scripts/fetch.sh development && scripts/fetch.sh held-out-bx
+build/native/itchl3 check "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --out check.json
+build/native/itchl3 bench "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --mode handler --levels sorted \
+  --peak 69067 --arena-touch 8 --out run.json
 ```
 
-`check.json` holds C1 to C6, the counts of R-a, the peak of live orders and the symbols that R-b compares (`ranking.compared`).
-
-The commands of R-b are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 10.
-
-One benchmark run, with `--peak` set to `peak_live_orders` from `check.json`:
-
-```bash
-build/native/itchl3 bench "$ITCH_DATA/20191230.BX_ITCH_50.gz" --mode handler --levels sorted --peak 76126 --out run.json
-```
-
-A full slot runs `scripts/precheck.ps1` on Windows, then `scripts/bench_slot.sh` in WSL, which checks the preconditions, runs the warm-up and 10 rounds and writes `summary.json`; the usage is at the top of each script.
+`--peak` is `peak_live_orders` from `check.json`. A full slot runs `scripts/bench_slot.sh v2`, R-b's commands are in BENCHMARKS.md section 10 (with `itchl3` for `itchbook`), and the comparison runs `comparison/pod.sh` on a fresh pod (COMPARE.md section 7).
 
 ## Limits
 
-- One laptop. Each figure holds for the machine above, under WSL2, on one vCPU whose physical core, performance or low-power, Windows chose. Other WSL jobs were held off during the slot; work on the Windows side was not stopped and not measured, although PROTOCOL.md section 6.7 asks the slot to exclude it by arrangement.
-- Shared errors. R-b counts a row as agreeing when all three implementations agree, so an error they share is invisible to it. R-a checks only what an execution, cancel, delete or replace message reveals about the order it names.
-- Six significant digits. martinobdl/ITCH prints prices with six significant digits. On the rows with a price of 10,000.0000 or more, 781 of XLK, 9 of URBN and 353 of SPTI, the comparison with it cannot see the cents; MeatPy's comparison covers them in full.
-- One day. The results cover one sample day of one market. On the development file the same configuration processed 23,959,585 messages per second in `handler` mode and had a p99 of 188 ns in `latency` mode, against 6,752,563 and 595 ns on the final file; no run isolates the cause.
-- Builds. `portable` decoded faster than `native`, and `native` ran the book faster; no file shows why.
+- One laptop under WSL2 for the criteria's benchmarks, on one vCPU whose core Windows chose; work on the Windows side was not stopped during the slots.
+- R-b cannot see an error that all three implementations share, and R-a only checks what each execution, cancel, delete and replace reveals about its order. martinobdl/ITCH prints six significant digits, so for the 8,194 held-out rows priced at 10,000.0000 or more only MeatPy checks the cents.
+- The comparison measures throughput of different work on one shared host, whose load average was 17.54 to 21.54 at the slots' starts, and checks the other books by message count only. Runpod reported no image digest, which COMPARE.md asked to record.
+- The held-out BX file ran `handler` 3.3 times as fast as the main file. On the 2019-12-30 files, spreading the order index over 64 MiB explains about a fifth of that gap; the rest is not isolated.
 
-The complete list is in [docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 9.
+All limits, with their numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md), sections 9 and 14.
 
 ## Documents
 
-- [docs/SPEC.md](docs/SPEC.md): scope, input format, architecture, book rules.
-- [docs/PROTOCOL.md](docs/PROTOCOL.md): the frozen criteria and the benchmark method.
-- [docs/BENCHMARKS.md](docs/BENCHMARKS.md): every result and every run.
-- [docs/DECISIONS.md](docs/DECISIONS.md): design decisions and their reasons.
-- [docs/DATA.md](docs/DATA.md): the input files, their hashes, and what is published.
-
-The repository holds no market data: only code, synthetic test messages, counts, timings, agreement rates and hashes ([docs/DATA.md](docs/DATA.md)).
+[SPEC.md](docs/SPEC.md), [PROTOCOL.md](docs/PROTOCOL.md), [COMPARE.md](docs/COMPARE.md), [BENCHMARKS.md](docs/BENCHMARKS.md) (every result and run), [API.md](docs/API.md), [DECISIONS.md](docs/DECISIONS.md), [DATA.md](docs/DATA.md), [CHANGELOG.md](CHANGELOG.md). The repository holds no market data.
 
 ## Licence
 
