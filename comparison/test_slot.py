@@ -14,8 +14,10 @@ spec = importlib.util.spec_from_file_location("slot", os.path.join(HERE, "slot.p
 slot = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(slot)
 
-CHECK = {"messages": 100, "stream_bytes": 1000, "file": "x/20191230.BX_ITCH_50.gz"}
-SLOT = {"cpu": 2, "busy_check": True, "commit": "abc"}
+CHECK = {"messages": 100, "stream_bytes": 1000, "file": "x/20191230.BX_ITCH_50.gz",
+         "r_a": {"digests": [{"event": "O", "digest": "cbf29ce484222325"}]}}
+SLOT = {"cpu": 2, "busy_check": True, "commit": "abc", "arena_touch_mib": 8, "memory_bytes": 32_000_000_000}
+DIGESTS = [{"event": "O", "digest": "cbf29ce484222325"}]
 
 
 def harness_run(messages=100, rate=1000, pinned=(2,), busy=0, run_ns=10**9):
@@ -27,9 +29,11 @@ def harness_run(messages=100, rate=1000, pinned=(2,), busy=0, run_ns=10**9):
     }
 
 
-def book_run(hz_after=1_000_000_000, commit="abc", clean=True):
+def book_run(hz_after=1_000_000_000, commit="abc", clean=True, digests=None, touch=8 << 20):
     run = harness_run()
     run.update(
+        digests=DIGESTS if digests is None else digests,
+        memory={"arena_touch_bytes": touch},
         mode="book",
         levels="sorted",
         cycles=5,
@@ -101,7 +105,9 @@ class Validity(unittest.TestCase):
 
     def test_exit_and_capacity(self):
         self.assertIn("exit status 1", self.reason(harness_run(), exit_code=1))
-        self.assertEqual(self.reason(None, exit_code=-9), "killed by signal 9")
+        self.assertEqual(self.reason(None, exit_code=-9),
+                         "killed by signal 9, as the kernel kills a run over the machine's 32 GB")
+        self.assertEqual(self.reason(None, exit_code=-15), "killed by signal 15")
         self.assertEqual(self.reason({"capacity": "order reference"}, exit_code=4), "capacity: order reference")
 
     def test_count(self):
@@ -124,6 +130,11 @@ class Validity(unittest.TestCase):
         self.assertIsNone(self.reason(book_run(hz_after=1_001_000_000), entry="itchl3-book"))
         self.assertIn("build", self.reason(book_run(clean=False), entry="itchl3-book"))
         self.assertIn("build", self.reason(book_run(commit="def"), entry="itchl3-book"))
+        self.assertIn("digests", self.reason(book_run(digests=[]), entry="itchl3-book"))
+        self.assertIn("arena", self.reason(book_run(touch=64 << 20), entry="itchl3-book"))
+
+    def test_no_time(self):
+        self.assertEqual(self.reason(harness_run(run_ns=0)), "no time measured")
 
 
 class Summary(unittest.TestCase):
@@ -169,6 +180,15 @@ class Summary(unittest.TestCase):
             self.assertEqual(out["entries"]["d"]["not_run"], "capacity: too big")
             self.assertEqual(out["entries"]["x"]["not_run"], "no program")
             self.assertEqual(out["differences"], [])  # a and b are not ENTRIES names
+
+    def test_slot_without_runs(self):
+        with tempfile.TemporaryDirectory() as d:
+            os.makedirs(os.path.join(d, "runs"))
+            with open(os.path.join(d, "slot.json"), "w") as f:
+                json.dump(dict(SLOT, file="/data/x.gz", entries=["groovg"], missing={}), f)
+            out = slot.summarise(d, CHECK)
+            self.assertEqual(out["runs"], 0)
+            self.assertEqual(out["entries"]["groovg"]["not_run"], "0 valid rounds of 10")
 
     def test_differences_need_disjoint_ranges(self):
         f = slot.BS.figure

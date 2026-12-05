@@ -94,7 +94,11 @@ def invalid_reason(entry, run, exit_code, peak, check, slot):
     if exit_code == CAPACITY_EXIT and run is not None and "capacity" in run:
         return "capacity: " + run["capacity"]
     if exit_code < 0:
-        return f"killed by signal {-exit_code}"
+        reason = f"killed by signal {-exit_code}"
+        if exit_code == -9 and slot.get("memory_bytes"):
+            # The kernel kills a process that exceeds the memory limit with signal 9 (section 7).
+            reason += f", as the kernel kills a run over the machine's {slot['memory_bytes'] // 10**9} GB"
+        return reason
     if exit_code != 0 or run is None:
         return f"crashed or stopped: exit status {exit_code}"
     if not peak:
@@ -118,6 +122,11 @@ def invalid_reason(entry, run, exit_code, peak, check, slot):
             return f"calibrations differ by more than 0.1%: {before} and {after} Hz"
         if run["cycles"] == 0:
             return "no cycles counted"
+        if run["digests"] != check["r_a"]["digests"]:
+            return "state digests differ from the correctness run"
+        touched = run.get("memory", {}).get("arena_touch_bytes")
+        if touched != slot["arena_touch_mib"] << 20:
+            return f"touched {touched} bytes of the level arena, not {slot['arena_touch_mib']} MiB"
     elif run["ns"] == 0:
         return "no time measured"
     return None
@@ -174,8 +183,11 @@ def run_rounds(entries, attempt_once, rounds=ROUNDS):
 
 def summarise(slot_dir, check):
     slot = load(os.path.join(slot_dir, "slot.json"))
-    with open(os.path.join(slot_dir, "runs.jsonl")) as f:
-        lines = [json.loads(line) for line in f if line.strip()]
+    # A slot stopped before its first run ended has no runs.jsonl: no run.
+    lines = []
+    if os.path.exists(os.path.join(slot_dir, "runs.jsonl")):
+        with open(os.path.join(slot_dir, "runs.jsonl")) as f:
+            lines = [json.loads(line) for line in f if line.strip()]
     out = {
         "file": os.path.basename(slot["file"]),
         "check": {"messages": check["messages"], "stream_bytes": check["stream_bytes"]},
@@ -227,6 +239,20 @@ def write_json(path, value):
         f.write("\n")
 
 
+def memory_bytes():
+    """The memory this machine gives the runs: the control group's limit, or else MemTotal."""
+    try:
+        with open("/sys/fs/cgroup/memory.max") as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        pass
+    with open("/proc/meminfo") as f:
+        for line in f:
+            if line.startswith("MemTotal:"):
+                return int(line.split()[1]) * 1024
+    return None
+
+
 def run_slot(args):
     check = load(args.check)
     if os.path.basename(args.file) != os.path.basename(check["file"]):
@@ -235,7 +261,7 @@ def run_slot(args):
     if os.path.exists(os.path.join(args.slot, "runs")):
         print(f"{args.slot} already holds runs", file=sys.stderr)
         return 2
-    os.makedirs(os.path.join(args.slot, "runs"))
+    os.makedirs(args.slot, exist_ok=True)
     binaries = {e: os.path.join(args.bin, e) for e in ENTRIES}
     binaries["itchl3-book"] = args.itchl3
     entries = [e for e in ENTRIES if os.access(binaries[e], os.X_OK)]
@@ -258,11 +284,13 @@ def run_slot(args):
         "cpu": args.cpu,
         "busy_check": args.busy_check,
         "rounds": args.rounds,
+        "memory_bytes": memory_bytes(),
         "commit": commit,
         "entries": entries,
         "missing": missing,
     }
     write_json(os.path.join(args.slot, "slot.json"), slot)
+    os.makedirs(os.path.join(args.slot, "runs"))
     with open(os.path.join(args.slot, "schedule.txt"), "w") as f:
         f.writelines(f"{r} {e}\n" for r, e in schedule(entries, args.rounds))
 

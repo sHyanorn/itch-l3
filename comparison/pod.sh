@@ -10,22 +10,30 @@
 # compare-v1); fetch and build the implementations and the drivers (comparison/fetch_build.sh);
 # fetch the three files (development, final, held-out-bx) with scripts/fetch.sh in the order it
 # requires, each checked against the SHA-256 in docs/DATA.md, and check the development BX file
-# with itchl3; one slot on each file in that order (comparison/slot.sh with
-# scripts/precheck_container.sh and no busy check); pack WORK/out into WORK/compare-pod.tar.gz
-# after checking that it holds no market data; delete the data files. The last line it prints is
-# "compare pod: done PACK SHA256".
+# with itchl3; one slot on each file in the order 20191230.BX, 20200130.BX, 12302019.NASDAQ
+# (comparison/slot.sh with scripts/precheck_container.sh and no busy check); pack WORK/out into
+# WORK/compare-pod.tar.gz after checking that it holds no market data; delete the data files. The
+# last line it prints is "compare pod: done PACK SHA256".
 # COMPARE_POD_TEST=1, the test of section 8: COMPARE_REF must name the commit to test; only the
 # development BX file is fetched, and its slot runs a warm-up and one round; the pack is
-# WORK/compare-pod-test.tar.gz and the last line "compare pod test: done PACK SHA256".
+# WORK/compare-pod-test.tar.gz and the last line "compare pod test: done PACK SHA256". With
+# COMPARE_POD_TEST_FINAL=1 as well, the test runs on 12302019.NASDAQ instead: the development
+# and the final file are fetched, in that order, only the final file's slot runs, and the pack is
+# WORK/compare-pod-test-final.tar.gz.
 # To test this script outside a pod: COMPARE_POD_URL replaces the repository's URL,
 # COMPARE_POD_NO_INSTALL=1 skips the installation, and in the test mode COMPARE_POD_DEV_FILE names a
 # local copy of the development BX file to use in place of the download. COMPARE_POD_DRY=1 prints
 # each step instead of running it.
 set -euo pipefail
-[ $# -eq 1 ] || { sed -n '2,23p' "$0" >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '2,26p' "$0" >&2; exit 2; }
 mkdir -p "$1"
 WORK=$(cd "$1" && pwd)
 TEST=${COMPARE_POD_TEST:-0}
+TEST_FINAL=${COMPARE_POD_TEST_FINAL:-0}
+if [ "$TEST_FINAL" = 1 ] && [ "$TEST" != 1 ]; then
+  echo "COMPARE_POD_TEST_FINAL=1 needs COMPARE_POD_TEST=1" >&2
+  exit 2
+fi
 if [ "$TEST" = 1 ] && [ -z "${COMPARE_REF:-}" ]; then
   echo "the test mode needs COMPARE_REF, the commit to test" >&2
   exit 2
@@ -129,22 +137,36 @@ development() {
     [ "$got" = "$(data_md_sha "$name")" ] || { echo "$name: SHA-256 $got differs from DATA.md" >&2; exit 1; }
     echo "local copy, sha256: $got" > "$OUT/$name.local.txt"
   else
-    bash scripts/fetch.sh development
-    same_as_data_md "$ITCH_DATA" "$name"
+    fetch_file development "$ITCH_DATA" "$name"
   fi
   # scripts/fetch.sh final reads this check of the development file.
   build/native/itchl3 check "$ITCH_DATA/$name" --market B --out "$ITCH_DATA/20191230.BX_ITCH_50.check.json"
   grep -q '"completeness":"met"' "$ITCH_DATA/20191230.BX_ITCH_50.check.json"
 }
 
+# fetch_file KIND DIR NAME: scripts/fetch.sh KIND, unless an earlier call fetched the file whole;
+# what an interrupted download left is removed first, since fetch.sh refuses to fetch over it.
+fetch_file() {
+  local kind=$1 dir=$2 name=$3
+  if [ -f "$dir/$name" ] && grep -qx 'size: match' "$dir/$name.fetch.txt" 2> /dev/null; then
+    log "$name: fetched before"
+  else
+    rm -f "$dir/$name" "$dir/$name.part" "$dir/$name.md5sum.part" "$dir/$name.md5sum"
+    bash scripts/fetch.sh "$kind"
+  fi
+  same_as_data_md "$dir" "$name"
+}
+
 fetch() {
   cd "$REPO"
   development
-  [ "$TEST" = 1 ] && return 0
-  bash scripts/fetch.sh final
-  same_as_data_md "$ITCH_FINAL" 12302019.NASDAQ_ITCH50.gz
-  bash scripts/fetch.sh held-out-bx
-  same_as_data_md "$ITCH_HELD_OUT" 20200130.BX_ITCH_50.gz
+  if [ "$TEST" = 1 ]; then
+    [ "$TEST_FINAL" = 1 ] || return 0
+    fetch_file final "$ITCH_FINAL" 12302019.NASDAQ_ITCH50.gz
+    return 0
+  fi
+  fetch_file final "$ITCH_FINAL" 12302019.NASDAQ_ITCH50.gz
+  fetch_file held-out-bx "$ITCH_HELD_OUT" 20200130.BX_ITCH_50.gz
 }
 
 # PROTOCOL.md version 2 section 10.3: CPU 2 if the container may run on it, otherwise the
@@ -170,6 +192,7 @@ slot() {
 
 PACK=$WORK/compare-pod.tar.gz
 [ "$TEST" = 0 ] || PACK=$WORK/compare-pod-test.tar.gz
+[ "$TEST_FINAL" = 0 ] || PACK=$WORK/compare-pod-test-final.tar.gz
 
 # Nothing in the pack may hold market data: no file named as a data file or a decompressed copy
 # of one, and no file over 16 MiB (the largest a slot writes, a run's JSON, is a few KiB).
@@ -186,11 +209,15 @@ step packages packages
 step clone clone
 step build build
 step fetch fetch
-step slot-20191230 slot 20191230.BX "$ITCH_DATA/20191230.BX_ITCH_50.gz" \
-  "$REPO/bench-results/dev-slot-1/slot.check.json"
+if [ "$TEST_FINAL" = 0 ]; then
+  step slot-20191230 slot 20191230.BX "$ITCH_DATA/20191230.BX_ITCH_50.gz" \
+    "$REPO/bench-results/dev-slot-1/slot.check.json"
+fi
 if [ "$TEST" = 0 ]; then
   step slot-20200130 slot 20200130.BX "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" \
     "$REPO/bench-results/held-out/bx/check.json"
+fi
+if [ "$TEST" = 0 ] || [ "$TEST_FINAL" = 1 ]; then
   step slot-12302019 slot 12302019.NASDAQ "$ITCH_FINAL/12302019.NASDAQ_ITCH50.gz" \
     "$REPO/bench-results/final/check.json"
 fi
