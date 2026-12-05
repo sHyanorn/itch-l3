@@ -15,7 +15,8 @@ install(TARGETS itchl3_book itchl3_study
   INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # zlib-ng (or zlib) is built here and linked statically (D006); it goes in a directory of its own,
 # so that it never replaces a libz.a already under the prefix. Its headers are not installed: no
-# installed header includes them.
+# installed header includes them, and zlib would otherwise install its PUBLIC_HEADER files.
+set_property(TARGET ${ITCHL3_ZLIB_TARGET} PROPERTY PUBLIC_HEADER "")
 install(TARGETS ${ITCHL3_ZLIB_TARGET}
   EXPORT itchl3Targets
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}/itchl3)
@@ -42,9 +43,10 @@ install(FILES
 
 install(EXPORT itchl3Targets NAMESPACE itchl3:: DESTINATION ${ITCHL3_PACKAGE_DIR})
 configure_package_config_file(cmake/itchl3Config.cmake.in
-  ${PROJECT_BINARY_DIR}/itchl3Config.cmake
+  ${PROJECT_BINARY_DIR}/package/itchl3Config.cmake
   INSTALL_DESTINATION ${ITCHL3_PACKAGE_DIR})
-write_basic_package_version_file(${PROJECT_BINARY_DIR}/itchl3ConfigVersion.cmake
+write_basic_package_version_file(${PROJECT_BINARY_DIR}/package/itchl3ConfigVersion.cmake
   COMPATIBILITY SameMajorVersion)
-install(FILES ${PROJECT_BINARY_DIR}/itchl3Config.cmake ${PROJECT_BINARY_DIR}/itchl3ConfigVersion.cmake
+install(FILES ${PROJECT_BINARY_DIR}/package/itchl3Config.cmake
+  ${PROJECT_BINARY_DIR}/package/itchl3ConfigVersion.cmake
   DESTINATION ${ITCHL3_PACKAGE_DIR})

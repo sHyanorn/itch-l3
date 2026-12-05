@@ -9,7 +9,7 @@ find_package(itchl3 1.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 ```
 
-- `itchl3::book`: messages, framing, gzip input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (D006, D024).
+- `itchl3::book`: messages, framing, gzip input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
 - `itchl3::study`: `itchl3::book` plus `Study`, `run_check`, `run_dump`, `Completeness` and `Json`.
 - `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 1.x up to the one installed, and no other major version.
 - A project may instead add the source tree with `add_subdirectory` and link the same targets.
@@ -23,7 +23,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 ## Input and framing (`gzip_reader.hpp`, `frame_reader.hpp`)
 
-- `GzipReader(path)` streams the decompressed bytes of a gzip file through zlib's API; a file of several members is read whole, and each member's CRC-32 and length are checked. `read(out, cap)` returns fewer than `cap` bytes only at the end. Neither copied nor moved.
+- `GzipReader(path)` streams the decompressed bytes of a gzip file through zlib's API; a file of several members is read whole, and each member's CRC-32 and length are checked. `read(out, cap)` returns fewer than `cap` bytes only at the end, or before damaged input, which the next call reports as `GzipError`. Neither copied nor moved.
 - `FrameReader<Source>(source, block = 1 MiB)` splits a source with `std::size_t read(std::uint8_t*, std::size_t)` into BinaryFILE frames. `next_block(on_frame)` reads one block and calls `on_frame(offset, payload)` for each complete frame, the end frame as an empty payload; it returns false once the source is exhausted. `fill()` and `parse(on_frame)` do the same in two steps.
 - `FrameParser` takes bytes in pieces of any size, as from a network: `feed(bytes, on_frame)` gives the frames those bytes complete, `finish()` checks that no frame is left open.
 - `MemorySource(data, size)` is a source over bytes in memory.
@@ -63,7 +63,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 | `DataError` | `std::runtime_error` | a field the book depends on holds a value the specification does not allow |
 | `CapacityError` | `std::runtime_error` | the pool, the index or the level arena is full, or its memory cannot be mapped |
 | `InvariantError` | `std::logic_error` | `check_invariants` or a digest finds the book inconsistent |
-| `std::invalid_argument` | | `index_slots` is not a power of two of at least 8; bad `DumpOptions` |
+| `std::invalid_argument` | | `index_slots` is not a power of two of at least 8; `levels.window` is not 1 to 256 for `ArrayLevels`; bad `DumpOptions` |
 | `std::runtime_error` | | a file cannot be opened or written |
 
 `run_check` and `run_dump` catch the first six while reading and report them in the result instead, as `stop_reason` and `stop_status` (`current_stop`: status 1 for C1 and C2, 3 for the others); anything else, such as a file that cannot be opened or written or memory that cannot be mapped, is thrown.

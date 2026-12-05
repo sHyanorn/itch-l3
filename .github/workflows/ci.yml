@@ -53,6 +53,9 @@ jobs:
     env:
       CC: gcc-13
       CXX: g++-13
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # The ordinary top-level configuration, so that the fetched dependencies keep the install
@@ -60,13 +63,21 @@ jobs:
       - run: cmake --preset portable
       - run: cmake --build --preset portable --target itchl3_book itchl3_study
       - run: cmake --install build/portable --prefix "$RUNNER_TEMP/prefix"
-      - name: nothing installed but the libraries, their headers and the package files (D024)
+      - name: exactly the libraries, their headers and the package files (D024)
         run: |
-          sed "s|^$RUNNER_TEMP/prefix/||" build/portable/install_manifest.txt | sort | tee installed.txt
-          if grep -vxE 'include/itchl3/[a-z_]+\.hpp|lib/libitchl3_(book|study)\.a|lib/itchl3/libz\.a|lib/cmake/itchl3/itchl3(Config|ConfigVersion|Targets|Targets-release)\.cmake' installed.txt; then
-            echo "installed beyond the package: the lines above"
-            exit 1
-          fi
+          sed "s|^$RUNNER_TEMP/prefix/||" build/portable/install_manifest.txt | sort > installed.txt
+          {
+            for h in arena book check completeness distance dump endian frame_reader gzip_reader \
+                     histogram json levels messages orders study; do
+              echo "include/itchl3/$h.hpp"
+            done
+            for f in libitchl3_book.a libitchl3_study.a itchl3/libz.a cmake/itchl3/itchl3Config.cmake \
+                     cmake/itchl3/itchl3ConfigVersion.cmake cmake/itchl3/itchl3Targets.cmake \
+                     cmake/itchl3/itchl3Targets-release.cmake; do
+              echo "lib/$f"
+            done
+          } | sort > expected.txt
+          diff expected.txt installed.txt
       - name: a project that finds the installed package and decodes messages through it
         run: |
           cmake -S tests/consumer/installed -B build/installed -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
