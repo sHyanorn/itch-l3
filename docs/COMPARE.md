@@ -62,6 +62,7 @@ martinobdl/ITCH builds one symbol per run and MeatPy is written in Python; neith
 - `gil` is not installed: `comparison/fetch_build.sh` makes the layout `gil update` makes, each repository named in a `.gitlinks` file cloned once at its first path and every later path a symbolic link to that clone, with every repository at its commit in `comparison/pins.txt` instead of its branch head.
 - charles-cooper's `build.sh` does not stop at an error; its `clang++` line fails where clang is not installed, and its `g++` line is the build.
 - Each driver is compiled with the compile options that its implementation's own build gives one of its targets, warning options left out, and linked with the libraries that build made: CppTrader, the target of the `performance/` program the entry runs; groovg, `book_throughput`; itchcpp, `itch`; this repository, `itchl3_book`; charles-cooper, the options of its `g++` line, which the script checks are still those written here. The harness (`comparison/harness.cpp`) links with this repository's `itchl3_book` and zlib-ng.
+- On the test pod of section 8, with the packages of section 7, every implementation, CppTrader included, built as published, and every driver built.
 - `comparison/fetch_build.sh EXT_DIR` writes `EXT_DIR/build.txt`, one line per implementation and driver: built, or failed with the first compiler, CMake or make error of its log. An entry whose implementation or driver did not build is not run, with that line.
 
 ## 4. Input and timing
@@ -130,7 +131,7 @@ Every slot runs on one Runpod CPU pod, memory-optimised, of type `cpu3m` if Runp
 4. It runs one slot on each file, in the order of the table, with `scripts/precheck_container.sh` in place of the preconditions: it records uptime, load, the control group's CPUs, CPU quota and memory limit and the processes, and checks nothing. Runs are pinned to CPU 2 if the container may run on it, otherwise to the second-lowest CPU it may run on, or the only one (PROTOCOL.md version 2, section 10.3).
 5. It packs its records, after checking that none is named as a data file or a decompressed copy and none is larger than 16 MiB, deletes the data files, and prints `compare pod: done` with the pack's SHA-256.
 
-Each step leaves a marker, so a second call resumes after the last finished step; a slot that started and did not end is summarised as it stands and not run again. The files and everything derived from them stay in the pod and are deleted with it; only the pack is copied out (DATA.md).
+The test pod of section 8 ran these steps, on the development BX file only, with this image and type. Each step leaves a marker, so a second call resumes after the last finished step; a slot that started and did not end is summarised as it stands and not run again. The files and everything derived from them stay in the pod and are deleted with it; only the pack is copied out (DATA.md).
 
 **Memory.** A run that exceeds the pod's memory is killed by the kernel (signal 9) and is not valid; an entry with fewer than 8 valid rounds for that reason is not run on that file, and its reason names the pod's 32 GB.
 
@@ -138,19 +139,26 @@ Each step leaves a marker, so a second call resumes after the last finished step
 
 Test runs check that every entry builds, runs and reports the file's count. Their times are never reported as results, and their records are kept outside `bench-results/`.
 
-**On the laptop**, 2026-12-05, with the commits of section 2: CppTrader's build stopped at `modules/CppCommon/source/system/uuid.cpp:21:10: fatal error: uuid/uuid.h: No such file or directory`, since `uuid-dev` is not installed there; its driver's three sources passed the compiler's syntax check against its headers with the options of each target. charles-cooper, groovg, itchcpp and this repository built, groovg's five tests passed, and the other four drivers built. On `20191230.BX_ITCH_50.gz`, a warm-up and one round (`comparison/slot.py run ... --rounds 1`), three times, from 00:20:40Z, 00:29:32Z and 00:36:03Z: the five entries with a program each reported 29,156,757 messages, the correctness run's count, in every run, and every run was valid. In these runs charles-cooper's order map was sized to the file's largest reference. A fourth test, from 00:48:32Z, ran the test mode of `comparison/pod.sh` below with a local copy of the file and without installation or download: the same five entries, the same counts, every run valid, and charles-cooper's map sized as section 2 says. Peak resident memory, the largest of each entry's runs, with the decompressed input of 862,946,629 bytes included:
-
-| Entry | Peak resident memory on `20191230.BX_ITCH_50.gz` |
-|---|---|
-| `itchl3-book` | 1,100,976,128 bytes |
-| `itchl3-harness` | 887,525,376 bytes |
-| `charles-cooper` | 5,288,689,664 bytes (the fourth test; 1,939,181,568 with the map sized to the file) |
-| `groovg` | 1,129,979,904 bytes |
-| `itchcpp` | 997,998,592 bytes |
+**On the laptop**, 2026-12-05, with the commits of section 2: CppTrader's build stopped at `modules/CppCommon/source/system/uuid.cpp:21:10: fatal error: uuid/uuid.h: No such file or directory`, since `uuid-dev` is not installed there; its driver's three sources passed the compiler's syntax check against its headers with the options of each target. charles-cooper, groovg, itchcpp and this repository built, groovg's five tests passed, and the other four drivers built. On `20191230.BX_ITCH_50.gz`, a warm-up and one round (`comparison/slot.py run ... --rounds 1`), three times, from 00:20:40Z, 00:29:32Z and 00:36:03Z: the five entries with a program each reported 29,156,757 messages, the correctness run's count, in every run, and every run was valid. In these runs charles-cooper's order map was sized to the file's largest reference. A fourth test, from 00:48:32Z, ran the test mode of `comparison/pod.sh` below with a local copy of the file and without installation or download: the same five entries, the same counts, every run valid, and charles-cooper's map sized as section 2 says. Their peak memory is in the table below.
 
 **On a test pod**, before the tag: `COMPARE_POD_TEST=1 COMPARE_REF=COMMIT bash comparison/pod.sh WORK` clones this repository at COMMIT, installs, runs `comparison/fetch_build.sh`, fetches and checks the development BX file only, runs a warm-up and one round of every entry on it, packs its records into `compare-pod-test.tar.gz` and prints `compare pod test: done` with the pack's SHA-256. The test pod is of the same type as the pod of section 7, with 4 vCPUs and 32 GB of memory: `cpptrader-optimized` alone allocates 9.6 GB in its constructor (`market_manager_optimized.cpp:382`). A driver fixed after the test pod is tested again before the tag.
 
-**Estimated peaks** on the pod's files, to check that every entry fits in 32 GB: the decompressed input plus the entry's structures, measured on `20191230.BX_ITCH_50.gz` (its peak less the input) and grown by the quantity they scale with. `itchl3-harness`: pool and index sized from `--peak`, 64 MiB each on either main-market file, 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block. `charles-cooper`: 12 bytes per entry of its order map, 368,237,951 entries, which covers the largest new reference of each file. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), and for `20200130.BX_ITCH_50.gz` its structures on the other BX file scaled by the numbers of new references. `itchcpp`: its structures times the ratio of peaks of live orders. CppTrader's two optimized managers: 9.6 GB and 4.8 GB of order arrays, allocated only on a file within their capacity of section 4; `12302019.NASDAQ_ITCH50.gz` holds new references above 300,000,000, so there they stop before allocating. `cpptrader-market-manager` has not run; the test pod measures it.
+The test pod ran on 2026-12-05 at commit `479d9f23c8c7f5db6ecfb4fd1d36e4d65b1447cc`: a Runpod `cpu3m` pod in Secure Cloud, US-MD-1, with 4 vCPUs and a memory limit of 32,000,000,000 bytes, the image `ubuntu:24.04`, Ubuntu 24.04.5, kernel 6.8.0, an AMD EPYC 7702P host, GCC 13.3.0 and CMake 3.28.3. The container could run on CPUs 24, 31, 88 and 95, so the runs were pinned to CPU 31, the second-lowest. `comparison/pod.sh` in its test mode ran from 01:15:44Z: the five implementations and the seven drivers built (01:16:28Z to 01:29:18Z), the development BX file was fetched with its DATA.md SHA-256 and checked, and the slot ran from 01:29:37Z to 01:31:56Z. All eight entries, CppTrader's three included, exited with status 0 and reported 29,156,757 messages, the correctness run's count, in the warm-up and in the round, and every run was valid. The host's 1-minute load average was 32.50 at the slot's start, recorded by `scripts/precheck_container.sh` and not judged. The times of these runs are tests, not results.
+
+Peak resident memory on `20191230.BX_ITCH_50.gz`, the largest of each entry's runs, with the decompressed input of 862,946,629 bytes included:
+
+| Entry | The laptop | The test pod |
+|---|---|---|
+| `itchl3-book` | 1,100,976,128 bytes | 1,100,959,744 bytes |
+| `itchl3-harness` | 887,525,376 bytes | 886,288,384 bytes |
+| `cpptrader-market-manager` | no program | 892,362,752 bytes |
+| `cpptrader-optimized` | no program | 10,472,153,088 bytes |
+| `cpptrader-aggressive` | no program | 5,670,707,200 bytes |
+| `charles-cooper` | 5,288,689,664 bytes (the fourth test; 1,939,181,568 with the map sized to the file) | 5,287,981,056 bytes |
+| `groovg` | 1,129,979,904 bytes | 1,129,324,544 bytes |
+| `itchcpp` | 997,998,592 bytes | 997,199,872 bytes |
+
+**Estimated peaks** on the pod's files, to check that every entry fits in 32 GB: the decompressed input plus the entry's structures, measured on `20191230.BX_ITCH_50.gz` (its peak less the input) and grown by the quantity they scale with. `itchl3-harness`: pool and index sized from `--peak`, 64 MiB each on either main-market file, 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block. `charles-cooper`: 12 bytes per entry of its order map, 368,237,951 entries, which covers the largest new reference of each file. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), and for `20200130.BX_ITCH_50.gz` its structures on the other BX file scaled by the numbers of new references. `itchcpp`: its structures times the ratio of peaks of live orders. CppTrader's two optimized managers: 9.6 GB and 4.8 GB of order arrays, allocated only on a file within their capacity of section 4; `12302019.NASDAQ_ITCH50.gz` holds new references above 300,000,000, so there they stop before allocating. `cpptrader-market-manager`: its structures, 29 MB on the development BX file, times the ratio of peaks of live orders.
 
 | Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
 |---|---|---|---|
@@ -160,8 +168,9 @@ Test runs check that every entry builds, runs and reports the file's count. Thei
 | `charles-cooper` | 5.3 GB | about 6.0 GB | about 13 GB |
 | `groovg` | 1.1 GB | about 2.1 GB | about 9.7 GB |
 | `itchcpp` | 1.0 GB | about 1.8 GB | about 12 GB |
-| `cpptrader-optimized` | about 10.5 GB | about 11.2 GB | 8.3 GB, stopped at capacity |
-| `cpptrader-aggressive` | about 5.7 GB | about 6.4 GB | 8.3 GB, stopped at capacity |
+| `cpptrader-market-manager` | 0.9 GB | about 1.6 GB | about 9.0 GB |
+| `cpptrader-optimized` | 10.5 GB | about 11.2 GB | 8.3 GB, stopped at capacity |
+| `cpptrader-aggressive` | 5.7 GB | about 6.4 GB | 8.3 GB, stopped at capacity |
 
 ## 9. What is recorded and published
 
