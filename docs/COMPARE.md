@@ -20,7 +20,8 @@ It does not claim:
 - the other programs' best speed: each is built as its author publishes it and is not tuned here;
 - equal work: the entries keep different state (section 10), and a figure is the time an entry takes for what it does;
 - a ranking: two entries are called different only when their ranges share no value (section 6), and no threshold applies;
-- anything about other machines: every figure comes from one rented container on a shared host (section 7).
+- anything about other machines: every figure comes from one rented container on a shared host (section 7);
+- anything about the held-out main file `01302020.NASDAQ_ITCH50.gz`: its slot would take longer than the pod's time allows, and `12302019.NASDAQ_ITCH50.gz` already answers the question on a full-market day, so it is not in the comparison.
 
 ## 2. Entries
 
@@ -113,20 +114,19 @@ A run stopped at a capacity is not valid; it says so with the capacity.
 
 ## 7. The machine and the files
 
-Every slot runs on one Runpod CPU pod, memory-optimised, of type `cpu3m` if Runpod offers it that day, otherwise `cpu5m`, with 4 vCPUs, 32 GB of memory and a container disk of 30 GB, from the image `ubuntu:24.04` with the start command `sleep infinity`. Its type, CPU model, hourly price and image digest are recorded when it is created. The four files run in the order the pod fetches them:
+Every slot runs on one Runpod CPU pod, memory-optimised, of type `cpu3m` if Runpod offers it that day, otherwise `cpu5m`, with 4 vCPUs, 32 GB of memory and a container disk of 30 GB, from the image `ubuntu:24.04` with the start command `sleep infinity`. Its type, CPU model, hourly price and image digest are recorded when it is created. The three files run in the order the pod fetches them:
 
 | File | Correctness run (report) |
 |---|---|
 | `20191230.BX_ITCH_50.gz` | `bench-results/dev-slot-1/slot.check.json` |
 | `20200130.BX_ITCH_50.gz` | `bench-results/held-out/bx/check.json` |
 | `12302019.NASDAQ_ITCH50.gz` | `bench-results/final/check.json` |
-| `01302020.NASDAQ_ITCH50.gz` | `bench-results/held-out/main/check.json` |
 
 `comparison/pod.sh`, run in the pod as root and detached from the connection that starts it, uses nothing from the image beyond its base system and takes no credential. In order:
 
 1. It installs `build-essential`, `cmake`, `git`, `curl`, `ca-certificates`, `python3`, `gzip`, `util-linux`, `procps`, `binutils-dev` and `uuid-dev` from Ubuntu's archive, records their versions, and stops unless GCC is 13.3.0.
 2. It clones this repository at the tag `compare-v1` and runs `comparison/fetch_build.sh`.
-3. It fetches the four files from emi.nasdaq.com itself with `scripts/fetch.sh development`, `final`, `held-out-bx` and `held-out-main`, in that order, as that script requires, and runs `itchl3 check` on the development BX file before `final`, because `fetch.sh final` reads its report. A file whose SHA-256 differs from DATA.md's stops it.
+3. It fetches the three files from emi.nasdaq.com itself with `scripts/fetch.sh development`, `final` and `held-out-bx`, in that order, as that script requires, and requests no other file; it runs `itchl3 check` on the development BX file before `final`, because `fetch.sh final` reads its report. A file whose SHA-256 differs from DATA.md's stops it.
 4. It runs one slot on each file, in the order of the table, with `scripts/precheck_container.sh` in place of the preconditions: it records uptime, load, the control group's CPUs, CPU quota and memory limit and the processes, and checks nothing. Runs are pinned to CPU 2 if the container may run on it, otherwise to the second-lowest CPU it may run on, or the only one (PROTOCOL.md version 2, section 10.3).
 5. It packs its records, after checking that none is named as a data file or a decompressed copy and none is larger than 16 MiB, deletes the data files, and prints `compare pod: done` with the pack's SHA-256.
 
@@ -148,28 +148,28 @@ Test runs check that every entry builds, runs and reports the file's count. Thei
 | `groovg` | 1,129,979,904 bytes |
 | `itchcpp` | 997,998,592 bytes |
 
-**On a test pod**, before the tag: `COMPARE_POD_TEST=1 COMPARE_REF=COMMIT bash comparison/pod.sh WORK` clones this repository at COMMIT, installs, runs `comparison/fetch_build.sh`, fetches and checks the development BX file only, runs a warm-up and one round of every entry on it, packs its records into `compare-pod-test.tar.gz` and prints `compare pod test: done` with the pack's SHA-256. The test pod needs at least 16 GB of memory: `cpptrader-optimized` allocates 9.6 GB in its constructor (`market_manager_optimized.cpp:382`). A driver fixed after the test pod is tested again before the tag.
+**On a test pod**, before the tag: `COMPARE_POD_TEST=1 COMPARE_REF=COMMIT bash comparison/pod.sh WORK` clones this repository at COMMIT, installs, runs `comparison/fetch_build.sh`, fetches and checks the development BX file only, runs a warm-up and one round of every entry on it, packs its records into `compare-pod-test.tar.gz` and prints `compare pod test: done` with the pack's SHA-256. The test pod is of the same type as the pod of section 7, with 4 vCPUs and 32 GB of memory: `cpptrader-optimized` alone allocates 9.6 GB in its constructor (`market_manager_optimized.cpp:382`). A driver fixed after the test pod is tested again before the tag.
 
-**Estimated peaks** on the pod's files, to check that every entry fits in 32 GB: the decompressed input plus the entry's structures, measured on `20191230.BX_ITCH_50.gz` (its peak less the input) and grown by the quantity they scale with. `itchl3-harness`: pool and index sized from `--peak`, 64 MiB each on either main-market file, 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block. `charles-cooper`: 12 bytes per entry of its order map, 368,237,951 entries, grown by doubling past the largest new reference; the largest on `01302020.NASDAQ_ITCH50.gz` was not read and is taken as 2.2 times its number of new references, the ratio on `12302019.NASDAQ_ITCH50.gz`. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), scaled for the other files by their numbers of new references. `itchcpp`: its structures times the ratio of peaks of live orders. CppTrader's two optimized managers: 9.6 GB and 4.8 GB of order arrays, allocated only on a file within their capacity of section 4; `12302019.NASDAQ_ITCH50.gz` holds new references above 300,000,000, so there they stop before allocating. `cpptrader-market-manager` has not run; the test pod measures it.
+**Estimated peaks** on the pod's files, to check that every entry fits in 32 GB: the decompressed input plus the entry's structures, measured on `20191230.BX_ITCH_50.gz` (its peak less the input) and grown by the quantity they scale with. `itchl3-harness`: pool and index sized from `--peak`, 64 MiB each on either main-market file, 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block. `charles-cooper`: 12 bytes per entry of its order map, 368,237,951 entries, which covers the largest new reference of each file. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), and for `20200130.BX_ITCH_50.gz` its structures on the other BX file scaled by the numbers of new references. `itchcpp`: its structures times the ratio of peaks of live orders. CppTrader's two optimized managers: 9.6 GB and 4.8 GB of order arrays, allocated only on a file within their capacity of section 4; `12302019.NASDAQ_ITCH50.gz` holds new references above 300,000,000, so there they stop before allocating. `cpptrader-market-manager` has not run; the test pod measures it.
 
-| Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` | `01302020.NASDAQ` |
-|---|---|---|---|---|
-| decompressed input | 0.86 GB | 1.6 GB | 8.3 GB | 13.0 GB |
-| `itchl3-book` | 1.1 GB | about 2.2 GB | about 8.6 GB | about 17.2 GB |
-| `itchl3-harness` | 0.9 GB | about 1.6 GB | about 8.5 GB | about 13.2 GB |
-| `charles-cooper` | 5.3 GB | about 6.0 GB | about 13 GB | about 23 GB |
-| `groovg` | 1.1 GB | about 2.1 GB | about 9.7 GB | about 15 GB |
-| `itchcpp` | 1.0 GB | about 1.8 GB | about 12 GB | about 16 GB |
-| `cpptrader-optimized` | about 10.5 GB | about 11.2 GB | 8.3 GB, stopped at capacity | at most 22.6 GB |
-| `cpptrader-aggressive` | about 5.7 GB | about 6.4 GB | 8.3 GB, stopped at capacity | at most 17.8 GB |
+| Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
+|---|---|---|---|
+| decompressed input | 0.86 GB | 1.6 GB | 8.3 GB |
+| `itchl3-book` | 1.1 GB | about 2.2 GB | about 8.6 GB |
+| `itchl3-harness` | 0.9 GB | about 1.6 GB | about 8.5 GB |
+| `charles-cooper` | 5.3 GB | about 6.0 GB | about 13 GB |
+| `groovg` | 1.1 GB | about 2.1 GB | about 9.7 GB |
+| `itchcpp` | 1.0 GB | about 1.8 GB | about 12 GB |
+| `cpptrader-optimized` | about 10.5 GB | about 11.2 GB | 8.3 GB, stopped at capacity |
+| `cpptrader-aggressive` | about 5.7 GB | about 6.4 GB | 8.3 GB, stopped at capacity |
 
 ## 9. What is recorded and published
 
 Under `bench-results/compare/`, committed after the pod's records are copied out:
 
 - `tag.txt`: the output of `git ls-remote origin refs/tags/compare-v1` and the time from `date -u`, written right after the tag is pushed and committed before the pod starts;
-- `pod/`: from the pack, `pod.txt` (system, CPUs, memory, control group limits), `packages.txt`, `commit.txt`, `build.txt`, `pod.log` and the four files' `.fetch.txt` records;
-- one directory per slot, `pod/20191230.BX`, `pod/20200130.BX`, `pod/12302019.NASDAQ` and `pod/01302020.NASDAQ`, with what the slot wrote: `slot.json` (file, counts, CPU, commit, entries and the reasons of those without a program), `schedule.txt`, `machine.txt`, `precheck.txt`, `runs/` with each run's JSON and standard error, `runs.jsonl` with every attempt, its peak memory and its validity, `summary.json` with the figures, and `itchl3-runlog.jsonl` with the lines `itchl3` appended to this tree's run logs during the slot. Nothing in them is changed.
+- `pod/`: from the pack, `pod.txt` (system, CPUs, memory, control group limits), `packages.txt`, `commit.txt`, `build.txt`, `pod.log` and the three files' `.fetch.txt` records;
+- one directory per slot, `pod/20191230.BX`, `pod/20200130.BX` and `pod/12302019.NASDAQ`, with what the slot wrote: `slot.json` (file, counts, CPU, commit, entries and the reasons of those without a program), `schedule.txt`, `machine.txt`, `precheck.txt`, `runs/` with each run's JSON and standard error, `runs.jsonl` with every attempt, its peak memory and its validity, `summary.json` with the figures, and `itchl3-runlog.jsonl` with the lines `itchl3` appended to this tree's run logs during the slot. Nothing in them is changed.
 
 Published: per file, each entry's median, minimum and maximum rate and peak memory, or "not run" with its reason; the pairs called different; the feature table of section 10 and the authors' own figures beside it. Not published: messages, prices, order references or rows of any book; no decompressed copy is written.
 
