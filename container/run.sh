@@ -118,7 +118,8 @@ cpus_of() {
 pick_cpu() {
   local file=$CGROUP_DIR/cpuset.cpus.effective list
   [ -r "$file" ] || { echo "cannot read $file" >&2; return 1; }
-  list=$(cpus_of "$(tr -d '[:space:]' < "$file")") || { echo "$file holds no CPU list" >&2; return 1; }
+  list=$(cpus_of "$(tr -d '[:space:]' < "$file")") && [ -n "$list" ] ||
+    { echo "$file holds no CPU list" >&2; return 1; }
   if grep -qx 2 <<< "$list"; then
     echo 2
   elif [ "$(wc -l <<< "$list")" -ge 2 ]; then
