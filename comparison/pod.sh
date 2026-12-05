@@ -8,11 +8,12 @@
 # Usage: bash pod.sh WORK   (WORK: an empty directory on the container disk)
 # Steps: install the packages; clone the public repository at $COMPARE_REF (default the tag
 # compare-v1); fetch and build the implementations and the drivers (comparison/fetch_build.sh);
-# fetch the four files with scripts/fetch.sh in the order it requires, each checked against the
-# SHA-256 in docs/DATA.md, and check the development BX file with itchl3; one slot on each file in
-# that order (comparison/slot.sh with scripts/precheck_container.sh and no busy check); pack
-# WORK/out into WORK/compare-pod.tar.gz after checking that it holds no market data; delete the
-# data files. The last line it prints is "compare pod: done PACK SHA256".
+# fetch the three files (development, final, held-out-bx) with scripts/fetch.sh in the order it
+# requires, each checked against the SHA-256 in docs/DATA.md, and check the development BX file
+# with itchl3; one slot on each file in that order (comparison/slot.sh with
+# scripts/precheck_container.sh and no busy check); pack WORK/out into WORK/compare-pod.tar.gz
+# after checking that it holds no market data; delete the data files. The last line it prints is
+# "compare pod: done PACK SHA256".
 # COMPARE_POD_TEST=1, the test of section 8: COMPARE_REF must name the commit to test; only the
 # development BX file is fetched, and its slot runs a warm-up and one round; the pack is
 # WORK/compare-pod-test.tar.gz and the last line "compare pod test: done PACK SHA256".
@@ -21,7 +22,7 @@
 # local copy of the development BX file to use in place of the download. COMPARE_POD_DRY=1 prints
 # each step instead of running it.
 set -euo pipefail
-[ $# -eq 1 ] || { sed -n '2,22p' "$0" >&2; exit 2; }
+[ $# -eq 1 ] || { sed -n '2,23p' "$0" >&2; exit 2; }
 mkdir -p "$1"
 WORK=$(cd "$1" && pwd)
 TEST=${COMPARE_POD_TEST:-0}
@@ -144,8 +145,6 @@ fetch() {
   same_as_data_md "$ITCH_FINAL" 12302019.NASDAQ_ITCH50.gz
   bash scripts/fetch.sh held-out-bx
   same_as_data_md "$ITCH_HELD_OUT" 20200130.BX_ITCH_50.gz
-  bash scripts/fetch.sh held-out-main
-  same_as_data_md "$ITCH_HELD_OUT" 01302020.NASDAQ_ITCH50.gz
 }
 
 # PROTOCOL.md version 2 section 10.3: CPU 2 if the container may run on it, otherwise the
@@ -194,8 +193,6 @@ if [ "$TEST" = 0 ]; then
     "$REPO/bench-results/held-out/bx/check.json"
   step slot-12302019 slot 12302019.NASDAQ "$ITCH_FINAL/12302019.NASDAQ_ITCH50.gz" \
     "$REPO/bench-results/final/check.json"
-  step slot-01302020 slot 01302020.NASDAQ "$ITCH_HELD_OUT/01302020.NASDAQ_ITCH50.gz" \
-    "$REPO/bench-results/held-out/main/check.json"
 fi
 step pack pack
 step delete-data delete_data
