@@ -20,7 +20,7 @@ It does not claim:
 - the other programs' best speed: each is built as its author publishes it and is not tuned here;
 - equal work: the entries keep different state (section 10), and a figure is the time an entry takes for what it does;
 - a ranking: two entries are called different only when their ranges share no value (section 6), and no threshold applies;
-- anything about other machines: figures from the pod and from the laptop are not compared with each other.
+- anything about other machines: every figure comes from one rented container on a shared host (section 7).
 
 ## 2. Entries
 
@@ -41,13 +41,13 @@ This book enters twice. `itchl3-book` is the mode that PROTOCOL.md version 2 sec
 
 CppTrader enters three times, once for each market manager it publishes as a separate class with its own timed program. Its three programs in `performance/` define their handler classes and a `main()` in one source file; the driver compiles that file unchanged, with `main` renamed by a macro so that the driver's own `main()` can run, and builds the objects that `main()` builds.
 
-charles-cooper's `main.cpp` reads standard input through its own buffered reader. Its driver walks the frames of the buffer instead and applies each message as `main.cpp` does: the seven order messages call `order_book::add_order`, `execute_order`, `cancel_order`, `delete_order` and `replace_order`; the other fourteen types that its `itch_t` names change nothing; any other type stops `main.cpp` (`main.cpp:148-150`) and so is a capacity (section 4). `main.cpp:51` sizes the order map before the first message, to the largest reference its author had seen, times two; the driver sizes it to the file's largest new reference, before the timed part. The licence's added clause concerns training programs; running the code is outside it, and none of its code is copied here.
+charles-cooper's `main.cpp` reads standard input through its own buffered reader. Its driver walks the frames of the buffer instead and applies each message as `main.cpp` does: the seven order messages call `order_book::add_order`, `execute_order`, `cancel_order`, `delete_order` and `replace_order`; the other fourteen types that its `itch_t` names change nothing; any other type stops `main.cpp` (`main.cpp:148-150`) and so is a capacity (section 4). Before the first message, the driver sizes the order map as `main.cpp:51` does, to 368,237,951 entries, twice the largest reference its author had seen; `add_order` grows the map past that size on its own (`order_book.h:163-169`), so a larger reference is no capacity. The licence's added clause concerns training programs; running the code is outside it, and none of its code is copied here.
 
 martinobdl/ITCH builds one symbol per run and MeatPy is written in Python; neither enters.
 
 ## 3. Builds
 
-- Compiler: GCC 13.3.0, the default of Ubuntu 24.04, on both machines. No compiler and no package is installed for one implementation, and no source file of an implementation is changed. CMake is the one the machine has: 4.5.1 on the laptop, Ubuntu 24.04's package on the pod.
+- Compiler: GCC 13.3.0, the default of Ubuntu 24.04. No compiler is installed or changed for one implementation, and no source file of an implementation is changed. The packages an implementation's own build instructions require are installed with the others (section 7): CppTrader's `binutils-dev` and `uuid-dev`. CMake is Ubuntu 24.04's package.
 - Each implementation is built with the commands its repository publishes, in its own directory, by `comparison/fetch_build.sh`:
 
 | Implementation | Published build | Where it is published |
@@ -58,7 +58,7 @@ martinobdl/ITCH builds one symbol per run and MeatPy is written in Python; neith
 | itchcpp | `cmake -S . -B build -DITCH_CXX_STANDARD=23 -DCMAKE_BUILD_TYPE=Release`, `cmake --build build --config Release`: the commands its benchmark figures come from, without `-DITCH_BUILD_BENCHMARKS=ON`, which only adds its benchmark programs | README.md:749-750 |
 | this repository | `cmake --preset native`, `cmake --build --preset native` (`-O3 -march=native -DNDEBUG`) | CMakePresets.json |
 
-- `gil` is not installed: `comparison/fetch_build.sh` makes the layout `gil update` makes, each repository named in a `.gitlinks` file cloned once at its first path and every later path a symbolic link to that clone, with every repository at its commit in `comparison/pins.txt` instead of its branch head. CppTrader's two packages are installed on neither machine: its build stops where it needs them, and its three entries are not run (section 8).
+- `gil` is not installed: `comparison/fetch_build.sh` makes the layout `gil update` makes, each repository named in a `.gitlinks` file cloned once at its first path and every later path a symbolic link to that clone, with every repository at its commit in `comparison/pins.txt` instead of its branch head.
 - charles-cooper's `build.sh` does not stop at an error; its `clang++` line fails where clang is not installed, and its `g++` line is the build.
 - Each driver is compiled with the compile options that its implementation's own build gives one of its targets, warning options left out, and linked with the libraries that build made: CppTrader, the target of the `performance/` program the entry runs; groovg, `book_throughput`; itchcpp, `itch`; this repository, `itchl3_book`; charles-cooper, the options of its `g++` line, which the script checks are still those written here. The harness (`comparison/harness.cpp`) links with this repository's `itchl3_book` and zlib-ng.
 - `comparison/fetch_build.sh EXT_DIR` writes `EXT_DIR/build.txt`, one line per implementation and driver: built, or failed with the first compiler, CMake or make error of its log. An entry whose implementation or driver did not build is not run, with that line.
@@ -92,11 +92,12 @@ A run is valid only if all of these hold:
 - its exit status is 0;
 - the message count it reports equals the correctness run's count of the file;
 - the CPUs it may run on, as `sched_getaffinity` reports them, are the slot's CPU alone;
-- on the laptop: the other CPUs were busy, summed over them, for at most 5% of the wall time of the timed part, by the user, nice, system, irq and softirq ticks of `/proc/stat` read just before and just after it (for `itchl3-book`, over its whole measurement, as PROTOCOL.md version 2 section 6.7 reads them); on the pod the ticks are recorded and not judged, since `/proc/stat` there covers a shared host;
 - its peak resident memory was recorded;
 - for `itchl3-book` also: its mode is `book` and its levels `sorted`; it was built from the slot's commit and a clean tree; its two counter calibrations differ by at most 0.1% of the smaller; it counted cycles (PROTOCOL.md version 2, section 6.7).
 
 The count each entry reports: `itchl3-book`, its `messages`; CppTrader, `MyITCHHandler::messages()` of the program it runs, which counts every message its handler received except unknown ones; groovg, `ParseResult::messages`, which leaves out frames of an unknown type or a wrong length; itchcpp, the messages its parser passed to the callback; `charles-cooper` and `itchl3-harness`, the frames their driver passed to the implementation, since their loop is the driver's.
+
+Recorded and not judged: the busy ticks of the other CPUs over the timed part (for `itchl3-book`, over its whole measurement), from the user, nice, system, irq and softirq ticks of `/proc/stat`, which in a container cover the whole shared host (PROTOCOL.md version 2, section 10.3).
 
 A run stopped at a capacity is not valid; it says so with the capacity.
 
@@ -110,57 +111,67 @@ A run stopped at a capacity is not valid; it says so with the capacity.
 - On each file and machine, the first slot started counts, whole or partial: rounds it did not run count as invalid. A later slot on the same file and machine is reported beside it and never replaces it.
 - `comparison/slot.sh` runs a slot and `comparison/slot.py` forms its figures; `tools/bench_summary.py` gives the median, range and overlap rules, the ones PROTOCOL.md version 2 section 6.5 uses.
 
-## 7. Machines and files
+## 7. The machine and the files
 
-| Machine | Files, in this order | Correctness run (report) |
-|---|---|---|
-| The laptop | `20191230.BX_ITCH_50.gz`, `20200130.BX_ITCH_50.gz` | `bench-results/dev-slot-1/slot.check.json`, `bench-results/held-out/bx/check.json` |
-| The pod | `12302019.NASDAQ_ITCH50.gz`, `01302020.NASDAQ_ITCH50.gz` | `bench-results/final/check.json`, `bench-results/held-out/main/check.json` |
+Every slot runs on one Runpod CPU pod, memory-optimised, of type `cpu3m` if Runpod offers it that day, otherwise `cpu5m`, with 4 vCPUs, 32 GB of memory and a container disk of 30 GB, from the image `ubuntu:24.04` with the start command `sleep infinity`. Its type, CPU model, hourly price and image digest are recorded when it is created. The four files run in the order the pod fetches them:
 
-**The laptop.** Intel Core Ultra 7 256V, 8 threads, AVX2 without AVX-512, 16 GB; Windows 11; WSL2 with Ubuntu 24.04, 8 CPUs and about 11 GiB of memory; GCC 13.3.0. Each slot runs in a period when nothing else runs on it. Its preconditions are those of PROTOCOL.md version 2 section 6.6, checked once at the slot's start by `scripts/precheck.sh` in WSL and `scripts/precheck.ps1` on Windows: WSL up for at least 300 s, WSL's 1-minute load average below 0.50, Windows' total CPU use below 10.00% over at least 59 one-second samples, mains power, and the Windows check written at most 3 minutes before the WSL check and not after it. A failed check runs nothing; the check is repeated after 5 minutes, and after three failures no slot starts that day. Runs are pinned to CPU 2. The main-market files take 8.3 and 13.0 GB decompressed, too much of WSL's memory with a book beside them, so the laptop runs the two BX files only.
+| File | Correctness run (report) |
+|---|---|
+| `20191230.BX_ITCH_50.gz` | `bench-results/dev-slot-1/slot.check.json` |
+| `20200130.BX_ITCH_50.gz` | `bench-results/held-out/bx/check.json` |
+| `12302019.NASDAQ_ITCH50.gz` | `bench-results/final/check.json` |
+| `01302020.NASDAQ_ITCH50.gz` | `bench-results/held-out/main/check.json` |
 
-**The pod.** One Runpod CPU pod, memory-optimised, of type `cpu3m` if Runpod offers it that day, otherwise `cpu5m`, with 4 vCPUs, 32 GB of memory and a container disk of 30 GB, from the image `ubuntu:24.04`; its type, CPU model, hourly price and image digest are recorded when it is created. `comparison/pod.sh`, run in it as root and detached from the connection that starts it, installs `build-essential`, `cmake`, `git`, `curl`, `ca-certificates`, `python3`, `gzip` and `util-linux` from Ubuntu's archive and records their versions, and stops unless GCC is 13.3.0; clones this repository at the tag `compare-v1`; runs `comparison/fetch_build.sh`; fetches the four files from emi.nasdaq.com itself with `scripts/fetch.sh development`, `final`, `held-out-bx` and `held-out-main`, in that order, as that script requires, running `itchl3 check` on the development BX file before `final` because `fetch.sh final` reads its report, and stops if a file's SHA-256 differs from DATA.md's; deletes the two BX files; runs one slot on each main-market file with `scripts/precheck_container.sh` in place of the preconditions (it records uptime, load, the control group's CPUs, CPU quota and memory limit and the processes, and checks nothing) and without the busy check; packs its records after checking that none is named as a data file or a decompressed copy and none is larger than 16 MiB; deletes the data files; and prints `compare pod: done` with the pack's SHA-256. Each step leaves a marker, so a second call resumes after the last finished step; a slot that started and did not end is summarised as it stands and not run again. Runs are pinned to CPU 2 if the container may run on it, otherwise to the second-lowest CPU it may run on, or the only one (PROTOCOL.md version 2, section 10.3). The files and everything derived from them stay in the pod and are deleted with it; only the pack is copied out (DATA.md).
+`comparison/pod.sh`, run in the pod as root and detached from the connection that starts it, uses nothing from the image beyond its base system and takes no credential. In order:
 
-**Memory.** A run that exceeds the machine's memory is killed by the kernel (signal 9) and is not valid; an entry with fewer than 8 valid rounds for that reason is not run on that file, and its reason names the machine's memory (32 GB on the pod, about 11 GiB in WSL on the laptop).
+1. It installs `build-essential`, `cmake`, `git`, `curl`, `ca-certificates`, `python3`, `gzip`, `util-linux`, `procps`, `binutils-dev` and `uuid-dev` from Ubuntu's archive, records their versions, and stops unless GCC is 13.3.0.
+2. It clones this repository at the tag `compare-v1` and runs `comparison/fetch_build.sh`.
+3. It fetches the four files from emi.nasdaq.com itself with `scripts/fetch.sh development`, `final`, `held-out-bx` and `held-out-main`, in that order, as that script requires, and runs `itchl3 check` on the development BX file before `final`, because `fetch.sh final` reads its report. A file whose SHA-256 differs from DATA.md's stops it.
+4. It runs one slot on each file, in the order of the table, with `scripts/precheck_container.sh` in place of the preconditions: it records uptime, load, the control group's CPUs, CPU quota and memory limit and the processes, and checks nothing. Runs are pinned to CPU 2 if the container may run on it, otherwise to the second-lowest CPU it may run on, or the only one (PROTOCOL.md version 2, section 10.3).
+5. It packs its records, after checking that none is named as a data file or a decompressed copy and none is larger than 16 MiB, deletes the data files, and prints `compare pod: done` with the pack's SHA-256.
+
+Each step leaves a marker, so a second call resumes after the last finished step; a slot that started and did not end is summarised as it stands and not run again. The files and everything derived from them stay in the pod and are deleted with it; only the pack is copied out (DATA.md).
+
+**Memory.** A run that exceeds the pod's memory is killed by the kernel (signal 9) and is not valid; an entry with fewer than 8 valid rounds for that reason is not run on that file, and its reason names the pod's 32 GB.
 
 ## 8. Test runs before the tag
 
-Before the tag, the drivers are tested on `20191230.BX_ITCH_50.gz` on the laptop: every entry with a program, a warm-up and one round (`comparison/slot.py run ... --rounds 1`), each count checked. These runs are tests: their times are never reported as results, and their records are kept outside `bench-results/`.
+Test runs check that every entry builds, runs and reports the file's count. Their times are never reported as results, and their records are kept outside `bench-results/`.
 
-The test build on the laptop, 2026-12-05 (`comparison/fetch_build.sh`, the commits of section 2):
-
-- CppTrader failed: `modules/CppCommon/source/system/uuid.cpp:21:10: fatal error: uuid/uuid.h: No such file or directory`, the header of `uuid-dev`. Its three entries have no program and are not run on the laptop. Each of its driver's three sources passed the compiler's syntax check against CppTrader's headers with the options of its target; none could be linked or run.
-- charles-cooper, groovg, itchcpp and this repository built, groovg's five tests passed, and the five other drivers built.
-
-The test runs, three times the same day, from 00:20:40Z, 00:29:32Z and 00:36:03Z: the five entries with a program each reported 29,156,757 messages, the correctness run's count, in each warm-up and each round, and every run was valid; the busy check was not applied, since other work ran on the laptop. Peak resident memory, the largest of each entry's six runs, with the decompressed input of 862,946,629 bytes included:
+**On the laptop**, 2026-12-05, with the commits of section 2: CppTrader's build stopped at `modules/CppCommon/source/system/uuid.cpp:21:10: fatal error: uuid/uuid.h: No such file or directory`, since `uuid-dev` is not installed there; its driver's three sources passed the compiler's syntax check against its headers with the options of each target. charles-cooper, groovg, itchcpp and this repository built, groovg's five tests passed, and the other four drivers built. On `20191230.BX_ITCH_50.gz`, a warm-up and one round (`comparison/slot.py run ... --rounds 1`), three times, from 00:20:40Z, 00:29:32Z and 00:36:03Z: the five entries with a program each reported 29,156,757 messages, the correctness run's count, in every run, and every run was valid. In these runs charles-cooper's order map was sized to the file's largest reference. A fourth test, from 00:48:32Z, ran the test mode of `comparison/pod.sh` below with a local copy of the file and without installation or download: the same five entries, the same counts, every run valid, and charles-cooper's map sized as section 2 says. Peak resident memory, the largest of each entry's runs, with the decompressed input of 862,946,629 bytes included:
 
 | Entry | Peak resident memory on `20191230.BX_ITCH_50.gz` |
 |---|---|
 | `itchl3-book` | 1,100,976,128 bytes |
 | `itchl3-harness` | 887,525,376 bytes |
-| `charles-cooper` | 1,939,181,568 bytes |
+| `charles-cooper` | 5,288,689,664 bytes (the fourth test; 1,939,181,568 with the map sized to the file) |
 | `groovg` | 1,129,979,904 bytes |
 | `itchcpp` | 997,998,592 bytes |
 
-Estimated peaks on the pod's files, to check that each entry fits in 32 GB: the decompressed input, plus the entry's structures measured above (its peak less the input), each grown by the quantity it scales with. `itchl3-harness`: pool and index sized from `--peak` (64 MiB each on either main-market file), 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block, twice 4 GiB and twice 8 GiB. `charles-cooper`: 12 bytes per order reference up to the file's largest new reference; the largest on `01302020.NASDAQ_ITCH50.gz` was not read and is taken as 2.2 times its number of new references, the ratio on `12302019.NASDAQ_ITCH50.gz`. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), scaled for the other file by its number of new references. `itchcpp`: its structures times the ratio of peaks of live orders, 1,924,078 to 76,126. CppTrader's entries are left out (above); on `12302019.NASDAQ_ITCH50.gz` its two optimized managers would stop at their capacity of section 4, which new references above 300,000,000 exceed.
+**On a test pod**, before the tag: `COMPARE_POD_TEST=1 COMPARE_REF=COMMIT bash comparison/pod.sh WORK` clones this repository at COMMIT, installs, runs `comparison/fetch_build.sh`, fetches and checks the development BX file only, runs a warm-up and one round of every entry on it, packs its records into `compare-pod-test.tar.gz` and prints `compare pod test: done` with the pack's SHA-256. The test pod needs at least 16 GB of memory: `cpptrader-optimized` allocates 9.6 GB in its constructor (`market_manager_optimized.cpp:382`). A driver fixed after the test pod is tested again before the tag.
 
-| Entry | `12302019.NASDAQ_ITCH50.gz` (8.3 GB decompressed) | `01302020.NASDAQ_ITCH50.gz` (13.0 GB) |
-|---|---|---|
-| `itchl3-book` | about 8.6 GB | about 17.2 GB |
-| `itchl3-harness` | about 8.5 GB | about 13.2 GB |
-| `charles-cooper` | about 12 GB | about 19 GB |
-| `groovg` | about 9.7 GB | about 15 GB |
-| `itchcpp` | about 12 GB | about 16 GB |
+**Estimated peaks** on the pod's files, to check that every entry fits in 32 GB: the decompressed input plus the entry's structures, measured on `20191230.BX_ITCH_50.gz` (its peak less the input) and grown by the quantity they scale with. `itchl3-harness`: pool and index sized from `--peak`, 64 MiB each on either main-market file, 64 MiB of arena touched, and the levels. `itchl3-book`: the same, but its loader grows one vector by doubling, so its peak is the moment it holds the old and the new block. `charles-cooper`: 12 bytes per entry of its order map, 368,237,951 entries, grown by doubling past the largest new reference; the largest on `01302020.NASDAQ_ITCH50.gz` was not read and is taken as 2.2 times its number of new references, the ratio on `12302019.NASDAQ_ITCH50.gz`. `groovg`: its README's 1.4 GB of structures on `12302019.NASDAQ_ITCH50` (README.md:489), scaled for the other files by their numbers of new references. `itchcpp`: its structures times the ratio of peaks of live orders. CppTrader's two optimized managers: 9.6 GB and 4.8 GB of order arrays, allocated only on a file within their capacity of section 4; `12302019.NASDAQ_ITCH50.gz` holds new references above 300,000,000, so there they stop before allocating. `cpptrader-market-manager` has not run; the test pod measures it.
+
+| Entry | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` | `01302020.NASDAQ` |
+|---|---|---|---|---|
+| decompressed input | 0.86 GB | 1.6 GB | 8.3 GB | 13.0 GB |
+| `itchl3-book` | 1.1 GB | about 2.2 GB | about 8.6 GB | about 17.2 GB |
+| `itchl3-harness` | 0.9 GB | about 1.6 GB | about 8.5 GB | about 13.2 GB |
+| `charles-cooper` | 5.3 GB | about 6.0 GB | about 13 GB | about 23 GB |
+| `groovg` | 1.1 GB | about 2.1 GB | about 9.7 GB | about 15 GB |
+| `itchcpp` | 1.0 GB | about 1.8 GB | about 12 GB | about 16 GB |
+| `cpptrader-optimized` | about 10.5 GB | about 11.2 GB | 8.3 GB, stopped at capacity | at most 22.6 GB |
+| `cpptrader-aggressive` | about 5.7 GB | about 6.4 GB | 8.3 GB, stopped at capacity | at most 17.8 GB |
 
 ## 9. What is recorded and published
 
-Under `bench-results/compare/`, committed after each slot:
+Under `bench-results/compare/`, committed after the pod's records are copied out:
 
-- `tag.txt`: the output of `git ls-remote origin refs/tags/compare-v1` and the time from `date -u`, written right after the tag is pushed and committed before the first slot;
-- `laptop/build.txt` and `pod/build.txt`, and from the pod `pod.txt` (system, CPUs, memory, control group limits), `packages.txt`, `commit.txt` and the four files' `.fetch.txt` records;
-- one directory per slot, `laptop/20191230.BX`, `laptop/20200130.BX`, `pod/12302019.NASDAQ` and `pod/01302020.NASDAQ`, with what the slot wrote: `slot.json` (file, counts, CPU, commit, entries and the reasons of those without a program), `schedule.txt`, `machine.txt`, `precheck.txt`, `runs/` with each run's JSON and standard error, `runs.jsonl` with every attempt, its peak memory and its validity, `summary.json` with the figures, and `itchl3-runlog.jsonl` with the lines `itchl3` appended to this tree's run logs during the slot. On the laptop the Windows precheck is kept beside them. Before publishing, the WSL user's home path in these files is written `/home/user`, by script; nothing else is changed.
+- `tag.txt`: the output of `git ls-remote origin refs/tags/compare-v1` and the time from `date -u`, written right after the tag is pushed and committed before the pod starts;
+- `pod/`: from the pack, `pod.txt` (system, CPUs, memory, control group limits), `packages.txt`, `commit.txt`, `build.txt`, `pod.log` and the four files' `.fetch.txt` records;
+- one directory per slot, `pod/20191230.BX`, `pod/20200130.BX`, `pod/12302019.NASDAQ` and `pod/01302020.NASDAQ`, with what the slot wrote: `slot.json` (file, counts, CPU, commit, entries and the reasons of those without a program), `schedule.txt`, `machine.txt`, `precheck.txt`, `runs/` with each run's JSON and standard error, `runs.jsonl` with every attempt, its peak memory and its validity, `summary.json` with the figures, and `itchl3-runlog.jsonl` with the lines `itchl3` appended to this tree's run logs during the slot. Nothing in them is changed.
 
-Published: per file and machine, each entry's median, minimum and maximum rate and peak memory, or "not run" with its reason; the pairs called different; the feature table of section 10 and the authors' own figures beside it. Not published: messages, prices, order references or rows of any book; no decompressed copy is written.
+Published: per file, each entry's median, minimum and maximum rate and peak memory, or "not run" with its reason; the pairs called different; the feature table of section 10 and the authors' own figures beside it. Not published: messages, prices, order references or rows of any book; no decompressed copy is written.
 
 ## 10. What each entry does
 
@@ -189,8 +200,8 @@ An entry is not run on a file, with the reason published, when: its implementati
 
 ## 12. Freeze and changes
 
-- The annotated tag `compare-v1` is made on a commit of `main` that holds this document and `comparison/`, and is pushed before the first slot that counts; `tag.txt` (section 9) is committed before that slot. The comparison runs this repository at that commit.
-- Frozen by the tag: sections 1 to 12 of this document, `comparison/` with its pins, and what they use from PROTOCOL.md version 2's frozen set (`tools/bench_summary.py`, `scripts/fetch.sh`, `scripts/precheck.sh`, `scripts/precheck.ps1`, `scripts/precheck_container.sh`, and this repository's sources and build files).
+- The annotated tag `compare-v1` is made on a commit of `main` that holds this document and `comparison/`, after the test pod of section 8 has run every driver, and is pushed before the pod of section 7 starts; `tag.txt` (section 9) is committed before it starts. The comparison runs this repository at that commit.
+- Frozen by the tag: sections 1 to 12 of this document, `comparison/` with its pins, and what they use from PROTOCOL.md version 2's frozen set (`tools/bench_summary.py`, `scripts/fetch.sh`, `scripts/precheck_container.sh`, and this repository's sources and build files).
 - After the tag they change only to fix a defect: code that does not do what this text states. Each fix is a dated entry below that names the defect, the text the code broke and a test on synthetic input or the development BX file that fails without the fix and passes with it. A slot run after a fix is reported beside the slot that counts and never replaces it.
 - These are not defects and are reported as found: a slower figure, an invalid run, an entry not run, a build that fails, a capacity reached.
 - No entry, pin, build command, validity rule, round rule or figure rule is added or changed after the tag.
