@@ -1,0 +1,13 @@
+# The comparison pod, read from Runpod with get-pod right after create-pod (docs/COMPARE.md section 7)
+read_utc: 2026-12-05T02:59:11Z
+pod_id: 6mch78y2eb19pk
+name: itchl3-compare
+type: cpu3m (Memory-Optimized), 4 vCPUs, 32 GB
+cloud: SECURE
+data_centre: US-MD-1
+hourly_price_usd: 0.22 (0.055 per vCPU-hour, get-cpu-type cpu3m)
+container_disk_gb: 30
+image: ubuntu:24.04
+image_digest: not reported by get-pod (its image field is "ubuntu:24.04")
+start_command: sleep infinity
+created_at: 2026-12-05T02:59:08.647Z
