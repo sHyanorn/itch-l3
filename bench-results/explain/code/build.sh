@@ -13,7 +13,7 @@ set -euo pipefail
 REPO=$1
 WORK=$PWD
 DEPS=${DEPS:?the directory with the pinned sources of googletest, benchmark, zlib-ng and zlib}
-TAG_COMMIT=416edacad1434192fbdb8d4df7802b4f96cafb02
+TAG_COMMIT=36a4bc919276e19e64b4fc44aa90b923659356bd
 export PATH=${CMAKE_BIN:?the bin directory of CMake 3.28 or later}:$PATH
 mkdir -p "$WORK"/{bin,check,code,data,explain,logs}
 cd "$WORK"

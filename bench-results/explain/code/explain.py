@@ -31,7 +31,7 @@ import sys
 sys.path.insert(0, os.path.join(os.getcwd(), "clone", "tools"))
 import bench_summary as bs
 
-COMMIT = "416edacad1434192fbdb8d4df7802b4f96cafb02"
+COMMIT = "36a4bc919276e19e64b4fc44aa90b923659356bd"
 FLAGS = {
     "portable": "-O2 -DNDEBUG",
     "native": "-O3 -march=native -DNDEBUG",

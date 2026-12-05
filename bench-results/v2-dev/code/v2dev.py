@@ -38,16 +38,16 @@ sys.path.insert(0, os.path.join(CLONES, min(os.listdir(CLONES)), "tools"))
 import bench_summary as bs
 
 LABELS = {
-    "base": "801025c891c9b4fbdaaa28dc81f25a17bd2f2804",
-    "split": "22e3c402c1aaef8fb6db00c6889a42171294f789",
-    "inline": "7ac9d2d7cb3f99b4580d1fad5b9ba87d3f749f40",
-    "noinline": "7661bd7f202fdd9e41a948e362be1ffca1ce6ec5",
-    "search": "4fb133eb3abad2420676a34e6e05fbd0d87f6506",
-    "huge": "05c01551e73e5c823bc40fb630051063224b1f5a",
-    "prefetch": "9d9a4befce17aa7048b0c6c9917d4dd970ad7bd9",
-    "window": "58bab7fe3b1e4031773404f3d9438998d2a596c8",
-    "fixed": "9c61b338f8743f315db3c504937dc772ef4f1a34",
-    "touch": "3d1cc292800556f80e4c3771067fb0a4353623b9",
+    "base": "b01b965c8cc9293f9590e823f28069f38a44e88a",
+    "split": "d0a21942be13e6bbf9ebba87c1b2c4de8708eb5d",
+    "inline": "1263abb8a0511625e57e8504d1206e5c65361633",
+    "noinline": "30f198ca85dbcae7354f6b7edf9063dbfd227cb3",
+    "search": "38eb78f8a6b0288a729a0ac5db67c927a870288e",
+    "huge": "4f09cd6845d2f1bf1c3810253e6156f7a2c85c5e",
+    "prefetch": "eac93efc77e454ca1401cef46ed24a6346793892",
+    "window": "255f201c40bb3c6f23ad64796af7b6564af4fcb3",
+    "fixed": "aae791c65eb7913320a983f4243f70c59725075b",
+    "touch": "cf16c2c27fed74095fb04021a3451362252d9bbf",
 }
 FLAGS = {"portable": "-O2 -DNDEBUG", "native": "-O3 -march=native -DNDEBUG"}
 BX = "data/20191230.BX_ITCH_50.gz"
