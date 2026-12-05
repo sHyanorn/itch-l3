@@ -303,6 +303,7 @@ scan_processes() {
 # partial slot, and the next number runs the whole list (section 1.6).
 slot() {
   local name=$1 input=$2 check=$3 n=1 dir
+  scan_processes
   while [ -e "$OUT/$name-slot-$n/runs" ]; do
     [ -n "$DRY" ] && break
     note "slot $name-slot-$n was interrupted; it is kept as a partial slot"
@@ -310,7 +311,6 @@ slot() {
     [ "$n" -le 2 ] || fail "two slots on $name were interrupted"
   done
   dir=$OUT/$name-slot-$n
-  scan_processes
   local cpu
   cpu=$(cat "$STATE/cpu" 2>/dev/null || pick_cpu)
   x env ITCHL3_CPU="$cpu" ITCHL3_BUSY_CHECK=0 PRECHECK="$CLONE/scripts/precheck_container.sh" \
