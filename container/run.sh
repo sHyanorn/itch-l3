@@ -1,7 +1,7 @@
 #!/bin/bash
 # The run on the Linux container of PROTOCOL.md version 2 section 10, on one fresh Ubuntu 24.04
 # pod, as root. In order: checks the machine and picks the benchmark CPU (section 10.3); installs
-# the packages below at the versions pinned there; clones REPO_URL and checks out the tag
+# the packages below, GCC 13.3.0 and CMake 3.28.3 required; clones REPO_URL and checks out the tag
 # protocol-v2, so the guard sees the tags; builds the portable and native presets; fetches the four
 # files with scripts/fetch.sh in the order of section 10.1, with `itchl3 check` on the development
 # BX file before the final file, and stops if a file's SHA-256 is not the one in DATA.md; runs
@@ -35,16 +35,13 @@ OUT=$WORK/out/bench-results/container
 export ITCH_DATA=$WORK/data/development ITCH_FINAL=$WORK/data/final ITCH_HELD_OUT=$WORK/data/held-out
 TAG=protocol-v2
 
-# The versions Ubuntu 24.04 (noble, noble-updates, noble-security) offered on 2026-12-04, the
-# laptop's for the compiler (GCC 13.3.0, section 6.1). apt resolves their dependencies.
-PACKAGES=(
-  "gcc-13=13.3.0-6ubuntu2~24.04.1" "g++-13=13.3.0-6ubuntu2~24.04.1"
-  "gcc=4:13.2.0-7ubuntu1" "g++=4:13.2.0-7ubuntu1"
-  "make=4.3-4.1build2" "cmake=3.28.3-1build7" "git=1:2.43.0-1ubuntu7.5"
-  "curl=8.5.0-2ubuntu10.16" "ca-certificates=20261130ubuntu0.24.04.1"
-  "python3=3.12.3-0ubuntu2.1" "procps=2:4.0.4-4ubuntu3.3"
-)
-PERF_PACKAGE=linux-tools-generic=6.8.0-151.151
+# The packages are not pinned: noble-updates and noble-security keep one version of each, so an
+# older one cannot be installed after an update. The compiler must be the laptop's, GCC 13.3.0
+# (section 6.1), and CMake 3.28.3; the Ubuntu revision may differ. Every installed version is
+# recorded in packages.txt.
+PACKAGES=(gcc-13 g++-13 gcc g++ make cmake git curl ca-certificates python3 procps)
+declare -A UPSTREAM=([gcc-13]=13.3.0 [g++-13]=13.3.0 [cmake]=3.28.3)
+PERF_PACKAGE=linux-tools-generic
 
 # SHA-256 of each file (DATA.md) and the message count of its laptop correctness run (DATA.md;
 # bench-results/held-out/README.md).
@@ -170,6 +167,12 @@ preflight() {
   } > "$OUT/pod.txt"
 }
 
+# The upstream part of a Debian version: without the epoch and the Debian revision.
+upstream_of() {
+  local v=${1#*:}
+  echo "${v%-*}"
+}
+
 packages() {
   if [ -n "$TEST" ]; then
     note "packages: not installed in a test (TEST_DEV_BX)"
@@ -177,15 +180,22 @@ packages() {
   fi
   export DEBIAN_FRONTEND=noninteractive
   x apt-get update -q
-  local p
-  if [ -z "$DRY" ]; then
-    for p in "${PACKAGES[@]}"; do
-      apt-cache madison "${p%%=*}" | awk -F' [|] ' '{print $2}' | grep -qxF "${p#*=}" ||
-        fail "apt offers no ${p%%=*} at ${p#*=}: $(apt-cache madison "${p%%=*}" | awk -F' [|] ' '{print $2}' | paste -sd' ')"
-    done
-  fi
+  local p v
+  for p in "${!UPSTREAM[@]}"; do
+    if [ -n "$DRY" ]; then
+      echo "+ check: apt's candidate for $p is upstream version ${UPSTREAM[$p]}"
+      continue
+    fi
+    v=$(apt-cache policy "$p" | awk '/Candidate:/ {print $2}')
+    [ "$(upstream_of "$v")" = "${UPSTREAM[$p]}" ] || fail "apt offers $p at '$v'; ${UPSTREAM[$p]} is required"
+  done
   x apt-get install -y -q --no-install-recommends "${PACKAGES[@]}"
-  [ -n "$DRY" ] || dpkg-query -W -f='${Package} ${Version}\n' "${PACKAGES[@]%%=*}" > "$OUT/packages.txt"
+  [ -z "$DRY" ] || return 0
+  dpkg-query -W -f='${Package} ${Version}\n' "${PACKAGES[@]}" > "$OUT/packages.txt"
+  for p in "${!UPSTREAM[@]}"; do
+    v=$(dpkg-query -W -f='${Version}' "$p")
+    [ "$(upstream_of "$v")" = "${UPSTREAM[$p]}" ] || fail "$p $v is installed; ${UPSTREAM[$p]} is required"
+  done
 }
 
 clone() {
