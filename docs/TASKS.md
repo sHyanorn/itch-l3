@@ -59,6 +59,12 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] README: summary, results with their machine, how to run, limits
 - [x] DATA.md: hashes, message counts, uncompressed sizes
 
+## Release v1.0.0
+- [x] `cmake --install` of `itchl3::book`, `itchl3::study`, their headers and the package files; the measured targets built as at the tag `protocol-v2` (D024)
+- [x] CI job that builds a project with `find_package(itchl3 CONFIG REQUIRED)` against a temporary prefix and runs it; clang-tidy already runs in CI (D019)
+- [x] `docs/API.md`: the public interface, checked against `include/`
+- [x] `CHANGELOG.md` from the tag `protocol-freeze` to 1.0.0
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)
