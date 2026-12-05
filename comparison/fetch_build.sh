@@ -113,7 +113,9 @@ target_flags() {
   sed -n 's/^CXX_DEFINES = //p; s/^CXX_INCLUDES = //p; s/^CXX_FLAGS = //p' "$f" |
     tr -s ' \n' '\n\n' | grep -v '^-W' | tr '\n' ' '
 }
-# target_libs BUILD_DIR TARGET: the static libraries and system libraries of TARGET's link line.
+# target_libs BUILD_DIR TARGET: the libraries of TARGET's link line, static and shared, by path or
+# by -l, and its -Wl options (a shared library found by CMake, such as CppCommon's libbfd and
+# libuuid, comes as a path).
 target_libs() {
   local f dir t
   f=$(find "$1" -path "*/CMakeFiles/$2.dir/link.txt" | head -1)
@@ -121,8 +123,8 @@ target_libs() {
   dir=$(dirname "$(dirname "$(dirname "$f")")")
   for t in $(cat "$f"); do
     case "$t" in
-      *.a) (cd "$dir" && realpath "$t") ;;
-      -l* | -pthread) echo "$t" ;;
+      *.a | *.so | *.so.*) (cd "$dir" && realpath "$t") ;;
+      -l* | -pthread | -Wl,*) echo "$t" ;;
     esac
   done | tr '\n' ' '
 }

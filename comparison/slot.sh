@@ -6,10 +6,11 @@
 # does not judge. If they fail, the slot runs nothing and exits 3. Then SLOT_DIR/machine.txt, and
 # comparison/slot.py run with the programs that comparison/fetch_build.sh EXT_DIR built, pinned to CPU
 # $COMPARE_CPU (default 2), with the check of the other CPUs' busy time unless
-# COMPARE_BUSY_CHECK=0. The lines itchl3 appends to the run logs of this tree during the slot are
-# copied to SLOT_DIR/itchl3-runlog.jsonl.
+# COMPARE_BUSY_CHECK=0, and with $COMPARE_ROUNDS rounds (default 10; fewer only in a test, section
+# 8). The lines itchl3 appends to the run logs of this tree during the slot are copied to
+# SLOT_DIR/itchl3-runlog.jsonl.
 set -euo pipefail
-[ $# -eq 5 ] || { sed -n '2,10p' "$0" >&2; exit 2; }
+[ $# -eq 5 ] || { sed -n '2,11p' "$0" >&2; exit 2; }
 SLOT=$1 FILE=$2 CHECK=$3 EXT=$4 WINDOWS=$5
 REPO=$(pwd)
 PRECHECK=${PRECHECK:-$REPO/scripts/precheck.sh}
@@ -42,7 +43,7 @@ done
 busy=()
 [ "${COMPARE_BUSY_CHECK:-1}" != 0 ] || busy=(--no-busy-check)
 python3 -I "$REPO/comparison/slot.py" run "$SLOT" "$FILE" "$CHECK" "$EXT/bin" "$REPO/build/native/itchl3" \
-  --cpu "$CPU" "${busy[@]}"
+  --cpu "$CPU" --rounds "${COMPARE_ROUNDS:-10}" "${busy[@]}"
 for log in "${LOGS[@]}"; do
   [ ! -f "$log" ] || tail -n +$((BEFORE[$log] + 1)) "$log" >> "$SLOT/itchl3-runlog.jsonl"
 done
