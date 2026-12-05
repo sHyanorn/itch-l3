@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(itchl3 LANGUAGES C CXX)
+project(itchl3 VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -12,6 +12,8 @@ set(BUILD_SHARED_LIBS OFF)
 option(ITCHL3_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
 option(ITCHL3_BUILD_BENCHMARKS "Build the microbenchmarks" ${PROJECT_IS_TOP_LEVEL})
 option(ITCHL3_WERROR "Treat compiler warnings as errors" ${PROJECT_IS_TOP_LEVEL})
+option(ITCHL3_INSTALL "Install the book and study libraries and the CMake package (D024)"
+       ${PROJECT_IS_TOP_LEVEL})
 option(ITCHL3_DECODE_PACKED "Read fields through packed structs instead of memcpy (D005)" OFF)
 option(ITCHL3_LIBFUZZER "Build the fuzz target with libFuzzer (Clang only)" OFF)
 
@@ -41,9 +43,12 @@ add_library(itchl3_book
   src/messages.cpp
 )
 add_library(itchl3::book ALIAS itchl3_book)
-target_include_directories(itchl3_book PUBLIC include)
+# The include directory and the warnings hold inside this build tree only; cmake/Install.cmake gives
+# the installed targets their own include directory.
+target_include_directories(itchl3_book PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
 target_compile_features(itchl3_book PUBLIC cxx_std_20)
-target_link_libraries(itchl3_book PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE itchl3_warnings)
+target_link_libraries(itchl3_book
+  PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE $<BUILD_INTERFACE:itchl3_warnings>)
 target_compile_definitions(itchl3_book
   PUBLIC $<$<BOOL:${ITCHL3_DECODE_PACKED}>:ITCHL3_DECODE_PACKED>)
 
@@ -56,7 +61,7 @@ add_library(itchl3_study
   src/study.cpp
 )
 add_library(itchl3::study ALIAS itchl3_study)
-target_link_libraries(itchl3_study PUBLIC itchl3_book PRIVATE itchl3_warnings)
+target_link_libraries(itchl3_study PUBLIC itchl3_book PRIVATE $<BUILD_INTERFACE:itchl3_warnings>)
 
 # What the itchl3 executable adds: the command line, the benchmark, the guard and the run log.
 add_library(itchl3_tool
@@ -152,4 +157,8 @@ if(ITCHL3_BUILD_BENCHMARKS)
   target_link_libraries(machine_check PRIVATE itchl3_tool itchl3_warnings)
   add_executable(itchl3_distance bench/distance.cpp)
   target_link_libraries(itchl3_distance PRIVATE itchl3_tool itchl3_warnings)
+endif()
+
+if(ITCHL3_INSTALL)
+  include(cmake/Install.cmake)
 endif()
