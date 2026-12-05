@@ -1,0 +1,22 @@
+# The outside code of docs/COMPARE.md, each repository at the commit `git ls-remote` gave for the
+# branch named, read on 2026-12-04 from 23:58:18Z (entries) and on 2026-12-05 from 00:00:11Z
+# (CppTrader's links).
+# name url branch commit
+
+# Entries
+cpptrader https://github.com/chronoxor/CppTrader.git main d9625c83e4d592eff65281b00e3e79348d413eeb
+charles-cooper https://github.com/charles-cooper/itch-order-book.git master 095ac97ef46c72411a62dd9148d96d2e3ace3305
+groovg https://github.com/groovg/itch-book.git main b502b002abf650760b79c010b3ae3a8f82896ae8
+itchcpp https://github.com/bbalouki/itchcpp.git main c77aec5271df909855fe4010908e207aed0bc55e
+
+# The repositories that CppTrader's .gitlinks files name, by the names those files give them
+Catch2 https://github.com/catchorg/Catch2.git devel 35d98071b9871d8be82c136e7e4f223be5261ffc
+cpp-optparse https://github.com/chronoxor/cpp-optparse.git main b90dd73f1d33fb36d782107c233e8f46e2ee40c3
+CppBenchmark https://github.com/chronoxor/CppBenchmark.git main b3cfd0abef17a2da603cdf3a54aa4d53eda4d5c6
+CppCommon https://github.com/chronoxor/CppCommon.git main b6b9927fc4cb3a7bcba499d7306961e720bdf59f
+build https://github.com/chronoxor/CppBuildScripts.git main 8500742b229fb7ae84d9de20cfb41dedd7fce9ee
+cmake https://github.com/chronoxor/CppCMakeScripts.git main 7ce7602bfde7e81152186b697113e971439ec056
+HdrHistogram https://github.com/HdrHistogram/HdrHistogram_c.git main 13a13ece0cf9246a36d8379698913fd5208e653f
+zlib https://github.com/madler/zlib.git master 99623ef7097352da7993ba614161fd6a311e046e
+fmt https://github.com/fmtlib/fmt.git main 7914b746bb826c605291868bee77d9c53b115b4e
+vld https://github.com/chronoxor/vld.git master 272be15648e29560221b2332821d71280110cc9d

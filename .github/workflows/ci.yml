@@ -45,7 +45,7 @@ jobs:
       - run: cmake --preset portable -DITCHL3_WERROR=OFF
       - name: clang-tidy over every source of compile_commands.json
         run: |
-          git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' |
+          git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' ':!comparison' |
             xargs -P 4 -n 1 clang-tidy-18 -p build/portable --quiet
 
   lint:
@@ -58,6 +58,8 @@ jobs:
         run: pipx run --spec ruff==0.17.6 ruff check .
       - name: tests of tools/
         run: python3 -m unittest discover -s tools
+      - name: tests of comparison/
+        run: python3 -m unittest discover -s comparison
       - name: no floating point types in C++ (D004)
         run: |
           rc=0
