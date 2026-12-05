@@ -53,9 +53,10 @@ std::string setup(const compare::Input& in) {
     return "a price is not below INT32_MAX: sprice_t is int32_t (order_book.h:63), which "
            "main.cpp asserts (main.cpp:28)";
   }
-  // main.cpp:51 sizes the order map before the first message to the largest reference its author
-  // had seen, times two; here, to the file's largest new reference.
-  order_book::oid_map.reserve(order_id_t(static_cast<std::uint32_t>(s.max_new_ref)));
+  // As main.cpp:51 does before the first message: the largest reference its author had seen, times
+  // two. add_order grows the map past it on its own (order_book.h:163-169), so a larger reference
+  // is no capacity.
+  order_book::oid_map.reserve(order_id_t(184118975 * 2));
   return {};
 }
 
