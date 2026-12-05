@@ -1,20 +1,20 @@
 # itch-l3
 
-itch-l3 is a C++20 library and program that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0, and checks it against the exchange's own executions and two open-source implementations. Its criteria were tagged before the held-out day, 2020-01-30, was decoded. On that day's main-market file, 423,285,709 messages, every criterion was met: the file was complete, all 8,415,610 Order Executed messages named a live order at the best price of its side, and for ten symbols the top five levels agreed with both references after every book message. On a laptop under WSL2, one thread rebuilt that book at a median of 7,302,258 messages per second, decompression not counted, with a p99 of 564 ns per message. On a rented Linux container, in the same rounds as four other open-source books, it was level with groovg/itch-book on the 2019-12-30 main file, and charles-cooper/itch-order-book, which keeps a total per price level and no orders, ran 2.9 times as fast. The checks rest on agreement, so an error that all three implementations share stays invisible, and every timing comes from one laptop or one shared rented host.
+itch-l3 is a C++20 library and program that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0, and checks it against the exchange's own executions and two open-source implementations. Its criteria were tagged before the held-out day, 2020-01-30, was decoded, apart from one recorded test on a 2,000,000-byte copy of the main file's start. On that day's main-market file, 423,285,709 messages, every criterion was met: the file was complete, all 8,415,610 Order Executed messages named a live order at the best price of its side, and for ten symbols the top five price levels agreed with both references after every order message. On a laptop under WSL2, one thread rebuilt that book at a median of 7,302,258 messages per second, decompression not counted, with a p99 of 564 ns per message. In a speed comparison with four other published implementations on a rented Linux container, it ran as fast as groovg/itch-book on the 2019-12-30 main file, and charles-cooper/itch-order-book, which keeps a total per price level and no queue of orders, ran 2.9 times as fast. The checks rest on agreement, so an error that all three implementations share stays invisible, and every timing comes from one laptop or from rented containers on shared hosts.
 
 ## Results
 
 Correctness, by the criteria of [docs/PROTOCOL.md](docs/PROTOCOL.md):
 
-| File | Messages | Completeness | R-a: `E` at the best price | R-b: symbols, rows agreeing |
+| File (criteria version) | Messages | Completeness | R-a: executions at the best price | R-b: symbols met; rows agreeing |
 |---|---|---|---|---|
-| 2020-01-30, main, held out (version 2) | 423,285,709 | met | met, 8,415,610 of 8,415,610 | met, 10 of 10, 18,908,365 |
-| 2020-01-30, BX, held out (version 2) | 53,268,643 | met | met, 831,687 of 831,687 | met, 10 of 10, 4,642,640 |
-| 2019-12-30, main, final file (version 1) | 268,744,780 | met | met, 5,722,824 of 5,722,824 | met, 10 of 10, 10,152,737 |
+| 2020-01-30, Nasdaq, held out (2) | 423,285,709 | met | met, 8,415,610 of 8,415,610 | met, 10 of 10; 18,908,365 |
+| 2020-01-30, Nasdaq BX, held out (2) | 53,268,643 | met | met, 831,687 of 831,687 | met, 10 of 10; 4,642,640 |
+| 2019-12-30, Nasdaq (1) | 268,744,780 | met | met, 5,722,824 of 5,722,824 | met, 10 of 10; 10,152,737 |
 
 - Completeness: every message had its type's length, the gzip checksums held, the day opened with System Event `O` and closed with `C`, and every stock locate code was announced first.
-- R-a rests on the exchange's own reports: every execution, cancel, delete and replace named a live order of its symbol with enough shares, no add reused a live reference, and every Order Executed (`E`) message was at the best price of its side.
-- R-b: after every book message of ten symbols, chosen by rank in message count, the top five levels on both sides agreed with [martinobdl/ITCH](https://github.com/martinobdl/ITCH) and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0, both run unchanged at pinned versions.
+- R-a rests on the exchange's own reports: every execution, cancel, delete and replace named a live order of its symbol, executions and cancels with enough shares, no add reused a live reference, and every Order Executed message was at the best price of its side.
+- R-b: after every order message of ten symbols, chosen by rank in order messages, the top five levels on both sides agreed with [martinobdl/ITCH](https://github.com/martinobdl/ITCH) and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0, both run unchanged at pinned versions.
 
 Speed on the laptop (Intel Core Ultra 7 256V, WSL2, GCC 13.3.0, `native` build), held-out files, median of 10 rounds (`latency`: 5) with the minimum and maximum on the main file:
 
@@ -27,9 +27,9 @@ Speed on the laptop (Intel Core Ultra 7 256V, WSL2, GCC 13.3.0, `native` build),
 
 Time per message on the main file: p50 163 ns, p99 564 ns, p99.9 1,225 ns, p99.99 14,573 ns. The timing's own cost, 13 ns at p50, is not subtracted.
 
-Comparison on one Runpod container (AMD EPYC 7702P, 4 vCPUs, a host shared with other tenants), each program built as its author publishes it, from the same input decompressed in memory; median messages per second of 10 rounds ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 13, gives the ranges and memory):
+Comparison on one Runpod container (AMD EPYC 7702P, 4 vCPUs, a host shared with other tenants), each program built as published, from the same input decompressed in memory; median messages per second of 10 rounds (ranges and memory: [docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 13):
 
-| Entry | Orders kept one by one | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
+| Entry | A queue of orders in each level | `20191230.BX` | `20200130.BX` | `12302019.NASDAQ` |
 |---|---|---|---|---|
 | itch-l3 (`book` mode) | yes | 15,340,879 | 14,628,082 | 4,999,199 |
 | itch-l3 (common harness) | yes | 15,523,167 | 15,250,772 | 5,065,245 |
@@ -42,11 +42,11 @@ Comparison on one Runpod container (AMD EPYC 7702P, 4 vCPUs, a host shared with 
 
 charles-cooper's range shares no value with any other entry's on any file. On the main file itch-l3 and groovg are not different (their ranges overlap). The two optimized CppTrader managers index an array of 300,000,000 orders by reference without a check, and the main file holds larger order references, so they were not run on it.
 
-On a smaller container of the same host type, version 2's slot on the held-out main file gave 5,307,482 messages per second in `handler`, a p99 of 729 ns and 19 to 24 minor page faults per run while reading the messages; it refused hardware counters. These figures are not compared with the laptop's.
+On a smaller container, also on an AMD EPYC 7702P host, version 2's slot on the held-out main file gave 5,307,482 messages per second in `handler`, a p99 of 729 ns and 19 to 24 minor page faults per run while reading the messages; it refused hardware counters. These figures are not compared with the laptop's.
 
 ## Method
 
-- Criteria first. Each protocol was tagged and pushed before its files were decoded: `protocol-freeze` for 2019-12-30, `protocol-v2` (commit c3a3189, 2026-12-04T18:41:35Z) for 2020-01-30. `itchl3` refuses those files unless built from a clean tree that contains the tag, and every run on them is logged and committed. One deviation stands beside the held-out main file's results: before the tag, a test of that guard decoded a 2,000,000-byte copy of the file's start, and its outputs were deleted unread (PROTOCOL.md version 2, section 1.3).
+- Criteria first. Each protocol was tagged and pushed before its files were decoded: `protocol-freeze` for the main file of 2019-12-30, `protocol-v2` (tag dated 2026-12-04T18:41:35Z, on commit c3a3189) for both files of 2020-01-30. `itchl3` refuses those files unless built from a clean tree that contains their tag, and every run on them is logged and committed. One deviation stands beside the held-out main file's results: before the tag, a test of that guard decoded a 2,000,000-byte copy of the file's start, and its outputs were deleted unread (PROTOCOL.md version 2, section 1.3).
 - Timing: the time stamp counter, calibrated against `CLOCK_MONOTONIC`; one vCPU; a warm-up, then 10 rounds that alternate the configurations; median with minimum and maximum; two figures are called different only if their ranges do not overlap.
 - The comparison follows [docs/COMPARE.md](docs/COMPARE.md), tagged before its pod started; a run counts only if it reports the file's message count.
 - Version 1 named the project itch-book and the program `itchbook`; its records keep those names. Release 1.0.0 adds packaging after `protocol-v2` and leaves every compile and link command of the measured targets unchanged ([D024](docs/DECISIONS.md)).
@@ -96,10 +96,10 @@ build/native/itchl3 bench "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --mode handler
 
 ## Limits
 
-- One laptop under WSL2 for the criteria's benchmarks, on one vCPU whose core Windows chose; work on the Windows side was not stopped during the slots.
-- R-b cannot see an error that all three implementations share, and R-a only checks what each execution, cancel, delete and replace reveals about its order. martinobdl/ITCH prints six significant digits, so for the 8,194 held-out rows priced at 10,000.0000 or more only MeatPy checks the cents.
-- The comparison measures throughput of different work on one shared host, whose load average was 17.54 to 21.54 at the slots' starts, and checks the other books by message count only. Runpod reported no image digest, which COMPARE.md asked to record.
-- The held-out BX file ran `handler` 3.3 times as fast as the main file. On the 2019-12-30 files, spreading the order index over 64 MiB explains about a fifth of that gap; the rest is not isolated.
+- One laptop under WSL2 for the laptop's benchmarks, on one vCPU whose core Windows chose; work on the Windows side was not stopped during the slots.
+- R-b cannot see an error that all three implementations share, and R-a checks only what each message reveals about the order it names. martinobdl/ITCH prints six significant digits, so for the 8,194 held-out rows with a price of 10,000.0000 or more in their five levels only MeatPy checks the cents.
+- The comparison measures throughput of different work on one shared host, whose load average was 17.54 to 21.54 at the slots' starts, and checks the other programs by message count only. Runpod reported no image digest, which COMPARE.md asked to record.
+- In `native`, the held-out BX file ran `handler` 3.3 times as fast as the held-out main file. Of the 3.55-times gap between the 2019-12-30 files with version 1's code, spreading the order index over 64 MiB explains about a fifth; the rest is not isolated.
 
 All limits, with their numbers: [docs/BENCHMARKS.md](docs/BENCHMARKS.md), sections 9 and 14.
 

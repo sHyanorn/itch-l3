@@ -8,17 +8,17 @@ Changes since the tag `protocol-freeze`. The results of version 2 were measured 
 
 ### Added
 
-- `cmake --install` and `find_package(itchl3 CONFIG)`, with the targets `itchl3::book` and `itchl3::study`; CI builds a project against the installed package (de686b4; D024)
+- `cmake --install` and `find_package(itchl3 CONFIG)`, with the targets `itchl3::book` and `itchl3::study`; CI builds a project against the installed package and checks the installed files (de686b4, 635257a; D024)
 - The library split into `itchl3::book` (messages, framing, gzip input, pool, index, levels, `Book`) and `itchl3::study` (checks, R-a, digests, `check`, `dump`); the project can be added with `add_subdirectory` (0b9597b, af3c7fc, bdcc61d)
 - `Book` takes a listener called inline, and answers `best`, `depth`, `symbol` and `locate_of`; `FrameParser` splits bytes that arrive in pieces into frames (af3c7fc, 22e3c40, 15cea2a)
 - The level structures meet a C++20 concept, `PriceLevels` (3ff06d4)
 - `itchl3 bench`: the mode `book`, the book alone over the file in memory; the state digests timed apart from the messages; `--arena-touch`; memory figures in every result of a run with a book (9a12459, 6c8d924, 3d1cc29, 05c0155)
 - The guard refuses the files of 2020-01-30 before the tag `protocol-v2`, knows them by name, size or first-MiB hash, and logs every run on them (91e7ab0, 1d2b447, c73d5dc)
-- PROTOCOL.md version 2, frozen by the tag `protocol-v2`, and its results on the held-out files of 2020-01-30 (f89ae4e, aee61d2, 75ce5d4, c3a3189, b1f1d14 to f54c249)
+- PROTOCOL.md version 2, frozen by the tag `protocol-v2`, the scripts that fetch the held-out files and run its slots, and its results on the held-out files of 2020-01-30 (f89ae4e, aee61d2, 40fe7b4, e9a1a29, 75ce5d4, c3a3189, b1f1d14 to f54c249)
 - COMPARE.md version 1, frozen by the tag `compare-v1`, its drivers and its run on a Runpod pod (a26d875 to 5372364, a6972f7 to 1fea34c, 2610b8e, 9b169b5)
-- The scripts and record of the run on a Linux container (0d6bec5, 0e1a0fe)
-- The experiments on three results of version 1 that it left unexplained (fed9e17 to 3978214)
-- CI: the `native` build, clang-tidy, three more warnings, a structure-aware fuzz target with seeds and a dictionary, an hour of fuzzing per target every week; `scripts/lint.sh` runs the static checks before a push (7b3665e, f78e0c4, 9c61b33)
+- The scripts and record of the run on a Linux container (0d6bec5, e9a1a29, 0e1a0fe)
+- The experiments on three results of version 1 that it left unexplained (fed9e17 to 3978214), and the development slots that measured the changes for speed below (e82f36d to 1647728)
+- CI: the `native` build, clang-tidy, three more warnings, a structure-aware fuzz target with seeds and a dictionary, an hour of fuzzing per target every week; `scripts/lint.sh` runs the static checks before a push (7b3665e, f78e0c4, 801025c, 9c61b33)
 
 ### Changed
 

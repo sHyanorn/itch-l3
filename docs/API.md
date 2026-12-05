@@ -11,7 +11,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 - `itchl3::book`: messages, framing, gzip input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
 - `itchl3::study`: `itchl3::book` plus `Study`, `run_check`, `run_dump`, `Completeness` and `Json`.
-- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 1.x up to the one installed, and no other major version.
+- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 1.x up to the one installed, and no other major version.
 - A project may instead add the source tree with `add_subdirectory` and link the same targets.
 
 ## Messages (`messages.hpp`, `endian.hpp`)
@@ -66,4 +66,4 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 | `std::invalid_argument` | | `index_slots` is not a power of two of at least 8; `levels.window` is not 1 to 256 for `ArrayLevels`; bad `DumpOptions` |
 | `std::runtime_error` | | a file cannot be opened or written |
 
-`run_check` and `run_dump` catch the first six while reading and report them in the result instead, as `stop_reason` and `stop_status` (`current_stop`: status 1 for C1 and C2, 3 for the others); anything else, such as a file that cannot be opened or written or memory that cannot be mapped, is thrown.
+`run_check` and `run_dump` catch the first six while reading and report them in the result instead, as `stop_reason` and `stop_status` (`current_stop`: status 1 for C1 and C2, 3 for the others); anything else is thrown: a file that cannot be opened or written, or an error while the study is built, before reading, such as memory that cannot be mapped (`CapacityError`).
