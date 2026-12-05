@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
-## [1.0.0] - Unreleased
+## [1.0.0] - 2026-12-05
 
 Changes since the tag `protocol-freeze`. The results of version 2 were measured at the tag `protocol-v2` (PROTOCOL.md version 2); 1.0.0 adds packaging after it (D024).
 
