@@ -1,0 +1,12 @@
+file: 12302019.NASDAQ_ITCH50.gz
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/12302019.NASDAQ_ITCH50.gz
+requested_utc: 2026-12-05T03:21:57Z
+http_status: 200
+bytes: 3524013057 (directory listing: 3524013057)
+size: match
+md5: 23514ef98821448a3f8f4c5b4095f3f5
+md5sum_http_status: 404
+md5sum_md5: none
+md5sum: not checked (HTTP 404)
+sha256: ef03df46a27e6bda4dead017f84c2e3979df7211f02c7868b51d53fceb99c689
+sha256_first_mib: 25cc37f670f9b742e5fe3837845a22272cbb1b983001b0693911196559d02d69

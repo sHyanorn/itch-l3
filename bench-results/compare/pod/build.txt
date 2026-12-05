@@ -1,0 +1,12 @@
+cpptrader: built
+charles-cooper: built
+groovg: built
+itchcpp: built
+itchl3: built
+itchl3-harness: driver built
+cpptrader-market-manager: driver built
+cpptrader-optimized: driver built
+cpptrader-aggressive: driver built
+charles-cooper: driver built
+groovg: driver built
+itchcpp: driver built

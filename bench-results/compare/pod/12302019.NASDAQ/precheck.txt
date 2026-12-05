@@ -1,0 +1,19 @@
+# container record 2026-12-05T03:54:11Z
+uptime: 3739721.75 390607054.93
+loadavg: 21.54 20.95 20.18 27/3986 8113
+cpuset.cpus.effective: 4,18,68,82
+cpu.max: max 100000
+memory.max: 32000000000
+affinity: 4,18,68,82
+shm            16000000000     0 16000000000   0% /dev/shm
+    PID  NI %CPU ELAPSED COMMAND
+      1   0  0.0    3298 sleep infinity
+   1748   0  0.0    3254 bash /work/timer.sh
+   1751   0  0.0    3254 sleep 26952
+   1779   0  0.0    3244 [bash] <defunct>
+   7428   0  0.0    2174 [bash] <defunct>
+   7445   0  0.0    1948 bash -c cd /work && cp pod.log pod.attempt1.log && setsid nohup bash pod.sh /work/cmp > /work/pod.log 2>&1 < /dev/null & sleep 4; date -u; ps -eo pid,etime,args | grep -v grep | grep -E 'pod.sh|fetch.sh|curl' | cut -c1-200; tail -4 /work/pod.log
+   7448   0  0.0    1948 bash pod.sh /work/cmp
+   8107   0  0.0       0 bash comparison/slot.sh /work/cmp/out/12302019.NASDAQ /work/cmp/final/12302019.NASDAQ_ITCH50.gz /work/cmp/itch-l3/bench-results/final/check.json /work/cmp/ext /dev/null
+   8109   0  0.0       0 bash scripts/precheck_container.sh /work/cmp/out/12302019.NASDAQ /dev/null
+   8125   0  0.0       0 ps -eo pid,ni,pcpu,etimes,args

@@ -1,0 +1,1 @@
+{"entry": "cpptrader-aggressive", "file": "/work/cmp/final/12302019.NASDAQ_ITCH50.gz", "stream_bytes": 8251407909, "start_utc": "2026-12-05T03:59:35Z", "frames": 268744780, "load_ns": 24849970509, "capacity": "an order reference is not below 300,000,000, the size of MarketManagerOptimized::_orders"}

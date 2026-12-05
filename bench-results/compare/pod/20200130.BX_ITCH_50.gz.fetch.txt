@@ -1,0 +1,12 @@
+file: 20200130.BX_ITCH_50.gz
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20200130.BX_ITCH_50.gz
+requested_utc: 2026-12-05T03:24:20Z
+http_status: 200
+bytes: 721906618 (directory listing: 721906618)
+size: match
+md5: 94800963da8c79c587d1b38c70bbf39f
+md5sum_http_status: 404
+md5sum_md5: none
+md5sum: not checked (HTTP 404)
+sha256: 88441729b65575d518b3e9132925a91f994182af9b5b45b60218296be0c257a8
+sha256_first_mib: 49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078

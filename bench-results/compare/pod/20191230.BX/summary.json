@@ -1,0 +1,216 @@
+{
+ "check": {
+  "messages": 29156757,
+  "stream_bytes": 862946629
+ },
+ "differences": [
+  [
+   "itchl3-book",
+   "cpptrader-market-manager"
+  ],
+  [
+   "itchl3-book",
+   "cpptrader-optimized"
+  ],
+  [
+   "itchl3-book",
+   "charles-cooper"
+  ],
+  [
+   "itchl3-book",
+   "itchcpp"
+  ],
+  [
+   "itchl3-harness",
+   "cpptrader-market-manager"
+  ],
+  [
+   "itchl3-harness",
+   "cpptrader-optimized"
+  ],
+  [
+   "itchl3-harness",
+   "charles-cooper"
+  ],
+  [
+   "itchl3-harness",
+   "groovg"
+  ],
+  [
+   "itchl3-harness",
+   "itchcpp"
+  ],
+  [
+   "cpptrader-market-manager",
+   "cpptrader-optimized"
+  ],
+  [
+   "cpptrader-market-manager",
+   "cpptrader-aggressive"
+  ],
+  [
+   "cpptrader-market-manager",
+   "charles-cooper"
+  ],
+  [
+   "cpptrader-market-manager",
+   "groovg"
+  ],
+  [
+   "cpptrader-optimized",
+   "cpptrader-aggressive"
+  ],
+  [
+   "cpptrader-optimized",
+   "charles-cooper"
+  ],
+  [
+   "cpptrader-optimized",
+   "itchcpp"
+  ],
+  [
+   "cpptrader-aggressive",
+   "charles-cooper"
+  ],
+  [
+   "cpptrader-aggressive",
+   "itchcpp"
+  ],
+  [
+   "charles-cooper",
+   "groovg"
+  ],
+  [
+   "charles-cooper",
+   "itchcpp"
+  ],
+  [
+   "groovg",
+   "itchcpp"
+  ]
+ ],
+ "entries": {
+  "charles-cooper": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 24730678,
+    "median": 22404521,
+    "min": 19662171
+   },
+   "peak_resident": {
+    "max": 5287985152,
+    "median": 5287976960,
+    "min": 5287968768
+   },
+   "valid_rounds": 10
+  },
+  "cpptrader-aggressive": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 17293672,
+    "median": 14273354,
+    "min": 12614069
+   },
+   "peak_resident": {
+    "max": 5670731776,
+    "median": 5670707200,
+    "min": 5670699008
+   },
+   "valid_rounds": 10
+  },
+  "cpptrader-market-manager": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 7113323,
+    "median": 5837754,
+    "min": 5402439
+   },
+   "peak_resident": {
+    "max": 892469248,
+    "median": 892362752,
+    "min": 892338176
+   },
+   "valid_rounds": 10
+  },
+  "cpptrader-optimized": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 11550642,
+    "median": 9656341,
+    "min": 8571019
+   },
+   "peak_resident": {
+    "max": 10472161280,
+    "median": 10472140800,
+    "min": 10472136704
+   },
+   "valid_rounds": 10
+  },
+  "groovg": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 12979490,
+    "median": 12048777,
+    "min": 10671519
+   },
+   "peak_resident": {
+    "max": 1129328640,
+    "median": 1129320448,
+    "min": 1129320448
+   },
+   "valid_rounds": 10
+  },
+  "itchcpp": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 6904676,
+    "median": 6200854,
+    "min": 5263251
+   },
+   "peak_resident": {
+    "max": 997220352,
+    "median": 997197824,
+    "min": 997195776
+   },
+   "valid_rounds": 10
+  },
+  "itchl3-book": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 18422294,
+    "median": 15340879,
+    "min": 12448638
+   },
+   "peak_resident": {
+    "max": 1100976128,
+    "median": 1100963840,
+    "min": 1099902976
+   },
+   "valid_rounds": 10
+  },
+  "itchl3-harness": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 18888722,
+    "median": 15523167,
+    "min": 15033840
+   },
+   "peak_resident": {
+    "max": 886284288,
+    "median": 886276096,
+    "min": 886272000
+   },
+   "valid_rounds": 10
+  }
+ },
+ "file": "20191230.BX_ITCH_50.gz",
+ "runs": 88
+}

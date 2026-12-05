@@ -1,0 +1,23 @@
+{
+ "arena_touch_mib": 8,
+ "busy_check": false,
+ "commit": "3abb3e956f4814a321574111ef9ae7f5abd862df",
+ "cpu": 18,
+ "entries": [
+  "itchl3-book",
+  "itchl3-harness",
+  "cpptrader-market-manager",
+  "cpptrader-optimized",
+  "cpptrader-aggressive",
+  "charles-cooper",
+  "groovg",
+  "itchcpp"
+ ],
+ "file": "/work/cmp/held-out/20200130.BX_ITCH_50.gz",
+ "memory_bytes": 32000000000,
+ "messages": 53268643,
+ "missing": {},
+ "peak": 69067,
+ "rounds": 10,
+ "stream_bytes": 1580822891
+}

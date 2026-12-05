@@ -1,0 +1,162 @@
+{
+ "check": {
+  "messages": 268744780,
+  "stream_bytes": 8251407909
+ },
+ "differences": [
+  [
+   "itchl3-book",
+   "cpptrader-market-manager"
+  ],
+  [
+   "itchl3-book",
+   "charles-cooper"
+  ],
+  [
+   "itchl3-book",
+   "itchcpp"
+  ],
+  [
+   "itchl3-harness",
+   "cpptrader-market-manager"
+  ],
+  [
+   "itchl3-harness",
+   "charles-cooper"
+  ],
+  [
+   "itchl3-harness",
+   "itchcpp"
+  ],
+  [
+   "cpptrader-market-manager",
+   "charles-cooper"
+  ],
+  [
+   "cpptrader-market-manager",
+   "groovg"
+  ],
+  [
+   "cpptrader-market-manager",
+   "itchcpp"
+  ],
+  [
+   "charles-cooper",
+   "groovg"
+  ],
+  [
+   "charles-cooper",
+   "itchcpp"
+  ],
+  [
+   "groovg",
+   "itchcpp"
+  ]
+ ],
+ "entries": {
+  "charles-cooper": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 15946403,
+    "median": 14504606,
+    "min": 13224814
+   },
+   "peak_resident": {
+    "max": 12698267648,
+    "median": 12698261504,
+    "min": 12698255360
+   },
+   "valid_rounds": 10
+  },
+  "cpptrader-aggressive": {
+   "figures": false,
+   "invalid": [],
+   "not_run": "capacity: an order reference is not below 300,000,000, the size of MarketManagerOptimized::_orders",
+   "valid_rounds": 0
+  },
+  "cpptrader-market-manager": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 2446706,
+    "median": 2358683,
+    "min": 2218030
+   },
+   "peak_resident": {
+    "max": 8704249856,
+    "median": 8703834112,
+    "min": 8703328256
+   },
+   "valid_rounds": 10
+  },
+  "cpptrader-optimized": {
+   "figures": false,
+   "invalid": [],
+   "not_run": "capacity: an order reference is not below 300,000,000, the size of MarketManagerOptimized::_orders",
+   "valid_rounds": 0
+  },
+  "groovg": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 5327868,
+    "median": 5066985,
+    "min": 4710548
+   },
+   "peak_resident": {
+    "max": 9619701760,
+    "median": 9619173376,
+    "min": 9618923520
+   },
+   "valid_rounds": 10
+  },
+  "itchcpp": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 3357967,
+    "median": 3207694,
+    "min": 3035975
+   },
+   "peak_resident": {
+    "max": 8563736576,
+    "median": 8563728384,
+    "min": 8563720192
+   },
+   "valid_rounds": 10
+  },
+  "itchl3-book": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 5177678,
+    "median": 4999199,
+    "min": 4791895
+   },
+   "peak_resident": {
+    "max": 8801705984,
+    "median": 8801693696,
+    "min": 8800632832
+   },
+   "valid_rounds": 10
+  },
+  "itchl3-harness": {
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 5220485,
+    "median": 5065245,
+    "min": 4844110
+   },
+   "peak_resident": {
+    "max": 8459296768,
+    "median": 8459288576,
+    "min": 8459280384
+   },
+   "valid_rounds": 10
+  }
+ },
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "runs": 68
+}
