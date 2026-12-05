@@ -1,0 +1,14 @@
+# Pod 2026-12-05T00:45:30Z
+pod type: cpu3c
+hourly price, USD: 0.12
+model name	: AMD EPYC 7702P 64-Core Processor
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Linux 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 GNU/Linux
+nproc: 4
+cpuset.cpus.effective: 32,59,96,123
+cpu.max: max 100000
+memory.max: 8000000000
+affinity: 32,59,96,123
+benchmark CPU (section 10.3): 59
+free bytes in /work: 32123727872
+clone: protocol-v2 at c3a318951643a6d5ae885876cf35e0cb7a91b068

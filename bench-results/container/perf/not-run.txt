@@ -1,0 +1,3 @@
+perf stat not run: machine_check did not open both counters
+perf_event_open cycles: unavailable, errno 1 (Operation not permitted)
+perf_event_open instructions: unavailable, errno 1 (Operation not permitted)

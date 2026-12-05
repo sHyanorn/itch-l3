@@ -1,0 +1,78 @@
+0 inflate-portable portable --mode inflate
+0 decode-portable portable --mode decode
+0 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+0 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+0 inflate-native native --mode inflate
+0 decode-native native --mode decode
+0 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+0 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+1 inflate-portable portable --mode inflate
+1 decode-portable portable --mode decode
+1 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+1 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+1 inflate-native native --mode inflate
+1 decode-native native --mode decode
+1 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+1 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+2 decode-portable portable --mode decode
+2 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+2 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+2 inflate-native native --mode inflate
+2 decode-native native --mode decode
+2 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+2 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+2 inflate-portable portable --mode inflate
+3 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+3 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+3 inflate-native native --mode inflate
+3 decode-native native --mode decode
+3 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+3 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+3 inflate-portable portable --mode inflate
+3 decode-portable portable --mode decode
+4 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+4 inflate-native native --mode inflate
+4 decode-native native --mode decode
+4 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+4 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+4 inflate-portable portable --mode inflate
+4 decode-portable portable --mode decode
+4 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+5 inflate-native native --mode inflate
+5 decode-native native --mode decode
+5 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+5 latency-native native --mode latency --levels sorted --peak 1924078 --arena-touch 64
+5 inflate-portable portable --mode inflate
+5 decode-portable portable --mode decode
+5 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+5 latency-portable portable --mode latency --levels sorted --peak 1924078 --arena-touch 64
+6 decode-native native --mode decode
+6 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+6 inflate-portable portable --mode inflate
+6 decode-portable portable --mode decode
+6 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+6 inflate-native native --mode inflate
+7 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+7 inflate-portable portable --mode inflate
+7 decode-portable portable --mode decode
+7 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+7 inflate-native native --mode inflate
+7 decode-native native --mode decode
+8 inflate-portable portable --mode inflate
+8 decode-portable portable --mode decode
+8 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+8 inflate-native native --mode inflate
+8 decode-native native --mode decode
+8 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+9 inflate-portable portable --mode inflate
+9 decode-portable portable --mode decode
+9 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+9 inflate-native native --mode inflate
+9 decode-native native --mode decode
+9 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+10 decode-portable portable --mode decode
+10 handler-portable portable --mode handler --levels sorted --peak 1924078 --arena-touch 64
+10 inflate-native native --mode inflate
+10 decode-native native --mode decode
+10 handler-native native --mode handler --levels sorted --peak 1924078 --arena-touch 64
+10 inflate-portable portable --mode inflate

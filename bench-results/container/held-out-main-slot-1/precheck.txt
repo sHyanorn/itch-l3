@@ -1,0 +1,17 @@
+# container record 2026-12-05T02:01:41Z
+uptime: 3733063.27 391738653.12
+loadavg: 7.83 11.13 19.63 6/3904 8589
+cpuset.cpus.effective: 32,59,96,123
+cpu.max: max 100000
+memory.max: 8000000000
+affinity: 32,59,96,123
+shm            4000002048     0 4000002048   0% /dev/shm
+    PID  NI %CPU ELAPSED COMMAND
+      1   0  0.0    4677 sleep infinity
+     27   0  0.0    4644 [sh] <defunct>
+   1764   0  0.0    4590 bash /work/timer.sh
+   1814   0  0.0    4571 bash run.sh
+   8541   0  0.0      29 sleep 60
+   8579   0  0.0       0 bash scripts/bench_slot.sh v2 /work/out/bench-results/container/held-out-main-slot-1 /work/data/held-out/01302020.NASDAQ_ITCH50.gz /work/out/bench-results/container/held-out-main/check.json /work/itch-l3 /dev/null
+   8585   0  0.0       0 bash /work/itch-l3/scripts/precheck_container.sh /work/out/bench-results/container/held-out-main-slot-1 /dev/null
+   8601   0  0.0       0 ps -eo pid,ni,pcpu,etimes,args

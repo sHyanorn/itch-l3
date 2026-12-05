@@ -1,0 +1,17 @@
+{
+ "builds": {
+  "native": {
+   "clean": true,
+   "commit": "c3a318951643a6d5ae885876cf35e0cb7a91b068",
+   "flags": "-O3 -march=native -DNDEBUG"
+  },
+  "portable": {
+   "clean": true,
+   "commit": "c3a318951643a6d5ae885876cf35e0cb7a91b068",
+   "flags": "-O2 -DNDEBUG"
+  }
+ },
+ "busy_check": false,
+ "cpu": 59,
+ "slot": "v2"
+}
