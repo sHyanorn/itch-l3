@@ -146,7 +146,20 @@ Test runs check that every entry builds, runs and reports the file's count. Thei
 
 The test pod ran on 2026-12-05 at commit `479d9f23c8c7f5db6ecfb4fd1d36e4d65b1447cc`: a Runpod `cpu3m` pod in Secure Cloud, US-MD-1, with 4 vCPUs and a memory limit of 32,000,000,000 bytes, the image `ubuntu:24.04`, Ubuntu 24.04.5, kernel 6.8.0, an AMD EPYC 7702P host, GCC 13.3.0 and CMake 3.28.3. The container could run on CPUs 24, 31, 88 and 95, so the runs were pinned to CPU 31, the second-lowest. `comparison/pod.sh` in its test mode ran from 01:15:44Z: the five implementations and the seven drivers built (01:16:28Z to 01:29:18Z), the development BX file was fetched with its DATA.md SHA-256 and checked, and the slot ran from 01:29:37Z to 01:31:56Z. All eight entries, CppTrader's three included, exited with status 0 and reported 29,156,757 messages, the correctness run's count, in the warm-up and in the round, and every run was valid. The host's 1-minute load average was 32.50 at the slot's start, recorded by `scripts/precheck_container.sh` and not judged. The times of these runs are tests, not results.
 
-The test on `12302019.NASDAQ_ITCH50.gz` runs on a second test pod of the same type before the tag; its record is entered here when it has run.
+The test on `12302019.NASDAQ_ITCH50.gz` ran on a second test pod on 2026-12-05 at commit `53723647f7e1bb49c203881f0d3cf885a9a857a0`, of the same type, cloud, data centre, image, system, compiler and CMake as the first, on an AMD EPYC 7702P host. The container could run on CPUs 5, 31, 69 and 95, so the runs were pinned to CPU 31. `comparison/pod.sh` with `COMPARE_POD_TEST=1` and `COMPARE_POD_TEST_FINAL=1` ran from 02:04:51Z: the five implementations and the seven drivers built, the development and the final file were fetched in that order, each with its DATA.md SHA-256, and the slot ran from 02:24:31Z to 02:47:04Z. Six entries exited with status 0 and reported 268,744,780 messages, the correctness run's count, in the warm-up and in the round, and every one of their runs was valid. `cpptrader-optimized` and `cpptrader-aggressive` stopped in the warm-up at their capacity of section 4, a new order reference not below 300,000,000, with exit status 4, and were not run in the round (section 6). The host's 1-minute load average was 38.90 at the slot's start, recorded and not judged. The times of these runs are tests, not results.
+
+Peak resident memory on `12302019.NASDAQ_ITCH50.gz`, the larger of each entry's runs, with the decompressed input of 8,251,407,909 bytes included:
+
+| Entry | The second test pod |
+|---|---|
+| `itchl3-book` | 8,801,685,504 bytes |
+| `itchl3-harness` | 8,459,296,768 bytes |
+| `cpptrader-market-manager` | 8,704,172,032 bytes |
+| `cpptrader-optimized` | 8,256,491,520 bytes, stopped at its capacity before allocating |
+| `cpptrader-aggressive` | 8,256,495,616 bytes, stopped at its capacity before allocating |
+| `charles-cooper` | 12,698,267,648 bytes |
+| `groovg` | 9,619,308,544 bytes |
+| `itchcpp` | 8,563,748,864 bytes |
 
 Peak resident memory on `20191230.BX_ITCH_50.gz`, the largest of each entry's runs, with the decompressed input of 862,946,629 bytes included:
 
