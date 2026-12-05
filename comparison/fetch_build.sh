@@ -114,8 +114,7 @@ target_flags() {
     tr -s ' \n' '\n\n' | grep -v '^-W' | tr '\n' ' '
 }
 # target_libs BUILD_DIR TARGET: the libraries of TARGET's link line, static and shared, by path or
-# by -l, and its -Wl options (a shared library found by CMake, such as CppCommon's libbfd and
-# libuuid, comes as a path).
+# by -l (a shared library found by CMake, such as CppCommon's libbfd and libuuid, comes as a path).
 target_libs() {
   local f dir t
   f=$(find "$1" -path "*/CMakeFiles/$2.dir/link.txt" | head -1)
@@ -124,7 +123,7 @@ target_libs() {
   for t in $(cat "$f"); do
     case "$t" in
       *.a | *.so | *.so.*) (cd "$dir" && realpath "$t") ;;
-      -l* | -pthread | -Wl,*) echo "$t" ;;
+      -l* | -pthread) echo "$t" ;;
     esac
   done | tr '\n' ' '
 }
