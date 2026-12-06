@@ -12,8 +12,8 @@
 #include <unordered_map>
 #include <vector>
 
-#include "itchl3/build_info.hpp"
 #include "itchl3/book.hpp"
+#include "itchl3/build_info.hpp"
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/guard.hpp"
 #include "itchl3/gzip_reader.hpp"
@@ -124,8 +124,9 @@ int run(const std::string& path, const std::string& out) {
   const bool final_file = enforce_guard(path, kFinalFile, kBuildInfo);
   std::unique_ptr<RunLog> log;
   if (final_file) {
-    log = std::make_unique<RunLog>(ITCHL3_RUN_LOG, kBuildInfo,
-                                   std::vector<std::string>{"itchl3_ref_probe", path, "--out", out});
+    log =
+        std::make_unique<RunLog>(ITCHL3_RUN_LOG, kBuildInfo,
+                                 std::vector<std::string>{"itchl3_ref_probe", path, "--out", out});
   }
   int status = 3;
   try {
