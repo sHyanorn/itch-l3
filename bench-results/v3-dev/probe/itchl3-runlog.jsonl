@@ -1,0 +1,2 @@
+{"event":"start","commit":"106089e69b6f2d11fb52b92ab95f7b3cc29a7b91","start_utc":"2026-12-06T23:11:48Z","command":["itchl3_ref_probe","~/il3-s1/data/12302019.NASDAQ_ITCH50.gz","--out","12302019.NASDAQ_ITCH50.gz.json"]}
+{"event":"end","commit":"106089e69b6f2d11fb52b92ab95f7b3cc29a7b91","start_utc":"2026-12-06T23:11:48Z","end_utc":"2026-12-06T23:13:25Z","exit_status":0,"outputs":[{"path":"12302019.NASDAQ_ITCH50.gz.json","sha256":"cd7d63899192a07003e28a5f50c213fc5c8e6e3085dcc16017bde0944955a765"}]}
