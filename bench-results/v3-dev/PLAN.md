@@ -89,3 +89,12 @@ About 1 hour 35 minutes of jobs, booked as one exclusive slot of 2 hours. Outsid
 ## Departures, stated once
 
 From PROTOCOL v2: these are development results, judged against nothing in PROTOCOL v1 or v2, and change none of their results. From v2 development's method: one slot, several labels, two of them one build run with different flags.
+
+## Added 2026-12-06 at 23:55Z, read only, for stage 2: how the references treat `O`
+
+Read in the builds already on this machine (martinobdl/ITCH at `2c3ab03`; MeatPy 0.5.0 as installed from its pinned wheel). Neither the 2019-12-30 files nor the held-out files of 2020-01-30 hold an `O`: their check reports met C1, which a type outside the 22 breaks. A file that holds one meets these paths.
+
+- martinobdl/ITCH: `Reader::createMessage` (`src/Reader.cpp`) skips the two length bytes, reads the type byte and takes each type's length from its own `switch`; `O` is not among the 22 cases, so `default` (lines 419 to 424) writes `Type O not found: abort` to standard error and clears `validFile`. `BookConstructor` (`src/BookConstructor.cpp:50`) reads while `isValid()`, so the run ends there: every message after the first `O` is left unread, the book stays as it was, and the rows written up to that point stand.
+- MeatPy 0.5.0: the reader (`meatpy/itch50/itch50_message_reader.py`, lines 98 to 118) takes each frame's length from its second byte and passes the payload to `ITCH50MarketMessage.from_bytes`, whose table maps `b"O"` to `DirectListingCapitalRaiseMessage` (`itch50_market_message.py:351`). That class unpacks `"!HHHI8scIIIIQII"` after the type byte (line 2365), 51 bytes against the 47 of a 48-byte `O`: `struct.unpack` raises `struct.error`, which nothing in the reader catches, so the run stops at the first `O`. Its fields (an event type, four prices, a quantity and two limits) are not those of the revision of 2023-04-28. A type outside its table raises `ValueError` (line 355).
+
+For stage 2: on a file with an `O`, both references stop at its first `O` while this book reads on, so R-b's rows after it have no reference rows; how `tools/compare.py` and `tools/meatpy_dump.py` should treat that is stage 2's question.
