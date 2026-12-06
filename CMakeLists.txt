@@ -157,6 +157,10 @@ if(ITCHL3_BUILD_BENCHMARKS)
   target_link_libraries(machine_check PRIVATE itchl3_tool itchl3_warnings)
   add_executable(itchl3_distance bench/distance.cpp)
   target_link_libraries(itchl3_distance PRIVATE itchl3_tool itchl3_warnings)
+  add_executable(itchl3_ref_probe bench/ref_probe.cpp)
+  target_link_libraries(itchl3_ref_probe PRIVATE itchl3_tool itchl3_warnings)
+  target_compile_definitions(itchl3_ref_probe
+    PRIVATE ITCHL3_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/final/runs.jsonl")
 endif()
 
 if(ITCHL3_INSTALL)
