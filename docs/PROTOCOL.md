@@ -4,6 +4,8 @@ Version 1, 2026-12-03. This document fixes what the results on the final file ar
 
 **Status, 2026-12-04.** Version 1, frozen by the tag `protocol-freeze`, is closed: its results, its run log and its records stay as written, and the text below is version 1 as frozen. Development of version 2 is open from 2026-12-04 toward release v1.0.0. Until the tag `protocol-v2`, which PROTOCOL v2 will define, the code and documents may change; from that tag the rule of section 1.7 applies again, to the frozen set PROTOCOL v2 names. The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before that tag. Version 2 follows version 1, at the end of this document. This paragraph is not an entry of section 8, whose entries after the freeze are defect fixes only.
 
+**Status, 2026-12-06.** Version 2, frozen by the tag `protocol-v2`, is closed: its results, its run logs and its records stay as written, and the text of version 2 below is version 2 as frozen. Development of version 3 is open from 2026-12-06. Until a tag that a version 3 of this document would define, the code and documents may change, SPEC.md section 4 and `src/`, `include/`, `tools/` and `scripts/` included; results of version 3 development are development results, judged against no criterion of version 1 or 2. This paragraph is not an entry of section 8 of either version.
+
 Terms used throughout:
 
 - **This book**: the book that `itchbook` builds.
