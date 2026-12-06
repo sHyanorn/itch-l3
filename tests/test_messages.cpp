@@ -1,10 +1,13 @@
 // Golden messages: one of every type of SPEC.md section 4, written byte by byte from the offsets
-// and lengths in the tables of TotalView-ITCH 5.0 section 4, then decoded field by field. The
-// lengths below are typed from the specification, not taken from kMessageLength.
+// and lengths in the tables of TotalView-ITCH 5.0 section 4 (revision of April 28, 2023), then
+// decoded field by field. The lengths below are typed from the specification, not taken from
+// kMessageLength.
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
+#include <fstream>
 #include <initializer_list>
 #include <memory>
 #include <string>
@@ -386,11 +389,51 @@ TEST(Golden, RetailInterest) {
   EXPECT_EQ(m.interest_flag, 'A');
 }
 
+// The values the revisions of 2022-01-07 and 2023-04-28 added: Cross Type A (extended trading
+// close) and Imbalance Direction P (insufficient orders to calculate). Nothing checks these
+// fields, so both pass as bytes.
+TEST(Golden, NoiiWithTheValuesAddedSince2018) {
+  Bytes b = header('I');
+  append(b, {0, 0, 0, 0, 0, 0, 0, 0});              // 11 Paired Shares
+  append(b, {0, 0, 0, 0, 0, 0, 0, 0});              // 19 Imbalance Shares
+  append(b, {'P'});                                 // 27 Imbalance Direction
+  append(b, std::string("AAPL    "));               // 28 Stock
+  append(b, {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});  // 36 Far, 40 Near, 44 Current Reference Price
+  append(b, {'A', ' '});                            // 48 Cross Type, 49 Price Variation Indicator
+  ASSERT_EQ(b.size(), 50u);
+  const auto m = decode_one<Noii>(b);
+  EXPECT_EQ(m.imbalance_direction, 'P');
+  EXPECT_EQ(m.cross_type, 'A');
+}
+
+TEST(Golden, DirectListingCapitalRaise) {
+  Bytes b = header('O');
+  append(b, std::string("ZVZZT   "));   // 11 Stock
+  append(b, {'Y'});                     // 19 Open Eligibility Status
+  append(b, {0x00, 0x01, 0x86, 0xA0});  // 20 Minimum Allowable Price = 10.0000
+  append(b, {0x00, 0x03, 0x0D, 0x40});  // 24 Maximum Allowable Price = 20.0000
+  append(b, {0x00, 0x02, 0x49, 0xF0});  // 28 Near Execution Price = 15.0000
+  append(b, {0x00, 0x00, 0x21, 0x8D, 0x8C, 0x5F, 0x1E, 0x00});  // 32 Near Execution Time
+  append(b, {0x00, 0x02, 0x22, 0xE0});  // 40 Lower Price Range Collar = 14.0000
+  append(b, {0x00, 0x02, 0x71, 0x00});  // 44 Upper Price Range Collar = 16.0000
+  ASSERT_EQ(b.size(), 48u);
+  const auto m = decode_one<DirectListingCapitalRaise>(b);
+  expect_header(m.h, 'O');
+  EXPECT_EQ(m.stock, sym("ZVZZT   "));
+  EXPECT_EQ(m.open_eligibility_status, 'Y');
+  EXPECT_EQ(m.minimum_allowable_price, 100'000u);
+  EXPECT_EQ(m.maximum_allowable_price, 200'000u);
+  EXPECT_EQ(m.near_execution_price, 150'000u);
+  EXPECT_EQ(m.near_execution_time, 0x0000218D8C5F1E00u) << "Near Execution Time";
+  EXPECT_EQ(m.lower_price_range_collar, 140'000u);
+  EXPECT_EQ(m.upper_price_range_collar, 160'000u);
+}
+
 TEST(LengthTable, HasExactlyTheTypesOfSpecSection4) {
   const std::vector<std::pair<char, int>> spec = {
       {'S', 12}, {'R', 39}, {'H', 25}, {'Y', 20}, {'L', 26}, {'V', 35}, {'W', 12}, {'K', 28},
       {'J', 35}, {'h', 21}, {'A', 36}, {'F', 40}, {'E', 31}, {'C', 36}, {'X', 23}, {'D', 19},
-      {'U', 35}, {'P', 44}, {'Q', 40}, {'B', 19}, {'I', 50}, {'N', 20}};
+      {'U', 35}, {'P', 44}, {'Q', 40}, {'B', 19}, {'I', 50}, {'N', 20}, {'O', 48}};
   std::array<int, 256> expected{};
   for (const auto& [t, len] : spec) expected[static_cast<unsigned char>(t)] = len;
   for (int t = 0; t < 256; ++t)
@@ -418,16 +461,26 @@ static_assert(ReadsHeader<11> && !ReadsHeader<10>);
 static_assert(std::is_same_v<decltype(&AddOrder::decode), AddOrder (*)(MessageBytes<36>) noexcept>);
 
 TEST(Dispatch, RejectsUnknownTypeAndWrongLength) {
-  Bytes dlcr = header('O');  // Direct Listing with Capital Raise: added in 2023, not in SPEC
-  dlcr.resize(48);
+  Bytes unknown = header('Z');  // a type of no revision
+  unknown.resize(48);
   try {
-    dispatch(dlcr, 1234, [](const auto&) {});
+    dispatch(unknown, 1234, [](const auto&) {});
     FAIL() << "accepted an unknown type";
   } catch (const FrameError& e) {
     EXPECT_EQ(e.offset, 1234u);
-    EXPECT_EQ(e.type, 'O');
+    EXPECT_EQ(e.type, 'Z');
     EXPECT_EQ(e.expected, 0u);
     EXPECT_EQ(e.actual, 48u);
+  }
+  Bytes dlcr = header('O');
+  dlcr.resize(47);  // one byte short
+  try {
+    dispatch(dlcr, 5, [](const auto&) {});
+    FAIL() << "accepted a short Direct Listing with Capital Raise";
+  } catch (const FrameError& e) {
+    EXPECT_EQ(e.type, 'O');
+    EXPECT_EQ(e.expected, 48u);
+    EXPECT_EQ(e.actual, 47u);
   }
   Bytes add = header('A');
   add.resize(35);  // one byte short
@@ -457,6 +510,35 @@ TEST(Dispatch, RejectsAnEmptyPayloadWithoutReadingIt) {
       EXPECT_EQ(e.expected, 0u);
       EXPECT_EQ(e.actual, 0u);
     }
+  }
+}
+
+// fuzz/itch.dict gives libFuzzer every type behind its length: each entry is two length bytes
+// and the type byte, written as \xHH escapes or plain characters.
+TEST(FuzzDictionary, HasEveryTypeWithItsLength) {
+  std::ifstream f(ITCHL3_FUZZ_DICT);
+  ASSERT_TRUE(f) << ITCHL3_FUZZ_DICT;
+  std::vector<Bytes> entries;
+  for (std::string line; std::getline(f, line);) {
+    const std::size_t open = line.find('"');
+    if (line.empty() || line[0] == '#' || open == std::string::npos) continue;
+    Bytes value;
+    for (std::size_t i = open + 1; i < line.size() && line[i] != '"'; ++i) {
+      if (line[i] == '\\' && i + 3 < line.size() && line[i + 1] == 'x') {
+        value.push_back(static_cast<std::uint8_t>(std::stoul(line.substr(i + 2, 2), nullptr, 16)));
+        i += 3;
+      } else {
+        value.push_back(static_cast<std::uint8_t>(line[i]));
+      }
+    }
+    entries.push_back(value);
+  }
+  for (const char type : kMessageTypes) {
+    const std::size_t len = kMessageLength[static_cast<unsigned char>(type)];
+    const Bytes want = {static_cast<std::uint8_t>(len >> 8), static_cast<std::uint8_t>(len & 0xFF),
+                        static_cast<std::uint8_t>(type)};
+    EXPECT_NE(std::find(entries.begin(), entries.end(), want), entries.end())
+        << "no entry for type " << type << " with length " << len;
   }
 }
 

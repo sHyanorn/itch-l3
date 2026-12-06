@@ -1,8 +1,8 @@
 #pragma once
 
-// The 22 message types of Nasdaq TotalView-ITCH 5.0 (revision of May 3, 2018), SPEC.md section 4.
-// Offsets and lengths are the specification's; every message starts with the same 11-byte header:
-// type (0, 1), stock locate (1, 2), tracking number (3, 2), timestamp (5, 6).
+// The 23 message types of Nasdaq TotalView-ITCH 5.0 (revision of April 28, 2023), SPEC.md
+// section 4. Offsets and lengths are the specification's; every message starts with the same
+// 11-byte header: type (0, 1), stock locate (1, 2), tracking number (3, 2), timestamp (5, 6).
 
 #include <array>
 #include <concepts>
@@ -420,15 +420,41 @@ struct RetailInterest {
   }
 };
 
-// The types in the order of SPEC.md section 4.
-inline constexpr std::array<char, 22> kMessageTypes = {'S', 'R', 'H', 'Y', 'L', 'V', 'W', 'K',
+// Direct Listing with Capital Raise Price Discovery, added in the revision of April 28, 2023.
+struct DirectListingCapitalRaise {
+  static constexpr char kType = 'O';
+  static constexpr std::size_t kLength = 48;
+  Header h;
+  Symbol stock;
+  char open_eligibility_status;
+  std::uint32_t minimum_allowable_price;
+  std::uint32_t maximum_allowable_price;
+  std::uint32_t near_execution_price;
+  std::uint64_t near_execution_time;  // nanoseconds since midnight
+  std::uint32_t lower_price_range_collar;
+  std::uint32_t upper_price_range_collar;
+  [[gnu::always_inline]] static DirectListingCapitalRaise decode(MessageBytes<kLength> p) noexcept {
+    return {decode_header(p),
+            symbol_at<11>(p),
+            char_at<19>(p),
+            be_at<20, std::uint32_t>(p),
+            be_at<24, std::uint32_t>(p),
+            be_at<28, std::uint32_t>(p),
+            be_at<32, std::uint64_t>(p),
+            be_at<40, std::uint32_t>(p),
+            be_at<44, std::uint32_t>(p)};
+  }
+};
+
+// The types in the order of SPEC.md section 4: those of the revision of May 3, 2018, then `O`.
+inline constexpr std::array<char, 23> kMessageTypes = {'S', 'R', 'H', 'Y', 'L', 'V', 'W', 'K',
                                                        'J', 'h', 'A', 'F', 'E', 'C', 'X', 'D',
-                                                       'U', 'P', 'Q', 'B', 'I', 'N'};
+                                                       'U', 'P', 'Q', 'B', 'I', 'N', 'O'};
 
 // Stock locate codes are two bytes, so a feed has at most this many symbols.
 inline constexpr std::size_t kLocates = 65536;
 
-// Position of a type in kMessageTypes; 22 for a type outside the table.
+// Position of a type in kMessageTypes; kMessageTypes.size() for a type outside the table.
 inline constexpr std::array<std::uint8_t, 256> kTypeIndex = [] {
   std::array<std::uint8_t, 256> t{};
   t.fill(static_cast<std::uint8_t>(kMessageTypes.size()));
@@ -470,6 +496,7 @@ inline constexpr std::array<std::uint8_t, 256> kMessageLength = [] {
   set(static_cast<BrokenTrade*>(nullptr));
   set(static_cast<Noii*>(nullptr));
   set(static_cast<RetailInterest*>(nullptr));
+  set(static_cast<DirectListingCapitalRaise*>(nullptr));
   return t;
 }();
 
@@ -537,6 +564,8 @@ template <class Visitor>
       return v(Noii::decode(p.first<Noii::kLength>()));
     case 'N':
       return v(RetailInterest::decode(p.first<RetailInterest::kLength>()));
+    case 'O':
+      return v(DirectListingCapitalRaise::decode(p.first<DirectListingCapitalRaise::kLength>()));
     default:
       break;
   }

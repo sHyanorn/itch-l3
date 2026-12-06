@@ -64,6 +64,85 @@ TEST(OrderIndex, StopsAtSevenEighthsFull) {
   EXPECT_NO_THROW(index.insert(99, 1));
 }
 
+// The paged index against a hash map of references and a model of its pages: live entries per
+// range of 512 references. Two patterns: references near a rising base, as an exchange numbers
+// its orders, and references scattered over 2^20.
+void check_paged_against_models(bool scattered) {
+  constexpr std::uint64_t kCap = std::uint64_t{1} << 20;
+  constexpr std::uint64_t kPage = PagedOrderIndex::kPageRefs;
+  PagedOrderIndex index(kCap, 2048);
+  std::unordered_map<std::uint64_t, std::uint32_t> model;
+  std::map<std::uint64_t, std::uint32_t> pages;  // page -> live entries
+  std::uint32_t peak = 0;
+  std::mt19937_64 rng(scattered ? 11 : 13);
+  std::uint64_t base = 0;
+  for (int step = 0; step < 200'000; ++step) {
+    if (!scattered && step % 8 == 0) base = std::min(base + 37, kCap - 4096);
+    const std::uint64_t ref = scattered ? rng() % kCap : base + rng() % 4096;
+    if (model.contains(ref)) {
+      if (rng() % 2 == 0) {
+        index.erase(ref);
+        model.erase(ref);
+        if (--pages[ref / kPage] == 0) pages.erase(ref / kPage);
+      }
+    } else if (model.size() < 3000) {
+      const auto value = static_cast<std::uint32_t>(rng() % 1'000'000);
+      index.insert(ref, value);
+      model[ref] = value;
+      ++pages[ref / kPage];
+      peak = std::max(peak, static_cast<std::uint32_t>(pages.size()));
+    }
+    ASSERT_EQ(index.live_pages(), pages.size()) << "step " << step;
+    if (step % 1009 == 0) {
+      // Every reference of every live page, so an entry left behind in a reused page shows.
+      for (const auto& [page, live] : pages) {
+        for (std::uint64_t r = page * kPage; r < (page + 1) * kPage; ++r) {
+          const auto it = model.find(r);
+          ASSERT_EQ(index.find(r), it == model.end() ? kNil : it->second) << "step " << step;
+        }
+      }
+    }
+  }
+  EXPECT_EQ(index.size(), model.size());
+  EXPECT_EQ(index.peak_pages(), peak);
+  for (const auto& [ref, value] : model) index.erase(ref);
+  EXPECT_EQ(index.live_pages(), 0u);
+  EXPECT_EQ(index.size(), 0u);
+}
+
+TEST(PagedOrderIndex, MatchesAHashMapOnRisingReferences) { check_paged_against_models(false); }
+TEST(PagedOrderIndex, MatchesAHashMapOnScatteredReferences) { check_paged_against_models(true); }
+
+// A reference at or above the cap, or in a new page when none is free, is refused before any
+// change; a page freed by its last erase is taken again.
+TEST(PagedOrderIndex, RefusesAReferenceAtTheCapOrWithNoFreePage) {
+  PagedOrderIndex index(4096, 2);
+  index.insert(1, 10);
+  index.insert(600, 20);  // pages 0 and 1: the pool is in use
+  EXPECT_NO_THROW(index.ensure_room(511));
+  EXPECT_THROW(index.insert(1100, 30), CapacityError);
+  EXPECT_THROW(index.ensure_room(4096), CapacityError);
+  EXPECT_EQ(index.find(4096), kNil);
+  EXPECT_EQ(index.find(1100), kNil);
+  EXPECT_EQ(index.size(), 2u);
+  EXPECT_EQ(index.live_pages(), 2u);
+  index.erase(600);
+  EXPECT_EQ(index.live_pages(), 1u);
+  index.insert(1100, 30);
+  EXPECT_EQ(index.find(1100), 30u);
+  EXPECT_EQ(index.find(600), kNil);
+  EXPECT_EQ(index.find(1), 10u);
+  EXPECT_EQ(index.peak_pages(), 2u);
+  index.clear();
+  EXPECT_EQ(index.find(1), kNil);
+  EXPECT_EQ(index.find(1100), kNil);
+  EXPECT_EQ(index.size(), 0u);
+  index.insert(1100, 40);
+  EXPECT_EQ(index.find(1100), 40u);
+  EXPECT_THROW(PagedOrderIndex(0, 1), std::invalid_argument);
+  EXPECT_THROW(PagedOrderIndex(4096, 0), std::invalid_argument);
+}
+
 // Mapped memory starts at a 2 MiB boundary and spans whole 2 MiB pages; objects() starts zeroed
 // objects over all of it.
 TEST(HugeMemory, IsAlignedWholeAndZero) {

@@ -124,6 +124,7 @@ if(ITCHL3_BUILD_TESTS)
     tests/test_sha256.cpp
   )
   target_link_libraries(itchl3_tests PRIVATE itchl3_tool itchl3_warnings GTest::gtest_main)
+  target_compile_definitions(itchl3_tests PRIVATE ITCHL3_FUZZ_DICT="${PROJECT_SOURCE_DIR}/fuzz/itch.dict")
   # Count calls to the C allocation functions as well (tests/alloc_counter.cpp).
   target_link_options(itchl3_tests PRIVATE
     -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign)

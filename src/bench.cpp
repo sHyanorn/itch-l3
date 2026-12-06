@@ -160,7 +160,7 @@ void time_decode(BenchResult& r, const std::string& path) {
 
 // The book alone, with no listener: no check and no counter of R-a. The state digest after each
 // System Event is the same as the study's, since the books are the same.
-template <template <class> class L>
+template <template <class> class L, class Index>
 struct BareBook {
   explicit BareBook(const BookConfig& config) : book(config) {}
   void on_payload(std::uint64_t offset, Payload p) { book.on_payload(offset, p); }
@@ -168,18 +168,18 @@ struct BareBook {
     if (digest_count < digests.size()) digests[digest_count++] = {event, digest(book)};
   }
 
-  Book<L> book;
+  Book<L, NoListener, Index> book;
   std::array<EventDigest, 32> digests{};
   std::size_t digest_count = 0;
 };
 
 // The digest after the System Event in p, which the reader has just applied.
-template <template <class> class L>
-void digest_after_event(Study<L>& study, Payload) {
+template <template <class> class L, class Index>
+void digest_after_event(Study<L, Index>& study, Payload) {
   study.record_digest();
 }
-template <template <class> class L>
-void digest_after_event(BareBook<L>& bare, Payload p) {
+template <template <class> class L, class Index>
+void digest_after_event(BareBook<L, Index>& bare, Payload p) {
   bare.record_digest(SystemEvent::decode(p.first<SystemEvent::kLength>()).event_code);
 }
 
@@ -256,19 +256,29 @@ void time_reader(BenchResult& r, Reader& reader, const std::string& path, const 
                          digest_cycles.begin() + static_cast<std::ptrdiff_t>(r.digests.size()));
 }
 
-template <template <class> class L>
+template <template <class> class L, class Index>
 void time_book(BenchResult& r, const std::string& path, const BenchOptions& o) {
   StudyConfig config = o.study;
   config.digest_at_events = false;  // time_frames takes each digest outside the timed part
   r.pool_bytes = std::uint64_t{config.orders} * sizeof(Order);
-  r.index_bytes = std::uint64_t{config.index_slots} * OrderIndex::bytes_per_slot();
   r.arena_touch_bytes = config.arena_touch_bytes;
   if (o.mode == BenchMode::kBook) {
-    const auto bare = std::make_unique<BareBook<L>>(config.book());
+    const auto bare = std::make_unique<BareBook<L, Index>>(config.book());
+    r.index_bytes = bare->book.index().bytes();
     time_reader(r, *bare, path, o);
   } else {
-    const auto study = std::make_unique<Study<L>>(config);
+    const auto study = std::make_unique<Study<L, Index>>(config);
+    r.index_bytes = study->book().index().bytes();
     time_reader(r, *study, path, o);
+  }
+}
+
+template <template <class> class L>
+void time_book_with(BenchResult& r, const std::string& path, const BenchOptions& o) {
+  if (o.index == IndexKind::kPaged) {
+    time_book<L, PagedOrderIndex>(r, path, o);
+  } else {
+    time_book<L, OrderIndex>(r, path, o);
   }
 }
 
@@ -279,6 +289,7 @@ BenchResult run_bench(const std::string& path, const BenchOptions& o) {
   BenchResult r;
   r.mode = o.mode;
   r.levels = o.levels;
+  r.index = o.index;
   r.start_utc = utc_now();
   r.pinned = pinned_vcpus();
   const std::vector<std::uint64_t> busy0 = busy_ticks(o.settings.proc_stat);
@@ -303,13 +314,13 @@ BenchResult run_bench(const std::string& path, const BenchOptions& o) {
     case BenchMode::kBook:
       switch (o.levels) {
         case LevelKind::kMap:
-          time_book<MapLevels>(r, path, o);
+          time_book_with<MapLevels>(r, path, o);
           break;
         case LevelKind::kSorted:
-          time_book<SortedLevels>(r, path, o);
+          time_book_with<SortedLevels>(r, path, o);
           break;
         case LevelKind::kArray:
-          time_book<ArrayLevels>(r, path, o);
+          time_book_with<ArrayLevels>(r, path, o);
           break;
       }
       break;
@@ -357,7 +368,7 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
   const std::uint64_t hz = r.hz();
   Json j;
   j.begin_object().value("mode", to_string(r.mode));
-  if (has_book(r.mode)) j.value("levels", to_string(r.levels));
+  if (has_book(r.mode)) j.value("levels", to_string(r.levels)).value("index", to_string(r.index));
   j.value("file", path).value("input_bytes", r.input_bytes).value("stream_bytes", r.stream_bytes);
   j.value("start_utc", r.start_utc).value("end_utc", r.end_utc);
 

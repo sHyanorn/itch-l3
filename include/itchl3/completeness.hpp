@@ -49,12 +49,12 @@ class Completeness {
   std::uint64_t messages = 0;
   std::uint64_t end_frames = 0;
   std::uint64_t frames_after_end = 0;  // frames of any kind that follow an end frame
-  std::array<std::uint64_t, 22> by_type{};
-  std::vector<std::array<std::uint32_t, 22>> by_locate;  // kLocates entries
-  std::vector<std::uint64_t> book_messages;              // by locate: A, F, E, C, X, D, U
-  std::vector<Symbol> symbols;                           // from Stock Directory, by locate
-  std::vector<std::uint8_t> announced;                   // by locate: 1 once announced
-  std::string events;                                    // the System Event codes, in order
+  std::array<std::uint64_t, kMessageTypes.size()> by_type{};
+  std::vector<std::array<std::uint32_t, kMessageTypes.size()>> by_locate;  // kLocates entries
+  std::vector<std::uint64_t> book_messages;  // by locate: A, F, E, C, X, D, U
+  std::vector<Symbol> symbols;               // from Stock Directory, by locate
+  std::vector<std::uint8_t> announced;       // by locate: 1 once announced
+  std::string events;                        // the System Event codes, in order
   char first_type = 0, first_event = 0, last_type = 0, last_event = 0;
   std::uint64_t c5_violations = 0;
   std::uint64_t c5_first_offset = 0;

@@ -1,10 +1,10 @@
 #pragma once
 
 // Runs a decompressed stream through framer, decoder, checks and the books of all three level
-// structures, for the fuzz targets. A frame that breaks C1, a stream that ends inside a frame, an
-// invalid Buy/Sell Indicator or a full capacity is an expected way to stop; a crash, a sanitizer
-// report, a broken invariant (SPEC.md section 8) or books that differ between the three structures
-// after the same input is a defect, and aborts.
+// structures with each order index, for the fuzz targets. A frame that breaks C1, a stream that
+// ends inside a frame, an invalid Buy/Sell Indicator or a full capacity is an expected way to
+// stop; a crash, a sanitizer report, a broken invariant (SPEC.md section 8) or books that differ
+// between the six after the same input is a defect, and aborts.
 
 #include <cstddef>
 #include <cstdint>
@@ -28,11 +28,12 @@ struct Outcome {
   std::uint64_t a1_failures = 0;  // messages of every type and kind that failed A1
 };
 
-template <template <class> class L>
+template <template <class> class L, class Index>
 Outcome run(const StudyConfig& config, const std::uint8_t* data, std::size_t size) {
-  // One instance per structure, reset per input: building 65,536 books for every input is too slow.
+  // One instance per structure and index, reset per input: building 65,536 books for every input
+  // is too slow.
   static Completeness* completeness = new Completeness();
-  static Study<L>* study = new Study<L>(config);
+  static Study<L, Index>* study = new Study<L, Index>(config);
   completeness->reset();
   study->reset();
   MemorySource src(data, size);
@@ -59,28 +60,47 @@ Outcome run(const StudyConfig& config, const std::uint8_t* data, std::size_t siz
   return out;
 }
 
-// Runs all three structures and aborts if their books differ, or, when the caller knows how many
-// messages fail A1, if a structure counted another number.
+// Runs the six books and aborts if two that ran to the same end differ, or, when the caller knows
+// how many messages fail A1, if one counted another number. A capacity can run out in one index
+// and not the other (a reference at the paged index's cap), so each index's three books are
+// compared among themselves, and the two indexes with each other when all six ran.
 inline void run_all(const StudyConfig& config, const std::uint8_t* data, std::size_t size,
                     std::optional<std::uint64_t> expected_a1 = std::nullopt) {
-  const Outcome map = run<MapLevels>(config, data, size);
-  const Outcome sorted = run<SortedLevels>(config, data, size);
-  const Outcome array = run<ArrayLevels>(config, data, size);
-  if (!map.comparable || !sorted.comparable || !array.comparable) return;
-  if (map.digest != sorted.digest || map.digest != array.digest) {
-    std::fprintf(stderr, "level structures disagree: %016llx %016llx %016llx\n",
-                 static_cast<unsigned long long>(map.digest),
-                 static_cast<unsigned long long>(sorted.digest),
-                 static_cast<unsigned long long>(array.digest));
-    std::abort();
-  }
-  for (const Outcome* o : {&map, &sorted, &array}) {
-    if (expected_a1 && o->a1_failures != *expected_a1) {
-      std::fprintf(stderr, "%llu A1 failures, expected %llu\n",
-                   static_cast<unsigned long long>(o->a1_failures),
-                   static_cast<unsigned long long>(*expected_a1));
-      std::abort();
+  const Outcome all[] = {
+      run<MapLevels, OrderIndex>(config, data, size),
+      run<SortedLevels, OrderIndex>(config, data, size),
+      run<ArrayLevels, OrderIndex>(config, data, size),
+      run<MapLevels, PagedOrderIndex>(config, data, size),
+      run<SortedLevels, PagedOrderIndex>(config, data, size),
+      run<ArrayLevels, PagedOrderIndex>(config, data, size),
+  };
+  const auto comparable = [&](std::size_t first, std::size_t n) {
+    for (std::size_t i = first; i < first + n; ++i) {
+      if (!all[i].comparable) return false;
     }
+    return true;
+  };
+  const auto same = [&](std::size_t first, std::size_t n) {
+    for (std::size_t i = first; i < first + n; ++i) {
+      if (all[i].digest != all[first].digest) {
+        std::fprintf(stderr, "books disagree: book %zu %016llx, book %zu %016llx\n", first,
+                     static_cast<unsigned long long>(all[first].digest), i,
+                     static_cast<unsigned long long>(all[i].digest));
+        std::abort();
+      }
+      if (expected_a1 && all[i].a1_failures != *expected_a1) {
+        std::fprintf(stderr, "%llu A1 failures, expected %llu\n",
+                     static_cast<unsigned long long>(all[i].a1_failures),
+                     static_cast<unsigned long long>(*expected_a1));
+        std::abort();
+      }
+    }
+  };
+  if (comparable(0, 6)) {
+    same(0, 6);
+  } else {
+    if (comparable(0, 3)) same(0, 3);
+    if (comparable(3, 3)) same(3, 3);
   }
 }
 

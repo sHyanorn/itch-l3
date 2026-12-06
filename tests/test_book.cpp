@@ -1,5 +1,5 @@
 // One scenario per book rule of SPEC.md section 7 and per class of PROTOCOL.md section 4, run on
-// all three level structures.
+// all three level structures with each order index.
 #include <gtest/gtest.h>
 
 #include <array>
@@ -16,7 +16,8 @@ using namespace itchl3::test;
 
 template <class T>
 class BookRules : public ::testing::Test {};
-using Structures = ::testing::Types<UseMap, UseSorted, UseArray>;
+using Structures =
+    ::testing::Types<UseMap, UseSorted, UseArray, UseMapPaged, UseSortedPaged, UseArrayPaged>;
 TYPED_TEST_SUITE(BookRules, Structures);
 
 constexpr std::uint32_t kP = 1'500'000;  // 150.0000
@@ -220,7 +221,8 @@ TYPED_TEST(BookRules, AnInvalidSideStopsTheRun) {
 }
 
 TYPED_TEST(BookRules, AFullPoolStopsTheRunAndLeavesTheBooksWhole) {
-  auto h = std::make_unique<StudyOf<TypeParam>>(StudyConfig{4, 8, 1 << 20, 16, 'Q', true});
+  auto h = std::make_unique<StudyOf<TypeParam>>(
+      with_small_pages(StudyConfig{4, 8, 1 << 20, 16, 'Q', true}));
   Stream s = open_market();
   for (std::uint64_t r = 1; r <= 5; ++r)
     s.add(1, r, 'B', 1, kP + 100 * static_cast<std::uint32_t>(r));
@@ -232,7 +234,8 @@ TYPED_TEST(BookRules, AFullPoolStopsTheRunAndLeavesTheBooksWhole) {
 // Orders with 0 shares, each at a new price, until the level arena is full: the order whose level
 // did not fit leaves no trace in the pool, its peak, the index or the counters.
 TYPED_TEST(BookRules, AFullLevelArenaStopsTheRunAndRollsTheAddBack) {
-  auto h = std::make_unique<StudyOf<TypeParam>>(StudyConfig{1 << 14, 1 << 15, 4096, 16, 'Q', true});
+  auto h = std::make_unique<StudyOf<TypeParam>>(
+      with_small_pages(StudyConfig{1 << 14, 1 << 15, 4096, 16, 'Q', true}));
   Stream s = open_market();
   constexpr std::uint64_t kOrders = 2000;
   for (std::uint64_t r = 1; r <= kOrders; ++r)
@@ -309,6 +312,29 @@ TYPED_TEST(BookRules, TheSymbolTableFollowsTheDirectory) {
   feed(*h, s);
   EXPECT_EQ(book.locate_of(padded("THREE")), std::uint16_t{2});
   EXPECT_EQ(book.locate_of(padded("TWO")), std::nullopt);
+}
+
+// With the paged index, an add whose reference is at the cap, or needs a page when none is free,
+// stops the run before it changes the book.
+TEST(PagedIndex, AFullIndexStopsTheRunAndLeavesTheBooksWhole) {
+  StudyConfig config = small_config();
+  config.max_ref = 4096;
+  config.index_pages = 2;
+  for (const std::uint64_t refused : {std::uint64_t{1100}, std::uint64_t{4096}}) {
+    auto h = std::make_unique<StudyOf<UseSortedPaged>>(config);
+    Stream s = open_market();
+    s.add(1, 1, 'B', 100, kP).add(1, 600, 'S', 100, kP + 100);  // pages 0 and 1
+    feed(*h, s);
+    Stream more;
+    more.add(1, refused, 'B', 100, kP - 100);
+    EXPECT_THROW(feed(*h, more), CapacityError) << refused;
+    h->book().check_invariants();
+    EXPECT_EQ(h->book().pool().live(), 2u) << refused;
+    EXPECT_EQ(h->book().pool().peak(), 2u) << refused;
+    EXPECT_EQ(h->book().added(), 2u) << refused;
+    EXPECT_EQ(h->book().slot_of(refused), kNil) << refused;
+    EXPECT_EQ(side_of(*h, 1, 'B').size(), 1u) << refused;
+  }
 }
 
 // The level structures point at the book's arena, so a book can be neither moved nor copied.

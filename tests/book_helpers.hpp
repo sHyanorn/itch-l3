@@ -13,31 +13,38 @@
 
 namespace itchl3::test {
 
-// The three level structures as types, for typed tests.
-struct UseMap {
+// The three level structures, each with either order index, as types for typed tests.
+template <template <class> class Levels, class OrderIndexType>
+struct Use {
   template <class S>
-  using L = MapLevels<S>;
+  using L = Levels<S>;
+  using Index = OrderIndexType;
 };
-struct UseSorted {
-  template <class S>
-  using L = SortedLevels<S>;
-};
-struct UseArray {
-  template <class S>
-  using L = ArrayLevels<S>;
-};
+using UseMap = Use<MapLevels, OrderIndex>;
+using UseSorted = Use<SortedLevels, OrderIndex>;
+using UseArray = Use<ArrayLevels, OrderIndex>;
+using UseMapPaged = Use<MapLevels, PagedOrderIndex>;
+using UseSortedPaged = Use<SortedLevels, PagedOrderIndex>;
+using UseArrayPaged = Use<ArrayLevels, PagedOrderIndex>;
+
+// A paged index for references below 2^24 in 1,024 pages, 2 MiB, in place of the defaults' 1 GiB.
+inline StudyConfig with_small_pages(StudyConfig c) {
+  c.max_ref = std::uint64_t{1} << 24;
+  c.index_pages = 1024;
+  return c;
+}
 
 // Small capacities; a window of 16 ticks, so ArrayLevels also uses its sorted array.
 inline StudyConfig small_config(char market = 'Q') {
-  return StudyConfig{1 << 14, 1 << 15, 8 << 20, 16, market, true};
+  return with_small_pages(StudyConfig{1 << 14, 1 << 15, 8 << 20, 16, market, true});
 }
 
-template <class Use>
-using StudyOf = Study<Use::template L>;
+template <class U>
+using StudyOf = Study<U::template L, typename U::Index>;
 
-template <class Use>
-std::unique_ptr<StudyOf<Use>> make_study(char market = 'Q') {
-  return std::make_unique<StudyOf<Use>>(small_config(market));
+template <class U>
+std::unique_ptr<StudyOf<U>> make_study(char market = 'Q') {
+  return std::make_unique<StudyOf<U>>(small_config(market));
 }
 
 template <class H>

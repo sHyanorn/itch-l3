@@ -1,6 +1,7 @@
 // Property test (SPEC.md section 11): random valid and invalid message flows, checked after each
 // of the first 2,000 messages and every tenth after, against a plain model (a map of orders), with
-// the invariants of SPEC.md section 8 and the A2 and A3 counts, on all three level structures; and
+// the invariants of SPEC.md section 8 and the A2 and A3 counts, on all three level structures with
+// each order index; and
 // no allocation after start over a synthetic day (D012).
 #include <gtest/gtest.h>
 
@@ -183,7 +184,8 @@ class Flow {
 
 template <class T>
 class Property : public ::testing::Test {};
-using Structures = ::testing::Types<UseMap, UseSorted, UseArray>;
+using Structures =
+    ::testing::Types<UseMap, UseSorted, UseArray, UseMapPaged, UseSortedPaged, UseArrayPaged>;
 TYPED_TEST_SUITE(Property, Structures);
 
 TYPED_TEST(Property, BooksMatchAPlainModel) {
@@ -277,7 +279,7 @@ struct Recorder : NoListener {
 // every message the flow made invalid is refused, and every event after a change sees the book
 // whole.
 TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
-  using B = Book<TypeParam::template L, Recorder>;
+  using B = Book<TypeParam::template L, Recorder, typename TypeParam::Index>;
   auto book = std::make_unique<B>(small_config().book());
   Flow flow(7);
   for (int step = 0; step < 5'000; ++step) {
@@ -306,21 +308,32 @@ TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
   EXPECT_EQ(r.mid_change, 0u);
 }
 
-TEST(Property, TheThreeStructuresGiveTheSameDigests) {
+TEST(Property, TheThreeStructuresAndTwoIndexesGiveTheSameDigests) {
   auto map = make_study<UseMap>();
   auto sorted = make_study<UseSorted>();
   auto array = make_study<UseArray>();
+  auto map_paged = make_study<UseMapPaged>();
+  auto sorted_paged = make_study<UseSortedPaged>();
+  auto array_paged = make_study<UseArrayPaged>();
   Flow flow(99);
   for (int step = 0; step < 5'000; ++step) {
     const Stream s = flow.next();
     feed(*map, s);
     feed(*sorted, s);
     feed(*array, s);
+    feed(*map_paged, s);
+    feed(*sorted_paged, s);
+    feed(*array_paged, s);
     if (step % 100 == 0) {
-      ASSERT_EQ(digest(map->book()), digest(sorted->book())) << step;
-      ASSERT_EQ(digest(map->book()), digest(array->book())) << step;
+      const std::uint64_t d = digest(map->book());
+      ASSERT_EQ(d, digest(sorted->book())) << step;
+      ASSERT_EQ(d, digest(array->book())) << step;
+      ASSERT_EQ(d, digest(map_paged->book())) << step;
+      ASSERT_EQ(d, digest(sorted_paged->book())) << step;
+      ASSERT_EQ(d, digest(array_paged->book())) << step;
     }
   }
+  sorted_paged->book().check_invariants();
 }
 
 template <class T>

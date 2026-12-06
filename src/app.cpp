@@ -20,15 +20,19 @@ namespace {
 
 constexpr const char* kUsage =
     "usage: itchl3 check FILE [--out PATH] [--market Q|B] [--levels map|sorted|array]\n"
+    "                     [--index open|paged]\n"
     "       itchl3 dump FILE --symbols S1,S2,... --out DIR [--depth N] [--market Q|B]\n"
-    "                     [--levels map|sorted|array]\n"
+    "                     [--levels map|sorted|array] [--index open|paged]\n"
     "       itchl3 inflate FILE --out PATH\n"
     "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory|book\n"
     "                      --out PATH [--peak N] [--levels map|sorted|array] [--arena-touch MIB]\n"
-    "                      [--market Q|B]\n"
+    "                      [--index open|paged] [--peak-pages N] [--market Q|B]\n"
     "                      (--peak, the correctness run's peak of live orders, is required in\n"
-    "                      the modes with a book; --levels and --arena-touch, the mebibytes of\n"
-    "                      the level arena touched before the first message, apply only to them)\n";
+    "                      the modes with a book, and --peak-pages, the peak of index pages that\n"
+    "                      check reports, with --index paged; --levels, --index and "
+    "--arena-touch,\n"
+    "                      the mebibytes of the level arena touched before the first message,\n"
+    "                      apply only to them)\n";
 
 struct Args {
   std::string command;
@@ -37,6 +41,9 @@ struct Args {
   std::optional<char> market;  // the file's market code in Operational Halt messages
   LevelKind levels = LevelKind::kSorted;
   bool levels_given = false;
+  IndexKind index = IndexKind::kOpen;
+  bool index_given = false;
+  std::optional<std::uint32_t> peak_pages;
   std::vector<std::string> symbols;
   std::size_t depth = 5;
   std::optional<BenchMode> mode;
@@ -83,6 +90,24 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
         return std::nullopt;
       }
       a.levels_given = true;
+    } else if (args[i] == "--index" && has_value) {
+      const std::string& v = args[++i];
+      if (v == "open") {
+        a.index = IndexKind::kOpen;
+      } else if (v == "paged") {
+        a.index = IndexKind::kPaged;
+      } else {
+        return std::nullopt;
+      }
+      a.index_given = true;
+    } else if (args[i] == "--peak-pages" && has_value) {
+      const std::string& v = args[++i];
+      if (v.empty() || v.size() > 10 || v.find_first_not_of("0123456789") != std::string::npos) {
+        return std::nullopt;
+      }
+      const std::uint64_t pages = std::stoull(v);
+      if (pages < 1 || pages > PagedOrderIndex::kMaxPages) return std::nullopt;
+      a.peak_pages = static_cast<std::uint32_t>(pages);
     } else if (args[i] == "--mode" && has_value) {
       const std::string& v = args[++i];
       for (const BenchMode m : {BenchMode::kInflate, BenchMode::kDecode, BenchMode::kHandler,
@@ -126,10 +151,14 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
   if (a.command == "bench") {
     if (!a.mode) return std::nullopt;
     if (has_book(*a.mode) != a.peak.has_value()) return std::nullopt;
-    if (!has_book(*a.mode) && (a.levels_given || a.arena_touch_mib)) return std::nullopt;
-  } else if (a.mode || a.peak || a.arena_touch_mib) {
+    if (!has_book(*a.mode) && (a.levels_given || a.index_given || a.arena_touch_mib)) {
+      return std::nullopt;
+    }
+    if ((a.index == IndexKind::kPaged) != a.peak_pages.has_value()) return std::nullopt;
+  } else if (a.mode || a.peak || a.arena_touch_mib || a.peak_pages) {
     return std::nullopt;
   }
+  if (a.command == "inflate" && a.index_given) return std::nullopt;
   if (a.command != "check" && a.command != "inflate" && a.command != "dump" &&
       a.command != "bench") {
     return std::nullopt;
@@ -169,7 +198,7 @@ std::optional<char> market_of(const Args& a) {
 }
 
 int check(const Args& a, const AppContext& ctx) {
-  CheckOptions options{ctx.study, a.levels};
+  CheckOptions options{ctx.study, a.levels, a.index};
   options.study.market = *market_of(a);  // run_app checked that there is one
   const CheckResult r = run_check(a.file, options);
   const std::string report = check_report(r, a.file) + "\n";
@@ -185,7 +214,7 @@ int check(const Args& a, const AppContext& ctx) {
 }
 
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {
-  DumpOptions options{CheckOptions{ctx.study, a.levels}, a.symbols, a.depth, *a.out};
+  DumpOptions options{CheckOptions{ctx.study, a.levels, a.index}, a.symbols, a.depth, *a.out};
   options.check.study.market = *market_of(a);
   for (const std::string& s : a.symbols) {
     outputs.push_back((std::filesystem::path(*a.out) / (s + ".csv")).string());
@@ -225,12 +254,13 @@ int inflate(const Args& a) {
 }
 
 int bench(const Args& a, const AppContext& ctx) {
-  BenchOptions options{*a.mode, a.levels, ctx.study, ctx.bench};
+  BenchOptions options{*a.mode, a.levels, ctx.study, ctx.bench, a.index};
   if (has_book(*a.mode)) {
     // Pool and index sized from the correctness run's peak (D007), the index at most half full.
     if (const std::optional<char> market = market_of(a)) options.study.market = *market;
     options.study.orders = std::bit_ceil(*a.peak);
     options.study.index_slots = std::max<std::uint32_t>(8, 2 * options.study.orders);
+    if (a.peak_pages) options.study.index_pages = *a.peak_pages;  // the paged index's own peak
     options.study.check_invariants_at_events = false;
     options.study.arena_touch_bytes = a.arena_touch_mib.value_or(0) << 20;
   }

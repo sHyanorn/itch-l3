@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <string>
+#include <utility>
 
 #include "itchl3/app.hpp"
 #include "itchl3/bench.hpp"
@@ -15,7 +17,12 @@ namespace {
 using namespace itchl3;
 using namespace itchl3::test;
 
-const StudyConfig kSmall{1 << 16, 1 << 17, 16 << 20, 256, 'Q', false};
+// The paged index gets 1,024 pages (2 MiB) in place of the default's 1 GiB.
+const StudyConfig kSmall = [] {
+  StudyConfig c{1 << 16, 1 << 17, 16 << 20, 256, 'Q', false};
+  c.index_pages = 1024;
+  return c;
+}();
 
 Bytes text(const std::string& s) { return Bytes(s.begin(), s.end()); }
 
@@ -59,8 +66,9 @@ class Bench : public ::testing::Test {
     s.cpuinfo = cpuinfo_->path();
     return s;
   }
-  static BenchResult bench(BenchMode mode, LevelKind levels = LevelKind::kSorted) {
-    return run_bench(file_->path(), BenchOptions{mode, levels, kSmall, settings()});
+  static BenchResult bench(BenchMode mode, LevelKind levels = LevelKind::kSorted,
+                           IndexKind index = IndexKind::kOpen) {
+    return run_bench(file_->path(), BenchOptions{mode, levels, kSmall, settings(), index});
   }
 
   static TempFile* file_;
@@ -100,12 +108,18 @@ TEST_F(Bench, DecodeCountsEveryTypeAsCheckDoes) {
   EXPECT_GT(r.cycles, 0u);
 }
 
-TEST_F(Bench, TheModesWithABookGiveCheckDigestsOnEveryStructure) {
-  for (const LevelKind levels : {LevelKind::kMap, LevelKind::kSorted, LevelKind::kArray}) {
+TEST_F(Bench, TheModesWithABookGiveCheckDigestsOnEveryStructureAndIndex) {
+  for (const auto& [levels, index] : {std::pair{LevelKind::kMap, IndexKind::kOpen},
+                                      std::pair{LevelKind::kSorted, IndexKind::kOpen},
+                                      std::pair{LevelKind::kArray, IndexKind::kOpen},
+                                      std::pair{LevelKind::kMap, IndexKind::kPaged},
+                                      std::pair{LevelKind::kSorted, IndexKind::kPaged},
+                                      std::pair{LevelKind::kArray, IndexKind::kPaged}}) {
     for (const BenchMode mode :
          {BenchMode::kHandler, BenchMode::kLatency, BenchMode::kHandlerMemory, BenchMode::kBook}) {
-      SCOPED_TRACE(std::string(to_string(mode)) + " " + to_string(levels));
-      const BenchResult r = bench(mode, levels);
+      SCOPED_TRACE(std::string(to_string(mode)) + " " + to_string(levels) + " " + to_string(index));
+      const BenchResult r = bench(mode, levels, index);
+      EXPECT_EQ(r.index, index);
       EXPECT_EQ(r.messages, check_->completeness.messages);
       EXPECT_EQ(r.stream_bytes, check_->stream_bytes);
       ASSERT_EQ(r.digests.size(), check_->book.digests.size());
@@ -234,6 +248,44 @@ TEST_F(Bench, EveryCommandGivesAFullPoolOneStatus) {
   std::filesystem::remove_all(out + ".rows");
 }
 
+// check reports the paged index's peak of pages, and bench sizes the index from it: one page fewer
+// runs out.
+TEST_F(Bench, ThePeakOfPagesSizesThePagedIndex) {
+  const std::string out = file_->path() + ".paged";
+  const AppContext ctx{
+      {"abc123", true, false}, {1, std::nullopt}, out + ".log", kSmall, settings()};
+  ASSERT_EQ(
+      run_app({"check", file_->path(), "--market", "Q", "--index", "paged", "--out", out + ".json"},
+              ctx),
+      0);
+  const std::string report = read(out + ".json");
+  const std::string key = "\"peak_index_pages\":";
+  const std::size_t at = report.find(key);
+  ASSERT_NE(at, std::string::npos) << report;
+  const std::uint64_t pages = std::stoull(report.substr(at + key.size()));
+  EXPECT_GT(pages, 1u);
+  EXPECT_NE(report.find("\"levels\":\"sorted\",\"index\":\"paged\""), std::string::npos);
+  const auto run = [&](std::uint64_t n) {
+    return run_app(
+        {"bench", file_->path(), "--mode", "handler", "--peak", "40000", "--index", "paged",
+         "--peak-pages", std::to_string(n), "--market", "Q", "--out", out + ".bench"},
+        ctx);
+  };
+  ASSERT_EQ(run(pages), 0);
+  const std::string json = read(out + ".bench");
+  EXPECT_NE(json.find("\"mode\":\"handler\",\"levels\":\"sorted\",\"index\":\"paged\""),
+            std::string::npos);
+  EXPECT_EQ(run(pages - 1), 3);
+  std::filesystem::remove(out + ".json");
+  std::filesystem::remove(out + ".bench");
+  // The open index's report names it and has no peak of pages.
+  ASSERT_EQ(run_app({"check", file_->path(), "--market", "Q", "--out", out + ".json"}, ctx), 0);
+  const std::string open = read(out + ".json");
+  std::filesystem::remove(out + ".json");
+  EXPECT_NE(open.find("\"levels\":\"sorted\",\"index\":\"open\""), std::string::npos);
+  EXPECT_EQ(open.find(key), std::string::npos);
+}
+
 TEST(BenchUsage, RejectsBadArguments) {
   const AppContext ctx{{"abc123", true, false}, {1, std::nullopt}, "unused", kSmall, {}};
   const std::string f = "x.gz";
@@ -255,6 +307,23 @@ TEST(BenchUsage, RejectsBadArguments) {
                      "--market", "Q", "--out", "o"},
                     ctx),
             2);
+  // --index with a book only, --peak-pages exactly with the paged index in bench.
+  EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--index", "paged", "--market",
+                     "Q", "--out", "o"},
+                    ctx),
+            2);
+  EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--peak-pages", "5",
+                     "--market", "Q", "--out", "o"},
+                    ctx),
+            2);
+  EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--index", "hash", "--market",
+                     "Q", "--out", "o"},
+                    ctx),
+            2);
+  EXPECT_EQ(run_app({"bench", f, "--mode", "decode", "--index", "open", "--out", "o"}, ctx), 2);
+  EXPECT_EQ(run_app({"check", f, "--index", "paged", "--peak-pages", "5", "--market", "Q"}, ctx),
+            2);
+  EXPECT_EQ(run_app({"inflate", f, "--index", "open", "--out", "o"}, ctx), 2);
   // A mode with a book needs the market; the file name does not give it.
   EXPECT_EQ(run_app({"bench", f, "--mode", "handler", "--peak", "5", "--out", "o"}, ctx), 2);
 }

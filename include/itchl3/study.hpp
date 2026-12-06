@@ -110,7 +110,8 @@ class RaCounts : public NoListener {
   }
 
   // Results (PROTOCOL.md 4.5).
-  std::array<std::array<std::uint64_t, 4>, 22> a1{};       // by message type and Refusal
+  std::array<std::array<std::uint64_t, 4>, kMessageTypes.size()>
+      a1{};                                                // by message type and Refusal
   std::vector<SymbolRa> ra;                                // by locate
   std::array<std::array<std::uint64_t, 2>, 2> c_counts{};  // C passing A1: [printable 'Y'][at best]
   std::uint64_t a3_head = 0;            // E passing A2 whose order was at the head of its queue
@@ -197,18 +198,22 @@ struct StudyConfig {
   bool digest_at_events = true;
   std::size_t arena_touch_bytes = 0;  // the level arena's first bytes, touched before any message
 
+  std::uint64_t max_ref = BookConfig{}.max_ref;  // PagedOrderIndex only
+  std::uint32_t index_pages = BookConfig{}.index_pages;
+
   BookConfig book() const noexcept {
-    return {orders, index_slots, arena_bytes, LevelsConfig{window}, arena_touch_bytes};
+    return {orders,  index_slots, arena_bytes, LevelsConfig{window}, arena_touch_bytes,
+            max_ref, index_pages};
   }
 };
 
 // Reads messages into the book with R-a's counters attached, and at every System Event checks the
 // invariants and records the state digest, each if configured.
-template <template <class> class L>
+template <template <class> class L, class Index = OrderIndex>
   requires PriceLevelsFamily<L>
 class Study {
  public:
-  using BookType = Book<L, RaCounts>;
+  using BookType = Book<L, RaCounts, Index>;
 
   explicit Study(const StudyConfig& config)
       : config_(config), book_(config.book(), RaCounts(config.market)) {}
@@ -266,5 +271,8 @@ class Study {
 extern template class Study<MapLevels>;
 extern template class Study<SortedLevels>;
 extern template class Study<ArrayLevels>;
+extern template class Study<MapLevels, PagedOrderIndex>;
+extern template class Study<SortedLevels, PagedOrderIndex>;
+extern template class Study<ArrayLevels, PagedOrderIndex>;
 
 }  // namespace itchl3

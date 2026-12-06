@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -36,20 +37,26 @@ Ranking rank_symbols(const std::vector<std::uint64_t>& book_messages);
 
 enum class LevelKind { kMap, kSorted, kArray };
 const char* to_string(LevelKind k) noexcept;
+// The order index: open addressing (OrderIndex) or direct and paged (PagedOrderIndex), D026.
+enum class IndexKind { kOpen, kPaged };
+const char* to_string(IndexKind k) noexcept;
 
 struct CheckOptions {
   StudyConfig study;
   LevelKind levels = LevelKind::kSorted;
+  IndexKind index = IndexKind::kOpen;
 };
 
 // What the book reports for R-a (PROTOCOL.md 4.5), copied out of the study.
 struct BookResult {
   LevelKind levels = LevelKind::kSorted;
-  std::array<std::array<std::uint64_t, 4>, 22> a1{};
+  IndexKind index = IndexKind::kOpen;
+  std::array<std::array<std::uint64_t, 4>, kMessageTypes.size()> a1{};
   std::vector<SymbolRa> ra;
   std::array<std::array<std::uint64_t, 2>, 2> c_counts{};
   std::uint64_t a3_head = 0;
   std::uint64_t peak_live = 0;
+  std::uint64_t peak_index_pages = 0;  // PagedOrderIndex only
   std::uint64_t live_at_end = 0;
   std::uint64_t zero_share_orders = 0;
   std::vector<EventDigest> digests;
@@ -101,9 +108,9 @@ void read_frame(Completeness& checks, S& study, std::uint64_t offset, Payload pa
 
 namespace detail {
 
-template <template <class> class L, class After>
+template <template <class> class L, class Index, class After>
 void read_with(CheckResult& r, const std::string& path, const StudyConfig& config, After& after) {
-  auto study = std::make_unique<Study<L>>(config);
+  auto study = std::make_unique<Study<L, Index>>(config);
   GzipReader gz(path);
   FrameReader<GzipReader> frames(gz);
   try {
@@ -132,6 +139,9 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
   b.c_counts = counts.c_counts;
   b.a3_head = counts.a3_head;
   b.peak_live = study->book().pool().peak();
+  if constexpr (std::is_same_v<Index, PagedOrderIndex>) {
+    b.peak_index_pages = study->book().index().peak_pages();
+  }
   b.live_at_end = study->book().pool().live();
   b.zero_share_orders = counts.zero_share_orders;
   b.digests.assign(study->digests.begin(),
@@ -146,15 +156,23 @@ template <class After>
 void read_file(CheckResult& r, const std::string& path, const CheckOptions& options,
                After&& after) {
   r.book.levels = options.levels;
+  r.book.index = options.index;
+  const auto with_index = [&]<template <class> class L>() {
+    if (options.index == IndexKind::kPaged) {
+      detail::read_with<L, PagedOrderIndex>(r, path, options.study, after);
+    } else {
+      detail::read_with<L, OrderIndex>(r, path, options.study, after);
+    }
+  };
   switch (options.levels) {
     case LevelKind::kMap:
-      detail::read_with<MapLevels>(r, path, options.study, after);
+      with_index.template operator()<MapLevels>();
       break;
     case LevelKind::kSorted:
-      detail::read_with<SortedLevels>(r, path, options.study, after);
+      with_index.template operator()<SortedLevels>();
       break;
     case LevelKind::kArray:
-      detail::read_with<ArrayLevels>(r, path, options.study, after);
+      with_index.template operator()<ArrayLevels>();
       break;
   }
 }

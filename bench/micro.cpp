@@ -45,15 +45,15 @@ BENCHMARK(BM_LoadBe64);
 
 // Messages of the development file by type: messages_by_type of `itchl3 check` on
 // 20191230.BX_ITCH_50.gz, in the order of kMessageTypes.
-constexpr std::array<std::uint64_t, 22> kDevelopmentMix = {
-    6,     8906,   8961, 9013,   6171,     1,       0,      0, 0, 0, 12210139,
-    45058, 578839, 2686, 348198, 11821540, 1741672, 134385, 0, 0, 0, 2241182};
+constexpr std::array<std::uint64_t, kMessageTypes.size()> kDevelopmentMix = {
+    6,      8906, 8961,   9013,     6171,    1,      0, 0, 0, 0,       12210139, 45058,
+    578839, 2686, 348198, 11821540, 1741672, 134385, 0, 0, 0, 2241182, 0};
 
 constexpr std::size_t kFrames = 4096;
 
 // kFrames frames whose types follow the weights; the fields are pseudo-random, which decoding
 // does not check.
-std::vector<std::uint8_t> frames(const std::array<std::uint64_t, 22>& weights) {
+std::vector<std::uint8_t> frames(const std::array<std::uint64_t, kMessageTypes.size()>& weights) {
   std::uint64_t total = 0;
   for (const std::uint64_t w : weights) total += w;
   XorShift rng;
@@ -84,7 +84,7 @@ void decode_frames(benchmark::State& state, const std::vector<std::uint8_t>& buf
 }
 
 void BM_Decode(benchmark::State& state, char type) {
-  std::array<std::uint64_t, 22> weights{};
+  std::array<std::uint64_t, kMessageTypes.size()> weights{};
   for (std::size_t t = 0; t < weights.size(); ++t) weights[t] = kMessageTypes[t] == type ? 1 : 0;
   decode_frames(state, frames(weights));
 }

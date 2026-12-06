@@ -7,7 +7,12 @@
 
 namespace {
 
-const itchl3::StudyConfig kConfig{4096, 8192, 8 << 20, 16, 'Q', true};
+// The paged index gets as many pages as the pool has orders, so only its cap can stop it first.
+const itchl3::StudyConfig kConfig = [] {
+  itchl3::StudyConfig c{4096, 8192, 8 << 20, 16, 'Q', true};
+  c.index_pages = 4096;
+  return c;
+}();
 
 }  // namespace
 

@@ -18,7 +18,12 @@ namespace {
 
 using itchl3::test::Stream;
 
-const itchl3::StudyConfig kConfig{8192, 16384, 16 << 20, 16, 'Q', true};
+// The paged index gets as many pages as the pool has orders, so it never fills first.
+const itchl3::StudyConfig kConfig = [] {
+  itchl3::StudyConfig c{8192, 16384, 16 << 20, 16, 'Q', true};
+  c.index_pages = 8192;
+  return c;
+}();
 constexpr std::uint16_t kSymbols = 4;
 constexpr std::size_t kMaxMessages = 4096;
 constexpr std::uint32_t kMaxPrice = 2'000'000'000;  // 200,000.0000, the largest Price (4)

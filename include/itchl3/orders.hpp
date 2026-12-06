@@ -112,8 +112,8 @@ class OrderIndex {
   // The slot of the live order with this reference, or kNil.
   std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
 
-  // Throws CapacityError unless one more reference fits.
-  void ensure_room() const {
+  // Throws CapacityError unless one more reference fits; any reference fits where one does.
+  void ensure_room(std::uint64_t) const {
     if (size_ + 1 > limit_) {
       throw CapacityError("order index of " + std::to_string(mask_ + 1u) + " slots is full");
     }
@@ -127,7 +127,7 @@ class OrderIndex {
 
   // The reference must not be in the index.
   void insert(std::uint64_t ref, std::uint32_t value) {
-    ensure_room();
+    ensure_room(ref);
     insert_at(find_slot(ref), ref, value);
   }
 
@@ -157,6 +157,7 @@ class OrderIndex {
   std::uint32_t size() const noexcept { return size_; }
   std::uint32_t slots() const noexcept { return mask_ + 1; }
   static constexpr std::size_t bytes_per_slot() noexcept { return sizeof(Slot); }
+  std::uint64_t bytes() const noexcept { return std::uint64_t{mask_ + 1u} * sizeof(Slot); }
 
  private:
   struct Slot {
@@ -182,6 +183,159 @@ class OrderIndex {
   std::uint32_t mask_;
   unsigned shift_;
   std::uint32_t limit_;
+  std::uint32_t size_ = 0;
+};
+
+// Order reference to pool slot, read directly from pages of 512 references (D026): a page table
+// for the references below a cap, pages taken from a pool fixed at start, and a count of live
+// entries per page. A page goes back to the pool when its last entry is erased, so a page taken
+// from the pool is already empty. Its memory is taken in 2 MiB pages and written in the
+// constructor.
+class PagedOrderIndex {
+ public:
+  // The page size that took the fewest peak bytes on the main file of 2019-12-30
+  // (bench-results/v3-dev/RESULTS.md, step 1).
+  static constexpr unsigned kPageShift = 9;
+  static constexpr std::uint64_t kPageRefs = std::uint64_t{1} << kPageShift;
+  // Page table entries and page numbers fit 32 bits.
+  static constexpr std::uint64_t kMaxCap = std::uint64_t{1} << (32 + kPageShift);
+  static constexpr std::uint32_t kMaxPages = UINT32_MAX - 1;
+
+  // References from 0 to max_ref - 1; at most pages pages hold a live entry at once.
+  PagedOrderIndex(std::uint64_t max_ref, std::uint32_t pages)
+      : max_ref_(checked(max_ref, pages)),
+        table_memory_("order index page table", table_entries(max_ref) * sizeof(std::uint32_t)),
+        table_(table_memory_.objects<std::uint32_t>(table_entries(max_ref))),
+        page_memory_("order index pages", std::size_t{pages} * kPageRefs * sizeof(std::uint32_t)),
+        entries_(page_memory_.objects<std::uint32_t>(std::size_t{pages} * kPageRefs)),
+        page_info_memory_("order index page counts", std::size_t{pages} * sizeof(PageInfo)),
+        info_(page_info_memory_.objects<PageInfo>(pages)),
+        pages_(pages) {}
+
+  // Where a reference is: the reference itself, and the pool slot it maps to, kNil if it is
+  // absent. A reference at or above the cap is absent.
+  struct Probe {
+    std::uint64_t ref;
+    std::uint32_t value;
+  };
+
+  Probe find_slot(std::uint64_t ref) const noexcept {
+    if (ref >= max_ref_) return {ref, kNil};
+    const std::uint32_t page = table_[ref >> kPageShift];
+    if (page == 0) return {ref, kNil};
+    return {ref, entries_[entry(page - 1, ref)] - 1};  // 0, an empty entry, gives kNil
+  }
+
+  // The slot of the live order with this reference, or kNil.
+  std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
+
+  // Throws CapacityError unless this reference can be added: it is below the cap, and its page is
+  // in use or a page is free.
+  void ensure_room(std::uint64_t ref) const {
+    if (ref >= max_ref_) {
+      throw CapacityError("order reference " + std::to_string(ref) +
+                          " is at or above the order index's cap of " + std::to_string(max_ref_));
+    }
+    if (table_[ref >> kPageShift] == 0 && free_count_ == 0 && fresh_ == pages_) {
+      throw CapacityError("order index of " + std::to_string(pages_) + " pages is full");
+    }
+  }
+
+  // Adds an absent reference; ensure_room must have passed for it.
+  void insert_at(Probe, std::uint64_t ref, std::uint32_t value) noexcept {
+    std::uint32_t& t = table_[ref >> kPageShift];
+    if (t == 0) {
+      const std::uint32_t page = free_count_ > 0 ? info_[--free_count_].free : fresh_++;
+      info_[page].owner = static_cast<std::uint32_t>(ref >> kPageShift);
+      t = page + 1;
+      if (++live_pages_ > peak_pages_) peak_pages_ = live_pages_;
+    }
+    entries_[entry(t - 1, ref)] = value + 1;
+    ++info_[t - 1].live;
+    ++size_;
+  }
+
+  // The reference must not be in the index.
+  void insert(std::uint64_t ref, std::uint32_t value) {
+    ensure_room(ref);
+    insert_at(find_slot(ref), ref, value);
+  }
+
+  // Removes the entry of a present reference.
+  void erase_at(Probe at) noexcept {
+    std::uint32_t& t = table_[at.ref >> kPageShift];
+    const std::uint32_t page = t - 1;
+    entries_[entry(page, at.ref)] = 0;
+    if (--info_[page].live == 0) {  // every entry of the page is empty again
+      t = 0;
+      info_[free_count_++].free = page;
+      --live_pages_;
+    }
+    --size_;
+  }
+
+  // The reference must be in the index.
+  void erase(std::uint64_t ref) noexcept { erase_at(find_slot(ref)); }
+
+  // Empties the pages in use and their table entries.
+  void clear() noexcept {
+    for (std::uint32_t page = 0; page < fresh_; ++page) {
+      if (table_[info_[page].owner] != page + 1) continue;  // free, or taken for another range
+      std::fill_n(entries_ + entry(page, 0), kPageRefs, std::uint32_t{0});
+      table_[info_[page].owner] = 0;
+    }
+    for (std::uint32_t page = 0; page < fresh_; ++page) info_[page] = {};
+    fresh_ = free_count_ = live_pages_ = peak_pages_ = size_ = 0;
+  }
+
+  std::uint32_t size() const noexcept { return size_; }
+  std::uint32_t live_pages() const noexcept { return live_pages_; }
+  std::uint32_t peak_pages() const noexcept { return peak_pages_; }
+  std::uint32_t pages() const noexcept { return pages_; }
+  std::uint64_t max_ref() const noexcept { return max_ref_; }
+  // The bytes of the page table, the pages and their counts.
+  std::uint64_t bytes() const noexcept {
+    return table_entries(max_ref_) * sizeof(std::uint32_t) +
+           std::uint64_t{pages_} * (kPageRefs * sizeof(std::uint32_t) + sizeof(PageInfo));
+  }
+
+ private:
+  struct PageInfo {
+    std::uint32_t live;   // entries in use
+    std::uint32_t owner;  // the table entry that last took the page
+    std::uint32_t free;   // as a stack of free pages: the page at this position
+  };
+
+  static std::uint64_t checked(std::uint64_t max_ref, std::uint32_t pages) {
+    if (max_ref < 1 || max_ref > kMaxCap) {
+      throw std::invalid_argument("the order index's reference cap must be from 1 to 2^41, not " +
+                                  std::to_string(max_ref));
+    }
+    if (pages < 1 || pages > kMaxPages) {
+      throw std::invalid_argument("the order index needs 1 to 2^32 - 2 pages, not " +
+                                  std::to_string(pages));
+    }
+    return max_ref;
+  }
+  static std::uint64_t table_entries(std::uint64_t max_ref) noexcept {
+    return (max_ref + kPageRefs - 1) >> kPageShift;
+  }
+  static std::size_t entry(std::uint32_t page, std::uint64_t ref) noexcept {
+    return (std::size_t{page} << kPageShift) | (ref & (kPageRefs - 1));
+  }
+
+  std::uint64_t max_ref_;
+  HugeMemory table_memory_;
+  std::uint32_t* table_;  // page + 1 for each range of 512 references; 0 for none
+  HugeMemory page_memory_;
+  std::uint32_t* entries_;  // pool slot + 1; 0 for an empty entry
+  HugeMemory page_info_memory_;
+  PageInfo* info_;
+  std::uint32_t pages_;
+  std::uint32_t fresh_ = 0;  // pages never taken before are taken in order
+  std::uint32_t free_count_ = 0;
+  std::uint32_t live_pages_ = 0;
+  std::uint32_t peak_pages_ = 0;
   std::uint32_t size_ = 0;
 };
 

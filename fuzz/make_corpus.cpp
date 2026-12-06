@@ -29,7 +29,7 @@ Stream every_type() {
   Stream b;
   const std::pair<char, std::size_t> counted[] = {{'Y', 20}, {'L', 26}, {'V', 35}, {'W', 12},
                                                   {'K', 28}, {'J', 35}, {'P', 44}, {'Q', 40},
-                                                  {'B', 19}, {'I', 50}, {'N', 20}};
+                                                  {'B', 19}, {'I', 50}, {'N', 20}, {'O', 48}};
   for (const auto& [type, len] : counted) b.frame(message(type, len, 1, 1));
   b.trading_action(1, 'T').operational_halt(1, 'Q', 'H').operational_halt(1, 'Q', 'T');
   b.add(1, 1, 'B', 100, 1'000'000).add_mpid(1, 2, 'S', 200, 1'010'000);

@@ -82,6 +82,8 @@ const char* to_string(LevelKind k) noexcept {
   return "sorted";
 }
 
+const char* to_string(IndexKind k) noexcept { return k == IndexKind::kPaged ? "paged" : "open"; }
+
 CheckResult run_check(const std::string& path, const CheckOptions& options) {
   CheckResult r;
   read_file(r, path, options, [](const auto&, const Completeness&, const auto&) {});
@@ -103,7 +105,7 @@ std::string type_name(char t) { return std::string(1, t); }
 void write_book(Json& j, const CheckResult& r) {
   const BookResult& b = r.book;
   const Completeness& c = r.completeness;
-  j.begin_object("r_a").value("levels", to_string(b.levels));
+  j.begin_object("r_a").value("levels", to_string(b.levels)).value("index", to_string(b.index));
   static constexpr const char* kKinds[] = {"unknown_reference", "other_locate", "too_many_shares",
                                            "reference_already_live"};
   std::uint64_t a1_total = 0;
@@ -159,6 +161,7 @@ void write_book(Json& j, const CheckResult& r) {
   j.end_object();
   j.value("zero_share_orders", b.zero_share_orders);
   j.value("peak_live_orders", b.peak_live).value("live_orders_after_last_message", b.live_at_end);
+  if (b.index == IndexKind::kPaged) j.value("peak_index_pages", b.peak_index_pages);
   j.begin_array("by_symbol");
   for (std::size_t l = 0; l < b.ra.size(); ++l) {
     const SymbolRa& s = b.ra[l];

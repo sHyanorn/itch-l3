@@ -21,7 +21,7 @@ import bench_summary as bs
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HZ = 3_000_000_000
 DIGESTS = [{"event": e, "digest": f"{i:016x}"} for i, e in enumerate("OSQMEC")]
-BY_TYPE = {t: 0 for t in "SRHYLVWKJhAFECXDUPQBIN"}
+BY_TYPE = {t: 0 for t in "SRHYLVWKJhAFECXDUPQBINO"}
 BY_TYPE.update({"S": 6, "A": 600, "D": 394})
 CHECK = {
     "messages": 1000,

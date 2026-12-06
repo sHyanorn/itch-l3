@@ -110,7 +110,7 @@ TEST(Check, C1StopsTheRunAtTheFirstBadFrame) {
   Stream s;
   s.system_event('O').directory(1, "S1");
   const std::uint64_t bad_offset = s.bytes.size();
-  s.frame(Bytes(48, 'O'));  // type 'O' (Direct Listing with Capital Raise) is not in SPEC
+  s.frame(Bytes(48, 'Z'));  // a type of no revision
   s.system_event('C').end_frame();
   const CheckResult r = check_bytes(s.bytes);
   EXPECT_FALSE(r.completed());
@@ -121,6 +121,22 @@ TEST(Check, C1StopsTheRunAtTheFirstBadFrame) {
   EXPECT_NE(r.stop_reason.find("offset " + std::to_string(bad_offset)), std::string::npos)
       << r.stop_reason;
   EXPECT_EQ(r.completeness.messages, 2u);
+}
+
+// A Direct Listing with Capital Raise message is counted and leaves the book as it was.
+TEST(Check, CountsADirectListingWithNoEffectOnTheBook) {
+  Stream with = body();
+  with.frame(message('O', 48, 1, 14));
+  const CheckResult r = check_bytes(Stream::session(with).bytes);
+  const CheckResult plain = check_bytes(Stream::session(body()).bytes);
+  EXPECT_EQ(r.overall(), Status::kMet);
+  EXPECT_EQ(r.completeness.messages, plain.completeness.messages + 1);
+  EXPECT_EQ(r.completeness.by_type[kTypeIndex['O']], 1u);
+  ASSERT_EQ(r.book.digests.size(), plain.book.digests.size());
+  for (std::size_t i = 0; i < r.book.digests.size(); ++i) {
+    EXPECT_EQ(r.book.digests[i].digest, plain.book.digests[i].digest) << i;
+  }
+  EXPECT_NE(check_report(r, "x.gz").find("\"N\":0,\"O\":1}"), std::string::npos);
 }
 
 TEST(Check, C1RejectsAWrongLength) {
@@ -153,7 +169,7 @@ TEST(Check, C2FailsOnAnEmptyFile) {
 TEST(Check, C1IsCheckedOnTheBytesBeforeADamagedTrailer) {
   Stream s;
   s.system_event('O').directory(1, "S1");
-  s.frame(Bytes(48, 'O'));  // breaks C1 in the same 1 MiB block as the damaged trailer
+  s.frame(Bytes(48, 'Z'));  // breaks C1 in the same 1 MiB block as the damaged trailer
   Bytes gz = gzip(s.bytes);
   gz[gz.size() - 6] ^= 0xFF;
   TempFile f(gz);

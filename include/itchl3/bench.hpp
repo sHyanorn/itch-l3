@@ -36,17 +36,19 @@ struct BenchOptions {
   LevelKind levels = LevelKind::kSorted;
   StudyConfig study;  // the modes with a book
   BenchSettings settings;
+  IndexKind index = IndexKind::kOpen;  // the modes with a book
 };
 
 struct BenchResult {
   BenchMode mode = BenchMode::kHandler;
   LevelKind levels = LevelKind::kSorted;
+  IndexKind index = IndexKind::kOpen;
   std::string start_utc, end_utc;
   std::uint64_t input_bytes = 0;
   std::uint64_t stream_bytes = 0;
-  std::uint64_t messages = 0;               // every mode but inflate
-  std::array<std::uint64_t, 22> by_type{};  // decode
-  std::uint64_t cycles = 0;                 // the timed part
+  std::uint64_t messages = 0;                                 // every mode but inflate
+  std::array<std::uint64_t, kMessageTypes.size()> by_type{};  // decode
+  std::uint64_t cycles = 0;                                   // the timed part
   std::uint64_t hz_before = 0, hz_after = 0;
   std::uint64_t empty_regions = 0;
   CycleHistogram empty;       // the cost of an empty timed region, in cycles
