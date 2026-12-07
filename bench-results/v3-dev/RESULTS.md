@@ -47,6 +47,7 @@ Each new test was run once against the code with the behaviour it guards removed
 | erase leaves the page entry | `PagedOrderIndex.MatchesAHashMapOn*` (2 tests) | an erased reference found at slot 615,706 and 15,081 where the model has none |
 | the index's room checked after the pool and the level have changed | `PagedIndex.AFullIndexStopsTheRunAndLeavesTheBooksWhole` | the refused add left an empty level (`check_invariants`) |
 | a `std::vector` grown when a page is taken | `NoAllocation/*` | the 3 paged books allocated 361,303 to 540,391 times after start; the 3 open books pass |
+| the cap checks of `ensure_room` and `find_slot` removed (at `76668e3`) | `PagedOrderIndex.RefusesAReferenceAtTheCapOrWithNoFreePage`, `PagedIndex.AFullIndexStopsTheRunAndLeavesTheBooksWhole` | reference 4096 under a cap of 4096 accepted while a page is free: no `CapacityError`, 2 live pages against 1, 3 live orders against 2 |
 
 ## Step 5: correctness of `024fd7b` against `base`
 
@@ -65,7 +66,7 @@ Clean clones of `base` and `024fd7b` from a bundle of this branch, built in `nat
 
 ## Step 8: the slot
 
-Found: `paged` takes the main file's `handler` from 7,509,577 to 9,841,249 messages per second (31.0%) and its `latency` p50 from 161 to 74 ns, but its p99 rises from 554 to 610 ns. By the rule, **`open` stays the default and `paged` is selectable**. `open` and `v3` show no difference from `base` anywhere.
+Found: `paged` takes the main file's `handler` from 7,509,577 to 9,841,249 messages per second (31.0%) and its `latency` p50 from 161 to 74 ns, but its p99 rises from 554 to 610 ns. By the rule, **`open` stays the default and `paged` is selectable**. `open` and `v3` show no difference in time from `base`.
 
 ### The slot
 
@@ -115,8 +116,21 @@ Peak resident memory of a main file `handler` run: 210,384 KiB with `open`, 708,
 
 - Main file, `paged` against `open`: `handler` 0% to 15% faster; result 31.0%. `latency` p50 0 to 30 ns lower; result 87 ns lower. Both missed, above the range. Peak resident memory up by the probe's bytes less the open index's 64 MiB, 492,580 KiB; result 497,664 KiB. As predicted.
 - BX, `paged` against `open`: no difference shown; as predicted for `handler` and p99, missed for p50 (3 ns lower, ranges apart).
-- `open` and `v3` against `base`: no difference shown. As predicted.
+- `open` and `v3` against `base`: no difference shown in time. As predicted. Peak resident memory of `open` is above `base`'s in `handler` and `latency`, by 128 to 266 KiB (medians; ranges apart on BX and in the main file's `latency`), in line with a 23rd column of the per-locate counts by type (65,536 × 4 bytes).
 
 ### Verdict
 
 Rule (PLAN.md): `paged` becomes the default if the main file's `handler` is faster, nothing is slower on either file and the main file's peak resident memory is at most 2 GiB. The `handler` and memory conditions hold; the main file's p99 is slower. **`open` stays the default of `itchl3` and `BookConfig`; `paged` is selectable with `--index paged`.** No regression against `base` to trace (`v3/summary.json`, `regressions_against_base` empty).
+
+## Step 9: review
+
+One independent review of `84b2228..9d7ff9b`, read only, found no defect in a recorded result: the paged index's arithmetic, freeing and reuse, the `O` offsets, the rule in `v3dev.py`, and every run's validity and `summary.json` recomputed from the records. Fixed at `76668e3`, a test and a comment only, so the code measured stays `024fd7b`'s in behaviour:
+
+- The cap tests refused the reference at the cap only while no page was free, so they passed without the cap check. Both now refuse it while a page is free, and fail without the check (row above). Tests at `76668e3` in `debug-asan`, `portable` and `native`: 272 of 272 pass, 0 warnings; clang-format and ruff clean; the 62 tests of `tools/` pass.
+- `BookConfig::index_pages`: 524,288 pages is about twice the main file's peak of 262,674, not twice.
+
+Known limits, not changed:
+
+- With `paged`, a `U` whose new reference is at the cap, or needs a page when none is free, raises `CapacityError` after the original order is removed. The run stops either way; adds are refused before any change.
+- `check` and `dump` with `--index paged` use the default pool of 524,288 pages and stop if a day needs more; `bench` sizes the pool with `--peak-pages`.
+- `itchl3_ref_probe` counts a `U`'s new page before it frees the old one, so its peak can exceed the index's by one page. At 512 references per page its peaks equal the index's on both files (step 5), so the page size stands.
