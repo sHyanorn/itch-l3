@@ -1,0 +1,986 @@
+{
+ "configs": {
+  "bx/decode-native-base": {
+   "every_run": {
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 6452,
+     "median": 6376,
+     "min": 6332
+    },
+    "minflt": {
+     "max": 2178,
+     "median": 2173,
+     "min": 2171
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 156443222,
+    "median": 154507559,
+    "min": 142891558
+   },
+   "messages_per_second_digests_added": {
+    "max": 156443222,
+    "median": 154507559,
+    "min": 142891558
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "bx/decode-native-v3": {
+   "every_run": {
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 6492,
+     "median": 6352,
+     "min": 6264
+    },
+    "minflt": {
+     "max": 2177,
+     "median": 2174,
+     "min": 2169
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 156287934,
+    "median": 152063507,
+    "min": 136156078
+   },
+   "messages_per_second_digests_added": {
+    "max": 156287934,
+    "median": 152063507,
+    "min": 136156078
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "bx/handler-native-base": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 16777216,
+     "median": 16777216,
+     "min": 16777216
+    },
+    "index_bytes": {
+     "max": 4194304,
+     "median": 4194304,
+     "min": 4194304
+    },
+    "loop_minor_faults": {
+     "max": 21,
+     "median": 19,
+     "min": 19
+    },
+    "majflt": {
+     "max": 3,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 29928,
+     "median": 29892,
+     "min": 29848
+    },
+    "minflt": {
+     "max": 3947,
+     "median": 3943,
+     "min": 3942
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 26731370,
+    "median": 24182676,
+    "min": 20002679
+   },
+   "messages_per_second_digests_added": {
+    "max": 26692508,
+    "median": 24145981,
+    "min": 19980963
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "bx/handler-native-open": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 16777216,
+     "median": 16777216,
+     "min": 16777216
+    },
+    "index_bytes": {
+     "max": 4194304,
+     "median": 4194304,
+     "min": 4194304
+    },
+    "loop_minor_faults": {
+     "max": 24,
+     "median": 23,
+     "min": 20
+    },
+    "majflt": {
+     "max": 1,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 30164,
+     "median": 30064,
+     "min": 30028
+    },
+    "minflt": {
+     "max": 3952,
+     "median": 3948,
+     "min": 3945
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 26447417,
+    "median": 23631742,
+    "min": 13641644
+   },
+   "messages_per_second_digests_added": {
+    "max": 26396713,
+    "median": 23598737,
+    "min": 13630711
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "bx/handler-native-paged": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 102760448,
+     "median": 102760448,
+     "min": 102760448
+    },
+    "index_bytes": {
+     "max": 86543812,
+     "median": 86543812,
+     "min": 86543812
+    },
+    "loop_minor_faults": {
+     "max": 24,
+     "median": 23,
+     "min": 20
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 114080,
+     "median": 114004,
+     "min": 113960
+    },
+    "minflt": {
+     "max": 3995,
+     "median": 3990,
+     "min": 3987
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 26068719,
+    "median": 22135527,
+    "min": 18492002
+   },
+   "messages_per_second_digests_added": {
+    "max": 26031820,
+    "median": 22105057,
+    "min": 18471851
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "bx/latency-native-base": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 16777216,
+     "median": 16777216,
+     "min": 16777216
+    },
+    "index_bytes": {
+     "max": 4194304,
+     "median": 4194304,
+     "min": 4194304
+    },
+    "loop_minor_faults": {
+     "max": 23,
+     "median": 21,
+     "min": 21
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 30860,
+     "median": 30824,
+     "min": 30792
+    },
+    "minflt": {
+     "max": 4192,
+     "median": 4187,
+     "min": 4182
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 6144185,
+     "median": 287417,
+     "min": 186232
+    },
+    "p50_ns": {
+     "max": 62,
+     "median": 53,
+     "min": 53
+    },
+    "p90_ns": {
+     "max": 153,
+     "median": 91,
+     "min": 90
+    },
+    "p99_99_ns": {
+     "max": 12015,
+     "median": 540,
+     "min": 496
+    },
+    "p99_9_ns": {
+     "max": 528,
+     "median": 312,
+     "min": 287
+    },
+    "p99_ns": {
+     "max": 319,
+     "median": 181,
+     "min": 171
+    }
+   },
+   "messages_per_second": {
+    "max": 12330929,
+    "median": 12270762,
+    "min": 9173612
+   },
+   "messages_per_second_digests_added": {
+    "max": 12322572,
+    "median": 12262336,
+    "min": 9168602
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  },
+  "bx/latency-native-open": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 16777216,
+     "median": 16777216,
+     "min": 16777216
+    },
+    "index_bytes": {
+     "max": 4194304,
+     "median": 4194304,
+     "min": 4194304
+    },
+    "loop_minor_faults": {
+     "max": 25,
+     "median": 24,
+     "min": 21
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 31184,
+     "median": 31090,
+     "min": 31056
+    },
+    "minflt": {
+     "max": 4206,
+     "median": 4202,
+     "min": 4198
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 1006066,
+     "median": 235448,
+     "min": 185302
+    },
+    "p50_ns": {
+     "max": 58,
+     "median": 53,
+     "min": 53
+    },
+    "p90_ns": {
+     "max": 133,
+     "median": 92,
+     "min": 92
+    },
+    "p99_99_ns": {
+     "max": 8798,
+     "median": 629,
+     "min": 511
+    },
+    "p99_9_ns": {
+     "max": 469,
+     "median": 317,
+     "min": 284
+    },
+    "p99_ns": {
+     "max": 278,
+     "median": 181,
+     "min": 171
+    }
+   },
+   "messages_per_second": {
+    "max": 12240379,
+    "median": 12201808,
+    "min": 10241534
+   },
+   "messages_per_second_digests_added": {
+    "max": 12232173,
+    "median": 12193426,
+    "min": 10235354
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  },
+  "bx/latency-native-paged": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 102760448,
+     "median": 102760448,
+     "min": 102760448
+    },
+    "index_bytes": {
+     "max": 86543812,
+     "median": 86543812,
+     "min": 86543812
+    },
+    "loop_minor_faults": {
+     "max": 25,
+     "median": 22,
+     "min": 21
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 115096,
+     "median": 115030,
+     "min": 114968
+    },
+    "minflt": {
+     "max": 4242,
+     "median": 4239,
+     "min": 4238
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 1749431,
+     "median": 276087,
+     "min": 169627
+    },
+    "p50_ns": {
+     "max": 51,
+     "median": 50,
+     "min": 50
+    },
+    "p90_ns": {
+     "max": 123,
+     "median": 97,
+     "min": 96
+    },
+    "p99_99_ns": {
+     "max": 925,
+     "median": 588,
+     "min": 571
+    },
+    "p99_9_ns": {
+     "max": 501,
+     "median": 392,
+     "min": 387
+    },
+    "p99_ns": {
+     "max": 324,
+     "median": 238,
+     "min": 234
+    }
+   },
+   "messages_per_second": {
+    "max": 12080781,
+    "median": 12028679,
+    "min": 11088441
+   },
+   "messages_per_second_digests_added": {
+    "max": 12071306,
+    "median": 12019858,
+    "min": 11081579
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  },
+  "main/decode-native-base": {
+   "every_run": {
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 6488,
+     "median": 6456,
+     "min": 6384
+    },
+    "minflt": {
+     "max": 2090,
+     "median": 2088,
+     "min": 2082
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 160796445,
+    "median": 159811484,
+    "min": 158911845
+   },
+   "messages_per_second_digests_added": {
+    "max": 160796445,
+    "median": 159811484,
+    "min": 158911845
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "main/decode-native-v3": {
+   "every_run": {
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 6620,
+     "median": 6500,
+     "min": 6456
+    },
+    "minflt": {
+     "max": 2092,
+     "median": 2088,
+     "min": 2084
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 160861660,
+    "median": 160029135,
+    "min": 158774157
+   },
+   "messages_per_second_digests_added": {
+    "max": 160861660,
+    "median": 160029135,
+    "min": 158774157
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "main/handler-native-base": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 201326592,
+     "median": 201326592,
+     "min": 201326592
+    },
+    "index_bytes": {
+     "max": 67108864,
+     "median": 67108864,
+     "min": 67108864
+    },
+    "loop_minor_faults": {
+     "max": 22,
+     "median": 21,
+     "min": 20
+    },
+    "majflt": {
+     "max": 3,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 210308,
+     "median": 210256,
+     "min": 210216
+    },
+    "minflt": {
+     "max": 3951,
+     "median": 3947,
+     "min": 3942
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 7602180,
+    "median": 7570742,
+    "min": 7159377
+   },
+   "messages_per_second_digests_added": {
+    "max": 7577533,
+    "median": 7546855,
+    "min": 7137351
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "main/handler-native-open": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 201326592,
+     "median": 201326592,
+     "min": 201326592
+    },
+    "index_bytes": {
+     "max": 67108864,
+     "median": 67108864,
+     "min": 67108864
+    },
+    "loop_minor_faults": {
+     "max": 24,
+     "median": 23,
+     "min": 21
+    },
+    "majflt": {
+     "max": 1,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 210456,
+     "median": 210384,
+     "min": 210256
+    },
+    "minflt": {
+     "max": 3954,
+     "median": 3951,
+     "min": 3946
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 7559912,
+    "median": 7509577,
+    "min": 7286118
+   },
+   "messages_per_second_digests_added": {
+    "max": 7535531,
+    "median": 7485595,
+    "min": 7263868
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "main/handler-native-paged": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 710934528,
+     "median": 710934528,
+     "min": 710934528
+    },
+    "index_bytes": {
+     "max": 574662872,
+     "median": 574662872,
+     "min": 574662872
+    },
+    "loop_minor_faults": {
+     "max": 26,
+     "median": 24,
+     "min": 22
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 708088,
+     "median": 708048,
+     "min": 707936
+    },
+    "minflt": {
+     "max": 4196,
+     "median": 4194,
+     "min": 4190
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "messages_per_second": {
+    "max": 10003172,
+    "median": 9841249,
+    "min": 9429485
+   },
+   "messages_per_second_digests_added": {
+    "max": 9958845,
+    "median": 9799715,
+    "min": 9391653
+   },
+   "rounds": 10,
+   "valid_rounds": 10
+  },
+  "main/latency-native-base": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 201326592,
+     "median": 201326592,
+     "min": 201326592
+    },
+    "index_bytes": {
+     "max": 67108864,
+     "median": 67108864,
+     "min": 67108864
+    },
+    "loop_minor_faults": {
+     "max": 23,
+     "median": 22,
+     "min": 22
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 211272,
+     "median": 211252,
+     "min": 211172
+    },
+    "minflt": {
+     "max": 4192,
+     "median": 4190,
+     "min": 4185
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 31898022,
+     "median": 31159027,
+     "min": 2333306
+    },
+    "p50_ns": {
+     "max": 162,
+     "median": 161,
+     "min": 161
+    },
+    "p90_ns": {
+     "max": 336,
+     "median": 334,
+     "min": 331
+    },
+    "p99_99_ns": {
+     "max": 15658,
+     "median": 15038,
+     "min": 14496
+    },
+    "p99_9_ns": {
+     "max": 1128,
+     "median": 1124,
+     "min": 1109
+    },
+    "p99_ns": {
+     "max": 562,
+     "median": 557,
+     "min": 554
+    }
+   },
+   "messages_per_second": {
+    "max": 4681683,
+    "median": 4651699,
+    "min": 4622411
+   },
+   "messages_per_second_digests_added": {
+    "max": 4672458,
+    "median": 4642364,
+    "min": 4613623
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  },
+  "main/latency-native-open": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 201326592,
+     "median": 201326592,
+     "min": 201326592
+    },
+    "index_bytes": {
+     "max": 67108864,
+     "median": 67108864,
+     "min": 67108864
+    },
+    "loop_minor_faults": {
+     "max": 27,
+     "median": 26,
+     "min": 23
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 211444,
+     "median": 211416,
+     "min": 211388
+    },
+    "minflt": {
+     "max": 4205,
+     "median": 4204,
+     "min": 4200
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 33072881,
+     "median": 2282178,
+     "min": 2209599
+    },
+    "p50_ns": {
+     "max": 162,
+     "median": 161,
+     "min": 161
+    },
+    "p90_ns": {
+     "max": 334,
+     "median": 331,
+     "min": 331
+    },
+    "p99_99_ns": {
+     "max": 15426,
+     "median": 14961,
+     "min": 14651
+    },
+    "p99_9_ns": {
+     "max": 1133,
+     "median": 1119,
+     "min": 1114
+    },
+    "p99_ns": {
+     "max": 562,
+     "median": 554,
+     "min": 552
+    }
+   },
+   "messages_per_second": {
+    "max": 4682679,
+    "median": 4667605,
+    "min": 4629742
+   },
+   "messages_per_second_digests_added": {
+    "max": 4673528,
+    "median": 4658447,
+    "min": 4620657
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  },
+  "main/latency-native-paged": {
+   "every_run": {
+    "huge_page_bytes": {
+     "max": 710934528,
+     "median": 710934528,
+     "min": 710934528
+    },
+    "index_bytes": {
+     "max": 574662872,
+     "median": 574662872,
+     "min": 574662872
+    },
+    "loop_minor_faults": {
+     "max": 26,
+     "median": 25,
+     "min": 23
+    },
+    "majflt": {
+     "max": 0,
+     "median": 0,
+     "min": 0
+    },
+    "maxrss_kib": {
+     "max": 709108,
+     "median": 709068,
+     "min": 708952
+    },
+    "minflt": {
+     "max": 4449,
+     "median": 4445,
+     "min": 4443
+    }
+   },
+   "figures": true,
+   "invalid": [],
+   "latency_ns": {
+    "max_ns": {
+     "max": 2199286,
+     "median": 1772332,
+     "min": 806490
+    },
+    "p50_ns": {
+     "max": 74,
+     "median": 74,
+     "min": 73
+    },
+    "p90_ns": {
+     "max": 319,
+     "median": 319,
+     "min": 314
+    },
+    "p99_99_ns": {
+     "max": 13643,
+     "median": 13178,
+     "min": 12868
+    },
+    "p99_9_ns": {
+     "max": 1061,
+     "median": 1036,
+     "min": 1022
+    },
+    "p99_ns": {
+     "max": 612,
+     "median": 610,
+     "min": 605
+    }
+   },
+   "messages_per_second": {
+    "max": 6396834,
+    "median": 6339739,
+    "min": 6310409
+   },
+   "messages_per_second_digests_added": {
+    "max": 6379075,
+    "median": 6322628,
+    "min": 6293906
+   },
+   "rounds": 5,
+   "valid_rounds": 5
+  }
+ },
+ "rule": {
+  "bx_open_vs_base_handler": {
+   "a": 24182676,
+   "b": 23631742,
+   "verdict": "no difference shown"
+  },
+  "bx_open_vs_base_latency_p50_ns": {
+   "a": 53,
+   "b": 53,
+   "verdict": "no difference shown"
+  },
+  "bx_open_vs_base_latency_p99_ns": {
+   "a": 181,
+   "b": 181,
+   "verdict": "no difference shown"
+  },
+  "bx_paged_vs_open_handler": {
+   "a": 23631742,
+   "b": 22135527,
+   "verdict": "no difference shown"
+  },
+  "bx_paged_vs_open_latency_p50_ns": {
+   "a": 53,
+   "b": 50,
+   "verdict": "faster"
+  },
+  "bx_paged_vs_open_latency_p99_ns": {
+   "a": 181,
+   "b": 238,
+   "verdict": "no difference shown"
+  },
+  "bx_v3_vs_base_decode": {
+   "a": 154507559,
+   "b": 152063507,
+   "verdict": "no difference shown"
+  },
+  "main_open_vs_base_handler": {
+   "a": 7570742,
+   "b": 7509577,
+   "verdict": "no difference shown"
+  },
+  "main_open_vs_base_latency_p50_ns": {
+   "a": 161,
+   "b": 161,
+   "verdict": "no difference shown"
+  },
+  "main_open_vs_base_latency_p99_ns": {
+   "a": 557,
+   "b": 554,
+   "verdict": "no difference shown"
+  },
+  "main_paged_maxrss_kib": {
+   "max": 708088,
+   "median": 708048,
+   "min": 707936
+  },
+  "main_paged_vs_open_handler": {
+   "a": 7509577,
+   "b": 9841249,
+   "verdict": "faster"
+  },
+  "main_paged_vs_open_latency_p50_ns": {
+   "a": 161,
+   "b": 74,
+   "verdict": "faster"
+  },
+  "main_paged_vs_open_latency_p99_ns": {
+   "a": 554,
+   "b": 610,
+   "verdict": "slower"
+  },
+  "main_v3_vs_base_decode": {
+   "a": 159811484,
+   "b": 160029135,
+   "verdict": "no difference shown"
+  },
+  "paged_default": false,
+  "regressions_against_base": [],
+  "slower": [
+   "main paged latency p99_ns"
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+# precheck 2026-12-07T04:40:27Z
+wsl uptime: 7244 s (pass at 300 or more)
+wsl load average 1 min: 0.44 (44 hundredths; pass below 50)
+windows: PASS, written 0 s ago
+  windows precheck
+  start_utc: 2026-12-07T04:39:26Z
+  utc: 2026-12-07T04:40:27Z
+  cpu samples: 60 of 60
+  cpu sum hundredths: 27321 (pass below 60000)
+  cpu: PASS
+  battery status: 2
+  power: PASS
+  result: PASS
+result: PASS
+## processes
+    PID    PPID STAT %CPU ELAPSED COMMAND
+      1       0 Ss    0.0    7243 systemd
+      2       1 Sl+   0.0    7243 init-systemd(Ub
+      3       2 S+    0.0    7243 init-watcher
+      7       2 Sl+   0.0    7243 init
+     40       1 S<s   0.0    7242 systemd-journal
+     86       1 Ss    0.0    7242 systemd-udevd
+    140       1 Ss    0.0    7242 systemd-resolve
+    141       1 Ssl   0.0    7242 systemd-timesyn
+    156       1 Ss    0.0    7242 cron
+    157       1 Ss    0.0    7242 dbus-daemon
+    165       1 Ss    0.0    7242 systemd-logind
+    177       1 Ssl   0.0    7242 rsyslogd
+    205       1 Ssl   0.0    7242 unattended-upgr
+    284       2 Ss    0.0    7241 login
+    328       1 Ss    0.0    7241 systemd
+    329     328 S     0.0    7241 (sd-pam)
+    352     284 S+    0.0    7241 bash
+   4043       2 Ss    0.0    6553 SessionLeader
+   4044    4043 S     0.0    6553 Relay(4045)
+   4045    4044 Ss+   0.0    6553 bash
+   4057       2 Ss    0.0    6552 SessionLeader
+   4058    4057 S     0.0    6552 Relay(4059)
+   4059    4058 Ss+   0.0    6552 bash
+   4061    4059 S+    0.0    6551 bash
+   4062    4061 S+    0.0    6551 cat
+   4063    4061 S+    0.0    6551 wc
+  11955       1 Ss+   0.0    4549 agetty
+  13822       1 Ssl   0.0    3389 polkitd
+  16118    4045 S+    0.0       3 sleep
+  16119       2 Ss    0.0       0 SessionLeader
+  16120      86 S     0.0       0 (udev-worker)
+  16121   16119 S     0.0       0 Relay(16123)
+  16122      86 S     0.0       0 (udev-worker)
+  16123   16121 Ss+   0.0       0 bash
+  16131   16123 S+    0.0       0 bash
+  16144   16131 R+    0.0       0 ps
+

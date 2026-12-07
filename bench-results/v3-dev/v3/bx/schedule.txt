@@ -1,0 +1,73 @@
+0 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+0 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+0 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+0 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+0 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+0 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+0 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+0 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+1 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+1 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+1 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+1 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+1 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+1 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+1 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+2 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+2 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+2 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+2 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+2 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+2 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+3 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+3 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+3 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+3 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+3 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+3 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+3 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+4 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+4 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+4 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+4 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+4 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+4 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+4 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+5 latency-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index open
+5 latency-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+5 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+5 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+5 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+5 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+5 latency-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode latency --levels sorted --peak 76126 --arena-touch 8
+6 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+6 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+6 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+6 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+7 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+7 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+7 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+7 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+8 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+8 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+8 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+8 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+8 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8
+9 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+9 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+9 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+9 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 handler-native-open clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index open
+10 handler-native-paged clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8 --index paged --peak-pages 25723
+10 decode-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 decode-native-v3 clones/v3/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode decode
+10 handler-native-base clones/base/build/native/itchl3 data/20191230.BX_ITCH_50.gz --mode handler --levels sorted --peak 76126 --arena-touch 8

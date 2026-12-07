@@ -1,0 +1,9 @@
+0 latency-native-base clones/base/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64
+0 latency-native-open clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index open
+0 latency-native-paged clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index paged --peak-pages 262674
+1 latency-native-base clones/base/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64
+1 latency-native-open clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index open
+1 latency-native-paged clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index paged --peak-pages 262674
+2 latency-native-open clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index open
+2 latency-native-paged clones/v3/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64 --index paged --peak-pages 262674
+2 latency-native-base clones/base/build/native/itchl3 data/12302019.NASDAQ_ITCH50.gz --mode latency --levels sorted --peak 1924078 --arena-touch 64

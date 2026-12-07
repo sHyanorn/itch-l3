@@ -1,0 +1,9 @@
+windows precheck
+start_utc: 2026-12-07T04:11:12Z
+utc: 2026-12-07T04:12:13Z
+cpu samples: 60 of 60
+cpu sum hundredths: 72853 (pass below 60000)
+cpu: FAIL
+battery status: 2
+power: PASS
+result: FAIL

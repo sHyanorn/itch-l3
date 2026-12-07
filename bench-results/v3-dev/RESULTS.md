@@ -62,3 +62,61 @@ Clean clones of `base` and `024fd7b` from a bundle of this branch, built in `nat
 `code/` holds the scripts of v2 development cut to this plan's one slot (`v3dev.py`, `run.sh`, `job.sh`, `slot.sh`, `build.sh`, `smoke.sh`); `v3dev.py` adds the index to each label, checks that a run reports its label's index, reads `base`'s correctness reports with `"O": 0` for the v3 build, and computes the rule of PLAN.md. `V3` in `v3dev.py` is written before the slot. The schedule gives each job the runs of the plan's table: 73, 12, 12, 9, 9, 9 and 22.
 
 `smoke.sh v3` ran every job on the file of `tools/synth_a1.py` on 2026-12-07 from 00:40Z to 00:50Z, with clones of `base` and `024fd7b` built by `build.sh` (0 warnings in `native` and `portable`), a fake slot marker and a precheck that always passes. All 196 runs, the reruns included, were invalid for one reason: other vCPUs busy, as other tasks' jobs held the machine. Judged again with the busy check off, all 196 were valid (commit, flags, index, counts by type with `O`, state digests), every configuration had its rounds, and the summary computed the rule. The figures of a synthetic file on a busy machine mean nothing and are not recorded.
+
+## Step 8: the slot
+
+Found: `paged` takes the main file's `handler` from 7,509,577 to 9,841,249 messages per second (31.0%) and its `latency` p50 from 161 to 74 ns, but its p99 rises from 554 to 610 ns. By the rule, **`open` stays the default and `paged` is selectable**. `open` and `v3` show no difference from `base` anywhere.
+
+### The slot
+
+2026-12-07, `base` (84b2228) and `024fd7b` (`open`, `paged`, `v3`), `native`, records in `v3/`. 146 runs, all valid, digests equal to the correctness runs' (PROTOCOL.md 6.7). Before the first job, a start condition added for this slot: WSL's 1-minute load average below 0.5 and its 5-minute average below 1.0 (`v3/start-gate.txt`).
+
+| Job | Runs | Valid | From | To | Precheck |
+|---|---|---|---|---|---|
+| `bx` | 73 | 73 | 03:57:52Z | 04:04:13Z | first attempt |
+| `main-h1` | 12 | 12 | 04:18:14Z | 04:28:26Z | second attempt |
+| `main-h2` | 12 | 12 | 04:29:28Z | 04:39:25Z | first attempt |
+| `main-h3` | 9 | 9 | 04:40:27Z | 04:48:03Z | first attempt |
+| `main-l1` | 9 | 9 | 04:49:04Z | 04:59:31Z | first attempt |
+| `main-l2` | 9 | 9 | 05:00:32Z | 05:11:00Z | first attempt |
+| `main-decode` | 22 | 22 | 05:12:01Z | 05:18:39Z | first attempt |
+
+The slot stopped at 04:04:58Z for other use of the machine, which began at 04:04:34Z, after `bx`'s last run had ended. `main-h1` was then in its first Windows precheck, which was stopped and wrote nothing. The jobs from `main-h1` started again at 04:11:12Z; `main-h1`'s first precheck failed on Windows CPU (12.14% over 60 s) and its second passed at 04:18:14Z. A start of all jobs again at 04:10:17Z was stopped in `bx`'s Windows precheck at 04:10:58Z, before any run, since `bx` stands. Windows CPU in the passing prechecks 3.27% to 7.69%, WSL's 1-minute load 0.04 to 0.44. `itchl3` wrote 146 lines to its run logs for the 73 runs on the main file, all with exit status 0 (`v3/itchl3-runlog.jsonl`).
+
+### Throughput
+
+`handler`, messages per second, median (range):
+
+| File | `base` | `open` | `paged` |
+|---|---|---|---|
+| BX | 24,182,676 (20,002,679 to 26,731,370) | 23,631,742 (13,641,644 to 26,447,417) | 22,135,527 (18,492,002 to 26,068,719) |
+| Main file | 7,570,742 (7,159,377 to 7,602,180) | 7,509,577 (7,286,118 to 7,559,912) | 9,841,249 (9,429,485 to 10,003,172) |
+
+`decode`, messages per second: BX 154,507,559 (142,891,558 to 156,443,222) in `base`, 152,063,507 (136,156,078 to 156,287,934) in `v3`; main file 159,811,484 (158,911,845 to 160,796,445) and 160,029,135 (158,774,157 to 160,861,660). No difference shown.
+
+### Time per message
+
+`latency`, ns, over all messages:
+
+| | BX `base` | BX `open` | BX `paged` | Main `base` | Main `open` | Main `paged` |
+|---|---|---|---|---|---|---|
+| p50 | 53 (53 to 62) | 53 (53 to 58) | 50 (50 to 51) | 161 (161 to 162) | 161 (161 to 162) | 74 (73 to 74) |
+| p90 | 91 (90 to 153) | 92 (92 to 133) | 97 (96 to 123) | 334 (331 to 336) | 331 (331 to 334) | 319 (314 to 319) |
+| p99 | 181 (171 to 319) | 181 (171 to 278) | 238 (234 to 324) | 557 (554 to 562) | 554 (552 to 562) | 610 (605 to 612) |
+| p99.9 | 312 (287 to 528) | 317 (284 to 469) | 392 (387 to 501) | 1,124 (1,109 to 1,128) | 1,119 (1,114 to 1,133) | 1,036 (1,022 to 1,061) |
+| p99.99 | 540 (496 to 12,015) | 629 (511 to 8,798) | 588 (571 to 925) | 15,038 (14,496 to 15,658) | 14,961 (14,651 to 15,426) | 13,178 (12,868 to 13,643) |
+| Maximum | 287,417 | 235,448 | 276,087 | 31,159,027 | 2,282,178 | 1,772,332 |
+
+On the main file `paged` is lower at p50, p90, p99.9 and p99.99 and higher at p99 only, the ranges 43 ns apart. Why p99 rises is not traced.
+
+Peak resident memory of a main file `handler` run: 210,384 KiB with `open`, 708,048 KiB with `paged` (every run of each within 0.2 MiB), of which `bench` reports 574,662,872 bytes for the paged index. On BX 30,064 and 114,004 KiB.
+
+### Against the prediction
+
+- Main file, `paged` against `open`: `handler` 0% to 15% faster; result 31.0%. `latency` p50 0 to 30 ns lower; result 87 ns lower. Both missed, above the range. Peak resident memory up by the probe's bytes less the open index's 64 MiB, 492,580 KiB; result 497,664 KiB. As predicted.
+- BX, `paged` against `open`: no difference shown; as predicted for `handler` and p99, missed for p50 (3 ns lower, ranges apart).
+- `open` and `v3` against `base`: no difference shown. As predicted.
+
+### Verdict
+
+Rule (PLAN.md): `paged` becomes the default if the main file's `handler` is faster, nothing is slower on either file and the main file's peak resident memory is at most 2 GiB. The `handler` and memory conditions hold; the main file's p99 is slower. **`open` stays the default of `itchl3` and `BookConfig`; `paged` is selectable with `--index paged`.** No regression against `base` to trace (`v3/summary.json`, `regressions_against_base` empty).
