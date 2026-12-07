@@ -37,7 +37,7 @@ import bench_summary as bs
 
 # The commit of each clone; `v3` is written here, as the commit measured, before the slot. The
 # test on a synthetic file (smoke.sh) gives it in V3_COMMIT instead.
-V3 = ""
+V3 = "024fd7b64c52a4aa730c804d0d088e7f1595222e"
 LABELS = {
     "base": "84b222829a40b7fcde75c6afa019b3ec273a5c35",
     "v3": os.environ.get("V3_COMMIT") or V3,
