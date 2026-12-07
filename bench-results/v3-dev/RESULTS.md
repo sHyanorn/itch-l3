@@ -55,7 +55,7 @@ Clean clones of `base` and `024fd7b` from a bundle of this branch, built in `nat
 - BX, `check` with each structure: `base`'s report and `024fd7b`'s with either index differ only in `"O": 0` among the types, the index's name and, for `paged`, `peak_index_pages` 25,723, the probe's count for 512 references per page.
 - BX, `dump` of the ten R-b symbols at depth 5 with each structure and index: every CSV file byte-equal to `base`'s, 2,029,589 lines; the SHA-256 of the list of their SHA-256s is `c08fee7e…`, the value v2 development recorded (`bench-results/v2-dev/verify/slot5.json`). The dump reports differ only in the output paths.
 - The main file, `check` with each index: the report equals `bench-results/final/check.json` apart from the file's path as given, `"O": 0`, the index's name and, for `paged`, `peak_index_pages` 262,674, again the probe's count. 127 s and 598,680 KiB peak resident with `open`; 116 s and 1,423,352 KiB with `paged`, whose pool in `check` is the default 524,288 pages (1 GiB) written at start.
-- Not run here: `tools/compare.py` against the rows of martinobdl/ITCH and MeatPy, left with the slot for the next session.
+- BX, `tools/compare.py` against the rows of martinobdl/ITCH (`scripts/martinobdl.sh`) and MeatPy (`tools/meatpy_dump.py`), made once from `base` with the builds already on this machine, on 2026-12-07 from 02:15Z to 02:53Z at nice 10, then 19 (MeatPy stopped once for another task's slot and run again whole): R-a and R-b met for `base` and for `024fd7b` with each index, 2,029,579 rows of 2,029,579 agreeing, `base`'s count in v2 development. The rows and the decompressed copy are deleted.
 
 ## Step 7: the slot's scripts on a synthetic file
 

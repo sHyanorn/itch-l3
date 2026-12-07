@@ -12,6 +12,12 @@
    "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
    "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
    "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+  },
+  "compare": {
+   "r_a": "met",
+   "r_b": "met",
+   "rows": 2029579,
+   "agree": 2029579
   }
  },
  "v3": {
@@ -88,6 +94,20 @@
     "paged": 1423352
    }
   },
-  "compare": "not run here: MeatPy and martinobdl/ITCH rows are left for the later session"
+  "compare": {
+   "open": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   },
+   "paged": {
+    "r_a": "met",
+    "r_b": "met",
+    "rows": 2029579,
+    "agree": 2029579
+   },
+   "references": "rows of martinobdl/ITCH and MeatPy made once from base"
+  }
  }
 }
