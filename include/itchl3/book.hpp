@@ -39,7 +39,7 @@ struct BookConfig {
   LevelsConfig levels{};
   std::size_t arena_touch_bytes = 0;  // the arena's first bytes, touched in the constructor
   // PagedOrderIndex only: references from 0 to max_ref - 1, at most index_pages pages of them with
-  // a live order at once (D026: twice the peak of the main file of 2019-12-30, 1 GiB).
+  // a live order at once (D026: 1 GiB, about twice the peak of the main file of 2019-12-30).
   std::uint64_t max_ref = std::uint64_t{1} << 32;
   std::uint32_t index_pages = 524'288;
 };

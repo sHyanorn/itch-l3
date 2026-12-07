@@ -128,6 +128,9 @@ TEST(PagedOrderIndex, RefusesAReferenceAtTheCapOrWithNoFreePage) {
   EXPECT_EQ(index.live_pages(), 2u);
   index.erase(600);
   EXPECT_EQ(index.live_pages(), 1u);
+  EXPECT_THROW(index.ensure_room(4096), CapacityError);  // a page is free: only the cap refuses it
+  EXPECT_THROW(index.insert(4096, 50), CapacityError);
+  EXPECT_EQ(index.live_pages(), 1u);
   index.insert(1100, 30);
   EXPECT_EQ(index.find(1100), 30u);
   EXPECT_EQ(index.find(600), kNil);

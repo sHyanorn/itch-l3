@@ -6,6 +6,7 @@
 #include <optional>
 #include <span>
 #include <type_traits>
+#include <utility>
 
 #include "book_helpers.hpp"
 
@@ -315,12 +316,14 @@ TYPED_TEST(BookRules, TheSymbolTableFollowsTheDirectory) {
 }
 
 // With the paged index, an add whose reference is at the cap, or needs a page when none is free,
-// stops the run before it changes the book.
+// stops the run before it changes the book. The reference at the cap is refused while a page is
+// free, so only the cap refuses it.
 TEST(PagedIndex, AFullIndexStopsTheRunAndLeavesTheBooksWhole) {
   StudyConfig config = small_config();
   config.max_ref = 4096;
-  config.index_pages = 2;
-  for (const std::uint64_t refused : {std::uint64_t{1100}, std::uint64_t{4096}}) {
+  for (const auto& [refused, pages] : {std::pair<std::uint64_t, std::uint32_t>{1100, 2},
+                                       std::pair<std::uint64_t, std::uint32_t>{4096, 3}}) {
+    config.index_pages = pages;
     auto h = std::make_unique<StudyOf<UseSortedPaged>>(config);
     Stream s = open_market();
     s.add(1, 1, 'B', 100, kP).add(1, 600, 'S', 100, kP + 100);  // pages 0 and 1
