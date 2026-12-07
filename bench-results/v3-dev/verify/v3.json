@@ -1,0 +1,93 @@
+{
+ "bx": "20191230.BX_ITCH_50.gz",
+ "symbols": "SPY,QQQ,TQQQ,GDX,UVXY,IWF,USB,KR,RPAI,ZYME",
+ "base": {
+  "commit": "84b2228",
+  "check_sha256": {
+   "map": "cc2d354e3638f23adb241b3a695a92942fd06216ca531bd64442da6093cc1bd4",
+   "sorted": "744da74a7ab1c016e612228b7889bff477daefc173cec7c8577386eecd4f9dad",
+   "array": "0b66464c43c2531106291a9631451cfc30d0ab18fa8ac00f1ff329e617c70829"
+  },
+  "dump_files_sha256_list_sha256": {
+   "map": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+   "sorted": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+   "array": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+  }
+ },
+ "v3": {
+  "commit": "024fd7b",
+  "builds": {
+   "debug-asan": {
+    "warnings": 0,
+    "tests": 272,
+    "failed": 0
+   },
+   "portable": {
+    "warnings": 0,
+    "tests": 272,
+    "failed": 0
+   },
+   "native": {
+    "warnings": 0,
+    "tests": 272,
+    "failed": 0
+   }
+  },
+  "check_sha256": {
+   "map": {
+    "open": "0f8fd0ce0c9c5c2fb2d10dd29b90ea11abf75a1abc92a986f990306484076ab5",
+    "paged": "bc073fff9b1192b099a1ff9dc02b1e1b5d841ef53a9ccebddd47f98e4c13c5d2"
+   },
+   "sorted": {
+    "open": "032996a8f24332a0c2fa91dac67cdacc20235c8bef20867a163f8415f5ee8c6a",
+    "paged": "54c4eab48e4671abb7d6986ade557a1bce830031f5f2d019aa1d29098e196251"
+   },
+   "array": {
+    "open": "4990d10135dffa107bfc638996a7e5d29dc2788fee89912b4b0a128e5d9ccd52",
+    "paged": "bcbbecae82a29e8d28febe9b70642c2d669d7a3e47d515679b7cfe38d9cfd2f5"
+   }
+  },
+  "check_differs_from_base_only_in": [
+   "messages_by_type.O: 0",
+   "r_a.index",
+   "r_a.peak_index_pages (paged): 25723"
+  ],
+  "dump_files_sha256_list_sha256": {
+   "map": {
+    "open": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "paged": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "sorted": {
+    "open": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "paged": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   },
+   "array": {
+    "open": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189",
+    "paged": "c08fee7e21ca8edcb6b1885f10cf1612ae5ed419705cac2b7ee6ea17b8351189"
+   }
+  },
+  "dump_csv_byte_equal_to_base": true,
+  "main": {
+   "file": "12302019.NASDAQ_ITCH50.gz",
+   "check_sha256": {
+    "open": "cea4c88ac2430b6412a640bfdd1df0cff3656b327bb3c02c6885ba4c6b1d1704",
+    "paged": "c78a5ec7d41e0a9b8270178f3e27c84a9f260312596a857e680c5bc9f2276f2a"
+   },
+   "differs_from_final_check_only_in": [
+    "file (the path as given)",
+    "messages_by_type.O: 0",
+    "r_a.index",
+    "r_a.peak_index_pages (paged): 262674"
+   ],
+   "seconds": {
+    "open": 127,
+    "paged": 116
+   },
+   "maxrss_kib": {
+    "open": 598680,
+    "paged": 1423352
+   }
+  },
+  "compare": "not run here: MeatPy and martinobdl/ITCH rows are left for the later session"
+ }
+}
