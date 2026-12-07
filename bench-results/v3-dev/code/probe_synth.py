@@ -31,7 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "tools"))
-from synth_a1 import A1SYM, Day  # noqa: E402
+from synth_a1 import A1SYM, Day
 
 EXPECTED = {
     "added": 8,
