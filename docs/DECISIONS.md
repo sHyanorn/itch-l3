@@ -46,6 +46,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: Orders live in a preallocated array with a free list; slots never move, so queues link them by slot number. An open-addressing index with linear probing, Fibonacci hashing and backward-shift deletion maps the 64-bit order reference to its slot. Both have a fixed capacity per run. The correctness run uses a pool of 8,388,608 orders and an index of 16,777,216 slots (512 MiB together) and records the peak of live orders; timed runs size both from that peak. Exceeding a capacity stops the run
 - Rationale: The specification makes order references day-unique, and every modify message carries one, so a lookup by reference is on the path of most messages. CppTrader's README reports a peak of 1,647,972 live orders on the Nasdaq file of 2017-01-30; for a peak of that size, a pool of 2,097,152 orders of 32 bytes and an index of 4,194,304 slots of 16 bytes take 128 MiB, with the index under 40% full. A fixed capacity keeps growth pauses out of the latency tail
 - Alternatives: `std::unordered_map` (one allocation per order and a pointer chase per lookup); an array indexed by the reference itself, as CppTrader's optimised market manager does with 300,000,000 entries (9.6 GB at 32 bytes per order, close to all the memory WSL has on this laptop); an index that grows at run time (pauses whenever it doubles)
+- Update 2026-12-07: measured in v3 development (`bench-results/v3-dev/v3/summary.json`), `native`, main file: the paged index of D026 gives 9,841,249 messages per second in `handler` against 7,509,577 for this index, p50 74 against 161 ns, p99 610 against 554 ns, peak resident 708,048 against 210,384 KiB. By the rule set before the slot this index stays the default
 
 ## D008 Books indexed by stock locate code
 - Date: 2026-12-03
@@ -79,6 +80,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: Pools, index, books and buffers are allocated at start. A test counts calls to the global allocation functions during a synthetic day and requires zero after the start
 - Rationale: An allocation on the path of a message shows up in the latency tail and makes runs depend on the allocator's state
 - Alternatives: allocate on demand and pool later (the tail would be measured before the fix)
+- Update 2026-12-07: Both order indexes take all their memory at start; the paged index's pages come from its fixed pool
 
 ## D013 How time is measured
 - Date: 2026-12-03
@@ -122,6 +124,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: The data cannot be given to a third party (D017), so CI tests what can be built from the specification. One version of each checker on both sides keeps their results from disagreeing
 - Alternatives: `ubuntu-latest` (the compilers would change under the project); the image's `clang-format` 18.1.3 (the laptop has no Clang)
 - Update 2026-12-04: CI also builds `native`, the configuration of the published figures; runs clang-tidy 18 over `compile_commands.json` with the checks `.clang-tidy` names; builds a project that adds this one with `add_subdirectory` (a test); and runs two libFuzzer targets for 60 s each from seeds that `fuzz_corpus` writes, the stream target with a dictionary of the 22 types, and each for an hour every week (`fuzz-long.yml`). The warning set adds `-Wsign-conversion`, `-Wold-style-cast` and `-Wnull-dereference`
+- Update 2026-12-07: The dictionary holds all 23 types; the fuzz targets run both indexes
 
 ## D020 The reference implementations run as published
 - Date: 2026-12-03
@@ -152,3 +155,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: Release 1.0.0 adds packaging after the tag `protocol-v2`. `cmake --install` puts under its prefix the static libraries `itchl3_book` and `itchl3_study`, the 15 headers they need, the static zlib-ng library the book links (in `lib/itchl3/`, so that it replaces no `libz.a` already there) and the files that `find_package(itchl3 CONFIG)` reads, with the targets `itchl3::book` and `itchl3::study` and version 1.0.0; nothing else is installed. Install rules apply when itchl3 is the top-level project, or when another project sets `ITCHL3_INSTALL`. To export the targets, the CMake files change: the project gets its version, the two libraries take their include directory and warning flags only inside the build tree (`$<BUILD_INTERFACE:...>`), and `cmake/Install.cmake` holds the rules. The measured targets keep their sources, compile options and link options: configured with `debug-asan`, `portable` and `native`, the tag and this change give the same compile commands and the same `flags.make` and `link.txt` for every target, dependencies included. The results of version 2 refer to the tag `protocol-v2`, not to the release: every run of version 2, and every run of the comparison of COMPARE.md, came from a commit before this change, whose frozen set equals the tag's. Section 1.7 of PROTOCOL.md version 2 is read as binding the runs it counts: all of them ran on commits whose frozen set equals the tag's, and this change came after the last of them and changes no compile or link command, so no result of version 2 is marked "freeze broken"
 - Rationale: Another project can then use the book without copying its source. PROTOCOL.md version 2, section 1.7 lets the frozen set change after the tag only to fix a defect; packaging is not one, so it is recorded here, the build of every measured target is shown unchanged, and the results stay with the tag they were run from
 - Alternatives: `add_subdirectory` only, which already works and is tested (no installed package); depending on the system's zlib through `find_dependency(ZLIB)` (the book would link another inflate library than the one D006 chose and the results measured)
+
+## D025 23 message types
+- Date: 2026-12-07
+- Decision: Decode the Direct Listing with Capital Raise Price Discovery message `O` (48 bytes) by the revision of April 28, 2023, count it, and give it no effect on the book; the new NOII values pass as bytes; a type outside the 23 still stops the run (C1)
+- Rationale: It is the only type added since the revision of May 3, 2018, and no length changed; a decoder that stops at it cannot read a file that holds one
+- Alternatives: skip unknown frames by their length, as groovg/itch-book does (a damaged frame would pass silently); count `O` undecoded (no golden test of its offsets)
+
+## D026 A paged direct index beside open addressing
+- Date: 2026-12-07
+- Decision: `PagedOrderIndex`, a page table up to a reference cap (2^32 by default) over pages of 512 references from a pool fixed at start (524,288 pages, 1 GiB, by default; `bench` sizes it from `check`'s `peak_index_pages`), with a live count per page; a page is freed when its count reaches 0. Chosen per run with `--index`; the default stays `open` by the rule of `bench-results/v3-dev/PLAN.md`: on the main file `paged` was faster in `handler` and lower at p50 but higher at p99 (step 8 of `bench-results/v3-dev/RESULTS.md`)
+- Rationale: The explanation experiments put about a fifth of the gap between BX and the main file on the open index's spread over 64 MiB (E1). Page size: 512 references took the fewest peak bytes on the main file of the sizes 2^9 to 2^14, 545.0 MiB with the page table (probe, `bench-results/v3-dev/RESULTS.md`). The default pool of 524,288 pages (1 GiB) is about twice that file's peak of 262,674. Limit: a replace (`U`) whose new reference is at or above the cap, or needs a page when none is free, stops the run after the original order is removed
+- Alternatives: a flat array to 300,000,000 references (CppTrader; 9.6 GB, D007); groovg's inline paged records (9.8 GB); dropping open addressing (no bound on reference values from other feeds); prefetching (reverted in v2)

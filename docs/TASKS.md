@@ -65,6 +65,13 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `docs/API.md`: the public interface, checked against `include/`
 - [x] `CHANGELOG.md` from the tag `protocol-freeze` to 1.0.0
 
+## v3 development
+- [x] probe and page size
+- [x] paged index
+- [x] 23 types
+- [x] slot
+- [x] RESULTS.md and the default (open stays)
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)

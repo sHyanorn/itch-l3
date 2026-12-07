@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
+## [Unreleased]
+
+### Added
+
+- The Direct Listing with Capital Raise message `O`, decoded and counted (024fd7b; D025)
+- `PagedOrderIndex` beside `OrderIndex`, `--index open|paged`, `--peak-pages` (024fd7b; D026)
+- `itchl3_ref_probe`, the reference-number probe (106089e)
+
+### Changed
+
+- `dispatch`'s visitor must accept 23 types (024fd7b)
+
 ## [1.0.0] - 2026-12-05
 
 Changes since the tag `protocol-freeze`. The results of version 2 were measured at the tag `protocol-v2` (PROTOCOL.md version 2); 1.0.0 adds packaging after it (D024).

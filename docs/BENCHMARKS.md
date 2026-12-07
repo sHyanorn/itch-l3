@@ -474,3 +474,7 @@ Departures from COMPARE.md and events of the run:
 5. On the laptop the held-out BX file ran `handler` in `native` 3.3 times as fast as the held-out main file. Between the files of 2019-12-30 with version 1's code the gap was 3.55 times; spreading the order index over 64 MiB accounts for about a fifth of that gap, and the rest is not isolated (`bench-results/explain/RESULTS.md`, E1). Whether the same share holds for version 2's code, which maps the index in 2 MiB pages, is not measured.
 6. No hardware counters: the container refused `perf_event_open` (section 12).
 7. Limits 6, 7 and 11 of section 9 were written for version 1 and stay as written. The experiments in `bench-results/explain/RESULTS.md`, run later on version 1's code, measured part of the gap of Limit 6 (E1), traced a mechanism for Limit 7 (E3: `-O3` slows decoding, with one out-of-line call per message in the disassembly) and measured the memory of Limit 11 (E4); sections 11 to 13 publish memory figures from committed files.
+
+## 15. v3 development
+
+v3 development, measured on the 2019-12-30 files: `bench-results/v3-dev/RESULTS.md`.

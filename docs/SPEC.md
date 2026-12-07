@@ -20,7 +20,8 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 ### Does
 
 - Reads a gzip-compressed BinaryFILE of ITCH 5.0 messages as a stream, without decompressing it to disk, across any number of gzip members.
-- Decodes all 22 message types of the TotalView-ITCH 5.0 revision of May 3, 2018 (section 4).
+- Decodes all 23 message types of the TotalView-ITCH 5.0 revision of April 28, 2023 (section 4).
+- Stops the run at a type outside section 4, with its offset (C1); it skips no frame by its length.
 - Keeps every displayed order of every symbol: reference number, side, price, shares, and its place in the queue of its price level.
 - Applies Add, Executed, Executed With Price, Cancel, Delete and Replace messages to the book; tracks system events, trading states and the symbol directory.
 - Counts the checks of PROTOCOL.md and writes them as JSON.
@@ -32,7 +33,6 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 
 - Receive a live feed, or read MoldUDP64, SoupBinTCP or packet captures. Recovery from sequence gaps is not built (DECISIONS.md, D014). BinaryFILE carries no sequence numbers, so a message missing in the middle of a file cannot be detected; PROTOCOL.md C3 checks that the file starts and ends as a whole session does.
 - Show non-displayed orders, among them the non-displayed part of orders with reserve size (SEC Release No. 34-74558, note 11). The specification sends no Add Order for non-displayed orders and reports their matches with Trade messages, which are counted and do not change the book (section 7).
-- Decode the Direct Listing with Capital Raise message, added to the specification on April 28, 2023; the file of 2019-12-30 predates it. Any type outside section 4 stops the run.
 - Use more than one thread for the handler (DECISIONS.md, D011).
 - Match orders. The book follows the exchange's reports; it never decides a trade.
 
@@ -64,8 +64,11 @@ A file is a sequence of frames: a two-byte big-endian payload length, then the p
 | `B` | Broken Trade | 19 | Counted; no effect on the book |
 | `I` | NOII | 50 | Counted |
 | `N` | Retail Price Improvement Indicator | 20 | Counted |
+| `O` | Direct Listing with Capital Raise Price Discovery | 48 | Counted; no effect on the book |
 
 A payload whose length differs from the table for its type, or whose type is not in the table, stops the run with the file offset, the type, and the expected and actual lengths.
+
+`O` was added in the revision of April 28, 2023. That revision also added the NOII Imbalance Direction `P`; the revision of January 7, 2022 added the NOII Cross Type `A`; no field here checks either value, so both pass as bytes.
 
 ## 5. Architecture
 
@@ -87,6 +90,7 @@ A payload whose length differs from the table for its type, or whose type is not
 
 ```text
 OrderIndex   open addressing: order reference (u64) → pool slot (u32)        D007
+PagedOrderIndex page table → pages of 512 references → pool slot (u32)       D026
 OrderPool    array of Order, free list; capacity fixed at start              D007
 Order        ref u64 | price u32 | shares u32 | locate u16 | side u8 | prev u32 | next u32
 Book[locate] bids, asks: price levels                                        D008, D009
@@ -96,6 +100,7 @@ Level        price u32 | total shares u64 | order count u32 | head u32 | tail u3
 - Prices stay in the integer form of the file, four implied decimals, from decoding to output. The C++ code uses no floating point (D004); in the repository only `tools/compare.py`, which reproduces and reads martinobdl/ITCH's printed prices (PROTOCOL.md section 5.5), and the wall times that the scripts record use it.
 - A level's orders form a queue through `prev` and `next` in the pool, in the order they were added, so the book holds each order's place.
 - The price-level structure behind `bids` and `asks` is chosen from three candidates by measurement on the development file (D009): an ordered map, a sorted array with the best price at the end, and an array indexed by price around a moving base.
+- The order index is chosen per run, `--index open|paged` (D026). The paged index holds a page table for references below a cap (`max_ref`, 2^32), pages of 512 entries from a pool fixed at start (`index_pages`), and a count of live entries per page; a page whose last entry is erased goes back to the pool, empty.
 
 ## 7. Book rules
 
@@ -127,10 +132,12 @@ An uncrossed book is not among them. The specification says Market Hours orders 
 
 | Command | Output |
 |---|---|
-| `itchl3 check FILE` | JSON: message counts by type and by symbol, the symbol ranking of R-b, checks C1 to C6, A1 to A3 with K1 to K4 by symbol, `C` messages by Printable flag and best price, peak live orders, digests, input bytes |
-| `itchl3 dump FILE --symbols S1,S2 --depth 5 --out DIR` | One CSV per symbol: a row after each book message of that symbol, with the top levels of both sides, a flag on each `E` that failed A2 on a crossed or locked book (PROTOCOL.md 4.3) and the kind of the message's A1 failure, 0 if it passed (PROTOCOL.md 4.2); the report also goes to `DIR/dump.json` |
+| `itchl3 check FILE [--index open\|paged]` | JSON: message counts by type and by symbol, the symbol ranking of R-b, checks C1 to C6, A1 to A3 with K1 to K4 by symbol, `C` messages by Printable flag and best price, peak live orders, digests, input bytes |
+| `itchl3 dump FILE --symbols S1,S2 --depth 5 --out DIR [--index open\|paged]` | One CSV per symbol: a row after each book message of that symbol, with the top levels of both sides, a flag on each `E` that failed A2 on a crossed or locked book (PROTOCOL.md 4.3) and the kind of the message's A1 failure, 0 if it passed (PROTOCOL.md 4.2); the report also goes to `DIR/dump.json` |
 | `itchl3 inflate FILE --out PATH` | The decompressed stream, for martinobdl/ITCH |
-| `itchl3 bench FILE --mode inflate\|decode\|handler\|latency\|handler-memory\|book --out PATH [--levels map\|sorted\|array] [--peak N] [--arena-touch MIB] [--market Q\|B]` | JSON: the timed part's cycles, the counter's rate before and after, messages per second (not `inflate`, which counts no messages; the slot summary uses the correctness run's count, PROTOCOL.md 6.3), the cost of an empty timed region, wall time (modes with a book), build and input size, percentiles per message (`latency`), and what PROTOCOL.md 6.7 checks: decompressed bytes, counts by type or state digests, the vCPUs the process may run on and the other vCPUs' busy ticks; `--peak`, required in the modes with a book, sizes the order pool and index from the correctness run's peak of live orders (D007); `--arena-touch` touches the first MIB mebibytes of the level arena before the first message, so the arena's first-touch faults up to that size fall outside the timed part; `book` times the book alone, with no listener, over the file decompressed into memory first, for the comparison of PROTOCOL.md version 2 section 9, and needs no market |
+| `itchl3 bench FILE --mode inflate\|decode\|handler\|latency\|handler-memory\|book --out PATH [--levels map\|sorted\|array] [--peak N] [--arena-touch MIB] [--index open\|paged] [--peak-pages N] [--market Q\|B]` | JSON: the timed part's cycles, the counter's rate before and after, messages per second (not `inflate`, which counts no messages; the slot summary uses the correctness run's count, PROTOCOL.md 6.3), the cost of an empty timed region, wall time (modes with a book), build and input size, percentiles per message (`latency`), and what PROTOCOL.md 6.7 checks: decompressed bytes, counts by type or state digests, the vCPUs the process may run on and the other vCPUs' busy ticks; `--peak`, required in the modes with a book, sizes the order pool and index from the correctness run's peak of live orders (D007); `--arena-touch` touches the first MIB mebibytes of the level arena before the first message, so the arena's first-touch faults up to that size fall outside the timed part; `book` times the book alone, with no listener, over the file decompressed into memory first, for the comparison of PROTOCOL.md version 2 section 9, and needs no market |
+
+`check`, `dump` and `bench` (in the modes with a book) take `[--index open|paged]` (default `open`, D026). `check` with `paged` reports `peak_index_pages`; `bench --index paged` requires `--peak-pages N`, which sizes the page pool from it, as `--peak` sizes the order pool. `check` and `dump` with `paged` use the default pool of 524,288 pages and stop if a day needs more.
 
 Every command applies the guard of PROTOCOL.md section 1.4 and, on the final file, writes the run log of section 1.5; on a file of 2020-01-30 it applies the guard of PROTOCOL.md version 2 section 1.4 and writes the run log of its section 1.5, `bench-results/held-out/runs.jsonl`. Scripts in `tools/` and `scripts/` build and run the reference implementations and compare their rows with `dump` (PROTOCOL.md section 5).
 
@@ -144,9 +151,11 @@ The benchmarks set no threshold (PROTOCOL.md section 6.9): throughput and time p
 
 - Golden messages: one of every type in section 4, built byte by byte from the specification's offsets, decoded field by field.
 - Framing: frames cut at every byte position across a block boundary; a file of several gzip members; a damaged gzip trailer; a truncated file; a zero-length message; an unknown type; a wrong length.
-- Book: table-driven scenarios for every rule in section 7; the three level structures share one typed test suite.
+- Book: table-driven scenarios for every rule in section 7; the three level structures, each with both order indexes, share one typed test suite.
+- Order indexes: random inserts and erases against a hash map, and for the paged index on rising and on scattered references against a model of its live pages; an add whose reference is at the cap, or needs a page when none is free, is refused before any change; the cap is tested while a page is free.
 - Property test: random valid message flows checked after every message against a plain model (a map of orders), with the invariants of section 8.
-- Fuzzing: two libFuzzer targets. One feeds arbitrary bytes through framer, decoder and handler; the other turns its input into a valid session of book messages over the orders it has added, so it reaches books with many levels and orders. Both run all three level structures: no crash, no sanitizer report, invariants hold, equal books.
+- Fuzzing: two libFuzzer targets. One feeds arbitrary bytes through framer, decoder and handler; the other turns its input into a valid session of book messages over the orders it has added, so it reaches books with many levels and orders. Both run all three level structures with both order indexes: no crash, no sanitizer report, invariants hold, equal books (the two indexes compared when neither ran out of a capacity).
+- Dictionary: a test reads `fuzz/itch.dict` and requires an entry for every type with its length.
 - Guard and run log: with the final file's fingerprint replaced by that of a synthetic file, a build without the tag refuses it, and a run on it writes start and end lines.
 - Sanitizers: AddressSanitizer and UndefinedBehaviorSanitizer on the debug builds.
 - No allocation after start: a test counts allocations during a synthetic day.

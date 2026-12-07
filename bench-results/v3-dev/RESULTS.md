@@ -131,6 +131,6 @@ One independent review of `84b2228..9d7ff9b`, read only, found no defect in a re
 
 Known limits, not changed:
 
-- With `paged`, a `U` whose new reference is at the cap, or needs a page when none is free, raises `CapacityError` after the original order is removed. The run stops either way; adds are refused before any change.
+- With `paged`, a `U` whose new reference is at or above the cap, or needs a page when none is free, raises `CapacityError` after the original order is removed. The run stops either way; adds are refused before any change.
 - `check` and `dump` with `--index paged` use the default pool of 524,288 pages and stop if a day needs more; `bench` sizes the pool with `--peak-pages`.
 - `itchl3_ref_probe` counts a `U`'s new page before it frees the old one, so its peak can exceed the index's by one page. At 512 references per page its peaks equal the index's on both files (step 5), so the page size stands.
