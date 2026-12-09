@@ -116,7 +116,7 @@ Peak resident memory of a main file `handler` run: 210,384 KiB with `open`, 708,
 
 - Main file, `paged` against `open`: `handler` 0% to 15% faster; result 31.0%. `latency` p50 0 to 30 ns lower; result 87 ns lower. Both missed, above the range. Peak resident memory up by the probe's bytes less the open index's 64 MiB, 492,580 KiB; result 497,664 KiB. As predicted.
 - BX, `paged` against `open`: no difference shown; as predicted for `handler` and p99, missed for p50 (3 ns lower, ranges apart).
-- `open` and `v3` against `base`: no difference shown in time. As predicted. Peak resident memory of `open` is above `base`'s in `handler` and `latency`, by 128 to 266 KiB (medians; ranges apart on BX and in the main file's `latency`), in line with a 23rd column of the per-locate counts by type (65,536 × 4 bytes).
+- `open` and `v3` against `base`: no difference shown in time. As predicted. Peak resident memory of `open` is above `base`'s in `handler` and `latency`, by 128 to 266 KiB (medians; ranges apart on BX and in the main file's `latency`).
 
 ### Verdict
 

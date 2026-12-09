@@ -442,7 +442,7 @@ Pairs called different, their ranges sharing no value (COMPARE.md section 6): 21
 - on both BX files: `itchl3-book` and `itchl3-harness`; `itchl3-book` and `cpptrader-aggressive`; `itchl3-book` and `groovg`; `itchl3-harness` and `cpptrader-aggressive`; `cpptrader-market-manager` and `itchcpp`; `cpptrader-optimized` and `groovg`; on `20191230.BX` also `cpptrader-aggressive` and `groovg`;
 - on `12302019.NASDAQ`: `itchl3-book` and `itchl3-harness`; `itchl3-book` and `groovg`; `itchl3-harness` and `groovg`.
 
-`charles-cooper` is the fastest entry on every file, and its range shares no value with any other entry's. Its median is 1.46, 1.76 and 2.90 times `itchl3-book`'s on the three files. On the main file this book is level with `groovg`, and faster than `itchcpp` and `cpptrader-market-manager`. `itchl3-book`, this book's `book` mode with its own loader and clock, and `itchl3-harness`, the same book driven by the harness of the other entries, are not different on any file.
+`charles-cooper` is the fastest entry on every file, and its range shares no value with any other entry's. Its median is 1.46, 1.76 and 2.90 times `itchl3-book`'s on the three files. On the main file no difference is shown between this book and `groovg`; this book is faster than `itchcpp` and `cpptrader-market-manager`. `itchl3-book`, this book's `book` mode with its own loader and clock, and `itchl3-harness`, the same book driven by the harness of the other entries, are not different on any file.
 
 Peak resident memory, bytes, median over the 10 rounds, the decompressed input included (8,251,407,909 bytes on the main file); memory is reported and not compared:
 
