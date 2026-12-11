@@ -29,7 +29,7 @@ The laptop of the result is no longer used for measurements. The experiments run
 - The rise may not exist there. groovg/itch-book reports its paged index 1.8 times faster than its hash on bare metal and 1.07 times on a 2.0 GHz EPYC virtual machine, the kind of CPU `cpu3c` pods have had. So the first question on each pod is whether the rise exists, and the predictions, first drawn up in nanoseconds of the laptop, are stated as shares of the pod's own difference: "at least 50 of D's 78 ns" becomes 0.6, and "20 to 50 ns of the 78" becomes 25% to 65%.
 - Absolute figures of a pod are not compared with the laptop's rows.
 
-Each pod is one start command (`container/run.sh`, job `w1`): it installs the pinned packages, clones the public repository, builds, downloads the main file itself and checks its SHA-256 against docs/DATA.md, runs the steps below, prints the records and stops itself. The first three pods created count. A pod that stops early is reported as partial; a replacement needs a new written release and is listed beside it.
+Each pod is one start command (the text of `container/pod_start.sh`, with job `w1` of `container/run_v3.sh`): it clones the public repository at the commit it is given, installs the packages, builds, downloads the main file itself and checks its SHA-256 against docs/DATA.md, runs the steps below, prints the records into its log as the lines of `container/logpack.py`, keeps them readable for a window and stops itself. The records count as taken where the lines read back give the SHA-256 they state. The first three pods created count. A pod that stops early is reported as partial; a replacement needs a new written release and is listed beside it.
 
 ## What runs on each pod
 

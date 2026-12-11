@@ -1,6 +1,7 @@
 #!/bin/bash
 # Fetches and builds the two reference implementations of PROTOCOL.md 5.1 into DIR.
-# Usage: scripts/references.sh DIR   (UV names the uv binary; default: uv on PATH)
+# Usage: scripts/references.sh DIR   (UV names the uv binary; default: uv on PATH; where there is
+#        none, Python's venv and its pip install the same two wheels)
 #   DIR/martinobdl  martinobdl/ITCH at its pinned commit, built by its Makefile with GCC 13.3.0
 #   DIR/venv        MeatPy 0.5.0 and pyarrow 26.0.1, installed from PyPI by hash
 set -euo pipefail
@@ -31,7 +32,16 @@ cat > "$DIR/meatpy-requirements.txt" <<'EOF'
 meatpy==0.5.0 --hash=sha256:449203dfddd238bcea4341112d329b57d1c9e426ca5a318044fc7b7564d3d1ad
 pyarrow==26.0.1 --hash=sha256:c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9
 EOF
-[ -d "$DIR/venv" ] || UV_PYTHON_DOWNLOADS=never "$UV" venv --quiet --python /usr/bin/python3 "$DIR/venv"
-"$UV" pip install --python "$DIR/venv/bin/python" --require-hashes --only-binary :all: \
-  -r "$DIR/meatpy-requirements.txt"
-"$UV" pip freeze --python "$DIR/venv/bin/python"
+if command -v "$UV" > /dev/null; then
+  [ -d "$DIR/venv" ] || UV_PYTHON_DOWNLOADS=never "$UV" venv --quiet --python /usr/bin/python3 "$DIR/venv"
+  "$UV" pip install --python "$DIR/venv/bin/python" --require-hashes --only-binary :all: \
+    -r "$DIR/meatpy-requirements.txt"
+  "$UV" pip freeze --python "$DIR/venv/bin/python"
+else
+  # Without uv, the same two wheels by the same hashes through the pip of Python's own venv. The
+  # pyarrow wheel pinned is the one for Python 3.12, Ubuntu 24.04's.
+  [ -d "$DIR/venv" ] || /usr/bin/python3.12 -m venv "$DIR/venv"
+  "$DIR/venv/bin/python" -m pip install --quiet --disable-pip-version-check --require-hashes \
+    --only-binary :all: -r "$DIR/meatpy-requirements.txt"
+  "$DIR/venv/bin/python" -m pip freeze --disable-pip-version-check
+fi
