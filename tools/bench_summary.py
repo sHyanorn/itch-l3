@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5,
-6.7 and 6.8, TASKS.md M5), and of version 2 (PROTOCOL.md version 2, sections 6 and 10).
+6.7 and 6.8, TASKS.md M5), of version 2 (PROTOCOL.md version 2, sections 6 and 10) and of
+version 3 (PROTOCOL.md version 3, section 6).
 
 Usage:
-  bench_summary.py schedule CHECK_JSON [final|v2]
-  bench_summary.py build SLOT_DIR COMMIT [final|v2]
+  bench_summary.py schedule CHECK_JSON [final|v2|v3]
+  bench_summary.py build SLOT_DIR COMMIT [final|v2|v3]
   bench_summary.py record SLOT_DIR CHECK_JSON ROUND CONFIG ATTEMPT RUN_JSON EXIT_STATUS
   bench_summary.py summary SLOT_DIR CHECK_JSON
+  bench_summary.py i1 CHECK_JSON PAGED_CHECK_JSON
 
 Without a kind, the development file's slot; with `final`, the final file's; with `v2`, a slot of
 version 2 on one file: the final file's list, `handler` and `latency` with the level arena's first
@@ -15,9 +17,20 @@ slot runs pinned to vCPU $ITCHL3_CPU (default 2) and, with ITCHL3_BUSY_CHECK=0, 
 of the other vCPUs' busy time (the container of version 2 section 10); `build` records both in
 build.json. `record` and `summary` take the slot from SLOT_DIR/build.json.
 
+With `v3`, a slot of version 3 on one file: the list of `v2` and, if $ITCHL3_PEAK_PAGES is set,
+`handler` and `latency` of the native build with the paged order index sized to that peak of
+pages. Every configuration runs in rounds 1 to 10, each round in the order of the SHA-256 of
+"SEED:ROUND:CONFIG" with SEED from $ITCHL3_SEED; `build` records the seed and the peak. A run
+whose control group counted a throttled period is invalid (RUN_JSON.host, written by
+scripts/bench_slot.sh). `summary` adds the paired comparisons of the paged index with the open one.
+
+`i1` compares `itchl3 check`'s report with the paged index against the correctness run's: prints
+{"i1": "met", "peak_index_pages": N} and exits 0 if they differ in nothing but the index's name
+and the peak of pages; otherwise prints what differs and exits 1.
+
 `schedule` prints one line per run, "ROUND CONFIG BUILD ARGS...", for scripts/bench_slot.sh:
 round 0 is the warm-up; rounds 1 to 5 run every configuration, rounds 6 to 10 every one but
-those of `latency` mode, each in the slot's list rotated by one position per round. BUILD is
+those of `latency` mode, each in the slot's list rotated by one position per round (`v3`: see above). BUILD is
 native, packed or zlib in the development file's slot, portable or native in the final file's.
 CHECK_JSON is `itchl3 check`'s report on the same file.
 
@@ -33,8 +46,10 @@ configuration the median, minimum and maximum over valid rounds, whether it has 
 the choices of section 6.8 (development file only). Integers only (D004).
 """
 
+import hashlib
 import json
 import os
+import re
 import sys
 
 ROUNDS = 10
@@ -73,7 +88,19 @@ FINAL_CONFIGS = [
     ("handler-native", "native", "handler", "sorted"),
     ("latency-native", "native", "latency", "sorted"),
 ]
-BY_NAME = {c[0]: c for c in CONFIGS + FINAL_CONFIGS}
+# Version 3 adds the paged order index in the native build (PROTOCOL.md version 3, section 6.4).
+PAGED_CONFIGS = [
+    ("handler-native-paged", "native", "handler", "sorted"),
+    ("latency-native-paged", "native", "latency", "sorted"),
+]
+PAGED = {c[0] for c in PAGED_CONFIGS}
+BY_NAME = {c[0]: c for c in CONFIGS + FINAL_CONFIGS + PAGED_CONFIGS}
+# The paired comparisons of a v3 slot: the paged configuration, the open one, the figure.
+COMPARISONS = [
+    ("handler-native-paged", "handler-native", "messages_per_second"),
+    ("latency-native-paged", "latency-native", "p50_ns"),
+    ("latency-native-paged", "latency-native", "p99_ns"),
+]
 # What each build must report: the decoding variant and the decompression library.
 BUILDS = {
     "native": ("memcpy", "zlib-ng "),
@@ -82,10 +109,13 @@ BUILDS = {
     "portable": ("memcpy", "zlib-ng "),
 }
 FINAL_PRESETS = ["portable", "native"]  # the final file's builds, each from its preset (6.2)
-# The mebibytes of level arena touched before the first message in a v2 slot, by the market in the
-# file's name (PROTOCOL.md version 2, section 6.3).
+# The mebibytes of level arena touched before the first message in a v2 or v3 slot, by the market
+# in the file's name (PROTOCOL.md version 2, section 6.3); a name of the form SMMDDYY-v50.txt.gz is
+# a main-market file (version 3, section 1.2).
 V2_ARENA_TOUCH_MIB = {"NASDAQ_ITCH": 64, "BX_ITCH": 8}
-SLOT_KINDS = ("final", "v2")
+NASDAQ_DATE_NAME = re.compile(r"S\d{6}-v50\.txt\.gz")
+SLOT_KINDS = ("final", "v2", "v3")
+TOUCHED = ("v2", "v3")  # the slots that touch the level arena
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -109,10 +139,28 @@ def build_json(commit, kind):
     if kind is None:
         return slot_build(commit)
     out = {"slot": kind, "builds": {p: slot_build(commit, p) for p in FINAL_PRESETS}}
-    if kind == "v2":
+    if kind in TOUCHED:
         out["cpu"] = int(os.environ.get("ITCHL3_CPU", PINNED_VCPU))
         out["busy_check"] = os.environ.get("ITCHL3_BUSY_CHECK", "1") != "0"
+    if kind == "v3":
+        out["seed"], out["peak_index_pages"] = v3_environment()
     return out
+
+
+def v3_environment():
+    """The seed of a v3 slot's order and the paged index's peak of pages (None: the paged
+    configurations are not run), from $ITCHL3_SEED and $ITCHL3_PEAK_PAGES."""
+    seed = os.environ.get("ITCHL3_SEED", "")
+    pages = os.environ.get("ITCHL3_PEAK_PAGES", "")
+    if not seed.isdigit():
+        raise ValueError("a v3 slot needs ITCHL3_SEED, a whole number")
+    if pages and (not pages.isdigit() or int(pages) == 0):
+        raise ValueError(f"ITCHL3_PEAK_PAGES is {pages!r}, not a count of pages")
+    return int(seed), int(pages) if pages else None
+
+
+def v3_configs(peak_index_pages):
+    return FINAL_CONFIGS + (PAGED_CONFIGS if peak_index_pages is not None else [])
 
 
 def is_final(build):
@@ -121,25 +169,31 @@ def is_final(build):
 
 
 def arena_touch_mib(check):
-    """The arena touch of a v2 slot on the file that check reports on."""
+    """The arena touch of a v2 or v3 slot on the file that check reports on."""
     name = os.path.basename(check["file"])
     for market, mib in V2_ARENA_TOUCH_MIB.items():
         if market in name:
             return mib
+    if NASDAQ_DATE_NAME.fullmatch(name):
+        return V2_ARENA_TOUCH_MIB["NASDAQ_ITCH"]
     raise ValueError(f"cannot tell the market of {name}")
 
 
 def rules_of(build, check):
     """What a run is checked against besides its build: its vCPU, whether the other vCPUs' busy
-    time counts, and the arena touch of its configurations with a book (None: no touch)."""
+    time counts, the arena touch of its configurations with a book (None: no touch), and whether
+    the slot is one of version 3 (the order index is checked, a throttled run is invalid)."""
     return {
         "cpu": build.get("cpu", PINNED_VCPU),
         "busy_check": build.get("busy_check", True),
-        "arena_touch_mib": arena_touch_mib(check) if build.get("slot") == "v2" else None,
+        "arena_touch_mib": arena_touch_mib(check) if build.get("slot") in TOUCHED else None,
+        "v3": build.get("slot") == "v3",
     }
 
 
 def configs_of(build):
+    if build.get("slot") == "v3":
+        return v3_configs(build["peak_index_pages"])
     return FINAL_CONFIGS if is_final(build) else CONFIGS
 
 
@@ -148,24 +202,35 @@ def expected_of(build, name):
     return build["builds"][BY_NAME[name][1]] if is_final(build) else build
 
 
-def rounds_of(mode):
-    return LATENCY_ROUNDS if mode == "latency" else ROUNDS
+def rounds_of(mode, v3=False):
+    return LATENCY_ROUNDS if mode == "latency" and not v3 else ROUNDS
 
 
-def schedule(check, configs=CONFIGS, kind=None):
+def order_key(seed, rnd, name):
+    return hashlib.sha256(f"{seed}:{rnd}:{name}".encode()).hexdigest()
+
+
+def schedule(check, configs=CONFIGS, kind=None, seed=None, peak_index_pages=None):
+    """seed and peak_index_pages are those of a v3 slot (v3_environment())."""
     peak = check["r_a"]["peak_live_orders"]
-    touch = arena_touch_mib(check) if kind == "v2" else None
+    touch = arena_touch_mib(check) if kind in TOUCHED else None
     lines = []
     for r in range(ROUNDS + 1):
-        shift = (r - 1) % len(configs) if r > 0 else 0
-        for name, build, mode, levels in configs[shift:] + configs[:shift]:
-            if r > LATENCY_ROUNDS and mode == "latency":
+        if kind == "v3" and r > 0:
+            ordered = sorted(configs, key=lambda c: order_key(seed, r, c[0]))
+        else:
+            shift = (r - 1) % len(configs) if r > 0 else 0
+            ordered = configs[shift:] + configs[:shift]
+        for name, build, mode, levels in ordered:
+            if r > rounds_of(mode, kind == "v3"):
                 continue
             args = ["--mode", mode]
             if levels:
                 args += ["--levels", levels, "--peak", str(peak)]
                 if touch is not None:
                     args += ["--arena-touch", str(touch)]
+                if name in PAGED:
+                    args += ["--index", "paged", "--peak-pages", str(peak_index_pages)]
             lines.append(" ".join([str(r), name, build] + args))
     return lines
 
@@ -180,10 +245,33 @@ def throughput(run, check):
     return messages * hz(run) // run["cycles"]
 
 
-def invalid_reason(config, run, exit_status, check, expected, rules=None):
+def host_of(run_path):
+    """What scripts/bench_slot.sh v3 wrote beside a run: the control group's count of throttled
+    periods before and after it (None: the control group shows none) and the load average before
+    it, in hundredths. None if there is no such file."""
+    try:
+        with open(run_path + ".host") as f:
+            words = dict(line.split(None, 1) for line in f if line.strip())
+    except OSError:
+        return None
+
+    def count(key):
+        value = words.get(key, "").strip()
+        return int(value) if value.isdigit() else None
+
+    load = re.fullmatch(r"(\d+)\.(\d\d)", words.get("loadavg_1m", "").strip())
+    return {
+        "nr_throttled_before": count("nr_throttled_before"),
+        "nr_throttled_after": count("nr_throttled_after"),
+        "load_1m_hundredths": int(load[1]) * 100 + int(load[2]) if load else None,
+    }
+
+
+def invalid_reason(config, run, exit_status, check, expected, rules=None, host=None):
     """Why a run is invalid under section 6.7, or None if it is valid. expected is expected_of()'s,
-    rules rules_of()'s (default: vCPU 2, the busy check, no arena touch)."""
-    rules = rules or {"cpu": PINNED_VCPU, "busy_check": True, "arena_touch_mib": None}
+    rules rules_of()'s (default: vCPU 2, the busy check, no arena touch, not version 3), host
+    host_of()'s."""
+    rules = {"cpu": PINNED_VCPU, "busy_check": True, "arena_touch_mib": None, "v3": False} | (rules or {})
     if exit_status != 0 or run is None:
         return f"crashed or stopped: exit status {exit_status}"
     _, build, mode, levels = BY_NAME[config]
@@ -195,6 +283,17 @@ def invalid_reason(config, run, exit_status, check, expected, rules=None):
     got = {k: run["build"].get(k) for k in expected}
     if got != expected:
         return f"build {got} is not the slot's {expected}"
+    if rules["v3"]:
+        index = "paged" if config in PAGED else "open"
+        if levels and run.get("index") != index:
+            return f"ran the {run.get('index')} order index, not the {index} one"
+        if host is None:
+            return "no record of the control group's throttled periods"
+        before, after = host["nr_throttled_before"], host["nr_throttled_after"]
+        if (before is None) != (after is None):
+            return f"throttled periods read once only: {before} before, {after} after"
+        if before is not None and after != before:
+            return f"the control group's throttled periods went from {before} to {after}"
     if levels and rules["arena_touch_mib"] is not None:
         touched = run.get("memory", {}).get("arena_touch_bytes")
         if touched != rules["arena_touch_mib"] << 20:
@@ -232,7 +331,7 @@ def record(slot, check, rnd, config, attempt, run_path, exit_status):
         run = None
     build = load(os.path.join(slot, "build.json"))
     expected = expected_of(build, config)
-    reason = invalid_reason(config, run, exit_status, check, expected, rules_of(build, check))
+    reason = invalid_reason(config, run, exit_status, check, expected, rules_of(build, check), host_of(run_path))
     line = {
         "round": rnd,
         "config": config,
@@ -269,6 +368,7 @@ def summarise_config(name, entries, slot, check):
     mode = BY_NAME[name][2]
     build = load(os.path.join(slot, "build.json"))
     valid = {}
+    hosts = {}
     invalid = []
     for e in entries:
         path = os.path.join(slot, e["file"])
@@ -276,12 +376,15 @@ def summarise_config(name, entries, slot, check):
             run = load(path)
         except (OSError, ValueError):
             run = None
-        reason = invalid_reason(name, run, e["exit"], check, expected_of(build, name), rules_of(build, check))
+        host = host_of(path)
+        reason = invalid_reason(name, run, e["exit"], check, expected_of(build, name), rules_of(build, check), host)
         if reason is None and e["round"] not in valid:
             valid[e["round"]] = run
+            hosts[e["round"]] = host
         elif reason is not None:
             invalid.append({"round": e["round"], "attempt": e["attempt"], "reason": reason})
-    rounds = rounds_of(mode)
+    v3 = build.get("slot") == "v3"
+    rounds = rounds_of(mode, v3)
     out = {
         "mode": mode,
         "levels": BY_NAME[name][3],
@@ -303,7 +406,103 @@ def summarise_config(name, entries, slot, check):
         }
     for key in ("empty_region_p50_ns", "empty_region_p99_ns"):
         out[key] = figure([r["timer"][key] for r in runs])
+    if v3:
+        out["by_round"] = {str(r): round_figures(valid[r], check) for r in sorted(valid)}
+        loads = [hosts[r]["load_1m_hundredths"] for r in sorted(valid) if hosts[r]["load_1m_hundredths"] is not None]
+        out["load_1m_hundredths"] = figure(loads) if loads else None
+        out["throttled_periods_read"] = all(hosts[r]["nr_throttled_before"] is not None for r in valid)
     return out
+
+
+def round_figures(run, check):
+    """One valid round's figures that the paired comparisons of a v3 slot take."""
+    out = {"messages_per_second": throughput(run, check)}
+    if run["mode"] == "latency":
+        out["p50_ns"] = run["latency"]["all"]["p50_ns"]
+        out["p99_ns"] = run["latency"]["all"]["p99_ns"]
+    return out
+
+
+def signed_rank(differences):
+    """The Wilcoxon signed-rank test of paired differences, two-sided and exact: zero differences
+    are left out, equal absolute values share the mean of their ranks (kept doubled, so whole), and
+    p is the share of the 2^n sign assignments whose smaller rank sum is at most the one seen.
+    Integers only: p is p_numerator / p_denominator."""
+    d = sorted((x for x in differences if x != 0), key=abs)
+    n = len(d)
+    ranks = [0] * n  # twice the rank
+    i = 0
+    while i < n:
+        j = i
+        while j < n and abs(d[j]) == abs(d[i]):
+            j += 1
+        for k in range(i, j):
+            ranks[k] = i + j + 1  # twice the mean of ranks i+1 to j
+        i = j
+    total = sum(ranks)
+    plus = sum(r for x, r in zip(d, ranks, strict=True) if x > 0)
+    seen = min(plus, total - plus)
+    # The number of subsets of the ranks with each sum: the distribution of the positive rank sum.
+    ways = [1] + [0] * total
+    for r in ranks:
+        for s in range(total, r - 1, -1):
+            ways[s] += ways[s - r]
+    extreme = sum(w for s, w in enumerate(ways) if min(s, total - s) <= seen)
+    return {
+        "pairs": len(differences),
+        "nonzero": n,
+        "twice_rank_sum_positive": plus,
+        "twice_rank_sum_negative": total - plus,
+        "p_numerator": extreme,
+        "p_denominator": 1 << n,
+        "p_below_0_05": extreme * 20 < 1 << n,
+    }
+
+
+def compare_paged(configs):
+    """The paired comparisons of a v3 slot (PROTOCOL.md version 3, section 6.8): per figure, the
+    paged configuration's value minus the open one's in every round in which both are valid."""
+    out = []
+    for paged, opened, key in COMPARISONS:
+        entry = {"paged": paged, "open": opened, "figure": key}
+        a, b = configs.get(paged), configs.get(opened)
+        if not (a and b and a["figures"] and b["figures"]):
+            entry["note"] = "a configuration without figures takes no part"
+            out.append(entry)
+            continue
+        rounds = sorted(set(a["by_round"]) & set(b["by_round"]), key=int)
+        diffs = [a["by_round"][r][key] - b["by_round"][r][key] for r in rounds]
+        entry["rounds"] = [int(r) for r in rounds]
+        entry["paged_minus_open"] = diffs
+        entry["median_difference"] = median(diffs)
+        entry["test"] = signed_rank(diffs)
+        plus, minus = entry["test"]["twice_rank_sum_positive"], entry["test"]["twice_rank_sum_negative"]
+        entry["direction"] = "paged higher" if plus > minus else "paged lower" if minus > plus else "none"
+        out.append(entry)
+    return out
+
+
+def index_agreement(check, paged):
+    """I1 (PROTOCOL.md version 3, section 5.4): the report of `itchl3 check --index paged` against
+    the correctness run's. Returns (peak_index_pages, []) if they differ in nothing but the index's
+    name and the peak of pages, else (None, what differs)."""
+    a, b = json.loads(json.dumps(check)), json.loads(json.dumps(paged))
+    differs = []
+    if a["r_a"].get("index") != "open":
+        differs.append(f"the correctness run used the {a['r_a'].get('index')} index")
+    if b["r_a"].get("index") != "paged":
+        differs.append(f"the second run used the {b['r_a'].get('index')} index")
+    pages = b["r_a"].get("peak_index_pages")
+    if not isinstance(pages, int) or pages <= 0:
+        differs.append(f"peak_index_pages is {pages!r}")
+    for report in (a, b):
+        report["r_a"].pop("index", None)
+        report["r_a"].pop("peak_index_pages", None)
+    differs += [f"{key} differs" for key in sorted(set(a) | set(b)) if key != "r_a" and a.get(key) != b.get(key)]
+    differs += [
+        f"r_a.{key} differs" for key in sorted(set(a["r_a"]) | set(b["r_a"])) if a["r_a"].get(key) != b["r_a"].get(key)
+    ]
+    return (None, differs) if differs else (pages, [])
 
 
 def choose_alternative(configs, default, alternative):
@@ -360,6 +559,10 @@ def summary(slot, check):
         "runs": len(entries),
         "configs": configs,
     }
+    if build.get("slot") == "v3":
+        out["seed"] = build["seed"]
+        out["paged"] = "run" if build["peak_index_pages"] is not None else "not run"
+        out["comparisons"] = compare_paged(configs)
     if is_final(build):
         return out  # the final file runs the choices of section 6.8 and makes none
     out["choices"] = {
@@ -373,9 +576,17 @@ def summary(slot, check):
 def main(argv):
     kind = argv[-1] if argv[-1] in SLOT_KINDS else None
     n = len(argv) - (kind is not None)
+    if n == 3 and argv[1] == "schedule" and kind == "v3":
+        seed, pages = v3_environment()
+        print("\n".join(schedule(load(argv[2]), v3_configs(pages), kind, seed, pages)))
+        return 0
     if n == 3 and argv[1] == "schedule":
         print("\n".join(schedule(load(argv[2]), FINAL_CONFIGS if kind else CONFIGS, kind)))
         return 0
+    if len(argv) == 4 and argv[1] == "i1":
+        pages, differs = index_agreement(load(argv[2]), load(argv[3]))
+        print(json.dumps({"i1": "met", "peak_index_pages": pages} if not differs else {"i1": "not met", "differs": differs}))
+        return 1 if differs else 0
     if n == 4 and argv[1] == "build":
         with open(os.path.join(argv[2], "build.json"), "w") as f:
             json.dump(build_json(argv[3], kind), f, indent=1, sort_keys=True)
@@ -393,6 +604,8 @@ def main(argv):
             json.dump(result, f, indent=1, sort_keys=True)
             f.write("\n")
         shown = result.get("choices") or {k: c["valid_rounds"] for k, c in result["configs"].items()}
+        if "comparisons" in result:
+            shown = {"valid_rounds": shown, "comparisons": result["comparisons"]}
         print(json.dumps(shown, sort_keys=True))
         return 0
     print(__doc__, file=sys.stderr)

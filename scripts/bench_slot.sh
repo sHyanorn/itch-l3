@@ -1,8 +1,9 @@
 #!/bin/bash
 # The benchmark slots of the development file and of the final file (PROTOCOL.md sections 6.5 to
-# 6.8, TASKS.md M5).
+# 6.8, TASKS.md M5), of version 2 and of version 3.
 # Usage: scripts/bench_slot.sh SLOT_DIR INPUT CHECK_JSON NATIVE PACKED ZLIB WINDOWS_TXT
 #        scripts/bench_slot.sh final|v2 SLOT_DIR INPUT CHECK_JSON CLONE WINDOWS_TXT
+#        scripts/bench_slot.sh v3 SLOT_DIR INPUT CHECK_JSON CLONE PAGED_CHECK_JSON
 # Development file: NATIVE, PACKED and ZLIB are git clones of one commit, each built with the
 # native preset: as is, with -DITCHL3_DECODE_PACKED=ON, and with -DITCHL3_INFLATE_LIB=zlib;
 # clones at different commits are refused. Final file: CLONE is one git clone built with the
@@ -17,11 +18,18 @@
 # scripts/precheck.sh in tests; machine.txt names the precheck that ran. v2 runs the final file's
 # list as PROTOCOL.md version 2 section 6 says, pinned to vCPU $ITCHL3_CPU (default 2); on the
 # container of its section 10, PRECHECK=scripts/precheck_container.sh, ITCHL3_BUSY_CHECK=0 and
-# WINDOWS_TXT /dev/null.
+# WINDOWS_TXT /dev/null. v3 runs the list of PROTOCOL.md version 3 section 6 on a container, in
+# the order that $ITCHL3_SEED gives (required), with scripts/precheck_container.sh unless
+# $PRECHECK names another: PAGED_CHECK_JSON is the report of `itchl3 check --index paged` on
+# INPUT; SLOT_DIR/i1.json holds its comparison with CHECK_JSON, and the two configurations with
+# the paged index run only if it says met (a file that does not exist: not run). Beside every
+# run's JSON, FILE.host holds the control group's count of throttled periods before and after the
+# run ($CGROUP_DIR/cpu.stat, default /sys/fs/cgroup; "none" if it shows no count) and the load
+# average before it.
 set -euo pipefail
-usage() { sed -n '2,20p' "$0" >&2; exit 2; }
+usage() { sed -n '2,28p' "$0" >&2; exit 2; }
 declare -A CLONE BIN
-if [ "${1:-}" = final ] || [ "${1:-}" = v2 ]; then
+if [ "${1:-}" = final ] || [ "${1:-}" = v2 ] || [ "${1:-}" = v3 ]; then
   [ $# -eq 6 ] || usage
   KIND=("$1") SLOT=$2 INPUT=$3 CHECK=$4 WINDOWS=$6
   NAMES=(portable native)
@@ -35,8 +43,14 @@ else
   BIN=([native]=$4/build/native/itchl3 [packed]=$5/build/native/itchl3 [zlib]=$6/build/native/itchl3)
 fi
 CPU=2
-[ "${KIND[*]}" != v2 ] || CPU=${ITCHL3_CPU:-2}
+[ "${KIND[*]}" != v2 ] && [ "${KIND[*]}" != v3 ] || CPU=${ITCHL3_CPU:-2}
 HERE=$(cd "$(dirname "$0")" && pwd)
+if [ "${KIND[*]}" = v3 ]; then
+  PAGED_CHECK=$WINDOWS WINDOWS=/dev/null
+  PRECHECK=${PRECHECK:-$HERE/precheck_container.sh}
+  [[ ${ITCHL3_SEED:-} =~ ^[0-9]+$ ]] || { echo "bench_slot.sh: v3 needs ITCHL3_SEED, a whole number" >&2; exit 2; }
+  unset ITCHL3_PEAK_PAGES
+fi
 PRECHECK=${PRECHECK:-$HERE/precheck.sh}
 TOOLS=$(cd "$HERE/../tools" && pwd)
 summary() { python3 -I "$TOOLS/bench_summary.py" "$@"; }
@@ -52,6 +66,15 @@ for b in "${NAMES[@]:1}"; do
 done
 bash "$PRECHECK" "$SLOT" "$WINDOWS" || exit 3
 mkdir -p "$SLOT/runs"
+if [ "${KIND[*]}" = v3 ]; then
+  if [ ! -e "$PAGED_CHECK" ]; then
+    echo '{"i1": "not run"}' > "$SLOT/i1.json"
+  elif summary i1 "$CHECK" "$PAGED_CHECK" > "$SLOT/i1.json"; then
+    ITCHL3_PEAK_PAGES=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["peak_index_pages"])' "$SLOT/i1.json")
+    export ITCHL3_PEAK_PAGES
+  fi
+  cat "$SLOT/i1.json"
+fi
 summary build "$SLOT" "$COMMIT" "${KIND[@]}"
 
 {
@@ -61,6 +84,7 @@ summary build "$SLOT" "$COMMIT" "${KIND[@]}"
     echo "$b: ${CLONE[$b]} at $COMMIT"
   done
   echo "pinned to vCPU $CPU"
+  [ "${KIND[*]}" != v3 ] || echo "seed $ITCHL3_SEED, paged index peak pages: ${ITCHL3_PEAK_PAGES:-not run}"
   uname -srvmo
   gcc --version | head -1
   grep -m1 '^flags' /proc/cpuinfo
@@ -69,6 +93,16 @@ summary build "$SLOT" "$COMMIT" "${KIND[@]}"
 } > "$SLOT/machine.txt"
 
 summary schedule "$CHECK" "${KIND[@]}" > "$SLOT/schedule.txt"
+
+# The control group's count of throttled periods, or "none" (cgroup v2, then v1).
+throttled() {
+  local dir=${CGROUP_DIR:-/sys/fs/cgroup} f n
+  for f in "$dir/cpu.stat" "$dir/cpu/cpu.stat"; do
+    n=$(awk '$1 == "nr_throttled" { print $2 }' "$f" 2>/dev/null) || continue
+    if [ -n "$n" ]; then echo "$n"; return; fi
+  done
+  echo none
+}
 
 declare -A RERUNS ATTEMPT
 # Runs one configuration once; returns 0 if the run is valid (PROTOCOL.md 6.7).
@@ -79,8 +113,12 @@ run() {
   local out
   out="$SLOT/runs/r$(printf %02d "$round")-$name-${ATTEMPT[$key]}.json"
   local status=0
+  if [ "${KIND[*]}" = v3 ]; then
+    { echo "nr_throttled_before $(throttled)"; echo "loadavg_1m $(cut -d' ' -f1 /proc/loadavg)"; } > "$out.host"
+  fi
   taskset -c "$CPU" "${BIN[$build]}" bench "$INPUT" "$@" --out "$out" \
     < /dev/null 2> "$out.stderr" || status=$?
+  [ "${KIND[*]}" != v3 ] || echo "nr_throttled_after $(throttled)" >> "$out.host"
   summary record "$SLOT" "$CHECK" "$round" "$name" "${ATTEMPT[$key]}" "$out" "$status" < /dev/null
 }
 

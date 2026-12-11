@@ -30,6 +30,7 @@ CHECK = {
     "r_a": {"peak_live_orders": 300, "digests": DIGESTS},
 }
 COMMIT = "a" * 40
+V3_CHECK = dict(CHECK, file="/data/S112825-v50.txt.gz", r_a=dict(CHECK["r_a"], index="open"))
 LATENCY = {"count": 1000, "p50_ns": 30, "p90_ns": 40, "p99_ns": 900, "p99_9_ns": 2000, "p99_99_ns": 9000, "max_ns": 20000}
 
 
@@ -144,6 +145,166 @@ class V2(unittest.TestCase):
         busy = bs.rules_of({"slot": "v2", "cpu": 5, "busy_check": True}, check)
         self.assertIn("busy", bs.invalid_reason("handler-native", run, 0, check, expected, busy))
         self.assertIsNone(bs.invalid_reason("decode-native", run_json("decode") | {"vcpus": run["vcpus"]}, 0, check, expected, rules))
+
+
+class V3(unittest.TestCase):
+    """The slots of PROTOCOL.md version 3: the list of version 2 and the paged index, ten rounds of
+    every configuration in a seeded order, throttled runs invalid, paired comparisons."""
+
+    def test_every_configuration_runs_in_ten_rounds_ordered_by_the_seed(self):
+        configs = bs.v3_configs(7)
+        names = [c[0] for c in configs]
+        self.assertEqual(len(names), 10)
+        by_seed = {}
+        for seed in (1, 2):
+            lines = [line.split() for line in bs.schedule(V3_CHECK, configs, "v3", seed, 7)]
+            self.assertEqual(len(lines), 10 + 10 * 10)
+            by_round = {}
+            for line in lines:
+                by_round.setdefault(int(line[0]), []).append(line[1])
+            self.assertEqual(by_round[0], names)
+            for r in range(1, 11):
+                self.assertEqual(sorted(by_round[r]), sorted(names))
+                self.assertEqual(by_round[r], sorted(names, key=lambda n, r=r, seed=seed: bs.order_key(seed, r, n)))
+            by_seed[seed] = by_round
+        self.assertEqual(bs.order_key(1, 2, "handler-native")[:16], "25860d5767009862")
+        self.assertNotEqual(by_seed[1], by_seed[2])
+        self.assertGreater(len({tuple(by_seed[1][r]) for r in range(1, 11)}), 5)
+        paged = next(line for line in lines if line[1] == "latency-native-paged")
+        self.assertEqual(paged[2:], ["native", "--mode", "latency", "--levels", "sorted", "--peak", "300", "--arena-touch", "64", "--index", "paged", "--peak-pages", "7"])
+        opened = next(line for line in lines if line[1] == "latency-native")
+        self.assertNotIn("--index", opened)
+
+    def test_without_a_peak_of_pages_the_paged_configurations_are_left_out(self):
+        self.assertEqual(bs.v3_configs(None), bs.FINAL_CONFIGS)
+        lines = bs.schedule(V3_CHECK, bs.v3_configs(None), "v3", 1, None)
+        self.assertEqual(len(lines), 8 + 8 * 10)
+        self.assertFalse(any("paged" in line for line in lines))
+
+    def test_the_build_records_the_seed_and_the_peak_of_pages(self):
+        with mock.patch.dict(os.environ, {"ITCHL3_SEED": "3", "ITCHL3_PEAK_PAGES": "41", "ITCHL3_CPU": "1"}):
+            b = bs.build_json(COMMIT, "v3")
+        self.assertEqual((b["slot"], b["seed"], b["peak_index_pages"], b["cpu"]), ("v3", 3, 41, 1))
+        self.assertEqual(len(bs.configs_of(b)), 10)
+        with mock.patch.dict(os.environ, {"ITCHL3_SEED": "3"}, clear=True):
+            b = bs.build_json(COMMIT, "v3")
+        self.assertIsNone(b["peak_index_pages"])
+        self.assertEqual(bs.configs_of(b), bs.FINAL_CONFIGS)
+        for env in ({}, {"ITCHL3_SEED": "x"}, {"ITCHL3_SEED": "1", "ITCHL3_PEAK_PAGES": "0"}):
+            with mock.patch.dict(os.environ, env, clear=True), self.assertRaises(ValueError):
+                bs.build_json(COMMIT, "v3")
+
+    def test_a_run_is_checked_for_its_order_index_and_for_throttled_periods(self):
+        rules = bs.rules_of({"slot": "v3", "cpu": 2, "busy_check": False}, V3_CHECK)
+        expected = bs.slot_build(COMMIT)
+        host = {"nr_throttled_before": 4, "nr_throttled_after": 4, "load_1m_hundredths": 783}
+        run = run_json("handler", "sorted")
+        run["memory"] = {"arena_touch_bytes": 64 << 20}
+        run["index"] = "open"
+
+        def reason(config, host=host):
+            return bs.invalid_reason(config, run, 0, V3_CHECK, expected, rules, host)
+
+        self.assertIsNone(reason("handler-native"))
+        self.assertIn("ran the open order index, not the paged one", reason("handler-native-paged"))
+        run["index"] = "paged"
+        self.assertIsNone(reason("handler-native-paged"))
+        self.assertIn("ran the paged order index, not the open one", reason("handler-native"))
+        self.assertIn("went from 4 to 5", reason("handler-native-paged", dict(host, nr_throttled_after=5)))
+        self.assertIn("no record", reason("handler-native-paged", None))
+        self.assertIn("read once only", reason("handler-native-paged", dict(host, nr_throttled_after=None)))
+        unseen = dict(host, nr_throttled_before=None, nr_throttled_after=None)
+        self.assertIsNone(reason("handler-native-paged", unseen))
+        # A decode run has no index; throttling voids it all the same.
+        decode = run_json("decode")
+        self.assertIsNone(bs.invalid_reason("decode-native", decode, 0, V3_CHECK, expected, rules, host))
+        self.assertIn("went from", bs.invalid_reason("decode-native", decode, 0, V3_CHECK, expected, rules, dict(host, nr_throttled_after=9)))
+
+    def test_the_host_record_beside_a_run(self):
+        with tempfile.TemporaryDirectory() as d:
+            run = os.path.join(d, "r.json")
+            self.assertIsNone(bs.host_of(run))
+            with open(run + ".host", "w") as f:
+                f.write("nr_throttled_before 12\nloadavg_1m 7.83\nnr_throttled_after 13\n")
+            self.assertEqual(bs.host_of(run), {"nr_throttled_before": 12, "nr_throttled_after": 13, "load_1m_hundredths": 783})
+            with open(run + ".host", "w") as f:
+                f.write("nr_throttled_before none\nloadavg_1m 0.05\nnr_throttled_after none\n")
+            self.assertEqual(bs.host_of(run), {"nr_throttled_before": None, "nr_throttled_after": None, "load_1m_hundredths": 5})
+
+    def test_the_signed_rank_test_is_exact_and_two_sided(self):
+        # Ten differences of one sign: only the two extreme sign assignments of 1,024 reach it.
+        t = bs.signed_rank(list(range(1, 11)))
+        self.assertEqual((t["p_numerator"], t["p_denominator"], t["p_below_0_05"]), (2, 1024, True))
+        self.assertEqual((t["twice_rank_sum_positive"], t["twice_rank_sum_negative"]), (110, 0))
+        # Eight pairs, the second smallest negative: rank sums 34 and 2; sums of at most 2 arise
+        # from {}, {1} and {2}, so p = 6/256.
+        t = bs.signed_rank([1, -2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual((t["twice_rank_sum_negative"], t["p_numerator"], t["p_denominator"]), (4, 6, 256))
+        self.assertTrue(t["p_below_0_05"])
+        # Five pairs cannot reach 0.05: 2/32.
+        t = bs.signed_rank([-1, -2, -3, -4, -5])
+        self.assertEqual((t["p_numerator"], t["p_denominator"], t["p_below_0_05"]), (2, 32, False))
+        # Zero differences are left out; equal sizes share their ranks: 3, -3, 5, 5 rank 1.5, 1.5,
+        # 3.5, 3.5.
+        t = bs.signed_rank([0, 0, 3, -3, 5, 5])
+        self.assertEqual((t["pairs"], t["nonzero"]), (6, 4))
+        self.assertEqual((t["twice_rank_sum_positive"], t["twice_rank_sum_negative"]), (17, 3))
+        self.assertEqual((t["p_numerator"], t["p_denominator"]), (6, 16))
+        # Mixed signs of equal weight.
+        t = bs.signed_rank([1, -1, 2, -2])
+        self.assertEqual((t["p_numerator"], t["p_denominator"], t["p_below_0_05"]), (16, 16, False))
+        t = bs.signed_rank([])
+        self.assertEqual((t["nonzero"], t["p_numerator"], t["p_denominator"], t["p_below_0_05"]), (0, 1, 1, False))
+
+    def test_the_comparisons_pair_the_rounds_in_which_both_are_valid(self):
+        def config(values, key="messages_per_second"):
+            return {"figures": True, "by_round": {str(r): {key: v, "p50_ns": v, "p99_ns": v} for r, v in values.items()}}
+
+        configs = {
+            "handler-native": config({r: 100 for r in range(1, 11)}),
+            "handler-native-paged": config({r: 100 + r for r in range(2, 11)}),
+            "latency-native": config({r: 50 for r in range(1, 11)}),
+            "latency-native-paged": config({r: 50 - r for r in range(1, 11)}),
+        }
+        handler, p50, p99 = bs.compare_paged(configs)
+        self.assertEqual(handler["rounds"], list(range(2, 11)))
+        self.assertEqual(handler["paged_minus_open"], list(range(2, 11)))
+        self.assertEqual((handler["direction"], handler["median_difference"]), ("paged higher", 6))
+        self.assertEqual((handler["test"]["p_numerator"], handler["test"]["p_denominator"]), (2, 512))
+        self.assertEqual((p50["direction"], p99["direction"]), ("paged lower", "paged lower"))
+        configs["latency-native-paged"]["figures"] = False
+        self.assertEqual([("note" in c) for c in bs.compare_paged(configs)], [False, True, True])
+        del configs["handler-native-paged"]
+        self.assertIn("note", bs.compare_paged(configs)[0])
+
+    def test_i1_is_met_only_if_the_reports_differ_in_the_index_alone(self):
+        paged = dict(V3_CHECK, r_a=dict(V3_CHECK["r_a"], index="paged", peak_index_pages=9))
+        self.assertEqual(bs.index_agreement(V3_CHECK, paged), (9, []))
+        self.assertEqual(V3_CHECK["r_a"]["index"], "open")  # the reports are not changed
+        other = copy.deepcopy(paged)
+        other["r_a"]["digests"][2]["digest"] = "0" * 16
+        other["messages"] += 1
+        self.assertEqual(bs.index_agreement(V3_CHECK, other), (None, ["messages differs", "r_a.digests differs"]))
+        self.assertEqual(bs.index_agreement(V3_CHECK, V3_CHECK)[0], None)
+        self.assertIn("the second run used the open index", bs.index_agreement(V3_CHECK, V3_CHECK)[1])
+        self.assertIn("the correctness run used the paged index", bs.index_agreement(paged, paged)[1])
+        missing = copy.deepcopy(paged)
+        del missing["r_a"]["peak_index_pages"]
+        self.assertEqual(bs.index_agreement(V3_CHECK, missing), (None, ["peak_index_pages is None"]))
+
+    def test_the_command_i1_prints_the_verdict(self):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            paged = dict(V3_CHECK, r_a=dict(V3_CHECK["r_a"], index="paged", peak_index_pages=9))
+            for name, report in (("check.json", V3_CHECK), ("paged.json", paged), ("bad.json", dict(paged, stream_bytes=1))):
+                paths.append(os.path.join(d, name))
+                with open(paths[-1], "w") as f:
+                    json.dump(report, f)
+            script = os.path.join(ROOT, "tools", "bench_summary.py")
+            p = subprocess.run([sys.executable, script, "i1", paths[0], paths[1]], capture_output=True, text=True, check=False)
+            self.assertEqual((p.returncode, json.loads(p.stdout)), (0, {"i1": "met", "peak_index_pages": 9}))
+            p = subprocess.run([sys.executable, script, "i1", paths[0], paths[2]], capture_output=True, text=True, check=False)
+            self.assertEqual((p.returncode, json.loads(p.stdout)), (1, {"i1": "not met", "differs": ["stream_bytes differs"]}))
 
 
 class Validity(unittest.TestCase):
@@ -283,7 +444,8 @@ class Choices(unittest.TestCase):
 
 FAKE = r'''#!/usr/bin/env python3
 # A stand-in for itchl3 bench: writes a fixed report, slower for map and faster for array;
-# FAKE_FAIL_AT=NAME:N makes the Nth run of NAME invalid, FAKE_ALWAYS_FAIL=NAME every run crash.
+# FAKE_FAIL_AT=NAME:N makes the Nth run of NAME invalid, FAKE_ALWAYS_FAIL=NAME every run crash,
+# FAKE_THROTTLE_AT=NAME:N the Nth run of NAME add a throttled period to $CGROUP_DIR/cpu.stat.
 import json, os, sys
 args = sys.argv[1:]
 opt = {args[i]: args[i + 1] for i in range(2, len(args) - 1, 2)}
@@ -301,7 +463,11 @@ if mode == "inflate":
     run.pop("messages", None)
 if "--arena-touch" in opt:
     run["memory"] = {"arena_touch_bytes": int(opt["--arena-touch"]) << 20}
-name = mode + "-" + (levels or "")
+if levels:
+    run["index"] = opt.get("--index", "open")
+    if run["index"] == "paged":
+        run["cycles"] = cycles - 1000 * int(opt["--peak-pages"])
+name = mode + "-" + (levels or "") + ("-paged" if opt.get("--index") == "paged" else "")
 count = os.path.join(os.environ["FAKE_STATE"], name)
 n = 1
 if os.path.exists(count):
@@ -313,6 +479,12 @@ if os.environ.get("FAKE_FAIL_AT") == "%%s:%%d" %% (name, n):
     run["digests"] = []
 if os.environ.get("FAKE_ALWAYS_FAIL") == name:
     sys.exit(3)
+if os.environ.get("FAKE_THROTTLE_AT") == "%%s:%%d" %% (name, n):
+    stat = os.path.join(os.environ["CGROUP_DIR"], "cpu.stat")
+    with open(stat) as f:
+        count = int(f.read().split()[1])
+    with open(stat, "w") as f:
+        f.write("nr_throttled %%d\n" %% (count + 1))
 with open(opt["--out"], "w") as f:
     json.dump(run, f)
 '''
@@ -365,11 +537,11 @@ class Slot(unittest.TestCase):
         with open(self.precheck, "w") as f:
             f.write('mkdir -p "$1"; echo "stand-in $PRECHECK_RESULT" >> "$1/precheck.txt"\n[ "$PRECHECK_RESULT" = PASS ]\n')
 
-    def run_slot(self, result="PASS", final=False, kind="final", **env):
+    def run_slot(self, result="PASS", final=False, kind="final", last=None, **env):
         slot = os.path.join(self.dir, "slot")
         e = dict(os.environ, FAKE_STATE=os.path.join(self.dir, "state"))
         e.update(PRECHECK=self.precheck, PRECHECK_RESULT=result, **env)
-        windows = os.path.join(self.dir, "windows.txt")
+        windows = last or os.path.join(self.dir, "windows.txt")
         script = os.path.join(ROOT, "scripts", "bench_slot.sh")
         if final:
             args = ["bash", script, kind, slot, self.input, self.check, self.final_clone(), windows]
@@ -409,9 +581,9 @@ class Slot(unittest.TestCase):
         self.assertIn("zlib is at", p.stderr)
         self.assertFalse(os.path.exists(os.path.join(self.dir, "slot")))
 
-    def slot(self, final=False, kind="final", **env):
+    def slot(self, final=False, kind="final", last=None, **env):
         slot = os.path.join(self.dir, "slot")
-        p = self.run_slot(final=final, kind=kind, **env)
+        p = self.run_slot(final=final, kind=kind, last=last, **env)
         self.assertEqual(p.returncode, 0, p.stderr)
         with open(os.path.join(slot, "runs.jsonl")) as f:
             runs = [json.loads(line) for line in f]
@@ -480,6 +652,98 @@ class Slot(unittest.TestCase):
             self.assertIn("--arena-touch 64", f.read())
         with open(os.path.join(self.dir, "slot", "build.json")) as f:
             self.assertEqual(json.load(f)["slot"], "v2")
+
+    def v3_files(self, paged=True, throttled="nr_throttled 7\n"):
+        """The check reports of a v3 slot and a stand-in control group; returns the environment."""
+        check = dict(CHECK, file="/data/S112825-v50.txt.gz", r_a=dict(CHECK["r_a"], index="open"))
+        with open(self.check, "w") as f:
+            json.dump(check, f)
+        self.paged = os.path.join(self.dir, "paged.json")
+        if paged:
+            with open(self.paged, "w") as f:
+                json.dump(dict(check, r_a=dict(check["r_a"], index="paged", peak_index_pages=3)), f)
+        cgroup = os.path.join(self.dir, "cgroup")
+        os.makedirs(cgroup)
+        if throttled:
+            with open(os.path.join(cgroup, "cpu.stat"), "w") as f:
+                f.write(throttled)
+        return {"ITCHL3_SEED": "1", "CGROUP_DIR": cgroup}
+
+    def test_a_v3_slot_runs_ten_rounds_of_ten_configurations_and_compares_the_paged_index(self):
+        env = self.v3_files()
+        runs, summary = self.slot(final=True, kind="v3", last=self.paged, **env)
+        self.assertEqual(len(runs), 10 + 10 * 10)
+        self.assertTrue(all(r["valid"] for r in runs))
+        self.assertEqual(len(summary["configs"]), 10)
+        self.assertTrue(all(c["figures"] and c["rounds"] == c["valid_rounds"] == 10 for c in summary["configs"].values()))
+        self.assertTrue(all(c["throttled_periods_read"] for c in summary["configs"].values()))
+        slot = os.path.join(self.dir, "slot")
+        with open(os.path.join(slot, "i1.json")) as f:
+            self.assertEqual(json.load(f), {"i1": "met", "peak_index_pages": 3})
+        with open(os.path.join(slot, "build.json")) as f:
+            build = json.load(f)
+        self.assertEqual((build["slot"], build["seed"], build["peak_index_pages"]), ("v3", 1, 3))
+        with open(os.path.join(slot, "schedule.txt")) as f:
+            schedule = f.read()
+        self.assertIn("handler-native-paged native --mode handler --levels sorted --peak 300 --arena-touch 64 --index paged --peak-pages 3", schedule)
+        with open(os.path.join(slot, "runs", "r01-handler-native-1.json.host")) as f:
+            self.assertRegex(f.read(), r"\Anr_throttled_before 7\nloadavg_1m \d+\.\d\d\nnr_throttled_after 7\n\Z")
+        # The stand-in's paged run takes 3,000 cycles fewer in every round.
+        handler, p50, p99 = summary["comparisons"]
+        self.assertEqual((handler["paged"], handler["open"], handler["figure"]), ("handler-native-paged", "handler-native", "messages_per_second"))
+        self.assertEqual(handler["rounds"], list(range(1, 11)))
+        self.assertEqual(handler["direction"], "paged higher")
+        self.assertEqual((handler["test"]["p_numerator"], handler["test"]["p_denominator"]), (2, 1024))
+        self.assertTrue(handler["test"]["p_below_0_05"])
+        self.assertEqual((p50["direction"], p99["direction"]), ("none", "none"))
+        self.assertEqual(p99["test"]["nonzero"], 0)
+        self.assertFalse(p99["test"]["p_below_0_05"])
+        self.assertEqual((summary["seed"], summary["paged"]), (1, "run"))
+
+    def test_a_v3_slot_without_the_paged_report_or_with_one_that_differs_runs_the_open_index_only(self):
+        env = self.v3_files(paged=False)
+        runs, summary = self.slot(final=True, kind="v3", last=self.paged, **env)
+        self.assertEqual(len(runs), 8 + 8 * 10)
+        self.assertEqual(summary["paged"], "not run")
+        self.assertTrue(all("note" in c for c in summary["comparisons"]))
+        with open(os.path.join(self.dir, "slot", "i1.json")) as f:
+            self.assertEqual(json.load(f), {"i1": "not run"})
+        shutil.rmtree(os.path.join(self.dir, "slot"))
+        shutil.rmtree(os.path.join(self.dir, "cgroup"))
+        env = self.v3_files()
+        with open(self.paged) as f:
+            paged = json.load(f)
+        paged["r_a"]["digests"][0]["digest"] = "f" * 16
+        with open(self.paged, "w") as f:
+            json.dump(paged, f)
+        runs, summary = self.slot(final=True, kind="v3", last=self.paged, **env)
+        self.assertEqual(len(runs), 8 + 8 * 10)
+        with open(os.path.join(self.dir, "slot", "i1.json")) as f:
+            self.assertEqual(json.load(f), {"i1": "not met", "differs": ["r_a.digests differs"]})
+
+    def test_a_throttled_run_of_a_v3_slot_is_invalid_and_repeated(self):
+        env = self.v3_files()
+        runs, summary = self.slot(final=True, kind="v3", last=self.paged, FAKE_THROTTLE_AT="latency-sorted-paged:3", **env)
+        failed = [(r["config"], r["attempt"], r["reason"]) for r in runs if not r["valid"]]
+        self.assertEqual(failed, [("latency-native-paged", 1, "the control group's throttled periods went from 7 to 8")])
+        self.assertEqual(len(runs), 10 + 10 * 10 + 1)
+        self.assertEqual(summary["configs"]["latency-native-paged"]["valid_rounds"], 10)
+
+    def test_a_v3_slot_on_a_control_group_without_the_count_records_that(self):
+        env = self.v3_files(throttled="")
+        runs, summary = self.slot(final=True, kind="v3", last=self.paged, **env)
+        self.assertTrue(all(r["valid"] for r in runs))
+        self.assertFalse(any(c["throttled_periods_read"] for c in summary["configs"].values()))
+        with open(os.path.join(self.dir, "slot", "runs", "r01-handler-native-1.json.host")) as f:
+            self.assertIn("nr_throttled_before none\n", f.read())
+
+    def test_a_v3_slot_needs_a_seed(self):
+        env = self.v3_files()
+        del env["ITCHL3_SEED"]
+        p = self.run_slot(final=True, kind="v3", last=self.paged, **env)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn("ITCHL3_SEED", p.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "slot")))
 
     def test_a_portable_run_with_the_native_flags_is_invalid_in_the_final_files_slot(self):
         clone = self.final_clone()
