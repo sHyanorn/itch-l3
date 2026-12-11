@@ -1,0 +1,207 @@
+"""scripts/fetch.sh held-out-v3 against a stubbed `curl`: the tag it needs, the order of its
+requests and the check of the .done file. The script under test is a copy in a repository of its
+own whose only change is the size of the data file, so that the stub can serve a small one.
+scripts/martinobdl.sh on a file with the name of the held-out file of 2025-11-28, in a repository
+of its own too, so that no test writes this repository's run logs."""
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+NAME = "S112825-v50.txt.gz"
+DONE = "S112825-v50.txt.done"
+DATA = b"\x1f\x8b" + bytes(range(256)) * 4
+
+STUB_CURL = r"""#!/bin/bash
+# Serves $STUB_DATA for the data file, $STUB_DONE with status $STUB_DONE_STATUS for the .done file
+# and 404 for the .md5sum file; appends each URL to $STUB_LOG.
+out= url=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output) out=$2; shift 2 ;;
+    --write-out | --proto | --max-filesize) shift 2 ;;
+    --*) shift ;;
+    *) url=$1; shift ;;
+  esac
+done
+echo "$url" >> "$STUB_LOG"
+case "$url" in
+  *.md5sum) printf 'not found' > "$out"; printf 404 ;;
+  *.done) [ "$STUB_DONE_STATUS" != 200 ] || cp "$STUB_DONE" "$out"; printf '%s' "$STUB_DONE_STATUS" ;;
+  *) cp "$STUB_DATA" "$out"; printf 200 ;;
+esac
+"""
+
+
+class FetchHeldOutV3(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.repo = self.path("repo")
+        os.makedirs(os.path.join(self.repo, "scripts"))
+        with open(os.path.join(REPO, "scripts", "fetch.sh")) as f:
+            script = f.read()
+        self.assertEqual(script.count("SIZE=4735308661\n"), 1)
+        with open(os.path.join(self.repo, "scripts", "fetch.sh"), "w") as f:
+            f.write(script.replace("SIZE=4735308661\n", f"SIZE={len(DATA)}\n"))
+        self.git("init", "--quiet")
+        self.git("add", "scripts/fetch.sh")
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "fetch")
+        os.makedirs(self.path("bin"))
+        with open(self.path("bin", "curl"), "w") as f:
+            f.write(STUB_CURL)
+        os.chmod(self.path("bin", "curl"), 0o755)
+        with open(self.path("data"), "wb") as f:
+            f.write(DATA)
+        self.out = self.path("held-out-v3")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def path(self, *parts):
+        return os.path.join(self.dir.name, *parts)
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
+
+    def fetch(self, done, status="200", tagged=True):
+        """Runs the script; returns its exit status, the URLs it requested and what it left."""
+        if tagged:
+            self.git("tag", "--force", "protocol-v3")
+        with open(self.path("done"), "wb") as f:
+            f.write(done)
+        env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
+                   ITCH_HELD_OUT_V3=self.out, STUB_LOG=self.path("log"),
+                   STUB_DATA=self.path("data"), STUB_DONE=self.path("done"), STUB_DONE_STATUS=status)
+        r = subprocess.run(["bash", os.path.join(self.repo, "scripts", "fetch.sh"), "held-out-v3"],
+                           env=env, capture_output=True, text=True, check=False)
+        urls = []
+        if os.path.exists(self.path("log")):
+            with open(self.path("log")) as f:
+                urls = [line.rsplit("/", 1)[1].strip() for line in f]
+        left = sorted(os.listdir(self.out)) if os.path.isdir(self.out) else []
+        return r.returncode, urls, left
+
+    def record(self):
+        with open(os.path.join(self.out, NAME + ".fetch.txt")) as f:
+            return dict(line.rstrip("\n").split(": ", 1) for line in f)
+
+    def test_the_size_and_name_are_those_of_the_guard(self):
+        with open(os.path.join(REPO, "include", "itchl3", "guard.hpp")) as f:
+            self.assertIn('{"' + NAME + '", {4\'735\'308\'661, std::nullopt}}', f.read())
+        with open(os.path.join(REPO, "scripts", "fetch.sh")) as f:
+            self.assertIsNotNone(re.search(r"NAME=" + re.escape(NAME) + r"\n.*\n\s+SIZE=4735308661\n", f.read()))
+
+    def test_nothing_is_requested_before_the_tag_protocol_v3(self):
+        status, urls, left = self.fetch(b"", tagged=False)
+        self.assertEqual((status, urls, left), (1, [], []))
+
+    def test_the_done_file_is_requested_first_and_a_stated_sha256_must_match(self):
+        sha = hashlib.sha256(DATA).hexdigest()
+        status, urls, left = self.fetch(sha.upper().encode() + b"\r\n")
+        self.assertEqual(status, 0)
+        self.assertEqual(urls, [DONE, NAME + ".md5sum", NAME])
+        self.assertEqual(left, [DONE, NAME, NAME + ".fetch.txt"])
+        r = self.record()
+        self.assertEqual((r["done"], r["done_digests"], r["sha256"]), ("match", sha, sha))
+        self.assertEqual((r["done_bytes"], r["done_http_status"], r["md5sum_http_status"]),
+                         ("66", "200", "404"))
+        self.assertEqual(r["done_sha256"], hashlib.sha256(sha.upper().encode() + b"\r\n").hexdigest())
+
+    def test_a_stated_md5_must_match(self):
+        md5 = hashlib.md5(DATA).hexdigest()
+        status, _, left = self.fetch(md5.encode() + b"  " + NAME.encode() + b"\n")
+        self.assertEqual((status, left), (0, [DONE, NAME, NAME + ".fetch.txt"]))
+        self.assertEqual(self.record()["done"], "match")
+
+    def test_a_download_whose_done_digest_differs_is_deleted(self):
+        for other in (hashlib.sha256(DATA + b"x").hexdigest(), hashlib.md5(DATA + b"x").hexdigest()):
+            shutil.rmtree(self.out, ignore_errors=True)
+            if os.path.exists(self.path("log")):
+                os.remove(self.path("log"))
+            status, urls, left = self.fetch(other.encode() + b"\n")
+            self.assertEqual((status, urls, left), (1, [DONE, NAME + ".md5sum", NAME], []), other)
+
+    def test_one_digest_that_differs_among_two_deletes_the_download(self):
+        both = hashlib.sha256(DATA).hexdigest() + " " + hashlib.md5(DATA + b"x").hexdigest()
+        status, _, left = self.fetch(both.encode())
+        self.assertEqual((status, left), (1, []))
+
+    def test_a_done_file_without_a_digest_is_recorded(self):
+        status, _, left = self.fetch(b"transfer complete 2025-11-28\n")
+        self.assertEqual((status, left), (0, [DONE, NAME, NAME + ".fetch.txt"]))
+        r = self.record()
+        self.assertEqual((r["done"], r["done_digests"]), ("no digest stated", "none"))
+
+    def test_without_the_done_file_the_data_file_is_not_requested(self):
+        status, urls, left = self.fetch(b"", status="404")
+        self.assertEqual((status, urls, left), (1, [DONE], []))
+
+
+class MartinobdlHeldOutV3(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.repo = os.path.join(self.dir.name, "repo")
+        for part in (("scripts", "martinobdl.sh"), ("include", "itchl3", "guard.hpp")):
+            os.makedirs(os.path.join(self.repo, *part[:-1]))
+            shutil.copy(os.path.join(REPO, *part), os.path.join(self.repo, *part))
+        self.git("init", "--quiet")
+        self.git("add", ".")
+        self.git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "scripts")
+        self.git("tag", "protocol-freeze")
+        self.git("tag", "protocol-v2")
+        self.data = os.path.join(self.dir.name, "data")
+        os.makedirs(self.data)
+        self.log = os.path.join(self.repo, "bench-results", "held-out-v3", "runs.jsonl")
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def git(self, *args):
+        subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
+
+    def run_script(self, name, *flags):
+        """With `false` for both binaries: nothing is read, each run ends with status 1."""
+        path = os.path.join(self.data, name)
+        with open(path, "wb") as f:
+            f.write(DATA)
+        return subprocess.run(
+            ["bash", os.path.join(self.repo, "scripts", "martinobdl.sh"), *flags, "false", "false",
+             path, os.path.join(self.data, "out"), "SYM"], capture_output=True, text=True, check=False)
+
+    def test_the_file_of_20251128_needs_the_tag_protocol_v3(self):
+        r = self.run_script(NAME, "--drop-o")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("lacks the tag protocol-v3", r.stderr)
+        self.assertFalse(os.path.exists(os.path.join(self.data, "out")))
+        self.assertFalse(os.path.exists(os.path.join(self.repo, "bench-results")))
+
+    def test_with_the_tag_its_runs_go_to_the_run_log_of_v3(self):
+        self.git("tag", "protocol-v3")
+        r = self.run_script(NAME, "--drop-o")
+        self.assertEqual(r.returncode, 1)  # `false` stands for the binaries
+        with open(self.log) as f:
+            start, end = (json.loads(line) for line in f)
+        self.assertEqual(start["command"][:2], ["scripts/martinobdl.sh", "--drop-o"])
+        self.assertEqual([os.path.basename(o["path"]) for o in end["outputs"]],
+                         ["martinobdl-runs.jsonl", "inflate-drop.json", "raw.itch_SYM_book_5.csv",
+                          "raw.itch_SYM_message.csv"])
+        self.assertEqual(os.listdir(os.path.join(self.repo, "bench-results")), ["held-out-v3"])
+
+    def test_another_file_is_not_logged(self):
+        r = self.run_script("other.gz")
+        self.assertEqual(r.returncode, 1)
+        self.assertFalse(os.path.exists(os.path.join(self.repo, "bench-results")))
+        with open(os.path.join(self.data, "out", "martinobdl-runs.jsonl")) as f:
+            self.assertEqual(json.loads(f.read())["processed"], None)
+
+
+if __name__ == "__main__":
+    unittest.main()

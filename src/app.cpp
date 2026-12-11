@@ -8,11 +8,14 @@
 #include <filesystem>
 #include <memory>
 #include <optional>
+#include <string_view>
 
 #include "itchl3/bench.hpp"
 #include "itchl3/check.hpp"
 #include "itchl3/dump.hpp"
+#include "itchl3/frame_reader.hpp"
 #include "itchl3/gzip_reader.hpp"
+#include "itchl3/json.hpp"
 
 namespace itchl3 {
 
@@ -20,10 +23,14 @@ namespace {
 
 constexpr const char* kUsage =
     "usage: itchl3 check FILE [--out PATH] [--market Q|B] [--levels map|sorted|array]\n"
-    "                     [--index open|paged]\n"
+    "                     [--index open|paged] [--index-pages N]\n"
     "       itchl3 dump FILE --symbols S1,S2,... --out DIR [--depth N] [--market Q|B]\n"
-    "                     [--levels map|sorted|array] [--index open|paged]\n"
-    "       itchl3 inflate FILE --out PATH\n"
+    "                     [--levels map|sorted|array] [--index open|paged] [--index-pages N]\n"
+    "                     (--index-pages, the pages the paged index may hold, needs --index "
+    "paged)\n"
+    "       itchl3 inflate FILE --out PATH [--drop O]\n"
+    "                     (--drop O leaves the frames of type O out of the copy and prints their\n"
+    "                     count)\n"
     "       itchl3 bench FILE --mode inflate|decode|handler|latency|handler-memory|book\n"
     "                      --out PATH [--peak N] [--levels map|sorted|array] [--arena-touch MIB]\n"
     "                      [--index open|paged] [--peak-pages N] [--market Q|B]\n"
@@ -44,6 +51,8 @@ struct Args {
   IndexKind index = IndexKind::kOpen;
   bool index_given = false;
   std::optional<std::uint32_t> peak_pages;
+  std::optional<std::uint32_t> index_pages;  // check and dump: the paged index's capacity
+  bool drop_o = false;                       // inflate: leave out the frames of type O
   std::vector<std::string> symbols;
   std::size_t depth = 5;
   std::optional<BenchMode> mode;
@@ -65,6 +74,16 @@ std::vector<std::string> split(const std::string& s) {
   }
   parts.push_back(s.substr(start));
   return parts;
+}
+
+// A count of index pages, from 1 to the paged index's limit.
+std::optional<std::uint32_t> parse_pages(const std::string& v) {
+  if (v.empty() || v.size() > 10 || v.find_first_not_of("0123456789") != std::string::npos) {
+    return std::nullopt;
+  }
+  const std::uint64_t pages = std::stoull(v);
+  if (pages < 1 || pages > PagedOrderIndex::kMaxPages) return std::nullopt;
+  return static_cast<std::uint32_t>(pages);
 }
 
 std::optional<Args> parse(const std::vector<std::string>& args) {
@@ -101,13 +120,14 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
       }
       a.index_given = true;
     } else if (args[i] == "--peak-pages" && has_value) {
-      const std::string& v = args[++i];
-      if (v.empty() || v.size() > 10 || v.find_first_not_of("0123456789") != std::string::npos) {
-        return std::nullopt;
-      }
-      const std::uint64_t pages = std::stoull(v);
-      if (pages < 1 || pages > PagedOrderIndex::kMaxPages) return std::nullopt;
-      a.peak_pages = static_cast<std::uint32_t>(pages);
+      a.peak_pages = parse_pages(args[++i]);
+      if (!a.peak_pages) return std::nullopt;
+    } else if (args[i] == "--index-pages" && has_value) {
+      a.index_pages = parse_pages(args[++i]);
+      if (!a.index_pages) return std::nullopt;
+    } else if (args[i] == "--drop" && has_value && args[i + 1] == "O") {
+      ++i;
+      a.drop_o = true;
     } else if (args[i] == "--mode" && has_value) {
       const std::string& v = args[++i];
       for (const BenchMode m : {BenchMode::kInflate, BenchMode::kDecode, BenchMode::kHandler,
@@ -159,6 +179,11 @@ std::optional<Args> parse(const std::vector<std::string>& args) {
     return std::nullopt;
   }
   if (a.command == "inflate" && a.index_given) return std::nullopt;
+  if (a.command != "inflate" && a.drop_o) return std::nullopt;
+  if (a.index_pages &&
+      !((a.command == "check" || a.command == "dump") && a.index == IndexKind::kPaged)) {
+    return std::nullopt;
+  }
   if (a.command != "check" && a.command != "inflate" && a.command != "dump" &&
       a.command != "bench") {
     return std::nullopt;
@@ -188,18 +213,28 @@ void write_all(std::FILE* f, const void* data, std::size_t size, const std::stri
   if (std::fwrite(data, 1, size, f) != size) throw std::runtime_error("cannot write " + what);
 }
 
+// Whether name has the form SMMDDYY-v50.txt.gz, under which Nasdaq publishes the files of its
+// own market: S, six digits, then -v50.txt.gz.
+bool has_nasdaq_date_name(const std::string& name) {
+  constexpr std::string_view tail = "-v50.txt.gz";
+  if (name.size() != 7 + tail.size() || name[0] != 'S' || !name.ends_with(tail)) return false;
+  return name.find_first_not_of("0123456789", 1) == 7;
+}
+
 // The market code of Operational Halt messages that concern this file: Q for Nasdaq, B for BX.
 std::optional<char> market_of(const Args& a) {
   if (a.market) return a.market;
   const std::string name = std::filesystem::path(a.file).filename().string();
   if (name.find("BX_ITCH") != std::string::npos) return 'B';
   if (name.find("NASDAQ_ITCH") != std::string::npos) return 'Q';
+  if (has_nasdaq_date_name(name)) return 'Q';
   return std::nullopt;
 }
 
 int check(const Args& a, const AppContext& ctx) {
   CheckOptions options{ctx.study, a.levels, a.index};
   options.study.market = *market_of(a);  // run_app checked that there is one
+  if (a.index_pages) options.study.index_pages = *a.index_pages;
   const CheckResult r = run_check(a.file, options);
   const std::string report = check_report(r, a.file) + "\n";
   if (a.out) {
@@ -216,6 +251,7 @@ int check(const Args& a, const AppContext& ctx) {
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {
   DumpOptions options{CheckOptions{ctx.study, a.levels, a.index}, a.symbols, a.depth, *a.out};
   options.check.study.market = *market_of(a);
+  if (a.index_pages) options.check.study.index_pages = *a.index_pages;
   for (const std::string& s : a.symbols) {
     outputs.push_back((std::filesystem::path(*a.out) / (s + ".csv")).string());
   }
@@ -236,13 +272,42 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
   return r.completed() ? 0 : 1;
 }
 
+// The decompressed stream without its frames of type O. Prints the count of frames read and of
+// those left out, and the bytes read and written.
+void inflate_without_o(GzipReader& gz, std::FILE* f, const std::string& out) {
+  FrameReader<GzipReader> frames(gz);
+  std::uint64_t read = 0, dropped = 0, written = 0;
+  while (frames.next_block([&](std::uint64_t, Payload payload) {
+    ++read;
+    if (!payload.empty() && payload[0] == 'O') {
+      ++dropped;
+      return;
+    }
+    const std::uint8_t length[2] = {static_cast<std::uint8_t>(payload.size() >> 8),
+                                    static_cast<std::uint8_t>(payload.size())};
+    write_all(f, length, 2, out);
+    write_all(f, payload.data(), payload.size(), out);
+    written += 2 + payload.size();
+  })) {
+  }
+  Json j;
+  j.begin_object().value("frames", read).value("dropped_o", dropped);
+  j.value("stream_bytes", frames.stream_bytes()).value("written_bytes", written).end_object();
+  const std::string report = j.str() + "\n";
+  write_all(stdout, report.data(), report.size(), "standard output");
+}
+
 int inflate(const Args& a) {
   GzipReader gz(a.file);
   File f = open_out(*a.out);
   std::vector<std::uint8_t> buf(std::size_t{1} << 20);
   try {
-    for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) {
-      write_all(f.get(), buf.data(), n, *a.out);
+    if (a.drop_o) {
+      inflate_without_o(gz, f.get(), *a.out);
+    } else {
+      for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) {
+        write_all(f.get(), buf.data(), n, *a.out);
+      }
     }
   } catch (...) {
     const Stop s = current_stop();
@@ -282,8 +347,15 @@ int bench(const Args& a, const AppContext& ctx) {
 }  // namespace
 
 AppContext default_context() {
-  return {kBuildInfo,      kFinalFile,    ITCHL3_RUN_LOG,         StudyConfig{},
-          BenchSettings{}, kHeldOutFiles, ITCHL3_HELD_OUT_RUN_LOG};
+  return {kBuildInfo,
+          kFinalFile,
+          ITCHL3_RUN_LOG,
+          StudyConfig{},
+          BenchSettings{},
+          kHeldOutFiles,
+          ITCHL3_HELD_OUT_RUN_LOG,
+          kHeldOutV3Files,
+          ITCHL3_HELD_OUT_V3_RUN_LOG};
 }
 
 int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
@@ -297,9 +369,12 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     return 2;
   }
   try {
-    const bool final_file = enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out);
-    // A held-out file gets here only from a clean build that contains the tag protocol-v2.
-    const bool held_out = is_held_out(a->file, ctx.held_out);
+    const bool final_file =
+        enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out, ctx.held_out_v3);
+    // A held-out file gets here only from a clean build that contains its tag, protocol-v2 or
+    // protocol-v3.
+    const bool held_out_v3 = is_held_out(a->file, ctx.held_out_v3);
+    const bool held_out = held_out_v3 || is_held_out(a->file, ctx.held_out);
     if ((final_file || held_out) && !a->out) {
       // The run log records the SHA-256 of every output, so the report must go to a file.
       std::fputs("itchl3: on the final file or a held-out file, check needs --out PATH\n", stderr);
@@ -314,7 +389,10 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     if (final_file || held_out) {
       std::vector<std::string> command{"itchl3"};
       command.insert(command.end(), args.begin(), args.end());
-      log.emplace(final_file ? ctx.run_log : ctx.held_out_run_log, ctx.build, command);
+      log.emplace(final_file    ? ctx.run_log
+                  : held_out_v3 ? ctx.held_out_v3_run_log
+                                : ctx.held_out_run_log,
+                  ctx.build, command);
     }
     int status = 3;
     std::vector<std::string> outputs;

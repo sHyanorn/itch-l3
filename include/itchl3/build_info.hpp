@@ -7,6 +7,7 @@ struct BuildInfo {
   bool clean;              // no change to tracked or untracked files when built
   bool frozen;             // the commit contains the tag protocol-freeze
   bool v2_frozen = false;  // the commit contains the tag protocol-v2
+  bool v3_frozen = false;  // the commit contains the tag protocol-v3
 };
 
 // Written at every build by cmake/BuildInfo.cmake.

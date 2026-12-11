@@ -25,7 +25,14 @@ bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files)
 }
 
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
-                   const BuildInfo& build, const std::vector<HeldOutFile>& held_out) {
+                   const BuildInfo& build, const std::vector<HeldOutFile>& held_out,
+                   const std::vector<HeldOutFile>& held_out_v3) {
+  if (is_held_out(path, held_out_v3) && !(build.v3_frozen && build.clean)) {
+    throw GuardRefusal(path + " is the held-out file of 2025-11-28; this build (commit " +
+                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                       (build.v3_frozen ? "contains" : "lacks") +
+                       " the tag protocol-v3) may not read it (PROTOCOL.md version 3, 1.4)");
+  }
   if (is_held_out(path, held_out) && !(build.v2_frozen && build.clean)) {
     throw GuardRefusal(path + " is a held-out file of 2020-01-30; this build (commit " +
                        build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +

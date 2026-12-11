@@ -1,17 +1,21 @@
 #!/usr/bin/env python3
 """Writes MeatPy 0.5.0's book after each book message of chosen symbols (PROTOCOL.md 5.1 to 5.4).
 
-Usage: meatpy_dump.py FILE.gz --symbols S1,S2 --out DIR
+Usage: meatpy_dump.py FILE.gz --symbols S1,S2 --out DIR [--copy COPY]
 
 Pass 1: MeatPy's ITCH50MessageReader reads the .gz and ITCH50Writer keeps the messages of the
-symbols in DIR/intermediate.itch. Pass 2: one ITCH50MarketProcessor per symbol runs over that
+symbols in DIR/intermediate.itch. With --copy it reads COPY in place of the .gz: the decompressed
+copy that `itchl3 inflate FILE.gz --drop O` wrote, without the frames of type O, at which MeatPy
+0.5.0 stops (PROTOCOL.md version 3, section 5.1). FILE.gz is still given, for the guard and the
+run log. Pass 2: one ITCH50MarketProcessor per symbol runs over that
 file. Per symbol it writes DIR/SYMBOL.csv in the row format of `itchl3 dump` without the
 a2_crossed and a1 columns, DIR/SYMBOL.exceptions.jsonl, and a line of DIR/meatpy-runs.jsonl with the row
 count, the exceptions by class and the wall time. The intermediate file, the rows and the
 exceptions are row-level data and are deleted after the comparison (DATA.md).
 
 The guard of PROTOCOL.md 1.4, the run log of 1.5 and the refusal of the held-out files of
-2020-01-30 before the tag protocol-v2 apply as in `itchl3`.
+2020-01-30 before the tag protocol-v2 and of the held-out file of 2025-11-28 before the tag
+protocol-v3 apply as in `itchl3`.
 """
 
 import argparse
@@ -35,9 +39,14 @@ HELD_OUT_FIRST_MIB_SHA256 = {
     "01302020.NASDAQ_ITCH50.gz": "dc548ebe9347db57ebebb91d4f511905bd296e194e7860d572aa7c788b6ab1b9",
     "20200130.BX_ITCH_50.gz": "49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078",
 }
+# The held-out file of 2025-11-28 by name and size, never decompressed or decoded before the tag
+# protocol-v3 (PROTOCOL.md version 3, section 1.4). It has no first-MiB hash: the tag comes before
+# its download. tools/test_tools.py checks it against include/itchl3/guard.hpp.
+HELD_OUT_V3 = {"S112825-v50.txt.gz": 4_735_308_661}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUN_LOG = os.path.join(REPO, "bench-results", "final", "runs.jsonl")
 HELD_OUT_RUN_LOG = os.path.join(REPO, "bench-results", "held-out", "runs.jsonl")
+HELD_OUT_V3_RUN_LOG = os.path.join(REPO, "bench-results", "held-out-v3", "runs.jsonl")
 DEPTH = 5
 BOOK_TYPES = frozenset(b"AFECXDU")
 
@@ -81,6 +90,11 @@ def is_held_out(path):
         return hashlib.sha256(f.read(1 << 20)).hexdigest() in HELD_OUT_FIRST_MIB_SHA256.values()
 
 
+def is_held_out_v3(path):
+    """By its name or its size."""
+    return os.path.basename(path) in HELD_OUT_V3 or os.path.getsize(path) in HELD_OUT_V3.values()
+
+
 def v2_tagged():
     """Whether HEAD contains the tag protocol-v2; no git metadata lacks it."""
     try:
@@ -89,9 +103,26 @@ def v2_tagged():
         return False
 
 
+def v3_tagged():
+    """Whether HEAD contains the tag protocol-v3; no git metadata lacks it."""
+    try:
+        return git("merge-base", "--is-ancestor", "protocol-v3", "HEAD").returncode == 0
+    except OSError:
+        return False
+
+
 def enforce_guard(path):
     """Returns whether path is the final file; refuses it unless the tree is tagged and clean.
-    Refuses a held-out file unless the tree contains the tag protocol-v2 and is clean."""
+    Refuses a held-out file unless the tree contains its tag, protocol-v2 or protocol-v3, and is
+    clean."""
+    if is_held_out_v3(path):
+        commit, _, clean = build_state()
+        tagged = v3_tagged()
+        if not (tagged and clean):
+            raise GuardRefusal(
+                f"{path} is the held-out file of 2025-11-28; this tree (commit {commit}, "
+                f"{'clean' if clean else 'dirty'}, {'contains' if tagged else 'lacks'} the tag "
+                "protocol-v3) may not read it (PROTOCOL.md version 3, 1.4)")
     if is_held_out(path):
         commit, _, clean = build_state()
         tagged = v2_tagged()
@@ -162,14 +193,16 @@ class CountingFile:
         return data
 
 
-def write_intermediate(path, symbols, intermediate):
-    """Pass 1. Returns what MeatPy's reader got through: messages, the bytes they span, the
-    decompressed bytes read, and whether the input ended with BinaryFILE's end frame (C4)."""
+def write_intermediate(path, symbols, intermediate, copy=None):
+    """Pass 1, over the .gz at path or, if copy is given, over that decompressed copy. Returns
+    what MeatPy's reader got through: messages, the bytes they span, the decompressed bytes read,
+    and whether the input ended with BinaryFILE's end frame (C4)."""
     from meatpy.itch50 import ITCH50MessageReader, ITCH50Writer
 
     messages = consumed = 0
     end_frame = False
-    with gzip.open(path, "rb") as raw, ITCH50Writer(intermediate, symbols=symbols) as writer:
+    opener = open if copy else gzip.open
+    with opener(copy or path, "rb") as raw, ITCH50Writer(intermediate, symbols=symbols) as writer:
         stream = CountingFile(raw)
         try:
             # The reader's own framing over the decompressed stream; counting needs the handle.
@@ -257,7 +290,7 @@ def process_symbol(symbol, intermediate, out_dir):
             "exceptions": counts, "seconds": round(time.monotonic() - start, 3)}
 
 
-def run(path, symbols, out_dir):
+def run(path, symbols, out_dir, copy=None):
     os.makedirs(out_dir, exist_ok=True)
     intermediate = os.path.join(out_dir, "intermediate.itch")
     # ITCH50Writer appends; an earlier run's summary must not outlive a run that fails.
@@ -265,7 +298,7 @@ def run(path, symbols, out_dir):
         if os.path.exists(stale):
             os.remove(stale)
     start = time.monotonic()
-    pass1 = write_intermediate(path, symbols, intermediate)
+    pass1 = write_intermediate(path, symbols, intermediate, copy)
     pass1["seconds"] = round(time.monotonic() - start, 3)
     with open(os.path.join(out_dir, "meatpy-runs.jsonl"), "w") as runs:
         runs.write(json.dumps({"pass": 1, **pass1}) + "\n")
@@ -282,6 +315,7 @@ def main():
     ap.add_argument("file")
     ap.add_argument("--symbols", required=True)
     ap.add_argument("--out", required=True)
+    ap.add_argument("--copy", help="the copy `itchl3 inflate FILE --drop O` wrote, read in place of FILE")
     args = ap.parse_args()
     symbols = args.symbols.split(",")
     try:
@@ -289,16 +323,22 @@ def main():
     except GuardRefusal as e:
         print(f"meatpy_dump: {e}", file=sys.stderr)
         return 3
-    # A held-out file gets here only from a clean tree that contains the tag protocol-v2.
-    held_out = not final and is_held_out(args.file)
+    # A held-out file gets here only from a clean tree that contains its tag.
+    log_path = None
+    if final:
+        log_path = RUN_LOG
+    elif is_held_out_v3(args.file):
+        log_path = HELD_OUT_V3_RUN_LOG
+    elif is_held_out(args.file):
+        log_path = HELD_OUT_RUN_LOG
     command = ["tools/meatpy_dump.py", *sys.argv[1:]]
-    log = RunLog(command, RUN_LOG if final else HELD_OUT_RUN_LOG) if final or held_out else None
+    log = RunLog(command, log_path) if log_path else None
     outputs = [os.path.join(args.out, "meatpy-runs.jsonl")]
     for s in symbols:
         outputs += [os.path.join(args.out, s + ".csv"), os.path.join(args.out, s + ".exceptions.jsonl")]
     status = 3
     try:
-        run(args.file, symbols, args.out)
+        run(args.file, symbols, args.out, args.copy)
         status = 0
     finally:
         if log:

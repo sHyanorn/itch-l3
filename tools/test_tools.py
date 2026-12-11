@@ -332,6 +332,43 @@ class Compare(unittest.TestCase):
                          "not met")
 
 
+class CopyWithoutO(unittest.TestCase):
+    """The message counts of the references on the copy `itchl3 inflate --drop O` wrote."""
+
+    def counts(self, meatpy=24, processed=25, check=None, report=None):
+        """27 messages and an end frame, 3 of them frames of type O, unless given otherwise."""
+        runs = {"S1": {"symbol": "S1", "exit_status": 0, "processed": processed}}
+        return compare.copy_without_o(
+            check or {"messages": 27, "checks": {"C4": {"end_frames": 1}}},
+            report or {"frames": 28, "dropped_o": 3}, {"messages": meatpy}, runs, ["S1"])
+
+    def test_each_reference_read_the_messages_less_the_frames_left_out(self):
+        counts, reasons, by_symbol = self.counts()
+        self.assertEqual((reasons, by_symbol), ([], {}))
+        self.assertEqual(counts, {"dropped_o": 3, "expected_messages": 24, "meatpy_messages": 24,
+                                  "martinobdl_messages": {"S1": 24}})
+
+    def test_martinobdl_prints_one_more_than_it_read(self):
+        # It exits with status 0 where a type it does not know stopped it; only the count shows it.
+        _, reasons, by_symbol = self.counts(processed=12)
+        self.assertEqual(reasons, [])
+        self.assertEqual(by_symbol, {"S1": ["martinobdl/ITCH read 11 messages, not 24"]})
+        _, _, by_symbol = self.counts(processed=24)
+        self.assertEqual(by_symbol, {"S1": ["martinobdl/ITCH read 23 messages, not 24"]})
+        _, _, by_symbol = self.counts(processed=None)
+        self.assertEqual(by_symbol, {"S1": ["martinobdl/ITCH read None messages, not 24"]})
+
+    def test_a_meatpy_count_that_differs_compares_no_symbol(self):
+        _, reasons, _ = self.counts(meatpy=27)
+        self.assertEqual(reasons, ["MeatPy read 27 messages, not 24"])
+
+    def test_the_copy_must_come_from_the_file_check_read(self):
+        _, reasons, _ = self.counts(report={"frames": 27, "dropped_o": 3})
+        self.assertEqual(reasons, ["the copy without O was not written from the file check read"])
+        _, reasons, _ = self.counts(check={"messages": 27, "checks": {"C4": {"status": "not run"}}})
+        self.assertEqual(reasons, ["the copy without O was not written from the file check read"])
+
+
 class MeatpyDump(unittest.TestCase):
     def test_the_final_file_fingerprint_matches_the_guard(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -341,13 +378,56 @@ class MeatpyDump(unittest.TestCase):
         self.assertEqual(int(m.group(1).replace("'", "")), meatpy_dump.FINAL_SIZE)
         self.assertEqual(m.group(3), meatpy_dump.FINAL_FIRST_MIB_SHA256)
 
-    def test_the_held_out_files_match_the_guard(self):
+    def guard_list(self, name):
+        """The entries of one list of held-out files in include/itchl3/guard.hpp."""
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         with open(os.path.join(root, "include", "itchl3", "guard.hpp")) as f:
-            found = re.findall(r'\{"([^"]+)", \{([0-9\x27]+), (?:std::nullopt|"([0-9a-f]{64})")\}\}', f.read())
+            m = re.search(name + r"\{(.*?)\};", f.read(), re.DOTALL)
+        self.assertIsNotNone(m)
+        return re.findall(r'\{"([^"]+)", \{([0-9\x27]+), (?:std::nullopt|"([0-9a-f]{64})")\}\}', m.group(1))
+
+    def test_the_held_out_files_match_the_guard(self):
+        found = self.guard_list("kHeldOutFiles")
         self.assertEqual({name: int(size.replace("'", "")) for name, size, _ in found},
                          meatpy_dump.HELD_OUT)
         self.assertEqual({name: h or None for name, _, h in found}, meatpy_dump.HELD_OUT_FIRST_MIB_SHA256)
+
+    def test_the_held_out_file_of_v3_matches_the_guard(self):
+        found = self.guard_list("kHeldOutV3Files")
+        self.assertEqual({name: int(size.replace("'", "")) for name, size, _ in found},
+                         meatpy_dump.HELD_OUT_V3)
+        self.assertEqual([h for _, _, h in found], [""])  # known by name and size only
+
+    def test_the_guard_refuses_the_held_out_file_of_v3_before_the_tag_protocol_v3(self):
+        with tempfile.TemporaryDirectory() as d:
+            named = os.path.join(d, "S112825-v50.txt.gz")
+            other = os.path.join(d, "x.gz")
+            for path in (named, other):
+                with open(path, "wb") as f:
+                    f.write(b"\x1f\x8b" + bytes(100))
+            saved = (meatpy_dump.build_state, meatpy_dump.v2_tagged, meatpy_dump.v3_tagged,
+                     dict(meatpy_dump.HELD_OUT_V3))
+            try:
+                meatpy_dump.build_state = lambda: ("abc", True, True)
+                meatpy_dump.v2_tagged = lambda: True  # the tag protocol-v2 does not open it
+                meatpy_dump.v3_tagged = lambda: False
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(named)
+                self.assertFalse(meatpy_dump.enforce_guard(other))
+                meatpy_dump.HELD_OUT_V3["y.gz"] = 102  # the size of other
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(other)
+                meatpy_dump.v3_tagged = lambda: True
+                meatpy_dump.build_state = lambda: ("abc", True, False)
+                with self.assertRaises(meatpy_dump.GuardRefusal):
+                    meatpy_dump.enforce_guard(named)
+                meatpy_dump.build_state = lambda: ("abc", True, True)
+                self.assertFalse(meatpy_dump.enforce_guard(named))
+                self.assertTrue(meatpy_dump.is_held_out_v3(named))
+            finally:
+                meatpy_dump.build_state, meatpy_dump.v2_tagged, meatpy_dump.v3_tagged = saved[:3]
+                meatpy_dump.HELD_OUT_V3.clear()
+                meatpy_dump.HELD_OUT_V3.update(saved[3])
 
     def test_a_held_out_file_is_known_by_its_first_mib_and_logged_apart(self):
         with tempfile.TemporaryDirectory() as d:

@@ -3,13 +3,21 @@
 
 Usage:
   compare.py --check CHECK_JSON --dump DUMP_JSON --ours DIR --martinobdl DIR --meatpy DIR
-             --out SUMMARY_JSON [--details PATH] SYMBOL...
+             --out SUMMARY_JSON [--details PATH] [--drop-report DROP_JSON] SYMBOL...
 
 Inputs, per symbol: DIR/SYMBOL.csv from `itchl3 dump` (depth 5), whose report is DUMP_JSON;
 martinobdl/ITCH's `*_SYMBOL_book_5.csv` and `*_SYMBOL_message.csv` with `martinobdl-runs.jsonl`
 from scripts/martinobdl.sh; MeatPy's SYMBOL.csv with `meatpy-runs.jsonl` from
 tools/meatpy_dump.py. CHECK_JSON is `itchl3 check`'s report on the same file: completeness,
 the ranking, and the R-a classification after R-b (PROTOCOL.md 4.3).
+
+--drop-report names the line `itchl3 inflate FILE --drop O` printed (scripts/martinobdl.sh writes
+it to DIR/inflate-drop.json) when the references read the copy without the frames of type O
+(PROTOCOL.md version 3, section 5.1). Each reference must then have read as many messages as
+CHECK_JSON counts less the frames left out; one that did not is a run that did not complete.
+MeatPy's count is that of its reader. martinobdl/ITCH's is the count it prints at its end less
+one: its reader counts each read, and the last one meets the end of the copy (or, with exit status
+0 all the same, a type it does not know).
 
 The summary holds counts only. --details writes the first disagreeing rows of each symbol, which
 are row-level data and stay on this computer (DATA.md).
@@ -100,6 +108,31 @@ def read_runs(path):
                 if "symbol" in r:  # meatpy_dump.py's first line describes its first pass
                     runs[r["symbol"]] = r
     return runs
+
+
+def martinobdl_messages(run):
+    """The messages martinobdl/ITCH read: its printed count less the read that met the end."""
+    processed = (run or {}).get("processed")
+    return None if processed is None else processed - 1
+
+
+def copy_without_o(check, report, pass1, m_runs, symbols):
+    """The copy without O (PROTOCOL.md version 3, section 5.1): each reference's message count is
+    the correctness run's less the frames left out. Returns the counts for the summary, why no
+    symbol can be compared, and why one symbol cannot, by symbol."""
+    expected = check["messages"] - report["dropped_o"]
+    counts = {"dropped_o": report["dropped_o"], "expected_messages": expected,
+              "meatpy_messages": (pass1 or {}).get("messages"),
+              "martinobdl_messages": {sym: martinobdl_messages(m_runs.get(sym)) for sym in symbols}}
+    reasons = []
+    end_frames = check["checks"]["C4"].get("end_frames")  # absent if check did not complete
+    if end_frames is None or report["frames"] != check["messages"] + end_frames:
+        reasons.append("the copy without O was not written from the file check read")
+    if counts["meatpy_messages"] != expected:
+        reasons.append(f"MeatPy read {counts['meatpy_messages']} messages, not {expected}")
+    by_symbol = {sym: [f"martinobdl/ITCH read {n} messages, not {expected}"]
+                 for sym, n in counts["martinobdl_messages"].items() if n != expected}
+    return counts, reasons, by_symbol
 
 
 def one(pattern):
@@ -281,6 +314,7 @@ def main():
     ap.add_argument("--meatpy", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--details")
+    ap.add_argument("--drop-report")
     ap.add_argument("symbols", nargs="+")
     args = ap.parse_args()
     with open(args.check) as f:
@@ -303,13 +337,23 @@ def main():
         reasons.append("itchl3 dump did not complete")
     if not pass1 or pass1.get("message_bytes") != pass1.get("stream_bytes"):
         reasons.append("MeatPy's reader did not read the whole input")
+    drop = None
+    m_reasons = {}
+    if args.drop_report:
+        with open(args.drop_report) as f:
+            drop, all_reasons, m_reasons = copy_without_o(check, json.load(f), pass1, m_runs,
+                                                          args.symbols)
+        reasons += all_reasons
     details = []
-    symbols = [compare_symbol(sym, args, m_runs.get(sym), p_runs.get(sym), details, reasons)
+    symbols = [compare_symbol(sym, args, m_runs.get(sym), p_runs.get(sym), details,
+                              reasons + m_reasons.get(sym, []))
                for sym in args.symbols]
     ranking = [c.get("symbol") for c in check.get("ranking", {}).get("compared", [])]
     summary = {"r_b": r_b_status(symbols), "r_a": classify_r_a(check, symbols),
                "symbols_are_the_ranking": ranking == args.symbols,
                "mechanisms": [mid for mid, _, _ in MECHANISMS], "symbols": symbols}
+    if drop:
+        summary["copy_without_o"] = drop
     with open(args.out, "w") as f:
         json.dump(summary, f, indent=1)
         f.write("\n")

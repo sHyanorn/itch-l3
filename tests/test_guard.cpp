@@ -20,6 +20,8 @@ constexpr BuildInfo kUntagged{"abc123", true, false};
 constexpr BuildInfo kDirty{"abc123", false, true};
 constexpr BuildInfo kV2{"abc123", true, true, true};
 constexpr BuildInfo kV2Dirty{"abc123", false, true, true};
+constexpr BuildInfo kV3{"abc123", true, true, true, true};
+constexpr BuildInfo kV3Dirty{"abc123", false, true, true, true};
 const StudyConfig kSmall{1 << 18, 1 << 19, 16 << 20, 256, 'Q', true};
 
 // A gzip file larger than 1 MiB, so the first-MiB hash covers part of it.
@@ -48,6 +50,37 @@ std::vector<std::string> lines(const std::string& path) {
   for (std::string l; std::getline(f, l);) out.push_back(l);
   return out;
 }
+
+Bytes read_bytes(const std::string& path) {
+  std::ifstream in(path, std::ios::binary);
+  return Bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// A directory in the temporary directory, removed with everything in it when the object goes.
+class TempDir {
+ public:
+  TempDir() : seed_(Bytes{}), path_(seed_.path() + ".d") {
+    std::filesystem::create_directories(path_);
+  }
+  ~TempDir() { std::filesystem::remove_all(path_); }
+  TempDir(const TempDir&) = delete;
+  TempDir& operator=(const TempDir&) = delete;
+  TempDir(TempDir&&) = delete;
+  TempDir& operator=(TempDir&&) = delete;
+  std::string file(const std::string& name, const Bytes& content) const {
+    const std::string p = path_ + "/" + name;
+    std::ofstream f(p, std::ios::binary);
+    f.write(reinterpret_cast<const char*>(content.data()),
+            static_cast<std::streamsize>(content.size()));
+    if (!f) throw std::runtime_error("cannot write " + p);
+    return p;
+  }
+  const std::string& path() const { return path_; }
+
+ private:
+  TempFile seed_;  // reserves a unique name
+  std::string path_;
+};
 
 TEST(Guard, RecognisesTheFileBySizeOrFirstMib) {
   const Bytes gz = big_session();
@@ -147,6 +180,65 @@ TEST(HeldOut, RefusedBeforeTheTagProtocolV2) {
   std::filesystem::remove_all(dir);
 }
 
+// The file of 2025-11-28 is named and sized as emi.nasdaq.com lists it, and has no first-MiB hash:
+// the tag protocol-v3 comes before its download.
+TEST(HeldOutV3, NamesTheFileOf20251128) {
+  ASSERT_EQ(kHeldOutV3Files.size(), 1u);
+  EXPECT_EQ(kHeldOutV3Files[0].name, "S112825-v50.txt.gz");
+  EXPECT_EQ(kHeldOutV3Files[0].fingerprint.size, 4'735'308'661u);
+  EXPECT_FALSE(kHeldOutV3Files[0].fingerprint.first_mib_sha256);
+}
+
+// A file of the held-out size under another name is refused by a build without the tag
+// protocol-v3, whatever earlier tags it contains, and by a dirty tree. The file is sparse: the
+// guard reads its size and at most its first MiB.
+TEST(HeldOutV3, AFileOfItsSizeIsRefusedBeforeTheTagProtocolV3) {
+  const TempDir dir;
+  const std::string sized = dir.file("other-name.gz", {});
+  std::filesystem::resize_file(sized, 4'735'308'661u);
+  const FileFingerprint no_final{1, std::nullopt};
+  EXPECT_THROW(enforce_guard(sized, no_final, kV2), GuardRefusal);
+  EXPECT_THROW(enforce_guard(sized, no_final, kV3Dirty), GuardRefusal);
+  EXPECT_FALSE(enforce_guard(sized, no_final, kV3));
+
+  const AppContext ctx{kV2, no_final, dir.path() + "/runs.jsonl", kSmall};
+  EXPECT_EQ(run_app({"inflate", sized, "--out", dir.path() + "/raw"}, ctx), 3);
+  EXPECT_EQ(run_app({"check", sized, "--out", dir.path() + "/check.json", "--market", "Q"}, ctx),
+            3);
+  EXPECT_EQ(run_app({"bench", sized, "--mode", "decode", "--out", dir.path() + "/bench.json"}, ctx),
+            3);
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/raw"));
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/check.json"));
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/bench.json"));
+}
+
+// A file with the held-out name is refused before the tag protocol-v3. After it, a run needs an
+// output file, takes market Q from the name and writes the run log of v3's held-out day, not v2's.
+TEST(HeldOutV3, AFileOfItsNameIsRefusedThenLoggedInItsOwnRunLog) {
+  const TempDir dir;
+  const std::string named = dir.file("S112825-v50.txt.gz", gzip(Stream::session(Stream{}).bytes));
+  const FileFingerprint no_final{1, std::nullopt};
+  EXPECT_THROW(enforce_guard(named, no_final, kV2), GuardRefusal);
+  EXPECT_FALSE(enforce_guard(named, no_final, kV3));
+
+  AppContext ctx{kV2, no_final, dir.path() + "/final/runs.jsonl", kSmall};
+  ctx.held_out_run_log = dir.path() + "/held-out/runs.jsonl";
+  ctx.held_out_v3_run_log = dir.path() + "/held-out-v3/runs.jsonl";
+  EXPECT_EQ(run_app({"check", named, "--out", dir.path() + "/check.json"}, ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/check.json"));
+  ctx.build = kV3;
+  EXPECT_EQ(run_app({"check", named}, ctx), 2);  // no --out
+  EXPECT_FALSE(std::filesystem::exists(ctx.held_out_v3_run_log));
+  ASSERT_EQ(run_app({"check", named, "--out", dir.path() + "/check.json"}, ctx), 0);
+  const auto log = lines(ctx.held_out_v3_run_log);
+  ASSERT_EQ(log.size(), 2u);
+  EXPECT_NE(log[0].find("\"command\":[\"itchl3\",\"check\""), std::string::npos);
+  EXPECT_NE(log[1].find("\"sha256\":\"" + sha256_file(dir.path() + "/check.json") + "\""),
+            std::string::npos);
+  EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
+  EXPECT_FALSE(std::filesystem::exists(ctx.held_out_run_log));
+}
+
 // After the tag protocol-v2, a run on a held-out file needs an output file and writes start and
 // end lines to the held-out run log, not to the final file's.
 TEST(RunLog, ARunOnAHeldOutFileWritesTheHeldOutLog) {
@@ -242,6 +334,73 @@ TEST(Inflate, WritesTheDecompressedStream) {
   std::filesystem::remove(out);
 }
 
+// With --drop O the copy lacks every frame of type O and keeps every other byte in order, the end
+// frame included, and the counts are printed. A System Event with event code O is not of type O.
+TEST(Inflate, DropOLeavesOutTheFramesOfTypeO) {
+  Stream with, without;
+  with.frame(message('O', 48, 1, 5)).add(1, 7, 'B', 100, 10'000).frame(message('O', 48, 1, 6));
+  with.del(1, 7).frame(message('O', 48, 2, 7));
+  without.add(1, 7, 'B', 100, 10'000).del(1, 7);
+  const Bytes plain = Stream::session(with).bytes;
+  const Bytes expected = Stream::session(without).bytes;
+  TempFile f(gzip(plain, 2));
+  const std::string out = f.path() + ".raw";
+  const AppContext ctx{kUntagged, {1, std::nullopt}, out + ".log", kSmall};
+  testing::internal::CaptureStdout();
+  ASSERT_EQ(run_app({"inflate", f.path(), "--out", out, "--drop", "O"}, ctx), 0);
+  const std::string printed = testing::internal::GetCapturedStdout();
+  EXPECT_EQ(read_bytes(out), expected);
+  // session() frames: O, R, S, Q, the 5 of the body, M, E, C and the end frame.
+  EXPECT_EQ(printed,
+            "{\"frames\":13,\"dropped_o\":3,\"stream_bytes\":" + std::to_string(plain.size()) +
+                ",\"written_bytes\":" + std::to_string(expected.size()) + "}\n");
+  // Without the option the copy is the whole stream.
+  ASSERT_EQ(run_app({"inflate", f.path(), "--out", out}, ctx), 0);
+  EXPECT_EQ(read_bytes(out), plain);
+  std::filesystem::remove(out);
+}
+
+// A stream that ends inside a frame stops the copy with the status of check C2.
+TEST(Inflate, DropOStopsOnATruncatedStream) {
+  Bytes plain = Stream::session(Stream{}).bytes;
+  plain.pop_back();
+  plain.push_back(9);  // the end frame's length becomes 9, with no payload behind it
+  TempFile f(gzip(plain));
+  const std::string out = f.path() + ".raw";
+  const AppContext ctx{kUntagged, {1, std::nullopt}, out + ".log", kSmall};
+  EXPECT_EQ(run_app({"inflate", f.path(), "--out", out, "--drop", "O"}, ctx), 1);
+  std::filesystem::remove(out);
+}
+
+// Nasdaq's name form SMMDDYY-v50.txt.gz gives market Q: the report equals that of --market Q and
+// differs from that of --market B on a stream whose Operational Halt names market Q.
+TEST(App, TheNasdaqDateNameGivesMarketQ) {
+  Stream b;
+  b.trading_action(1, 'T').add(1, 1, 'B', 100, 10'000).add(1, 2, 'B', 100, 9'900);
+  b.operational_halt(1, 'Q', 'H').executed(1, 2, 1);  // K2 on market Q, K4 on market B
+  const TempDir dir;
+  const std::string named = dir.file("S010203-v50.txt.gz", gzip(Stream::session(b).bytes));
+  const AppContext ctx{kUntagged, {1, std::nullopt}, "unused", kSmall};
+  const auto report = [&](std::vector<std::string> args) {
+    const std::string out = dir.path() + "/check.json";
+    args.insert(args.end(), {"--out", out});
+    EXPECT_EQ(run_app(args, ctx), 0);
+    const Bytes r = read_bytes(out);
+    return std::string(r.begin(), r.end());
+  };
+  const std::string by_name = report({"check", named});
+  EXPECT_FALSE(by_name.empty());
+  EXPECT_EQ(by_name, report({"check", named, "--market", "Q"}));
+  EXPECT_NE(by_name, report({"check", named, "--market", "B"}));
+  // Other names give no market.
+  for (const char* other :
+       {"S01020-v50.txt.gz", "S0102034-v50.txt.gz", "X010203-v50.txt.gz", "S01O203-v50.txt.gz",
+        "S010203-v50.txt", "S010203-v51.txt.gz", "aS010203-v50.txt.gz"}) {
+    const std::string path = dir.file(other, gzip(Stream::session(b).bytes));
+    EXPECT_EQ(run_app({"check", path}, ctx), 2) << other;
+  }
+}
+
 TEST(App, RejectsBadUsage) {
   const AppContext ctx{kUntagged, {1, std::nullopt}, "unused", kSmall};
   EXPECT_EQ(run_app({}, ctx), 2);
@@ -249,6 +408,22 @@ TEST(App, RejectsBadUsage) {
   EXPECT_EQ(run_app({"inflate", "x.gz"}, ctx), 2);
   EXPECT_EQ(run_app({"frobnicate", "x.gz"}, ctx), 2);
   EXPECT_EQ(run_app({"check", "x.gz", "--bogus", "--market", "Q"}, ctx), 2);
+  // --drop takes O alone and belongs to inflate.
+  EXPECT_EQ(run_app({"inflate", "x.gz", "--out", "o", "--drop", "P"}, ctx), 2);
+  EXPECT_EQ(run_app({"inflate", "x.gz", "--out", "o", "--drop"}, ctx), 2);
+  EXPECT_EQ(run_app({"check", "x.gz", "--drop", "O", "--market", "Q"}, ctx), 2);
+  // --index-pages needs --index paged, in check and dump only.
+  EXPECT_EQ(run_app({"check", "x.gz", "--index-pages", "5", "--market", "Q"}, ctx), 2);
+  EXPECT_EQ(
+      run_app({"check", "x.gz", "--index", "open", "--index-pages", "5", "--market", "Q"}, ctx), 2);
+  EXPECT_EQ(
+      run_app({"check", "x.gz", "--index", "paged", "--index-pages", "0", "--market", "Q"}, ctx),
+      2);
+  EXPECT_EQ(run_app({"inflate", "x.gz", "--out", "o", "--index-pages", "5"}, ctx), 2);
+  EXPECT_EQ(run_app({"bench", "x.gz", "--mode", "handler", "--peak", "5", "--index", "paged",
+                     "--peak-pages", "5", "--index-pages", "5", "--market", "Q", "--out", "o"},
+                    ctx),
+            2);
 }
 
 }  // namespace

@@ -44,6 +44,15 @@ inline const std::vector<HeldOutFile> kHeldOutFiles{
     {"20200130.BX_ITCH_50.gz", {721'906'618, "49cd0a8feceb3591b4682d2ad623977092ee2f20cf331d0be95fab1edc665078"}}};
 // clang-format on
 
+// The held-out day of v3, 2025-11-28: never decompressed or decoded before the tag protocol-v3
+// (PROTOCOL.md version 3, section 1.4). The file is known by its name and by its size as
+// emi.nasdaq.com lists it; it has no first-MiB hash, because the tag comes before its download.
+// The initialiser stays on one line, as above.
+// clang-format off
+inline const std::vector<HeldOutFile> kHeldOutV3Files{
+    {"S112825-v50.txt.gz", {4'735'308'661, std::nullopt}}};
+// clang-format on
+
 bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files);
 
 class GuardRefusal : public std::runtime_error {
@@ -53,10 +62,12 @@ class GuardRefusal : public std::runtime_error {
 
 // Returns whether path is the final file. Throws GuardRefusal, before any of the file is
 // decompressed, if it is and the build lacks the tag protocol-freeze or came from a dirty tree, or
-// if it is a held-out file and the build lacks the tag protocol-v2 or came from a dirty tree.
+// if it is a held-out file of v2 and the build lacks the tag protocol-v2 or came from a dirty tree,
+// or if it is a held-out file of v3 and the build lacks the tag protocol-v3 or came from a dirty
+// tree.
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
-                   const BuildInfo& build,
-                   const std::vector<HeldOutFile>& held_out = kHeldOutFiles);
+                   const BuildInfo& build, const std::vector<HeldOutFile>& held_out = kHeldOutFiles,
+                   const std::vector<HeldOutFile>& held_out_v3 = kHeldOutV3Files);
 
 std::string utc_now();
 

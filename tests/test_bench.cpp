@@ -286,6 +286,43 @@ TEST_F(Bench, ThePeakOfPagesSizesThePagedIndex) {
   EXPECT_EQ(open.find(key), std::string::npos);
 }
 
+// check and dump take the paged index's capacity from --index-pages: the file's peak of pages is
+// enough, one page fewer stops both with the status of a full capacity, and the report is the same
+// at any capacity that is enough.
+TEST_F(Bench, IndexPagesSizesThePagedIndexOfCheckAndDump) {
+  const std::string out = file_->path() + ".pages";
+  const AppContext ctx{
+      {"abc123", true, false}, {1, std::nullopt}, out + ".log", kSmall, settings()};
+  const auto check = [&](const std::vector<std::string>& more) {
+    std::vector<std::string> args{"check",   file_->path(), "--market", "Q",
+                                  "--index", "paged",       "--out",    out + ".json"};
+    args.insert(args.end(), more.begin(), more.end());
+    return run_app(args, ctx);
+  };
+  ASSERT_EQ(check({}), 0);
+  const std::string report = read(out + ".json");
+  const std::string key = "\"peak_index_pages\":";
+  const std::uint64_t pages = std::stoull(report.substr(report.find(key) + key.size()));
+  ASSERT_GT(pages, 1u);
+  ASSERT_EQ(check({"--index-pages", std::to_string(pages)}), 0);
+  EXPECT_EQ(read(out + ".json"), report);
+  ASSERT_EQ(check({"--index-pages", std::to_string(4 * pages)}), 0);
+  EXPECT_EQ(read(out + ".json"), report);
+  EXPECT_EQ(check({"--index-pages", std::to_string(pages - 1)}), 3);
+  EXPECT_NE(read(out + ".json").find("\"stop_reason\""), std::string::npos);
+  std::filesystem::remove(out + ".json");
+
+  const auto dump = [&](std::uint64_t n) {
+    std::filesystem::create_directories(out + ".rows");
+    return run_app({"dump", file_->path(), "--symbols", "S1", "--market", "Q", "--index", "paged",
+                    "--index-pages", std::to_string(n), "--out", out + ".rows"},
+                   ctx);
+  };
+  EXPECT_EQ(dump(pages), 0);
+  EXPECT_EQ(dump(pages - 1), 3);
+  std::filesystem::remove_all(out + ".rows");
+}
+
 TEST(BenchUsage, RejectsBadArguments) {
   const AppContext ctx{{"abc123", true, false}, {1, std::nullopt}, "unused", kSmall, {}};
   const std::string f = "x.gz";
