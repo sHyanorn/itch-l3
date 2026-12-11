@@ -6,6 +6,8 @@ Version 1, 2026-12-03. This document fixes what the results on the final file ar
 
 **Status, 2026-12-06.** Version 2, frozen by the tag `protocol-v2`, is closed: its results, its run logs and its records stay as written, and the text of version 2 below is version 2 as frozen. Development of version 3 is open from 2026-12-06. Until a tag that a version 3 of this document would define, the code and documents may change, SPEC.md section 4 and `src/`, `include/`, `tools/` and `scripts/` included; results of version 3 development are development results, judged against no criterion of version 1 or 2. This paragraph is not an entry of section 8 of either version.
 
+**Status, 2026-12-11.** Version 3 is written below, after version 2, and is not yet frozen: until the tag `protocol-v3` (version 3, section 1.3) it may change, and its section 6.9 is completed before that tag. The file of 2025-11-28, `S112825-v50.txt.gz`, is not downloaded before that tag; from it, the rule of version 3 section 1.7 applies to the frozen set that version 3 names. This paragraph is not an entry of section 8 of any version.
+
 Terms used throughout:
 
 - **This book**: the book that `itchbook` builds.
@@ -485,3 +487,268 @@ A second set of figures from a native Linux kernel outside WSL2, and hardware co
 - The preconditions of section 6.6 do not apply: there is no Windows side, and the load average and `/proc/stat` cover the whole shared host. For the same reason the busy check of section 6.7 is not applied; the busy ticks are still recorded. Every other check of section 6.7 applies.
 - If `machine_check` finds the cycles and instructions counters open and `perf stat` runs in the container: after both slots, once per main-market file, `perf stat -x, -e cycles,instructions,LLC-load-misses,dTLB-load-misses -- taskset -c CPU itchl3 bench FILE --mode handler --levels sorted --peak P --arena-touch 64 --out RUN.json` from the `native` build, with P from that file's check. The counts cover the whole process, decompression included, and are reported per message of the file, with the command and its output. If `perf` cannot be installed or does not run, this is reported and nothing replaces it.
 - Its figures are reported as from a container on a shared host and are not compared with the laptop's.
+
+---
+
+# Version 3
+
+Version 3, written on 2026-12-11 before the file of 2025-11-28 was downloaded. It fixes what the results on that file are judged by and how they are measured. It is frozen by the annotated tag `protocol-v3` (section 1.3); until that tag exists it may change, and each change to a criterion is entered in section 8.
+
+In this part, "section N" is a section of version 3, and "version 1 section N" and "version 2 section N" are sections of the versions above. Where version 3 imports a section, it names it by number and says "applies unchanged": that text then applies word for word, read as section 1.1 says. Everything else that version 3 uses is defined here.
+
+Version 3 differs from version 2 in five things. There is one held-out file, and the tag comes before its download (sections 1.3 and 3). A file may hold all 23 message types (section 3). The two references read a copy without the frames of type `O` (section 5.1). A new check, I1, requires the paged order index to give the same report as the open one (section 5.4). The machines are rented pods in place of the laptop, with the timing on three of them and a paired comparison of the two indexes (sections 6 and 10).
+
+Terms:
+
+- **Frame**: one record of a file: a two-byte big-endian length, then that many bytes, the **payload** (BinaryFILE 1.00). A **message** is the payload of a frame whose length is not zero; a frame of length zero is the **end frame**.
+- **Held-out file**: `S112825-v50.txt.gz` (The Nasdaq Stock Market, 2025-11-28, 4,735,308,661 bytes), from Nasdaq's sample directory at https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/. The directory lists a file `S112825-v50.txt.done` of 66 bytes beside it and no `.md5sum`. The name and the two sizes are all that is known of the file when this is written. Nasdaq closed early on 2025-11-28, at 1:00 p.m. Eastern Time (Equity Trader Alert 2025-92); the criteria take the session from the file's own System Event messages and assume no time of day.
+- **Development files**: the two files of 2019-12-30 and the two of 2020-01-30. The files of 2020-01-30 were version 2's held-out files; version 2's results on them stand as published, and from version 3 on they are development data.
+- **This book**: the book that `itchl3` builds. **Open index** and **paged index**: its two order indexes, `OrderIndex` and `PagedOrderIndex`, chosen per run with `--index open|paged`; `open` is the default (DECISIONS.md D026).
+- **Correctness run**: the run of `itchl3 check` on the held-out file that counts (section 1.6), with the open index. It gives the file's message count, its peak of live orders, its state digests and its symbol ranking, which later runs use.
+- **Pod**: a rented container of section 10. **Pod H** runs the checks of sections 3 to 5; the three **timing pods** run the slots of section 6. No run of version 3 is on the laptop.
+- **Slot**: one call of `scripts/bench_slot.sh v3` on the held-out file on one timing pod. It **starts** when its first run starts.
+
+## 1. Freeze, runs and changes
+
+### 1.1 How the text of versions 1 and 2 is read
+
+In every section of version 1 or 2 that version 3 imports: "the final file", "a held-out file", "each held-out file" and "the held-out file at hand" are the held-out file; "the freeze" is the tag `protocol-v3`, and "after the freeze" means from a commit that descends from it; `itchbook` is `itchl3`; a reference to section 1.3 to 1.7 is a reference to section 1.3 to 1.7 here; "the development file" is any development file; "the laptop" is pod H.
+
+A file whose name is `S`, six digits and `-v50.txt.gz`, the form under which Nasdaq publishes the files of its own market, is a main-market file: its market code is `Q`, and the rules of version 2 for a file whose name holds `NASDAQ_ITCH` apply to it.
+
+### 1.2 What the tag fixes
+
+The frozen set is:
+
+- version 3 of this document, sections 1 to 10, and the sections of versions 1 and 2 it imports;
+- SPEC.md section 4 (message types and lengths, used by C1) and section 7 (book rules, which define a live order);
+- the tagged tree's `src/`, `include/`, `tools/`, `scripts/`, `container/` and CMake files (`CMakeLists.txt`, `CMakePresets.json`, `cmake/`), with the pinned versions of every dependency and of the two reference implementations of section 5.
+
+Outside it: the rest of SPEC.md, DATA.md, README.md, BENCHMARKS.md, DECISIONS.md, TASKS.md and `bench-results/`.
+
+### 1.3 How it is frozen
+
+- An annotated tag `protocol-v3` is made on a commit of `main` that contains the frozen set, and is pushed to the public repository before the held-out file is downloaded. Right after the push, the output of `git ls-remote origin refs/tags/protocol-v3` and the time from `date -u` are written to `bench-results/held-out-v3/tag.txt`, which is committed before the download.
+- Before the tag, no request is made for the held-out file or for its `.done` file. `scripts/fetch.sh held-out-v3`, the only thing that downloads them, refuses to run from a tree whose commit does not contain the tag.
+- Before the tag, the guard may be shown to refuse the file's name and its size on files made for the test: a synthetic day under the held-out file's name, and a sparse file of its size, all zero bytes, under another name.
+- Published results of other projects on the held-out file are not read before the tag. Those read are listed here with the date. The README of groovg/itch-book was read on 2026-12-05 and 2026-12-06, before this version was planned; what was noted from it then: on the file of 2025-11-28 its book ends the day with no unresolved order reference and no crossed book; on three symbols, about 2,170,000 rows, its best prices agree with Databento's XNAS.ITCH feed at 99.69% to 99.88%, the day of that comparison not noted; its paged index is 1.8 times as fast as its hash table on bare metal and 1.07 times on a virtual machine, the file not noted (`bench-results/v3-dev/PLAN.md`). No message count, digest or book row of the held-out file was noted. The README is not read again before the tag.
+
+### 1.4 The guard
+
+- `itchl3` recognises the held-out file by its name or by its size (`kHeldOutV3Files` in `include/itchl3/guard.hpp`). It has no hash of the file's first MiB, since the tag comes before the download. It refuses to decompress or decode the file unless it was built from a clean tree whose commit contains the tag `protocol-v3`. At every build, `cmake/BuildInfo.cmake` records the commit, whether the working tree is clean and whether `git merge-base --is-ancestor protocol-v3 HEAD` succeeds, and builds the answers into the binary; a tree without git metadata is recorded as lacking the tag.
+- A copy of the file under another name and of another size would not be recognised. None is made: on a pod the file keeps its name. The decompressed copy of section 5.1 is written only by `itchl3 inflate`, which passes this guard.
+- `tools/meatpy_dump.py` and `scripts/martinobdl.sh` make the same check with `git` at run time. By then the runs before them have appended to the run log of section 1.5 in the same tree, and a pod commits nothing between its runs. For these two the tree is therefore clean if nothing but `bench-results/held-out-v3/runs.jsonl` differs from the commit. `itchl3` is built before the first run, from a tree without that file.
+- The guards of version 1 section 1.4 and version 2 section 1.4 stay. They need the tags `protocol-freeze` and `protocol-v2`, which every commit of version 3 contains.
+- A run on the held-out file gives no `--market`: the market code comes from the file's name (section 1.1).
+
+### 1.5 The run log
+
+- Every run of `itchl3`, `tools/meatpy_dump.py` or `scripts/martinobdl.sh` on the held-out file that the guard lets through appends to `bench-results/held-out-v3/runs.jsonl` of the tree it runs from: the commit, the UTC start time and the command line, and at the end the UTC end time, the SHA-256 of every output file and the exit status. The start line is written before the input is decompressed or decoded, so a run that never ends leaves a start line without an end line.
+- A pod's lines leave it with its records (section 10.4) and are committed under that pod's directory when the records are taken.
+- Each slot keeps its own `runs.jsonl` with every attempt of every configuration and its validity.
+
+### 1.6 Which run counts
+
+- Every run that counts is from a clean build of a commit that descends from the tag `protocol-v3` and whose frozen set equals the tag's, or, after a defect fix (section 1.7), the fix's commit. Before a pod is created, `git diff protocol-v3 COMMIT` over the frozen set shows it; no script on the pod checks more than the tag's ancestry.
+- The order: on pod H, the correctness run; the run of `itchl3 check` with the paged index (I1, section 5.4); then `itchl3 dump`, `scripts/martinobdl.sh --drop-o` and `tools/meatpy_dump.py --copy` on the symbols the correctness run ranks; then `tools/compare.py` over their rows. After pod H, the three timing pods.
+- Completeness and R-a: the first complete run of `itchl3 check` with the open index on a pod H after the tag. I1: the first complete run of `itchl3 check` with the paged index on that pod. R-b: the first complete run on a pod H of each of `itchl3 dump`, `scripts/martinobdl.sh` and `tools/meatpy_dump.py`, read by `tools/compare.py`. A run is complete when it read the whole file, or stopped at a check that stops the run (C1, C2), wrote every output it is defined to write, and its records were taken from the pod (section 10.4). A run that crashed, was stopped from outside, ran out of a capacity, or whose records were not taken is not complete, and is reported. A correctness run that stops at C1 or C2 ends its pod's job: the report, its core and the run log leave the pod, and no later run is made on that file.
+- If a pod H ends before all of its runs are complete, a second pod H runs the whole job again, so that every run reads a report made on its own pod. Its repeats of runs that were complete are reported beside the ones that count, and its report of `itchl3 check` must be the same as the correctness run's (section 10.4); its other runs are then the first complete ones. The second pod's records are kept in `bench-results/held-out-v3/h-2/`.
+- Benchmarks: the first three timing pods created after the tag count, each with the first slot started on it, whole or partial. Rounds a partial slot did not run count as invalid, so a configuration has figures on that pod only if its runs that did take place reach the rule of section 6.5. A slot cut off by its pod's hard limit leaves no records (section 10.1) and gives that pod no figures. A pod created later, or a later slot, is reported beside these and replaces none of them.
+- A later run never replaces the one that counts; it is reported beside it, with its own statuses.
+- Every pod created for the held-out file is listed with its identifier, type, data centre, start and end, whether or not its records were taken.
+
+### 1.7 Changes after the tag
+
+- The frozen set changes only to fix a defect: code that does not do what the frozen text states. Each fix is a dated entry in section 8 that names the defect, the frozen text the code broke, and a test on synthetic messages or a development file that fails without the fix and passes with it. A rerun after the fix is reported beside the run that counts, never in its place.
+- These are not defects, and are reported as found: a slower figure; a criterion not met; a prediction of section 6.9 not held; an R2 row that no mechanism explains; an observation the text did not foresee, which goes under the limits of BENCHMARKS.md; an invalid run; a run that stops at a capacity of the code; a pod that ends early. No capacity changes after the tag; a file that exceeds one has its check "not run", with the capacity named.
+- No criterion, exception class, R2 mechanism, threshold, symbol rule, configuration, rounds rule, validity rule, comparison rule or prediction is added or changed after the tag.
+- If the held-out file was downloaded, decompressed or decoded before the tag was pushed, or the frozen set changed in any other way, every result on the file is published marked "freeze broken" and no criterion on it is called met.
+
+## 2. Statuses
+
+Version 1 section 2 applies unchanged to the held-out file. In short: every check and every criterion has exactly one status, met, not met or not run, and not run is never counted as met. Completeness is met if C1, C2, C3 and C5 are met; if it is not met or not run, R-a, R-b and I1 are not run. R-b is met only if every compared symbol is met. The benchmarks set no criterion: their figures are reported, and a configuration without figures is "not run", with the reason. The predictions of section 6.9 are not criteria: each is "held" or "not held".
+
+## 3. Integrity and completeness
+
+**Integrity**, by `scripts/fetch.sh held-out-v3`, before any run:
+
+- The `.done` file is requested first, once, with at most 4 KiB accepted; any answer other than 200 stops the script. It stays on the pod; its size, its SHA-256 and the digests read from it are recorded. The name `S112825-v50.txt.gz.md5sum` is then requested once, as for the earlier files: an answer of 200 must state the MD5 computed from the download, an answer of 404 is recorded, and any other answer stops the script.
+- The data file is fetched whole over one HTTPS request, with no range request and no retry. Its size must be 4,735,308,661 bytes.
+- Every string of 32 or of 64 hexadecimal digits in the `.done` file is taken as the data file's MD5 or SHA-256 and must equal the one computed from the download. A `.done` file with no such string states no digest, and that is recorded.
+- A download that fails the size or a digest is deleted, and nothing is run on it. A failed attempt ends the pod's job, and the pod is listed with the step at which it stopped. While no download has passed, every check on the file is "not run".
+- The MD5, the SHA-256 and the SHA-256 of the first MiB of the download that passed on pod H are recorded in DATA.md. Each timing pod fetches the file itself and uses it only if its SHA-256 is the one pod H recorded.
+
+**Completeness.** Version 1 section 3 applies unchanged to the held-out file, checked by `itchl3 check`, with C1 against the 23 types of SPEC.md section 4 (DECISIONS.md D025):
+
+| ID | Check | Criterion |
+|---|---|---|
+| C1 | Every payload's length equals the length of its type in SPEC.md section 4, and every type is in that table | Must hold; the run stops at the first violation, and C2 to C6 are then not run |
+| C2 | zlib-ng reports the CRC-32 and the length field (the uncompressed size modulo 2^32, RFC 1952) of every gzip member as correct, and the decompressed stream ends exactly at the end of a frame, the end frame of C4 included | Must hold |
+| C3 | The first message is System Event `O` and the last System Event `C`; each of the events `O`, `S`, `Q`, `M`, `E`, `C` occurs exactly once, in that order. Other System Event codes are counted and reported and do not fail C3 | Must hold |
+| C4 | An end frame follows the last message | Reported |
+| C5 | Every message with a nonzero stock locate code carries a code announced by an earlier Stock Directory message | Must hold |
+| C6 | Timestamps never decrease from one message to the next | Reported, as a count of decreases |
+
+## 4. R-a
+
+Version 2 section 4 applies unchanged to the held-out file, and with it version 1 sections 4.1 to 4.5. In short: for each `E`, `C`, `X`, `D` and `U` message, A1 requires that the order it names is live and carries the message's stock locate code, for `E`, `C` and `X` that it has at least the shares the message removes, and for `U` and for each `A` and `F` that the new reference is not live; for each `E` message that passes A1, A2 requires that the order is at the best price of its side, a failure being put in the first of K1 (outside Market Hours), K2 (the symbol not trading), K3 (this book and both references' last rows of R-b crossed or locked) and K4 (anything else, a symbol whose R-b comparison was not run included). R-a is met if A1 has 0 failures and K4 has 0 messages. The market code of Operational Halt messages is `Q`, from the file's name (section 1.1). A message of type `O` names no order and changes no book, so it enters neither A1 nor A2.
+
+## 5. R-b and I1
+
+Version 2 section 5 applies unchanged to the held-out file, with its two reference implementations, versions and commands, and with the change of section 5.1. In short: after each book message of each compared symbol, the price and total shares of levels 1 to 5 on both sides are compared with each reference by that reference's rule (version 1 section 5.5); a row agrees with both (Agree), has no counterpart in a reference after an A1 failure of kind unknown reference or other locate and agrees with every reference that has one (Unpaired, any number allowed), agrees with one only (R2), or with neither (R1, none allowed); a symbol is met when both references ran to the end, no alignment mismatch occurred, R1 has 0 rows and every R2 row is explained.
+
+### 5.1 The copy without `O`
+
+Both references stop at a frame of type `O`, which neither knows (DECISIONS.md D028). They therefore read a copy of the decompressed file without those frames, and this book reads the file itself:
+
+- `scripts/martinobdl.sh --drop-o` has `itchl3 inflate FILE --out COPY --drop O` write the copy and print the count of frames it read and the count it left out; martinobdl/ITCH reads the copy, and `tools/meatpy_dump.py --copy COPY` has MeatPy read the same one.
+- `tools/compare.py --drop-report` requires that the copy was written from the file the correctness run read (the frames `inflate` read are the correctness run's messages plus its end frames), that MeatPy's reader counted the correctness run's messages less the frames left out, and that martinobdl/ITCH did so in each symbol's run (the count it prints less one, for the read that meets the end of the file). A symbol whose runs fail one of these is "not run", with the reason.
+- The frames left out are reported as a count. Type `O` changes no book (section 4), so the rows of the three implementations are compared as in version 2.
+
+### 5.2 The symbols
+
+The rule of version 2 section 5 applies unchanged, fixed before the file is seen. The symbols considered are those with at least one book message (`A`, `F`, `E`, `C`, `X`, `D`, `U`); there are N of them. They are ranked by their number of book messages, more first, ties broken by the lower stock locate code. The ranks compared are those of 1, 2, 3, 5, 10, 30, 100, 300, 1000 and 3000 that are at most N, and also rank N if N is below 3000 and not already in that list. The correctness run computes the ranking, and the symbols compared are the ones its report names at those ranks; no symbol is added, dropped or replaced.
+
+### 5.3 R2 mechanisms
+
+The list of version 1 section 5.6 is empty and stays empty: R-b gave no R2 row on any of the four development files (BENCHMARKS.md). Every R2 row on the held-out file is therefore unexplained, and its symbol is not met.
+
+### 5.4 I1, the two indexes agree
+
+After the correctness run, `itchl3 check FILE --index paged --index-pages 1048576` runs on the same pod. `tools/bench_summary.py i1` compares its report with the correctness run's.
+
+- I1 is met if the two reports differ in nothing but the index's name and the paged index's peak of pages: the same counts by type and by symbol, the same C1 to C6, the same A1 to A3 and K1 to K4, the same peak of live orders, the same state digests and the same ranking.
+- I1 is not met if anything else differs. What differs is listed.
+- I1 is not run if completeness is not met, or if the run with the paged index stops at a capacity: an order reference of 2^32 or more, or more than 1,048,576 pages of 512 references in use at once (2 GiB). The capacity is named.
+- On a timing pod the same comparison is made between that pod's two reports before its slot. The two configurations with the paged index run there only if it is met; otherwise they are "not run" on that pod.
+
+## 6. Benchmarks
+
+The figures are those of version 2, measured on three pods instead of one laptop. Each change from version 2 was tested before the tag on synthetic messages, and the slot as a whole on a synthetic day; the paged index was measured on the development files in `bench-results/v3-dev/` and `bench-results/v3-explain/`.
+
+### 6.1 Machines
+
+The three timing pods of section 10.1. Each is a container on a host shared with other tenants: it offers no isolated cores, no kernel parameters, and no control of frequency or SMT. Figures are reported per pod and marked as from such a container. They are not compared with the laptop's figures of versions 1 and 2, and no figure is compared from one pod to another.
+
+### 6.2 Builds
+
+Version 2 section 6.2 applies unchanged: `portable` and `native`, both from the same commit.
+
+### 6.3 Modes, figures and timer
+
+Version 2 sections 6.3 and 6.4 apply unchanged, read as section 1.1 says: the level arena's first 64 MiB are touched before the first message. `book` and `handler-memory` are in no slot of version 3, and `itchl3` refuses `handler-memory` on the held-out file.
+
+### 6.4 Configurations
+
+Ten: `inflate`, `decode`, `handler` and `latency`, each in the `portable` and the `native` build, as in version 2; and `handler-native-paged` and `latency-native-paged`, which are `handler` and `latency` of the `native` build with `--index paged --peak-pages P`, P being the peak of pages that the pod's run with the paged index reported. Every `handler` and `latency` configuration runs with `--levels sorted`, `--peak` set to the peak of live orders of the pod's own run of `itchl3 check`, and the arena touch of section 6.3. A configuration without `paged` in its name runs with the open index.
+
+### 6.5 Rounds, order and figures
+
+- Pinned to one CPU with `taskset`, chosen as section 10.3 says. One warm-up run of every configuration, not counted, whose validity decides nothing and which is not repeated; then 10 rounds, each of which runs every configuration once, `latency` included.
+- Within round r the configurations run in ascending order of the SHA-256, in hexadecimal, of the text "SEED:r:NAME", where SEED and r are written in decimal without padding and NAME is the configuration's name. The warm-up runs in the order of section 6.4. The seeds are 41, 42 and 43, given to the timing pods in the order they are created, each in its start command. The schedule is the one `tools/bench_summary.py schedule CHECK_JSON v3` prints, and `scripts/bench_slot.sh v3` runs it.
+- Figures per configuration and pod: the median over valid rounds (for an even number, the mean of the two middle values, rounded down), with the minimum and maximum. A valid repeat counts for its round. A configuration gets figures on a pod only with at least 8 valid rounds of 10; otherwise it is "not run" there.
+- Outside the comparisons of section 6.8, two configurations of one pod are called different only if their ranges share no value. This rule is applied to the published figures when the results are written.
+
+### 6.6 What is recorded in place of preconditions
+
+Version 2 section 6.6 does not apply: there is no Windows side, and a container sees the load of its whole host. Nothing gates a slot or a run on load. `scripts/precheck_container.sh` writes the record of version 2 section 10.2 at the slot's start. Beside each run, `scripts/bench_slot.sh` writes the 1-minute load average read just before it and the control group's count of throttled periods (`nr_throttled` of `cpu.stat`) read just before and just after it. The load is reported per configuration and judged nothing.
+
+### 6.7 An invalid run
+
+Version 2 section 6.7 applies with these changes. No precondition exists to fail (section 6.6). The busy check of the other CPUs is not applied, as in version 2 section 10.3; the busy ticks are still recorded. The CPU is the one of section 10.3. A run is also invalid if:
+
+- the result file shows another order index than its configuration's;
+- the control group's count of throttled periods rose during the run, or was read on one side of the run only, or the run has no such record. A pod whose control group shows no such count at all has runs without this check; its summary says so (`throttled_periods_read` false).
+
+An invalid run is kept and listed with its reason, and is repeated at the end of its round, at most twice per configuration in a slot.
+
+### 6.8 The paired comparisons
+
+Three comparisons, each of a configuration with the paged index against the same one with the open index: `handler-native-paged` against `handler-native` in messages per second; `latency-native-paged` against `latency-native` in the p50 over all messages; and the same pair in the p99 over all messages.
+
+- Per pod: the differences, paged minus open, within every round in which both configurations are valid, provided both have figures on that pod. The test is the exact two-sided Wilcoxon signed-rank test of these differences (`signed_rank` in `tools/bench_summary.py`: zero differences left out, tied absolute values given the mean of their ranks, p the share of sign assignments at least as extreme, in whole numbers). The direction is the sign with the larger rank sum.
+- Over the pods: a difference is **shown** only if all three timing pods give p < 0.05 and the same direction. Otherwise the result is "no difference shown", and that includes the case in which fewer than three pods have both configurations with figures.
+- Each pod's median difference, p as a fraction and direction are published, whatever the result over the pods.
+- `tools/bench_summary.py summary` computes the per-pod part into each slot's `summary.json`. The rule over the pods, the verdicts of section 6.9 and the mark "report differs" of section 10.3 are applied to the three summaries and manifests when the results are written; no script applies them.
+
+### 6.9 Registered predictions
+
+Predictions are made before the tag and judged after the runs as "held" or "not held". They are not criteria: none changes a status of sections 2 to 5.
+
+The three comparisons of section 6.8 are predicted from the same comparisons on the development main file, `12302019.NASDAQ_ITCH50.gz`, on pods of the timing pods' type (`bench-results/v3-explain/RESULTS.md`). On the laptop that file gave the paged index 31.0% more messages per second in `handler`, a p50 87 ns lower and a p99 56 ns higher (`bench-results/v3-dev/RESULTS.md`). The table is completed from the pods' results before the tag, with an entry in section 8; until then it holds the laptop's directions and no size.
+
+| Comparison | Predicted | Held if |
+|---|---|---|
+| `handler`, messages per second | paged higher | a difference is shown and paged is higher |
+| `latency`, p50 | paged lower | a difference is shown and paged is lower |
+| `latency`, p99 | paged higher | a difference is shown and paged is higher |
+
+### 6.10 No threshold
+
+The benchmarks set no threshold. Every figure is a result on the pod that ran it and is not judged as met or not met.
+
+## 7. What is published
+
+- Every run in `bench-results/held-out-v3/runs.jsonl` and in each pod's copy of it, each with its statuses, `bench-results/held-out-v3/tag.txt`, and every slot's `runs.jsonl`.
+- Completeness, R-a, R-b and I1 as met, not met or not run, from the runs that count (section 1.6), with reruns beside them.
+- The figures of every slot, each with its pod, and the comparisons and predictions of sections 6.8 and 6.9.
+- The list of pods of section 1.6, and for each pod the manifest of its records with their SHA-256 (section 10.4).
+- What DATA.md allows; no message, price, order reference, book row or decompressed copy.
+
+## 8. Amendments
+
+- Before the tag, any part of the frozen set may change. A change to a criterion, a class, a mechanism, a threshold, a comparison rule, a prediction or a rule of section 10 is entered below with its date and its evidence, from a development file or from synthetic tests.
+- After the tag, entries are defect fixes only (section 1.7), and this section's rules are themselves frozen.
+- Entries are commits to this file on `main`.
+
+| Date | Section | Change | Evidence |
+|---|---|---|---|
+| | | | |
+
+None at the time of writing.
+
+## 9. Comparison with other implementations
+
+No other implementation is run for a comparison of speed under version 3. Version 2 section 9 stands for such a comparison: it runs only under its own text, frozen by its own tag before its first run.
+
+## 10. The pods
+
+### 10.1 The machines
+
+- Every pod is a Runpod CPU pod with Ubuntu 24.04. Its type, CPU model, data centre, identifier and hourly price are recorded.
+- **Pod H**: 4 vCPUs, 8 GB of memory and a container disk of 60 GB.
+- **Timing pods**: three pods with 4 vCPUs, 8 GB of memory and a container disk of 40 GB, each in a different data centre, all three of type `cpu3c` if three data centres offer it that day, otherwise all three of type `cpu5c`.
+- Each pod runs one start command, the text of `container/pod_start.sh`, with a job of `container/run_v3.sh`: `h` on pod H, `w2` on a timing pod. It clones the public repository at the commit it is given, so that the guard sees the tags; installs GCC 13.3.0, CMake and the other packages the script names from Ubuntu's archive, and on pod H the two references at their pinned versions; builds; fetches the held-out file itself from emi.nasdaq.com (section 3); and runs its job once. A job is never started twice on a pod.
+- The file and everything derived from it are deleted with the pod (DATA.md). The pod stops itself when its read window ends or at its hard limit, whichever comes first, and is then deleted. Both are set in its start command, in seconds from the job's end and from the pod's start, and recorded in `pod.txt`. A pod stopped by its hard limit prints no pack, so its records are not taken (section 1.6).
+
+### 10.2 What is recorded
+
+- `pod.txt`, by `container/run_v3.sh` before anything else: the pod's identifier, its type, price and data centre as its start command gave them, its hard limit and read window, the CPU model, the system and kernel, the control group's CPU list, CPU quota and memory limit where it shows them, its `cpu.stat`, the load average, the setting of transparent huge pages, the affinity, the benchmark CPU and the list it was chosen from, the free disk space and the clone's commit.
+- `packages.txt`: the version of each package the script installs. `machine_check.txt`: whether `perf_event_open` opens the cycles and instructions counters for this process.
+- `steps.txt`: the UTC start and end of every step of the job, and where it stopped if it did.
+- Each slot's `machine.txt`, `precheck.txt` and per-run host records, as section 6.6 and version 2 section 10.2 say.
+
+### 10.3 What each pod runs, and the rules for a container
+
+- Pod H, job `h`: `scripts/fetch.sh held-out-v3`; the correctness run; the run with the paged index and I1; `itchl3 dump`, `scripts/martinobdl.sh --drop-o`, `tools/meatpy_dump.py --copy` and `tools/compare.py --drop-report` on the ranked symbols. The rows are counted and hashed for the record and deleted on the pod.
+- Timing pod, job `w2`: `scripts/fetch.sh held-out-v3`, with the SHA-256 that pod H recorded required; `itchl3 check` with the open and with the paged index, and their comparison (section 5.4); one slot by `scripts/bench_slot.sh v3` with `PRECHECK=scripts/precheck_container.sh`, `ITCHL3_BUSY_CHECK=0`, and `ITCHL3_SEED` and `ITCHL3_CPU` set as sections 6.5 and 10.3 say. These runs of `itchl3 check` give the peaks the slot uses and the outputs its runs are checked against; the correctness run stays pod H's.
+- A timing pod's report with the open index must equal the correctness run's byte for byte, which is checked by the SHA-256 of the two reports (the same file at the same path gives the same bytes). If it differs, that pod's figures are published marked "report differs" and take no part in section 6.8.
+- The CPU: the control group's CPUs are read from `cpuset.cpus.effective` (cgroup v2), else from `cpuset/cpuset.effective_cpus` (cgroup v1), else from the process's affinity. The CPU is number 2 if they include it, otherwise the second-lowest number among them, or the only one. A run off it is invalid.
+- No run of a slot reads a hardware counter under version 3. `machine_check.txt` records only whether the counters open (section 10.2).
+
+### 10.4 How the records leave a pod
+
+A stopped pod keeps neither files nor log, and no file is copied from a pod. Its records leave it as lines of its log while it still runs:
+
+- At the end of its job the pod runs `container/logpack.py pack` over its records. That writes `MANIFEST.txt`, one line per record file with its SHA-256 and size, and packs the files into an xz-compressed tar. The pack `full` leaves out every file larger than 1 MiB; the pack `core` also leaves out the per-run files of a slot (its `runs/`). A file left out is still in the manifest. The records may hold only files named `.txt`, `.json`, `.jsonl`, `.stderr` or `.host`, none larger than 8 MiB, none starting with the gzip magic number; they hold no row and no part of the input file. If the job stopped, the last 60 lines of its own output are added as `diagnostic/run-log-tail.txt`; the job prints commands, step lines and the tools' messages there, and the rows go to files that are never packed.
+- `container/logpack.py emit` prints each pack in base64 as numbered lines, each with a check of its own, between a first line that states the pack's size, SHA-256 and line count and a last line that repeats the SHA-256. The pod then keeps running for a read window and prints the `core` pack again at intervals.
+- The records are **taken** when `container/logpack.py unpack` has read every line of one pack from the log, each check and the SHA-256 of the whole agree, and the files are extracted. If only the `core` pack is taken, the per-run files are not published; each is still in the manifest with its SHA-256, the slot's `runs.jsonl` holds every run's validity, and `summary.json` the three figures of section 6.8 for every valid round. Records are committed only from a pack taken this way, under `bench-results/held-out-v3/` (pod H) or `bench-results/held-out-v3/pod-N/` (timing pod N, in the order of creation).
+- A report of `itchl3 check` is larger than 1 MiB on each of the four development files, and such a report is in neither pack. Its record is its line in the manifest, with the SHA-256 of the whole report, and `check.core.json`, the same report with every list of more than 64 entries replaced by its count. Statuses and counts are read from the core report. Two whole reports are the same when their SHA-256 in the manifests are the same.
+- If a pod's records are not taken before it stops, its runs are not complete (section 1.6).
+
+### 10.5 The pods before the tag
+
+Two jobs of `container/run_v3.sh` run before the tag, on development files only, and the guard keeps the held-out file from both:
+
+- `p1`, one pod: the pipeline of pod H on `20191230.BX_ITCH_50.gz`, whose results are known (29,156,757 messages, 2,029,579 rows of R-b), with the references reading the copy that `--drop O` writes. It shows that the packages, the references, the log pack and the count rule of section 5.1 work on a pod. Records in `bench-results/v3-pipeline/`.
+- `w1`, three pods of the timing pods' type: the experiments of `bench-results/v3-explain/PLAN.md` on `12302019.NASDAQ_ITCH50.gz`, which give the predictions of section 6.9. Records in `bench-results/v3-explain/pod-N/`.

@@ -9,6 +9,11 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 - The Direct Listing with Capital Raise message `O`, decoded and counted (024fd7b; D025)
 - `PagedOrderIndex` beside `OrderIndex`, `--index open|paged`, `--peak-pages` (024fd7b; D026)
 - `itchl3_ref_probe`, the reference-number probe (106089e)
+- PROTOCOL.md version 3, not yet frozen: one held-out file, `S112825-v50.txt.gz` of 2025-11-28, tagged before its download (D027); the index agreement check I1; the slot of version 3 on three rented pods with paired comparisons of the two order indexes (D029)
+- `--index-pages N` for `check` and `dump`; `itchl3 inflate --drop O`, and the references reading that copy (`scripts/martinobdl.sh --drop-o`, `tools/meatpy_dump.py --copy`, `tools/compare.py --drop-report`; D028)
+- The guard and `scripts/fetch.sh held-out-v3` for the held-out file of version 3; a file named `S`, six digits, `-v50.txt.gz` is a main-market file
+- `scripts/bench_slot.sh v3` and the `v3` slot of `tools/bench_summary.py`; `container/run_v3.sh`, `container/pod_start.sh` and `container/logpack.py` for the pods
+- `bench-results/v3-explain/`: the plan and probe that explain the paged index's p99
 
 ### Changed
 

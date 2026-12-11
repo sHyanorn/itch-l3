@@ -26,14 +26,15 @@ cmake --preset debug-asan && cmake --build --preset debug-asan && ctest --preset
 cmake --preset native && cmake --build --preset native
 build/native/itchl3 check "$ITCH_DATA/20191230.BX_ITCH_50.gz"
 uvx clang-format==23.1.5 --dry-run --Werror $(git ls-files '*.cpp' '*.hpp')
-uvx ruff==0.17.6 check tools
+uvx ruff==0.17.6 check tools container bench-results/v3-explain/code
 ```
 
 ## Versions
 
 - v1, frozen by the tag `protocol-freeze`, is closed. Its results, run log and records stay as written
 - v2, frozen by the tag `protocol-v2` and released as v1.0.0, is closed. Its results, run logs and records stay as written
-- v3 development is open from 2026-12-06. The code and documents may change, SPEC.md section 4 and `src/`, `include/`, `tools/` and `scripts/` included, until a tag that a PROTOCOL v3 would define; its results are development results
+- v3 development is open from 2026-12-06. The code and documents may change, SPEC.md section 4 and `src/`, `include/`, `tools/`, `scripts/` and `container/` included, until the tag `protocol-v3` that PROTOCOL.md version 3 defines; its results until then are development results
+- The file of 2025-11-28, `S112825-v50.txt.gz`, is not downloaded before the tag `protocol-v3`, and never on any machine but a rented pod that fetches it itself with `scripts/fetch.sh held-out-v3`. The guard refuses it, by name or size, from a build without that tag or from a dirty tree. Every run on it is appended to `bench-results/held-out-v3/runs.jsonl` (PROTOCOL.md version 3, sections 1.3 to 1.5)
 - The files of 2020-01-30, `01302020.NASDAQ_ITCH50.gz` and `20200130.BX_ITCH_50.gz`, are never decompressed or decoded before the tag `protocol-v2`; the guard in `itchl3` and `tools/meatpy_dump.py` refuses them, by name, size or first-MiB hash, from a build without that tag or from a dirty tree. Every run on them is appended to `bench-results/held-out/runs.jsonl` and committed (PROTOCOL.md version 2, section 1.5)
 
 ## Hard rules

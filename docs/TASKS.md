@@ -72,6 +72,16 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] slot
 - [x] RESULTS.md and the default (open stays)
 
+## v3 held-out day
+- [x] pipeline for `S112825-v50.txt.gz`: name rule, guard, `fetch.sh held-out-v3`, the copy without `O`, `--index-pages`
+- [x] slot of version 3 and the pod jobs
+- [x] PROTOCOL.md version 3, draft
+- [ ] pipeline on a pod (`bench-results/v3-pipeline/`)
+- [ ] explanation of the paged index's p99 on three pods (`bench-results/v3-explain/`); predictions into PROTOCOL.md version 3 section 6.9
+- [ ] tag `protocol-v3`, then `bench-results/held-out-v3/tag.txt`
+- [ ] the held-out file: checks on pod H, slots on three timing pods
+- [ ] results in README.md and BENCHMARKS.md; release 2.0.0
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)
