@@ -24,6 +24,7 @@ DIGESTS = [{"event": e, "digest": f"{i:016x}"} for i, e in enumerate("OSQMEC")]
 BY_TYPE = {t: 0 for t in "SRHYLVWKJhAFECXDUPQBINO"}
 BY_TYPE.update({"S": 6, "A": 600, "D": 394})
 CHECK = {
+    "completeness": "met",
     "messages": 1000,
     "stream_bytes": 40_000,
     "messages_by_type": BY_TYPE,
@@ -291,6 +292,20 @@ class V3(unittest.TestCase):
         missing = copy.deepcopy(paged)
         del missing["r_a"]["peak_index_pages"]
         self.assertEqual(bs.index_agreement(V3_CHECK, missing), (None, ["peak_index_pages is None"]))
+
+    def test_i1_is_not_run_without_completeness_or_at_the_paged_capacity(self):
+        paged = dict(V3_CHECK, r_a=dict(V3_CHECK["r_a"], index="paged", peak_index_pages=9))
+        self.assertEqual(bs.index_verdict(V3_CHECK, paged), {"i1": "met", "peak_index_pages": 9})
+        for status in ("not met", "not run"):
+            self.assertEqual(bs.index_verdict(dict(V3_CHECK, completeness=status), dict(paged, completeness=status)),
+                             {"i1": "not run", "reason": f"completeness is {status} in the correctness run"})
+        for reason in ("order index of 1048576 pages is full",
+                       "order reference 4294967296 is at or above the order index's cap of 4294967296"):
+            stopped = dict(paged, completed=False, stop_reason=reason, messages=3)
+            self.assertEqual(bs.index_verdict(V3_CHECK, stopped),
+                             {"i1": "not run", "reason": "the paged index's capacity: " + reason})
+        stopped = dict(paged, completed=False, stop_reason="order pool of 8388608 orders is full", messages=3)
+        self.assertEqual(bs.index_verdict(V3_CHECK, stopped)["i1"], "not met")
 
     def test_the_command_i1_prints_the_verdict(self):
         with tempfile.TemporaryDirectory() as d:

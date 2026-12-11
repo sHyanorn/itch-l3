@@ -69,8 +69,13 @@ elif [ $held_out = 1 ]; then
 fi
 if [ $logged = 1 ]; then
   commit=$(git -C "$REPO" rev-parse HEAD 2>/dev/null || echo unknown)
+  # Version 3's run log is written into the tree by the runs before this one and is not committed
+  # between them, so the tree is clean if nothing but that log differs from the commit
+  # (PROTOCOL.md version 3, section 1.4).
+  apart=()
+  [ $held_out_v3 = 0 ] || apart=(--untracked-files=all -- . ":(exclude)${HELD_OUT_V3_LOG#"$REPO"/}")
   if ! git -C "$REPO" merge-base --is-ancestor "$tag" HEAD 2>/dev/null ||
-    [ -n "$(git -C "$REPO" status --porcelain 2>/dev/null || echo dirty)" ]; then
+    [ -n "$(git -C "$REPO" status --porcelain "${apart[@]}" 2>/dev/null || echo dirty)" ]; then
     echo "martinobdl.sh: $SRC is $what; this tree (commit $commit) lacks the tag $tag" \
       "or is dirty (PROTOCOL.md 1.4)" >&2
     exit 3

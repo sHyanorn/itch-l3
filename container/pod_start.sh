@@ -34,6 +34,7 @@ HARD=${HARD_LIMIT_S:-}
 [[ $HARD =~ ^[0-9]+$ ]] || HARD=7200
 WINDOW=${WINDOW_S:-}
 [[ $WINDOW =~ ^[0-9]+$ ]] || WINDOW=3600
+export HARD_LIMIT_S=$HARD WINDOW_S=$WINDOW  # container/run_v3.sh records them
 GAP=${STOP_GAP_S:-30}
 BEAT=${BEAT_S:-60}
 

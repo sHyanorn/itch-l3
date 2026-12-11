@@ -11,8 +11,8 @@ runs, and are checked by their SHA-256 where they are read.
 
 pack: writes ROOT/MANIFEST.txt, one `sha256sum` line per file under ROOT with its size, then the
 xz-compressed tar PACK of the files the level names and prints its SHA-256. Level core leaves out
-every file in a directory named runs and every file larger than 64 KiB; full leaves out the files
-larger than 64 KiB; all leaves out nothing. A file left out is still in the manifest. The pack
+every file in a directory named runs and every file larger than 1 MiB; full leaves out the files
+larger than 1 MiB; all leaves out nothing. A file left out is still in the manifest. The pack
 holds no data: every file under ROOT has to be a regular file named .txt, .json, .jsonl, .stderr
 or .host, not larger than 8 MiB, not starting with the gzip magic number, and none may hold the
 value of an environment variable whose name looks like a credential's. The pack's members carry
@@ -43,7 +43,7 @@ import tarfile
 
 SUFFIXES = (".txt", ".json", ".jsonl", ".stderr", ".host")
 FILE_LIMIT = 8 << 20
-LEVEL_LIMIT = 64 << 10
+LEVEL_LIMIT = 1 << 20
 MANIFEST = "MANIFEST.txt"
 LINE = re.compile(r"ITCHL3-PACK (\S+) (\d+)/(\d+) ([0-9a-f]{8}) ([A-Za-z0-9+/=]+)")
 BEGIN = re.compile(r"ITCHL3-PACK (\S+) BEGIN bytes=(\d+) sha256=([0-9a-f]{64}) lines=(\d+)")

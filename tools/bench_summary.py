@@ -111,7 +111,7 @@ BUILDS = {
 FINAL_PRESETS = ["portable", "native"]  # the final file's builds, each from its preset (6.2)
 # The mebibytes of level arena touched before the first message in a v2 or v3 slot, by the market
 # in the file's name (PROTOCOL.md version 2, section 6.3); a name of the form SMMDDYY-v50.txt.gz is
-# a main-market file (version 3, section 1.2).
+# a main-market file (version 3, section 1.1).
 V2_ARENA_TOUCH_MIB = {"NASDAQ_ITCH": 64, "BX_ITCH": 8}
 NASDAQ_DATE_NAME = re.compile(r"S\d{6}-v50\.txt\.gz")
 SLOT_KINDS = ("final", "v2", "v3")
@@ -505,6 +505,21 @@ def index_agreement(check, paged):
     return (None, differs) if differs else (pages, [])
 
 
+PAGED_CAPACITY = re.compile(r"order reference \d+ is at or above the order index's cap of \d+|order index of \d+ pages is full")
+
+
+def index_verdict(check, paged):
+    """The status of I1 (PROTOCOL.md version 3, section 5.4): "not run" if completeness is not met in
+    the correctness run or the second run stopped at the paged index's capacity, else "met" or
+    "not met" by index_agreement."""
+    if check.get("completeness") != "met":
+        return {"i1": "not run", "reason": f"completeness is {check.get('completeness')} in the correctness run"}
+    if not paged.get("completed", True) and PAGED_CAPACITY.fullmatch(paged.get("stop_reason", "")):
+        return {"i1": "not run", "reason": "the paged index's capacity: " + paged["stop_reason"]}
+    pages, differs = index_agreement(check, paged)
+    return {"i1": "not met", "differs": differs} if differs else {"i1": "met", "peak_index_pages": pages}
+
+
 def choose_alternative(configs, default, alternative):
     """Section 6.8: the alternative replaces the default only if both have figures, its median
     throughput is higher and the ranges do not overlap."""
@@ -584,9 +599,9 @@ def main(argv):
         print("\n".join(schedule(load(argv[2]), FINAL_CONFIGS if kind else CONFIGS, kind)))
         return 0
     if len(argv) == 4 and argv[1] == "i1":
-        pages, differs = index_agreement(load(argv[2]), load(argv[3]))
-        print(json.dumps({"i1": "met", "peak_index_pages": pages} if not differs else {"i1": "not met", "differs": differs}))
-        return 1 if differs else 0
+        verdict = index_verdict(load(argv[2]), load(argv[3]))
+        print(json.dumps(verdict))
+        return 0 if verdict["i1"] == "met" else 1
     if n == 4 and argv[1] == "build":
         with open(os.path.join(argv[2], "build.json"), "w") as f:
             json.dump(build_json(argv[3], kind), f, indent=1, sort_keys=True)

@@ -69,14 +69,16 @@ def git(*args):
     return subprocess.run(["git", "-C", REPO, *args], capture_output=True, text=True, check=False)
 
 
-def build_state():
-    """(commit, contains the tag protocol-freeze, clean tree); no git metadata lacks the tag."""
+def build_state(apart_from=None):
+    """(commit, contains the tag protocol-freeze, clean tree); no git metadata lacks the tag.
+    apart_from names one path of the tree that may differ from the commit."""
+    apart = ["--untracked-files=all", "--", ".", f":(exclude){apart_from}"] if apart_from else []
     try:
         head = git("rev-parse", "HEAD")
         if head.returncode != 0:
             return "unknown", False, False
         frozen = git("merge-base", "--is-ancestor", "protocol-freeze", "HEAD").returncode == 0
-        status = git("status", "--porcelain")
+        status = git("status", "--porcelain", *apart)
         return head.stdout.strip(), frozen, status.returncode == 0 and status.stdout == ""
     except OSError:
         return "unknown", False, False
@@ -116,7 +118,8 @@ def enforce_guard(path):
     Refuses a held-out file unless the tree contains its tag, protocol-v2 or protocol-v3, and is
     clean."""
     if is_held_out_v3(path):
-        commit, _, clean = build_state()
+        # Its run log is written into the tree by the runs before this one (version 3, 1.4).
+        commit, _, clean = build_state(os.path.relpath(HELD_OUT_V3_RUN_LOG, REPO))
         tagged = v3_tagged()
         if not (tagged and clean):
             raise GuardRefusal(

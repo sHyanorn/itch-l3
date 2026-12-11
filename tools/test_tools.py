@@ -6,6 +6,7 @@ Run: python3 -m unittest discover -s tools
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -408,7 +409,7 @@ class MeatpyDump(unittest.TestCase):
             saved = (meatpy_dump.build_state, meatpy_dump.v2_tagged, meatpy_dump.v3_tagged,
                      dict(meatpy_dump.HELD_OUT_V3))
             try:
-                meatpy_dump.build_state = lambda: ("abc", True, True)
+                meatpy_dump.build_state = lambda *apart: ("abc", True, True)
                 meatpy_dump.v2_tagged = lambda: True  # the tag protocol-v2 does not open it
                 meatpy_dump.v3_tagged = lambda: False
                 with self.assertRaises(meatpy_dump.GuardRefusal):
@@ -418,16 +419,44 @@ class MeatpyDump(unittest.TestCase):
                 with self.assertRaises(meatpy_dump.GuardRefusal):
                     meatpy_dump.enforce_guard(other)
                 meatpy_dump.v3_tagged = lambda: True
-                meatpy_dump.build_state = lambda: ("abc", True, False)
+                meatpy_dump.build_state = lambda *apart: ("abc", True, False)
                 with self.assertRaises(meatpy_dump.GuardRefusal):
                     meatpy_dump.enforce_guard(named)
-                meatpy_dump.build_state = lambda: ("abc", True, True)
+                asked = []
+                meatpy_dump.build_state = lambda *apart: asked.append(apart) or ("abc", True, True)
                 self.assertFalse(meatpy_dump.enforce_guard(named))
+                self.assertEqual(asked, [(os.path.join("bench-results", "held-out-v3", "runs.jsonl"),)])
                 self.assertTrue(meatpy_dump.is_held_out_v3(named))
             finally:
                 meatpy_dump.build_state, meatpy_dump.v2_tagged, meatpy_dump.v3_tagged = saved[:3]
                 meatpy_dump.HELD_OUT_V3.clear()
                 meatpy_dump.HELD_OUT_V3.update(saved[3])
+
+    def test_one_path_may_differ_from_the_commit_in_a_clean_tree(self):
+        log = os.path.join("bench-results", "held-out-v3", "runs.jsonl")
+        with tempfile.TemporaryDirectory() as d:
+            def git(*args):
+                subprocess.run(["git", "-C", d, *args], check=True, capture_output=True)
+            git("init", "--quiet")
+            with open(os.path.join(d, "a.txt"), "w") as f:
+                f.write("a\n")
+            git("add", ".")
+            git("-c", "user.name=test", "-c", "user.email=test@example.invalid",
+                "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "a")
+            with mock.patch.object(meatpy_dump, "REPO", d):
+                self.assertTrue(meatpy_dump.build_state()[2])
+                os.makedirs(os.path.join(d, os.path.dirname(log)))
+                with open(os.path.join(d, log), "w") as f:
+                    f.write("{}\n")
+                self.assertFalse(meatpy_dump.build_state()[2])
+                self.assertTrue(meatpy_dump.build_state(log)[2])
+                with open(os.path.join(d, os.path.dirname(log), "other.jsonl"), "w") as f:
+                    f.write("{}\n")
+                self.assertFalse(meatpy_dump.build_state(log)[2])
+                os.remove(os.path.join(d, os.path.dirname(log), "other.jsonl"))
+                with open(os.path.join(d, "a.txt"), "w") as f:
+                    f.write("b\n")
+                self.assertFalse(meatpy_dump.build_state(log)[2])
 
     def test_a_held_out_file_is_known_by_its_first_mib_and_logged_apart(self):
         with tempfile.TemporaryDirectory() as d:

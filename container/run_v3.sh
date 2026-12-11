@@ -2,7 +2,7 @@
 # The jobs of PROTOCOL.md version 3 on a rented pod (its section 10), each on one fresh Ubuntu
 # 24.04 pod, as root, started by container/pod_start.sh from a clone of the public repository at
 # the commit to run. Every job checks the machine and picks the benchmark CPU by the rule of
-# version 2 section 10.3 (`container/run.sh cpu`), installs the packages below (GCC 13.3.0 and
+# version 3 section 10.3 (`container/run.sh cpu`), installs the packages below (GCC 13.3.0 and
 # CMake 3.28.3 required), builds, fetches its files itself with scripts/fetch.sh and writes what
 # is published under $WORK/out, at the path the records take in the repository:
 #   p1  the pipeline of version 3 on the development BX file: `itchl3 check` with both indexes
@@ -93,7 +93,9 @@ finish() {
   [ -n "$DRY" ] || echo "itch-l3 pod $JOB: $*" > "$WORK/result.txt"
 }
 fail() {
+  trap - ERR
   note "$STEP: $*"
+  leave || true
   finish "stopped at $STEP: $*"
   exit 1
 }
@@ -143,7 +145,7 @@ preflight() {
   for f in constant_tsc nonstop_tsc; do
     grep -qw "$f" <<< "$flags" || fail "no $f in /proc/cpuinfo; itchl3 bench would refuse every run"
   done
-  # The rule of version 2 section 10.3 on the control group's list of CPUs: cgroup v2's file,
+  # The rule of version 3 section 10.3 on the control group's list of CPUs: cgroup v2's file,
   # else cgroup v1's, else this process's affinity.
   local list source rule
   if [ -r "$cg/cpuset.cpus.effective" ]; then
@@ -172,8 +174,10 @@ preflight() {
   {
     echo "# Pod $(now), job $JOB"
     echo "pod: ${POD:-1}; seed: ${SEED:-none}"
+    echo "pod id: ${RUNPOD_POD_ID:-not given}"
     echo "pod type: ${POD_TYPE:-not given}; data centre: ${POD_DC:-${RUNPOD_DC_ID:-not given}}"
     echo "hourly price, USD: ${POD_PRICE:-not given}"
+    echo "hard limit, s: ${HARD_LIMIT_S:-not given}; read window, s: ${WINDOW_S:-not given}"
     grep -m1 '^model name' /proc/cpuinfo
     grep '^PRETTY_NAME=' /etc/os-release
     uname -srvmo
@@ -186,7 +190,7 @@ preflight() {
     echo "loadavg: $(cat /proc/loadavg)"
     echo "transparent huge pages: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2> /dev/null || echo unreadable)"
     echo "affinity: $affinity"
-    echo "benchmark CPU (version 2 section 10.3): $CPU, from the list $list of $source"
+    echo "benchmark CPU (version 3 section 10.3): $CPU, from the list $list of $source"
     echo "free bytes in $WORK: $free"
   } > "$OUT/pod.txt"
 }
@@ -325,12 +329,14 @@ checks() {
   echo "+ (cd $dir && $bin check $INPUT --out $OUT/check.json)"
   [ -n "$DRY" ] || (cd "$dir" && "$bin" check "$INPUT" --out "$OUT/check.json" 2> "$OUT/check.stderr") || status=$?
   note "check: status $status"
+  [ -z "$DRY" ] && [ ! -s "$OUT/check.json" ] || core_report "$OUT/check.json"
   [ "$status" = 0 ] || fail "the correctness run ended with status $status"
   status=0
   echo "+ (cd $dir && $bin check $INPUT --index paged ${paged[*]} --out $OUT/check-paged.json)"
   [ -n "$DRY" ] || (cd "$dir" && "$bin" check "$INPUT" --index paged "${paged[@]}" --out "$OUT/check-paged.json" \
     2> "$OUT/check-paged.stderr") || status=$?
   note "check with the paged index: status $status"
+  [ -z "$DRY" ] && [ ! -s "$OUT/check-paged.json" ] || core_report "$OUT/check-paged.json"
   [ -z "$DRY" ] || { echo "+ tools/bench_summary.py i1 > $OUT/i1.json"; return 0; }
   if [ -e "$OUT/check-paged.json" ]; then
     py tools/bench_summary.py i1 "$OUT/check.json" "$OUT/check-paged.json" > "$OUT/i1.json" || true
@@ -439,15 +445,27 @@ slot() {
     bash scripts/bench_slot.sh v3 "$OUT/slot-1" "$INPUT" "$OUT/check.json" "$CLONE" "$OUT/check-paged.json"
 }
 
-# The lines a clone's run log gained here (version 1 section 1.5).
+# The lines a clone's run log gained here (version 1 section 1.5; version 3 section 1.5).
 collect() {
   local from=$1 rel=$2 to=$3
   [ -z "$DRY" ] || { echo "+ copy the new lines of $from/$rel to $to"; return 0; }
   [ -e "$from/$rel" ] || return 0
   local skip
-  skip=$(git -C "$from" show "HEAD:$rel" 2> /dev/null | wc -l)
+  # A log the commit does not hold has no line to skip.
+  skip=$({ git -C "$from" show "HEAD:$rel" 2> /dev/null || true; } | wc -l)
   tail -n "+$((skip + 1))" "$from/$rel" > "$to"
   [ -s "$to" ] || rm -f "$to"
+}
+
+# What leaves the pod of the clones' run logs, whether the job ends or stops.
+leave() {
+  case $JOB in
+    w1)
+      collect "$X/clone" bench-results/final/runs.jsonl "$OUT/itchl3-runlog-024fd7b.jsonl"
+      collect "$CLONE" bench-results/final/runs.jsonl "$OUT/itchl3-runlog.jsonl"
+      ;;
+    h | w2) collect "$CLONE" bench-results/held-out-v3/runs.jsonl "$OUT/runs.jsonl" ;;
+  esac
 }
 
 [ -z "$DRY" ] || echo "# DRY_RUN: commands are printed, not run"
@@ -485,28 +503,21 @@ case $JOB in
       i1_met
     fi
     step explain explain
-    collect "$X/clone" bench-results/final/runs.jsonl "$OUT/itchl3-runlog-024fd7b.jsonl"
-    collect "$CLONE" bench-results/final/runs.jsonl "$OUT/itchl3-runlog.jsonl"
     ;;
   h)
     step references references
     step fetch-held-out fetch held-out-v3 "$HELD_OUT" ""
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
-    core_report "$OUT/check.json"
-    [ -n "$DRY" ] || [ ! -e "$OUT/check-paged.json" ] || core_report "$OUT/check-paged.json"
     step r-b rb
-    collect "$CLONE" bench-results/held-out-v3/runs.jsonl "$OUT/runs.jsonl"
     ;;
   w2)
     [ -n "$TEST$DRY" ] || [[ ${EXPECT_SHA256:-} =~ ^[0-9a-f]{64}$ ]] || fail "EXPECT_SHA256 is not set to the SHA-256 that job h recorded"
     step fetch-held-out fetch held-out-v3 "$HELD_OUT" "${EXPECT_SHA256:-}"
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
-    core_report "$OUT/check.json"
-    [ -n "$DRY" ] || [ ! -e "$OUT/check-paged.json" ] || core_report "$OUT/check-paged.json"
     step slot slot
-    collect "$CLONE" bench-results/held-out-v3/runs.jsonl "$OUT/runs.jsonl"
     ;;
 esac
 STEP=end
+leave
 note "all steps done"
 finish "done $(now)"

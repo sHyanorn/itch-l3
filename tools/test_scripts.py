@@ -195,6 +195,18 @@ class MartinobdlHeldOutV3(unittest.TestCase):
                           "raw.itch_SYM_message.csv"])
         self.assertEqual(os.listdir(os.path.join(self.repo, "bench-results")), ["held-out-v3"])
 
+    def test_the_run_log_of_v3_alone_leaves_the_tree_clean(self):
+        self.git("tag", "protocol-v3")
+        self.assertEqual(self.run_script(NAME, "--drop-o").returncode, 1)
+        self.assertEqual(self.run_script(NAME, "--drop-o").returncode, 1)  # the log is there now
+        with open(self.log) as f:
+            self.assertEqual([json.loads(line)["event"] for line in f], ["start", "end"] * 2)
+        with open(os.path.join(os.path.dirname(self.log), "other.jsonl"), "w") as f:
+            f.write("{}\n")
+        r = self.run_script(NAME, "--drop-o")
+        self.assertEqual(r.returncode, 3)
+        self.assertIn("is dirty", r.stderr)
+
     def test_another_file_is_not_logged(self):
         r = self.run_script("other.gz")
         self.assertEqual(r.returncode, 1)

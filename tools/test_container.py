@@ -83,7 +83,8 @@ class LogPack(Dir):
         self.write("root/a/check.json", '{"messages": 1}\n')
         self.write("root/a/steps.txt", "step\n" * 400)
         self.write("root/a/runs/r00.json", '{"round": 0}\n')
-        self.write("root/a/large.json", "x" * (70 << 10))
+        self.write("root/a/runs.jsonl", "{}\n" * (25 << 10))  # 75 KiB, under the levels' limit
+        self.write("root/a/large.json", "x" * ((1 << 20) + 1))
 
     def emit(self, level):
         packed = self.logpack("pack", self.path("root"), self.path(level + ".tar.xz"), "--level", level)
@@ -94,14 +95,15 @@ class LogPack(Dir):
         return self.logpack("unpack", self.write("log.txt", "\n".join(lines) + "\n"), self.path(out), "--name", "t")
 
     def test_each_level_carries_its_files_and_the_manifest_lists_all(self):
-        want = {"core": {"a/check.json", "a/steps.txt"}, "full": {"a/check.json", "a/steps.txt", "a/runs/r00.json"}}
+        want = {"core": {"a/check.json", "a/steps.txt", "a/runs.jsonl"}}
+        want["full"] = want["core"] | {"a/runs/r00.json"}
         want["all"] = want["full"] | {"a/large.json"}
         for level, names in want.items():
             got = self.unpack(self.emit(level), level)
             self.assertEqual(got.returncode, 0, got.stderr)
             files = self.files(self.path(level))
             self.assertEqual(set(files), names | {"MANIFEST.txt"})
-            self.assertEqual(len(files["MANIFEST.txt"].splitlines()), 4)
+            self.assertEqual(len(files["MANIFEST.txt"].splitlines()), 5)
             for name in names:
                 self.assertEqual(files[name], self.files(self.path("root"))[name])
 
