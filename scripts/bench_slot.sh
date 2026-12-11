@@ -43,7 +43,7 @@ else
   BIN=([native]=$4/build/native/itchl3 [packed]=$5/build/native/itchl3 [zlib]=$6/build/native/itchl3)
 fi
 CPU=2
-[ "${KIND[*]}" != v2 ] && [ "${KIND[*]}" != v3 ] || CPU=${ITCHL3_CPU:-2}
+if [ "${KIND[*]}" = v2 ] || [ "${KIND[*]}" = v3 ]; then CPU=${ITCHL3_CPU:-2}; fi
 HERE=$(cd "$(dirname "$0")" && pwd)
 if [ "${KIND[*]}" = v3 ]; then
   PAGED_CHECK=$WINDOWS WINDOWS=/dev/null

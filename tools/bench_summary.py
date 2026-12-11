@@ -267,6 +267,18 @@ def host_of(run_path):
     }
 
 
+def throttled_reason(host):
+    """Why a run is invalid by the control group's count of throttled periods in host: read on one
+    side of the run only, or risen during it (PROTOCOL.md version 3, section 6.7). None if
+    neither."""
+    before, after = host["nr_throttled_before"], host["nr_throttled_after"]
+    if (before is None) != (after is None):
+        return f"throttled periods read once only: {before} before, {after} after"
+    if before is not None and after != before:
+        return f"the control group's throttled periods went from {before} to {after}"
+    return None
+
+
 def invalid_reason(config, run, exit_status, check, expected, rules=None, host=None):
     """Why a run is invalid under section 6.7, or None if it is valid. expected is expected_of()'s,
     rules rules_of()'s (default: vCPU 2, the busy check, no arena touch, not version 3), host
@@ -289,11 +301,9 @@ def invalid_reason(config, run, exit_status, check, expected, rules=None, host=N
             return f"ran the {run.get('index')} order index, not the {index} one"
         if host is None:
             return "no record of the control group's throttled periods"
-        before, after = host["nr_throttled_before"], host["nr_throttled_after"]
-        if (before is None) != (after is None):
-            return f"throttled periods read once only: {before} before, {after} after"
-        if before is not None and after != before:
-            return f"the control group's throttled periods went from {before} to {after}"
+        reason = throttled_reason(host)
+        if reason:
+            return reason
     if levels and rules["arena_touch_mib"] is not None:
         touched = run.get("memory", {}).get("arena_touch_bytes")
         if touched != rules["arena_touch_mib"] << 20:
@@ -486,22 +496,18 @@ def index_agreement(check, paged):
     """I1 (PROTOCOL.md version 3, section 5.4): the report of `itchl3 check --index paged` against
     the correctness run's. Returns (peak_index_pages, []) if they differ in nothing but the index's
     name and the peak of pages, else (None, what differs)."""
-    a, b = json.loads(json.dumps(check)), json.loads(json.dumps(paged))
+    a, b = check["r_a"], paged["r_a"]
     differs = []
-    if a["r_a"].get("index") != "open":
-        differs.append(f"the correctness run used the {a['r_a'].get('index')} index")
-    if b["r_a"].get("index") != "paged":
-        differs.append(f"the second run used the {b['r_a'].get('index')} index")
-    pages = b["r_a"].get("peak_index_pages")
+    if a.get("index") != "open":
+        differs.append(f"the correctness run used the {a.get('index')} index")
+    if b.get("index") != "paged":
+        differs.append(f"the second run used the {b.get('index')} index")
+    pages = b.get("peak_index_pages")
     if not isinstance(pages, int) or pages <= 0:
         differs.append(f"peak_index_pages is {pages!r}")
-    for report in (a, b):
-        report["r_a"].pop("index", None)
-        report["r_a"].pop("peak_index_pages", None)
-    differs += [f"{key} differs" for key in sorted(set(a) | set(b)) if key != "r_a" and a.get(key) != b.get(key)]
-    differs += [
-        f"r_a.{key} differs" for key in sorted(set(a["r_a"]) | set(b["r_a"])) if a["r_a"].get(key) != b["r_a"].get(key)
-    ]
+    differs += [f"{key} differs" for key in sorted(set(check) | set(paged)) if key != "r_a" and check.get(key) != paged.get(key)]
+    ignored = {"index", "peak_index_pages"}
+    differs += [f"r_a.{key} differs" for key in sorted((set(a) | set(b)) - ignored) if a.get(key) != b.get(key)]
     return (None, differs) if differs else (pages, [])
 
 

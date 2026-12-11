@@ -86,11 +86,9 @@ def command(name, a, out):
 def invalid_reason(name, run, host, check, cpu):
     if host["exit"] != 0 or run is None:
         return f"crashed or stopped: exit status {host['exit']}"
-    before, after = host["nr_throttled_before"], host["nr_throttled_after"]
-    if (before is None) != (after is None):
-        return f"throttled periods read once only: {before} before, {after} after"
-    if before is not None and after != before:
-        return f"the control group's throttled periods went from {before} to {after}"
+    reason = bs.throttled_reason(host)
+    if reason:
+        return reason
     anchor = name in ANCHOR
     if run.get("index") != INDEX[name]:
         return f"ran the {run.get('index')} order index, not the {INDEX[name]} one"

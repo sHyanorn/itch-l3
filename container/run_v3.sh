@@ -155,16 +155,16 @@ preflight() {
   else
     source=affinity
   fi
+  affinity=$(taskset -pc $$ | sed 's/.*: //')
   rule=$(mktemp -d)
   if [ "$source" = affinity ]; then
-    taskset -pc $$ | sed 's/.*: //' > "$rule/cpuset.cpus.effective"
+    echo "$affinity" > "$rule/cpuset.cpus.effective"
   else
     cp "$source" "$rule/cpuset.cpus.effective"
   fi
   list=$(tr -d '[:space:]' < "$rule/cpuset.cpus.effective")
   CPU=$(CGROUP_DIR=$rule bash "$HERE/run.sh" cpu 2>&1) || fail "CPU rule on $source: $CPU"
   rm -rf "$rule"
-  affinity=$(taskset -pc $$ | sed 's/.*: //')
   [ -z "$DRY" ] || { echo "+ check: benchmark CPU $CPU in the affinity $affinity, $NEED_GB GB free in $WORK"; return 0; }
   tr ',' '\n' <<< "$affinity" | while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done | grep -qx "$CPU" ||
     fail "CPU $CPU is outside this process's affinity $affinity"
