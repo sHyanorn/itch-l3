@@ -82,7 +82,7 @@ say "hard limit $HARD s, window $WINDOW s; pod id ${RUNPOD_POD_ID:-UNSET}; key $
 ) &
 TIMER=$!
 STOP_AT=$(date -u -d "@$((LIMIT + 300))" +%Y-%m-%dT%H:%M:%SZ)
-say "platform stop time $STOP_AT, PATCH to the pod API: HTTP $(api PATCH "" "{\"stopAt\":\"$STOP_AT\"}" || true)"
+say "platform stop time $STOP_AT, PATCH to the pod API: HTTP $(api PATCH "" "{\"stopAt\":\"$STOP_AT\"}")"
 
 job() {
   if [ -e "$WORK/started" ]; then

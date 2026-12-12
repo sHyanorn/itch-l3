@@ -104,21 +104,32 @@ done_lines() {
   echo "done_text: $(LC_ALL=C sed -z 's/\\/\\\\/g; s/\n/\\n/g; s/\r/\\r/g; s/\t/\\t/g' "$1" | LC_ALL=C tr -c ' -~' '?')"
 }
 
+# The record of the .done file $1, requested at $2 with the HTTP status $3; what it says with 200.
+done_record() {
+  echo "file: $1"
+  echo "url: $2"
+  echo "requested_utc: $START"
+  echo "http_status: ${3:-none}"
+  [ "$3" != 200 ] || done_lines "$1"
+}
+
+# One GET of $2 into the file $1, with the further options of curl after them; prints the HTTP
+# status, and how curl ended if it failed.
+get() {
+  local out=$1 url=$2
+  shift 2
+  curl --silent --show-error --proto '=https' "$@" --output "$out" --write-out '%{http_code}' "$url" ||
+    printf ', curl ended with status %s' "$?"
+}
+
 mkdir -p "$DIR"
 cd "$DIR"
 
 if [ "$1" = done-format ]; then
   [ ! -e "$NAME" ] && [ ! -e "$NAME.fetch.txt" ] || { echo "$DIR/$NAME exists; not fetching again" >&2; exit 1; }
   START=$(date -u +%FT%TZ)
-  STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME" --write-out '%{http_code}' "$URL") ||
-    STATUS="$STATUS, curl ended with status $?"
-  {
-    echo "file: $NAME"
-    echo "url: $URL"
-    echo "requested_utc: $START"
-    echo "http_status: ${STATUS:-none}"
-    [ "$STATUS" != 200 ] || done_lines "$NAME"
-  } > "$NAME.fetch.txt"
+  STATUS=$(get "$NAME" "$URL" --max-filesize 4096)
+  done_record "$NAME" "$URL" "$STATUS" > "$NAME.fetch.txt"
   cat "$NAME.fetch.txt"
   [ "$STATUS" = 200 ] || { rm -f "$NAME"; exit 1; }
   exit 0
@@ -161,28 +172,19 @@ stop() {
 }
 
 if [ -n "$DONE_NAME" ]; then
-  DONE_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$DONE_NAME.part" --write-out '%{http_code}' "${URL%/*}/$DONE_NAME") ||
-    DONE_STATUS="$DONE_STATUS, curl ended with status $?"
+  DONE_STATUS=$(get "$DONE_NAME.part" "${URL%/*}/$DONE_NAME" --max-filesize 4096)
   [ "$DONE_STATUS" = 200 ] || stop "HTTP ${DONE_STATUS:-none} for ${URL%/*}/$DONE_NAME; stopped"
   # Recorded before anything is compared with it.
   mv "$DONE_NAME.part" "$DONE_NAME"
-  {
-    echo "file: $DONE_NAME"
-    echo "url: ${URL%/*}/$DONE_NAME"
-    echo "requested_utc: $START"
-    echo "http_status: $DONE_STATUS"
-    done_lines "$DONE_NAME"
-  } > "$DONE_NAME.fetch.txt"
+  done_record "$DONE_NAME" "${URL%/*}/$DONE_NAME" "$DONE_STATUS" > "$DONE_NAME.fetch.txt"
 fi
-MD5_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME.md5sum.part" --write-out '%{http_code}' "$URL.md5sum") ||
-  MD5_STATUS="$MD5_STATUS, curl ended with status $?"
+MD5_STATUS=$(get "$NAME.md5sum.part" "$URL.md5sum" --max-filesize 4096)
 case "$MD5_STATUS" in
   200) ;;
   404) rm -f "$NAME.md5sum.part" ;;
   *) stop "HTTP ${MD5_STATUS:-none} for $URL.md5sum; stopped" ;;
 esac
-STATUS=$(curl --silent --show-error --proto '=https' --output "$NAME.part" --write-out '%{http_code}' "$URL") ||
-  STATUS="$STATUS, curl ended with status $?"
+STATUS=$(get "$NAME.part" "$URL")
 [ "$STATUS" = 200 ] || stop "HTTP ${STATUS:-none} for $URL; stopped"
 BYTES=$(stat -c %s "$NAME.part")
 [ "$BYTES" = "$SIZE" ] || stop "$BYTES bytes, the directory lists $SIZE; deleted and stopped"
