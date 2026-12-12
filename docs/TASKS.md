@@ -76,6 +76,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] pipeline for `S112825-v50.txt.gz`: name rule, guard, `fetch.sh held-out-v3`, the copy without `O`, `--index-pages`
 - [x] slot of version 3 and the pod jobs
 - [x] PROTOCOL.md version 3, draft
+- [x] the speed step before a pod's downloads (D030)
 - [ ] pipeline on a pod (`bench-results/v3-pipeline/`)
 - [ ] explanation of the paged index's p99 on three pods (`bench-results/v3-explain/`); predictions into PROTOCOL.md version 3 section 6.9
 - [ ] the format of the `.done` files and the pods' hard limits and read windows into PROTOCOL.md version 3 (sections 3 and 10.1), from those pods
