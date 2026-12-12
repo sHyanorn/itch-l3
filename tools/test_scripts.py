@@ -1,5 +1,6 @@
 """scripts/fetch.sh held-out-v3 against a stubbed `curl`: the tag it needs, the order of its
-requests and the check of the .done file. The script under test is a copy in a repository of its
+requests, the record and the check of the .done file, and done-format, which reads the .done file
+of another day. The script under test is a copy in a repository of its
 own whose only change is the size of the data file, so that the stub can serve a small one.
 scripts/martinobdl.sh on a file with the name of the held-out file of 2025-11-28, in a repository
 of its own too, so that no test writes this repository's run logs."""
@@ -70,26 +71,28 @@ class FetchHeldOutV3(unittest.TestCase):
     def git(self, *args):
         subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
 
-    def fetch(self, done, status="200", tagged=True):
+    def fetch(self, done, status="200", tagged=True, mode=("held-out-v3",)):
         """Runs the script; returns its exit status, the URLs it requested and what it left."""
         if tagged:
             self.git("tag", "--force", "protocol-v3")
         with open(self.path("done"), "wb") as f:
             f.write(done)
         env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
-                   ITCH_HELD_OUT_V3=self.out, STUB_LOG=self.path("log"),
+                   ITCH_HELD_OUT_V3=self.out, ITCH_DATA=self.path("development"), STUB_LOG=self.path("log"),
                    STUB_DATA=self.path("data"), STUB_DONE=self.path("done"), STUB_DONE_STATUS=status)
-        r = subprocess.run(["bash", os.path.join(self.repo, "scripts", "fetch.sh"), "held-out-v3"],
+        r = subprocess.run(["bash", os.path.join(self.repo, "scripts", "fetch.sh"), *mode],
                            env=env, capture_output=True, text=True, check=False)
         urls = []
         if os.path.exists(self.path("log")):
             with open(self.path("log")) as f:
                 urls = [line.rsplit("/", 1)[1].strip() for line in f]
-        left = sorted(os.listdir(self.out)) if os.path.isdir(self.out) else []
+            os.remove(self.path("log"))
+        out = self.out if mode == ("held-out-v3",) else self.path("development", "done-format")
+        left = sorted(os.listdir(out)) if os.path.isdir(out) else []
         return r.returncode, urls, left
 
-    def record(self):
-        with open(os.path.join(self.out, NAME + ".fetch.txt")) as f:
+    def record(self, name=NAME + ".fetch.txt", directory=None):
+        with open(os.path.join(directory or self.out, name)) as f:
             return dict(line.rstrip("\n").split(": ", 1) for line in f)
 
     def test_the_size_and_name_are_those_of_the_guard(self):
@@ -107,41 +110,86 @@ class FetchHeldOutV3(unittest.TestCase):
         status, urls, left = self.fetch(sha.upper().encode() + b"\r\n")
         self.assertEqual(status, 0)
         self.assertEqual(urls, [DONE, NAME + ".md5sum", NAME])
-        self.assertEqual(left, [DONE, NAME, NAME + ".fetch.txt"])
+        self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"])
         r = self.record()
+        # The 64 digits are one digest: no run of 32 of them is taken as an MD5.
         self.assertEqual((r["done"], r["done_digests"], r["sha256"]), ("match", sha, sha))
         self.assertEqual((r["done_bytes"], r["done_http_status"], r["md5sum_http_status"]),
                          ("66", "200", "404"))
         self.assertEqual(r["done_sha256"], hashlib.sha256(sha.upper().encode() + b"\r\n").hexdigest())
+        self.assertEqual(r["done_text"], sha.upper() + "\\r\\n")
+        own = self.record(DONE + ".fetch.txt")
+        self.assertEqual({k: own[k] for k in ("done_bytes", "done_sha256", "done_digests", "done_text")},
+                         {k: r[k] for k in ("done_bytes", "done_sha256", "done_digests", "done_text")})
 
     def test_a_stated_md5_must_match(self):
         md5 = hashlib.md5(DATA).hexdigest()
         status, _, left = self.fetch(md5.encode() + b"  " + NAME.encode() + b"\n")
-        self.assertEqual((status, left), (0, [DONE, NAME, NAME + ".fetch.txt"]))
+        self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]))
         self.assertEqual(self.record()["done"], "match")
 
-    def test_a_download_whose_done_digest_differs_is_deleted(self):
-        for other in (hashlib.sha256(DATA + b"x").hexdigest(), hashlib.md5(DATA + b"x").hexdigest()):
+    def test_a_download_whose_done_digest_differs_is_deleted_and_the_done_file_recorded(self):
+        # Also where the digits follow a letter or an underscore.
+        for other, before in ((hashlib.sha256(DATA + b"x").hexdigest(), ""),
+                              (hashlib.md5(DATA + b"x").hexdigest(), ""),
+                              (hashlib.md5(DATA + b"x").hexdigest(), "md5_"),
+                              (hashlib.sha256(DATA + b"x").hexdigest(), "0x")):
             shutil.rmtree(self.out, ignore_errors=True)
-            if os.path.exists(self.path("log")):
-                os.remove(self.path("log"))
-            status, urls, left = self.fetch(other.encode() + b"\n")
-            self.assertEqual((status, urls, left), (1, [DONE, NAME + ".md5sum", NAME], []), other)
+            status, urls, left = self.fetch((before + other).encode() + b"\n")
+            self.assertEqual((status, urls), (1, [DONE, NAME + ".md5sum", NAME]), before + other)
+            self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"])
+            self.assertEqual(self.record(DONE + ".fetch.txt")["done_digests"], other)
+            failed = self.record(NAME + ".fetch-failed.txt")
+            self.assertEqual((failed["done_digests"], failed["done_text"]), (other, before + other + "\\n"))
+            self.assertEqual((failed["sha256"], failed["bytes"].split()[0]),
+                             (hashlib.sha256(DATA).hexdigest(), str(len(DATA))))
+            self.assertIn(f"states '{other}'", failed["stopped"])
 
     def test_one_digest_that_differs_among_two_deletes_the_download(self):
         both = hashlib.sha256(DATA).hexdigest() + " " + hashlib.md5(DATA + b"x").hexdigest()
         status, _, left = self.fetch(both.encode())
-        self.assertEqual((status, left), (1, []))
+        self.assertEqual((status, left), (1, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"]))
 
     def test_a_done_file_without_a_digest_is_recorded(self):
-        status, _, left = self.fetch(b"transfer complete 2025-11-28\n")
-        self.assertEqual((status, left), (0, [DONE, NAME, NAME + ".fetch.txt"]))
+        # Neither words nor 40 hexadecimal digits are a digest.
+        text = b"transfer complete 2025-11-28 " + hashlib.sha1(DATA).hexdigest().encode() + b"\n"
+        status, _, left = self.fetch(text)
+        self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]))
         r = self.record()
         self.assertEqual((r["done"], r["done_digests"]), ("no digest stated", "none"))
 
     def test_without_the_done_file_the_data_file_is_not_requested(self):
         status, urls, left = self.fetch(b"", status="404")
-        self.assertEqual((status, urls, left), (1, [DONE], []))
+        self.assertEqual((status, urls, left), (1, [DONE], [NAME + ".fetch-failed.txt"]))
+        failed = self.record(NAME + ".fetch-failed.txt")
+        self.assertEqual((failed["done_http_status"], failed["http_status"]), ("404", "not requested"))
+
+    def test_a_second_fetch_requests_nothing(self):
+        self.fetch(hashlib.sha256(DATA + b"x").hexdigest().encode())
+        status, urls, _ = self.fetch(b"")
+        self.assertEqual((status, urls), (1, []))
+
+    def test_done_format_reads_the_done_file_of_another_day_and_no_data(self):
+        other = "S120825-v50.txt.done"
+        status, urls, left = self.fetch(b"abc\tdef\n\xff", tagged=False, mode=("done-format", other))
+        self.assertEqual((status, urls, left), (0, [other], [other, other + ".fetch.txt"]))
+        r = self.record(other + ".fetch.txt", self.path("development", "done-format"))
+        self.assertEqual((r["http_status"], r["done_bytes"], r["done_digests"], r["done_text"]),
+                         ("200", "9", "none", "abc\\tdef\\n?"))
+        status, urls, _ = self.fetch(b"", tagged=False, mode=("done-format", other))
+        self.assertEqual((status, urls), (1, []))
+
+    def test_done_format_records_another_answer_than_200(self):
+        other = "S120125-v50.txt.done"
+        status, urls, left = self.fetch(b"", status="404", tagged=False, mode=("done-format", other))
+        self.assertEqual((status, urls, left), (1, [other], [other + ".fetch.txt"]))
+        r = self.record(other + ".fetch.txt", self.path("development", "done-format"))
+        self.assertEqual((r["http_status"], "done_bytes" in r), ("404", False))
+
+    def test_done_format_never_requests_the_held_out_files_done_file_or_another_name(self):
+        for name, expected in ((DONE, 1), (NAME, 2), ("S120825-v50.txt.gz", 2), ("../" + DONE, 2), ("", 2)):
+            status, urls, left = self.fetch(b"", mode=("done-format", name))
+            self.assertEqual((status, urls, left), (expected, [], []), name)
 
 
 class MartinobdlHeldOutV3(unittest.TestCase):

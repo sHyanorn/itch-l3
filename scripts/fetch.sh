@@ -7,26 +7,34 @@
 #                                        held-out-bx's size matched)
 #        scripts/fetch.sh held-out-v3   (into $ITCH_HELD_OUT_V3: S112825-v50.txt.gz; only from a
 #                                        tree that contains the tag protocol-v3)
+#        scripts/fetch.sh done-format S<MMDDYY>-v50.txt.done   (into $ITCH_DATA/done-format: the
+#                                        .done file of another day than 2025-11-28, and no data)
 # The held-out files of 2020-01-30 are only fetched and hashed here; nothing decompresses or
 # decodes them before the tag protocol-v2 (PROTOCOL.md version 2, section 1). The held-out file of
-# 2025-11-28 is not fetched before the tag protocol-v3 (PROTOCOL.md version 3, section 1).
+# 2025-11-28 is not fetched before the tag protocol-v3 (PROTOCOL.md version 3, section 1), and
+# neither is its .done file: done-format refuses that name.
 # One whole-file HTTPS GET: no range request, no retry; any HTTP status other than 200 for the data
 # file stops the script. Before it, one GET for the checksum file the directory lists beside it
 # (.md5sum): with 200, the MD5 it states must be the one computed here, or the download is deleted
 # and the script stops; 404, which the host answered for the BX file's on 2026-12-03, is recorded
 # and the script goes on; any other status stops it. The size must equal the one in docs/DATA.md and
 # the directory listing's, the MD5, SHA-256 and first-MiB SHA-256 computed here are recorded beside
-# the file, and `itchl3 check` verifies every gzip member's CRC-32 and length (C2). For
-# held-out-v3 one more GET comes first, for the .done file the directory lists beside the data file
-# (at most 4 KiB; any status other than 200 stops the script): it is kept, its size and SHA-256 are
-# recorded, and every string of 32 or 64 hexadecimal digits in it must be the MD5 or the SHA-256
-# computed here, or the download is deleted and the script stops. The final file
+# the file, and `itchl3 check` verifies every gzip member's CRC-32 and length (C2). The final file
 # is requested only once the development file's
 # `itchl3 check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
+#
+# For held-out-v3 one more GET comes first, for the .done file the directory lists beside the data
+# file (at most 4 KiB; any status other than 200 stops the script). It is kept, and before anything
+# is compared its own .fetch.txt records its size, its SHA-256, its text and the digests it
+# states: every longest run of hexadecimal digits that is 32 or 64 digits long. Each of them must
+# be the MD5 or the SHA-256 computed here, or the download is deleted and the script stops.
+# Whenever the script stops after its first request, FILE.fetch-failed.txt says where and holds
+# what was known by then; the .done file and its record stay.
 set -euo pipefail
 
 BASE=https://emi.nasdaq.com/ITCH
 DONE_NAME=
+HELD_OUT_V3_DONE=S112825-v50.txt.done
 case "${1:-}" in
   development)
     DIR=${ITCH_DATA:?set ITCH_DATA}
@@ -63,21 +71,61 @@ case "${1:-}" in
     NAME=S112825-v50.txt.gz
     URL="$BASE/Nasdaq%20ITCH/$NAME"
     SIZE=4735308661
-    DONE_NAME=S112825-v50.txt.done
+    DONE_NAME=$HELD_OUT_V3_DONE
     REPO=$(cd "$(dirname "$0")/.." && pwd)
     git -C "$REPO" merge-base --is-ancestor protocol-v3 HEAD 2>/dev/null ||
       { echo "this tree lacks the tag protocol-v3; the held-out file of 2025-11-28 is not fetched before it" >&2; exit 1; }
     ;;
+  done-format)
+    DIR=${ITCH_DATA:?set ITCH_DATA}/done-format
+    NAME=${2:-}
+    [[ $NAME =~ ^S[0-9]{6}-v50\.txt\.done$ ]] ||
+      { echo "usage: fetch.sh done-format S<MMDDYY>-v50.txt.done" >&2; exit 2; }
+    [ "$NAME" != "$HELD_OUT_V3_DONE" ] ||
+      { echo "$NAME belongs to the held-out file of 2025-11-28; only held-out-v3 requests it" >&2; exit 1; }
+    URL="$BASE/Nasdaq%20ITCH/$NAME"
+    ;;
   *)
-    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3" >&2
+    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3|done-format NAME" >&2
     exit 2
     ;;
 esac
 
+# What a .done file says: its size, its SHA-256, the digests it states (every longest run of
+# hexadecimal digits that is 32 or 64 digits long) and its text, on one line, with a backslash
+# before n, r and t for those characters and ? for every other byte that does not print.
+done_lines() {
+  local digests
+  digests=$(LC_ALL=C grep -aoiE '[0-9a-f]+' "$1" | awk 'length($0) == 32 || length($0) == 64' |
+    tr 'A-F' 'a-f' | sort -u | paste -sd' ' || true)
+  echo "done_bytes: $(stat -c %s "$1")"
+  echo "done_sha256: $(sha256sum "$1" | cut -d' ' -f1)"
+  echo "done_digests: ${digests:-none}"
+  echo "done_text: $(LC_ALL=C sed -z 's/\\/\\\\/g; s/\n/\\n/g; s/\r/\\r/g; s/\t/\\t/g' "$1" | LC_ALL=C tr -c ' -~' '?')"
+}
+
 mkdir -p "$DIR"
 cd "$DIR"
+
+if [ "$1" = done-format ]; then
+  [ ! -e "$NAME" ] && [ ! -e "$NAME.fetch.txt" ] || { echo "$DIR/$NAME exists; not fetching again" >&2; exit 1; }
+  START=$(date -u +%FT%TZ)
+  STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME" --write-out '%{http_code}' "$URL") ||
+    STATUS="$STATUS, curl ended with status $?"
+  {
+    echo "file: $NAME"
+    echo "url: $URL"
+    echo "requested_utc: $START"
+    echo "http_status: ${STATUS:-none}"
+    [ "$STATUS" != 200 ] || done_lines "$NAME"
+  } > "$NAME.fetch.txt"
+  cat "$NAME.fetch.txt"
+  [ "$STATUS" = 200 ] || { rm -f "$NAME"; exit 1; }
+  exit 0
+fi
+
 if [ -e "$NAME" ] || [ -e "$NAME.part" ] || [ -e "$NAME.md5sum.part" ] ||
-  { [ -n "$DONE_NAME" ] && [ -e "$DONE_NAME.part" ]; }; then
+  { [ -n "$DONE_NAME" ] && { [ -e "$DONE_NAME" ] || [ -e "$DONE_NAME.part" ]; }; }; then
   echo "$DIR/$NAME or a .part of it exists; not fetching again" >&2
   exit 1
 fi
@@ -86,65 +134,82 @@ fi
 # the listed size, with the MD5 its checksum file states if the host has one, carries the name.
 trap 'rm -f "$NAME.part" "$NAME.md5sum.part" ${DONE_NAME:+"$DONE_NAME.part"}' EXIT
 START=$(date -u +%FT%TZ)
+STATUS= BYTES= MD5= SHA= MD5_STATUS= DONE_STATUS=
+
+# Stops the script: the reason goes to standard error and, with what is known by now, to
+# FILE.fetch-failed.txt.
+stop() {
+  echo "$1" >&2
+  {
+    echo "file: $NAME"
+    echo "url: $URL"
+    echo "requested_utc: $START"
+    echo "stopped: $1"
+    echo "http_status: ${STATUS:-not requested}"
+    echo "bytes: ${BYTES:-unknown} (directory listing: $SIZE)"
+    echo "md5: ${MD5:-not computed}"
+    echo "md5sum_http_status: ${MD5_STATUS:-not requested}"
+    echo "sha256: ${SHA:-not computed}"
+    if [ -n "$DONE_NAME" ]; then
+      echo "done_file: $DONE_NAME"
+      echo "done_http_status: ${DONE_STATUS:-none}"
+      [ ! -e "$DONE_NAME" ] || done_lines "$DONE_NAME"
+      echo "commit: $(git -C "$REPO" rev-parse HEAD)"
+    fi
+  } > "$NAME.fetch-failed.txt"
+  exit 1
+}
+
 if [ -n "$DONE_NAME" ]; then
-  DONE_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$DONE_NAME.part" --write-out '%{http_code}' "${URL%/*}/$DONE_NAME")
-  if [ "$DONE_STATUS" != 200 ]; then
-    echo "HTTP $DONE_STATUS for ${URL%/*}/$DONE_NAME; stopped" >&2
-    exit 1
-  fi
+  DONE_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$DONE_NAME.part" --write-out '%{http_code}' "${URL%/*}/$DONE_NAME") ||
+    DONE_STATUS="$DONE_STATUS, curl ended with status $?"
+  [ "$DONE_STATUS" = 200 ] || stop "HTTP ${DONE_STATUS:-none} for ${URL%/*}/$DONE_NAME; stopped"
+  # Recorded before anything is compared with it.
+  mv "$DONE_NAME.part" "$DONE_NAME"
+  {
+    echo "file: $DONE_NAME"
+    echo "url: ${URL%/*}/$DONE_NAME"
+    echo "requested_utc: $START"
+    echo "http_status: $DONE_STATUS"
+    done_lines "$DONE_NAME"
+  } > "$DONE_NAME.fetch.txt"
 fi
-MD5_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME.md5sum.part" --write-out '%{http_code}' "$URL.md5sum")
+MD5_STATUS=$(curl --silent --show-error --proto '=https' --max-filesize 4096 --output "$NAME.md5sum.part" --write-out '%{http_code}' "$URL.md5sum") ||
+  MD5_STATUS="$MD5_STATUS, curl ended with status $?"
 case "$MD5_STATUS" in
   200) ;;
   404) rm -f "$NAME.md5sum.part" ;;
-  *)
-    echo "HTTP $MD5_STATUS for $URL.md5sum; stopped" >&2
-    exit 1
-    ;;
+  *) stop "HTTP ${MD5_STATUS:-none} for $URL.md5sum; stopped" ;;
 esac
-STATUS=$(curl --silent --show-error --proto '=https' --output "$NAME.part" --write-out '%{http_code}' "$URL")
-if [ "$STATUS" != 200 ]; then
-  echo "HTTP $STATUS for $URL; stopped" >&2
-  exit 1
-fi
+STATUS=$(curl --silent --show-error --proto '=https' --output "$NAME.part" --write-out '%{http_code}' "$URL") ||
+  STATUS="$STATUS, curl ended with status $?"
+[ "$STATUS" = 200 ] || stop "HTTP ${STATUS:-none} for $URL; stopped"
 BYTES=$(stat -c %s "$NAME.part")
-if [ "$BYTES" != "$SIZE" ]; then
-  echo "$BYTES bytes, the directory lists $SIZE; deleted and stopped" >&2
-  exit 1
-fi
+[ "$BYTES" = "$SIZE" ] || stop "$BYTES bytes, the directory lists $SIZE; deleted and stopped"
 MD5=$(md5sum "$NAME.part" | cut -d' ' -f1)
 SHA=$(sha256sum "$NAME.part" | cut -d' ' -f1)
 SHA_MIB=$(head -c 1048576 "$NAME.part" | sha256sum | cut -d' ' -f1)
 for h in "$MD5" "$SHA" "$SHA_MIB"; do
-  [ -n "$h" ] || { echo "a hash could not be computed; stopped" >&2; exit 1; }
+  [ -n "$h" ] || stop "a hash could not be computed; stopped"
 done
 HOST_MD5=none
 MD5_MATCH="not checked (HTTP $MD5_STATUS)"
 if [ "$MD5_STATUS" = 200 ]; then
   # The file must state one MD5, as 32 hexadecimal digits, and it must be the one computed here.
   HOST_MD5=$(grep -oiE '\b[0-9a-f]{32}\b' "$NAME.md5sum.part" | tr 'A-F' 'a-f' | sort -u | paste -sd' ' || true)
-  if [ "$HOST_MD5" != "$MD5" ]; then
-    echo "the checksum file states MD5 '$HOST_MD5', computed $MD5; deleted and stopped" >&2
-    exit 1
-  fi
+  [ "$HOST_MD5" = "$MD5" ] || stop "the checksum file states MD5 '$HOST_MD5', computed $MD5; deleted and stopped"
   MD5_MATCH=match
   mv "$NAME.md5sum.part" "$NAME.md5sum"
 fi
 if [ -n "$DONE_NAME" ]; then
-  # Every string of 32 or 64 hexadecimal digits the .done file holds is taken as the data file's
-  # MD5 or SHA-256 and must be the one computed here.
-  DONE_BYTES=$(stat -c %s "$DONE_NAME.part")
-  DONE_SHA=$(sha256sum "$DONE_NAME.part" | cut -d' ' -f1)
-  DONE_DIGESTS=$(grep -aoiE '\b([0-9a-f]{32}|[0-9a-f]{64})\b' "$DONE_NAME.part" | tr 'A-F' 'a-f' | sort -u | paste -sd' ' || true)
+  # Every digest the .done file states must be the data file's MD5 or SHA-256 computed here.
   DONE_MATCH="no digest stated"
-  for d in $DONE_DIGESTS; do
-    if [ "$d" != "$MD5" ] && [ "$d" != "$SHA" ]; then
-      echo "$DONE_NAME states '$d', computed MD5 $MD5 and SHA-256 $SHA; deleted and stopped" >&2
-      exit 1
-    fi
+  for d in $(sed -n 's/^done_digests: //p' "$DONE_NAME.fetch.txt"); do
+    [ "$d" != none ] || continue
+    [ "$d" = "$MD5" ] || [ "$d" = "$SHA" ] ||
+      stop "$DONE_NAME states '$d', computed MD5 $MD5 and SHA-256 $SHA; deleted and stopped"
     DONE_MATCH=match
   done
-  mv "$DONE_NAME.part" "$DONE_NAME"
 fi
 mv "$NAME.part" "$NAME"
 trap - EXIT
@@ -164,14 +229,12 @@ sha256: $SHA
 sha256_first_mib: $SHA_MIB
 EOT
 if [ -n "$DONE_NAME" ]; then
-  cat >> "$NAME.fetch.txt" <<EOT
-done_file: $DONE_NAME
-done_http_status: $DONE_STATUS
-done_bytes: $DONE_BYTES
-done_sha256: $DONE_SHA
-done_digests: ${DONE_DIGESTS:-none}
-done: $DONE_MATCH
-commit: $(git -C "$REPO" rev-parse HEAD)
-EOT
+  {
+    echo "done_file: $DONE_NAME"
+    echo "done_http_status: $DONE_STATUS"
+    done_lines "$DONE_NAME"
+    echo "done: $DONE_MATCH"
+    echo "commit: $(git -C "$REPO" rev-parse HEAD)"
+  } >> "$NAME.fetch.txt"
 fi
 cat "$NAME.fetch.txt"
