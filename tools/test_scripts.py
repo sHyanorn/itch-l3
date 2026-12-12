@@ -250,11 +250,11 @@ class FetchSpeed(unittest.TestCase):
         self.assertNotIn("fits", record)
 
     def test_bytes_that_arrive_in_time_fit(self):
-        # The files of job w1 at the rate of the pod of 2026-12-05, 5.6 GB in 188 s.
-        status, record, _ = self.speed("206 33554432 1.126", "3914574096", "8900")
+        # The files of job w1 at the rate of the pod of 2026-12-05, 4,636,480,714 bytes in 190 s.
+        status, record, _ = self.speed("206 33554432 1.375", "3914574096", "8900")
         self.assertEqual(status, 0)
-        self.assertEqual((record["downloads_seconds"], record["seconds_left"], record["fits"]),
-                         ("132", "8900", "yes"))
+        self.assertEqual((record["measured"], record["downloads_seconds"], record["seconds_left"], record["fits"]),
+                         ("yes", "161", "8900", "yes"))
 
     def test_bytes_that_would_arrive_after_the_seconds_left_do_not_fit(self):
         # The rate of pod p1 on 2026-12-12: curl ended at its 30 s (status 28) with 3,028,000 bytes.
@@ -264,20 +264,54 @@ class FetchSpeed(unittest.TestCase):
                           record["fits"]), ("28", "100932", "38785", "no"))
         # The last second that fits, and the first that does not.
         for left, fits, expected in (("38785", "yes", 0), ("38784", "no", 3)):
-            status, record, _ = self.speed("206 3028000 30.000312", "3914574096", left)
+            status, record, _ = self.speed("206 3028000 30.000312", "3914574096", left, ended="28")
             self.assertEqual((status, record["fits"]), (expected, fits))
 
     def test_without_seconds_the_time_is_recorded_and_nothing_judged(self):
-        status, record, _ = self.speed("200 1000 2.0", "390561039")
-        self.assertEqual((status, record["downloads_seconds"], record["fits"]), (0, "781123", "not asked"))
+        status, record, _ = self.speed("206 33554432 2.0", "390561039")
+        self.assertEqual((status, record["downloads_seconds"], record["fits"]), (0, "24", "not asked"))
+
+    def not_measured(self, answer, ended, why):
+        status, record, calls = self.speed(answer, "390561039", "9000", ended=ended)
+        self.assertEqual((status, len(calls)), (1, 1), answer)
+        self.assertIn(record["bytes_per_second"], ("none", "0"), answer)
+        self.assertEqual(record["measured"], "no, " + why, answer)
+        self.assertNotIn("fits", record)
+        self.assertNotIn("downloads_seconds", record)
 
     def test_no_rate_is_measured_from_another_answer_or_from_no_bytes(self):
-        for answer, ended in (("404 9 0.2", "0"), ("206 0 30.0", "28"), ("206 20 30.0", "28"), ("", "6"),
-                              ("206 1000 0.000000", "0")):
-            status, record, _ = self.speed(answer, "390561039", "9000", ended=ended)
-            self.assertEqual(status, 1, answer)
-            self.assertIn(record["bytes_per_second"], ("none", "0"), answer)
-            self.assertNotIn("fits", record)
+        for answer, ended, why in (("404 9 0.2", "0", "the answer was HTTP 404"),
+                                   ("302 0 0.1", "0", "the answer was HTTP 302"),
+                                   ("206 0 30.0", "28", "less than one byte per second"),
+                                   ("206 20 30.0", "28", "less than one byte per second"),
+                                   ("000 0 30.0", "28", "the answer was HTTP 000"),
+                                   ("", "6", "curl ended with status 6, neither whole nor at its 30 s")):
+            self.not_measured(answer, ended, why)
+
+    def test_a_connection_that_breaks_measures_nothing(self):
+        # The server promised 32 MiB, sent 1 MiB and closed (curl 18); the transfer failed (curl 56).
+        for answer, ended in (("206 1048576 0.002171", "18"), ("206 1048576 0.5", "56"), ("200 5000000 1.0", "18")):
+            self.not_measured(answer, ended, f"curl ended with status {ended}, neither whole nor at its 30 s")
+
+    def test_a_short_piece_as_the_whole_answer_measures_nothing(self):
+        # A 206 whose whole answer is 1,000 bytes, and one byte fewer than was asked for.
+        self.not_measured("206 1000 0.01", "0", "the answer ended after 1000 of 33554432 bytes")
+        self.not_measured("206 33554431 1.0", "0", "the answer ended after 33554431 of 33554432 bytes")
+
+    def test_a_small_page_with_status_200_measures_nothing(self):
+        self.not_measured("200 5000 0.01", "0", "the answer ended after 5000 of 33554432 bytes")
+        self.not_measured("200 1000 0.000000", "0", "the answer ended after 1000 of 33554432 bytes")
+
+    def test_the_whole_file_from_a_server_that_ignores_the_range_measures(self):
+        status, record, _ = self.speed("200 390561039 16.0", "3914574096", "8900")
+        self.assertEqual((status, record["measured"], record["bytes_per_second"], record["downloads_seconds"],
+                          record["fits"]), (0, "yes", "24410064", "161", "yes"))
+
+    def test_bytes_that_stopped_coming_are_measured_over_the_30_s(self):
+        # 1 MiB came and then nothing until curl's limit (status 28): a rate, and too slow a one.
+        status, record, _ = self.speed("206 1048576 30.0002", "390561039", "9000", ended="28")
+        self.assertEqual((status, record["measured"], record["bytes_per_second"], record["downloads_seconds"],
+                          record["fits"]), (3, "yes", "34952", "11175", "no"))
 
     def test_a_second_measurement_and_other_arguments_are_refused(self):
         for args in (("x",), ("0",), ("", "10"), ("10", "-1"), ("10", "10", "10")):

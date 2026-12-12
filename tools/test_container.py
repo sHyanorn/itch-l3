@@ -501,6 +501,38 @@ class RunV3(Dir):
         with open(os.path.join(out, "steps.txt")) as f:
             self.assertNotIn("fetch-held-out", f.read())
 
+    def not_measured(self, answer, ended, why):
+        """Job h with a curl that prints this answer and ends this way: stopped at speed, one request."""
+        self.write("bin/curl", f"#!/bin/bash\necho \"$*\" >> \"$STUB_LOG\"\nprintf '{answer}'\nexit {ended}\n", 0o755)
+        got, out, _ = self.job_h(self.path("no-references"), TEST_SPEED="1", HARD_LIMIT_S="14400",
+                                 POD_BEGIN_S=str(int(time.time())), STUB_LOG=self.path("curl.txt"),
+                                 PATH=self.path("bin") + os.pathsep + os.environ["PATH"])
+        self.assertEqual(got.returncode, 1, got.stdout[-2000:] + got.stderr[-2000:])
+        with open(self.path("work", "result.txt")) as f:
+            self.assertEqual(f.read().strip(), "itch-l3 pod h: stopped at speed: no download speed was "
+                             f"measured: {why}; nothing is downloaded")
+        with open(os.path.join(out, "fetch", "speed.fetch.txt")) as f:
+            self.assertIn(f"measured: no, {why}\n", f.read())
+        with open(self.path("curl.txt")) as f:
+            calls = f.read().splitlines()
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0].endswith("20191230.BX_ITCH_50.gz"), calls[0])
+        with open(os.path.join(out, "steps.txt")) as f:
+            self.assertNotIn("fetch-held-out", f.read())
+
+    @unittest.skipUnless(ITCHL3, "set ITCHL3")
+    def test_a_job_whose_speed_request_broke_off_downloads_nothing(self):
+        """The server promised 32 MiB, sent 1 MiB and closed the connection (curl 18)."""
+        self.not_measured("206 1048576 0.002171", 18, "curl ended with status 18, neither whole nor at its 30 s")
+
+    @unittest.skipUnless(ITCHL3, "set ITCHL3")
+    def test_a_job_whose_speed_request_got_a_short_piece_downloads_nothing(self):
+        self.not_measured("206 1000 0.01", 0, "the answer ended after 1000 of 33554432 bytes")
+
+    @unittest.skipUnless(ITCHL3, "set ITCHL3")
+    def test_a_job_whose_speed_request_got_a_small_page_downloads_nothing(self):
+        self.not_measured("200 5000 0.01", 0, "the answer ended after 5000 of 33554432 bytes")
+
     @unittest.skipUnless(ITCHL3 and REFERENCES, "set ITCHL3 and ITCHL3_REFERENCES")
     def test_job_h_on_a_day_with_frames_of_type_o(self):
         got, out, env = self.job_h(os.path.abspath(REFERENCES))

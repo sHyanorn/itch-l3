@@ -37,10 +37,14 @@
 # speed makes one GET of its own, for the first 32 MiB of the development file (a range request)
 # and for 30 s at most, and keeps none of the bytes. speed.fetch.txt records the bytes that came,
 # the seconds they took and their quotient in whole bytes per second. With BYTES, the seconds that
-# many bytes would take at that rate; with SECONDS too, whether they fit. Exit status 0: measured,
-# and the bytes fit or nothing was asked; 1: not measured (another answer than 200 or 206, or less
-# than one byte per second); 3: measured, and the bytes do not fit. It is the only request of this
-# script that asks for a range, and no file a result reads comes from it.
+# many bytes would take at that rate; with SECONDS too, whether they fit. A rate is measured only
+# from a request that ended whole, with at least the 32 MiB (a server that ignores the range sends
+# the whole file), or at its 30 s; the record's line "measured" says yes, or no and why. Exit
+# status 0: measured, and the bytes fit or nothing was asked; 1: not measured (curl ended another
+# way, as when the connection broke; another answer than 200 or 206; an answer that ended with
+# fewer bytes than asked for; or less than one byte per second); 3: measured, and the bytes do not
+# fit. It is the only request of this script that asks for a range, and no file a result reads
+# comes from it.
 set -euo pipefail
 
 BASE=https://emi.nasdaq.com/ITCH
@@ -164,9 +168,18 @@ if [ "$1" = speed ]; then
     --output speed.part --write-out '%{http_code} %{size_download} %{time_total}' "$URL") || ENDED=$?
   rm -f speed.part
   read -r STATUS BYTES TOOK <<< "$GOT" || true
-  RATE=none
-  if [[ $STATUS =~ ^20[06]$ && $BYTES =~ ^[0-9]+$ && $TOOK =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+  # Only a request that ended whole or at its time limit measures a rate: a connection that broke
+  # or a short answer says nothing of how long the files would take.
+  RATE=none WHY=
+  if [ "$ENDED" != 0 ] && [ "$ENDED" != 28 ]; then
+    WHY="curl ended with status $ENDED, neither whole nor at its $SPEED_S s"
+  elif ! [[ $STATUS =~ ^20[06]$ && $BYTES =~ ^[0-9]+$ && $TOOK =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    WHY="the answer was HTTP ${STATUS:-none}"
+  elif [ "$ENDED" = 0 ] && [ "$BYTES" -lt "$SPEED_BYTES" ]; then
+    WHY="the answer ended after $BYTES of $SPEED_BYTES bytes"
+  else
     RATE=$(awk -v b="$BYTES" -v t="$TOOK" 'BEGIN { printf "%d", (t > 0) ? b / t : 0 }')
+    [ "$RATE" -ge 1 ] || WHY="less than one byte per second"
   fi
   FITS="not asked"
   {
@@ -178,7 +191,8 @@ if [ "$1" = speed ]; then
     echo "bytes: ${BYTES:-none}"
     echo "seconds: ${TOOK:-none}"
     echo "bytes_per_second: $RATE"
-    if [[ $RATE =~ ^[1-9][0-9]*$ && -n $WANT ]]; then
+    echo "measured: ${WHY:+no, }${WHY:-yes}"
+    if [[ -z $WHY && -n $WANT ]]; then
       NEED=$(((WANT + RATE - 1) / RATE))
       echo "downloads_bytes: $WANT"
       echo "downloads_seconds: $NEED"
@@ -191,7 +205,7 @@ if [ "$1" = speed ]; then
     fi
   } > speed.fetch.txt
   cat speed.fetch.txt
-  [[ $RATE =~ ^[1-9][0-9]*$ ]] || exit 1
+  [ -z "$WHY" ] || exit 1
   [ "$FITS" != no ] || exit 3
   exit 0
 fi

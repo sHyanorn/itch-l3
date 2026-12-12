@@ -309,7 +309,7 @@ references() {
 # The seconds left count from the pod's start (POD_BEGIN_S, by container/pod_start.sh), else from
 # this script's; without a hard limit the rate is only recorded.
 speed() {
-  local status=0 rate need record=$ITCH_DATA/speed/speed.fetch.txt args=("$FETCH_BYTES") left="no hard limit"
+  local status=0 rate need why record=$ITCH_DATA/speed/speed.fetch.txt args=("$FETCH_BYTES") left="no hard limit"
   if [ -n "$TEST" ] && [ -z "${TEST_SPEED:-}" ]; then
     note "speed: not measured in a test (TEST_FILE)"
     return
@@ -326,9 +326,11 @@ speed() {
   [ ! -e "$record" ] || cp "$record" "$OUT/fetch/"
   rate=$(sed -n 's/^bytes_per_second: //p' "$record" 2> /dev/null || true)
   need=$(sed -n 's/^downloads_seconds: //p' "$record" 2> /dev/null || true)
+  why=$(sed -n 's/^measured: no, //p' "$record" 2> /dev/null || true)
   case $status in
     0) note "speed: $rate bytes per second; the downloads of $FETCH_BYTES bytes: about $need s; $left" ;;
     3) fail "at $rate bytes per second the downloads of $FETCH_BYTES bytes would take about $need s; $left; nothing is downloaded" ;;
+    1) fail "no download speed was measured: ${why:-scripts/fetch.sh speed left no reason}; nothing is downloaded" ;;
     *) fail "scripts/fetch.sh speed ended with status $status; nothing is downloaded" ;;
   esac
 }
