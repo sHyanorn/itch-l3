@@ -4,28 +4,34 @@
 #   REPO_URL      the public repository, https
 #   COMMIT        the commit to run, 40 hexadecimal digits
 #   JOB           the job of container/run_v3.sh, with POD and SEED as it says
-#   HARD_LIMIT_S  seconds after which the pod stops itself whatever it is doing (default 7200)
+#   HARD_LIMIT_S  seconds after the start at which the pod asks to be stopped whatever it is
+#                 doing, and after which it prints no record (default 7200)
 #   WINDOW_S      seconds the records stay readable in the log after the job (default 3600)
 #   EMIT          the levels of container/logpack.py's packs, in the order printed (default
 #                 "full core"); the last one is the one printed again
 #   CHANNEL_TEST_BYTES  if set, that many random bytes are printed once as lines of the same form,
 #                 named channel-test, to learn how much of a log is read back whole
-# In order: starts the timer of the hard limit; clones REPO_URL at COMMIT into $WORK/itch-l3; runs
-# the job, whose output goes to $WORK/run.log and whose step lines go to this log; prints the
-# job's last line; prints the records as the lines of container/logpack.py, the last level again
-# every 15 minutes of the window; when the window ends, stops the pod. The pod is deleted by whoever read
+# In order: starts the timer of the hard limit; asks the pod API to stop the pod 300 s after the
+# hard limit (the platform's `stopAt`), which holds if nothing below can stop it; clones REPO_URL
+# at COMMIT into $WORK/itch-l3; runs the job, whose output goes to $WORK/run.log and whose step
+# lines go to this log; prints the job's last line; prints the records as the lines of
+# container/logpack.py, the last level again every 15 minutes of the window; when the window ends
+# or the hard limit comes, whichever is first, stops the pod. The pod is deleted by whoever read
 # the records, before the window ends if they were read whole.
 #
 # A stopped pod keeps neither its files nor this log, so the records count as taken only where
 # the lines were read while the pod ran and gave the SHA-256 they state. Stopping asks three ways,
 # 30 s apart: `runpodctl pod stop`, `runpodctl stop pod`, and the POST of the pod API with the key
-# the pod was given, which is never printed. Nothing here fails for want of runpodctl at the
-# start: a pod can get it after its first seconds. The command ends in `sleep infinity`, as a pod
-# whose command exits is started again. A pod started again runs no job twice: it prints what the
-# first run left, if the disk still holds it, and stops as above.
+# the pod was given, which is never printed. At the hard limit the three are asked again every 10
+# minutes for as long as the pod still runs; the job is not ended, and whatever it writes after
+# the limit is not printed. Nothing here fails for want of runpodctl at the start: a pod can get
+# it after its first seconds. The command ends in `sleep infinity`, as a pod whose command exits
+# is started again. A pod started again runs no job twice: it prints what the first run left, if
+# the disk still holds it and the hard limit, counted from the new start, has not come, and stops
+# as above.
 #
-# Tests: STOP_GAP_S (default 30) and BEAT_S (default 60) shorten the waits; NO_SLEEP_AT_END=1
-# returns in place of the last sleep.
+# Tests: STOP_GAP_S (default 30), STOP_AGAIN_S (default 600) and BEAT_S (default 60) shorten the
+# waits; NO_SLEEP_AT_END=1 returns in place of the last sleep.
 set -uo pipefail
 WORK=${WORK:-/work}
 CLONE=$WORK/itch-l3
@@ -35,10 +41,22 @@ HARD=${HARD_LIMIT_S:-}
 WINDOW=${WINDOW_S:-}
 [[ $WINDOW =~ ^[0-9]+$ ]] || WINDOW=3600
 export HARD_LIMIT_S=$HARD WINDOW_S=$WINDOW  # container/run_v3.sh records them
+LIMIT=$((BEGIN + HARD))
 GAP=${STOP_GAP_S:-30}
+AGAIN=${STOP_AGAIN_S:-600}
 BEAT=${BEAT_S:-60}
 
 say() { echo "$(date -u +%FT%TZ) pod: $*"; }
+
+# The pod API with the key the pod was given. The key goes to curl on its standard input, so no
+# process's arguments hold it. Prints the HTTP status.
+api() {
+  local method=$1 path=$2 body=$3
+  printf 'header = "Authorization: Bearer %s"\n' "${RUNPOD_API_KEY:-}" |
+    curl -sS -m 30 -K - -o /dev/null -w '%{http_code}' -X "$method" \
+      -H 'Content-Type: application/json' -d "$body" \
+      "https://api.runpod.io/v2/pods/${RUNPOD_POD_ID:-}$path" 2> /dev/null
+}
 
 stop_self() {
   local id=${RUNPOD_POD_ID:-} code
@@ -49,18 +67,22 @@ stop_self() {
   runpodctl stop pod "$id" > /dev/null 2>&1
   say "stop 2 of 3, runpodctl stop pod: status $?"
   sleep "$GAP"
-  # The key goes to curl on its standard input, so no process's arguments hold it.
-  code=$(printf 'header = "Authorization: Bearer %s"\n' "${RUNPOD_API_KEY:-}" |
-    curl -sS -m 30 -K - -o /dev/null -w '%{http_code}' -X POST \
-      -H 'Content-Type: application/json' -d '{"action":"stop"}' \
-      "https://api.runpod.io/v2/pods/$id/action" 2> /dev/null)
+  code=$(api POST /action '{"action":"stop"}')
   say "stop 3 of 3, POST to the pod API: HTTP ${code:-none}"
 }
 
 say "start: job ${JOB:-none}, pod ${POD:-none}, commit ${COMMIT:-none}"
 say "hard limit $HARD s, window $WINDOW s; pod id ${RUNPOD_POD_ID:-UNSET}; key $([ -n "${RUNPOD_API_KEY:-}" ] && echo set || echo UNSET)"
-(sleep "$HARD"; stop_self "the hard limit of $HARD s") &
+(
+  sleep "$HARD"
+  while :; do
+    stop_self "the hard limit of $HARD s"
+    sleep "$AGAIN"
+  done
+) &
 TIMER=$!
+STOP_AT=$(date -u -d "@$((LIMIT + 300))" +%Y-%m-%dT%H:%M:%SZ)
+say "platform stop time $STOP_AT, PATCH to the pod API: HTTP $(api PATCH "" "{\"stopAt\":\"$STOP_AT\"}" || true)"
 
 job() {
   if [ -e "$WORK/started" ]; then
@@ -116,7 +138,13 @@ emit() {
   done
 }
 
+# The window ends at the hard limit at the latest: from then on the timer above stops the pod, and
+# nothing is printed of a job that ended after it.
 end=$(($(date +%s) + WINDOW))
+if [ "$end" -ge "$LIMIT" ]; then
+  end=$LIMIT
+  [ "$(date +%s)" -lt "$LIMIT" ] || say "the hard limit of $HARD s has passed; no records are printed"
+fi
 beat=0
 while [ "$(date +%s)" -lt "$end" ]; do
   [ $((beat % 15)) != 0 ] || emit "$([ "$beat" != 0 ] || echo first)" 2>&1
@@ -124,7 +152,7 @@ while [ "$(date +%s)" -lt "$end" ]; do
   say "window: $((end - $(date +%s))) s left; job status $status"
   sleep "$BEAT"
 done
-stop_self "the reading window of $WINDOW s ended"
+[ "$end" = "$LIMIT" ] || stop_self "the reading window of $WINDOW s ended"
 if [ -n "${NO_SLEEP_AT_END:-}" ]; then
   pkill -P "$TIMER" 2> /dev/null
   kill "$TIMER" 2> /dev/null

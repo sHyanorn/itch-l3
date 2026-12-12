@@ -12,11 +12,11 @@ runs, and are checked by their SHA-256 where they are read.
 pack: writes ROOT/MANIFEST.txt, one `sha256sum` line per file under ROOT with its size, then the
 xz-compressed tar PACK of the files the level names and prints its SHA-256. Level core leaves out
 every file in a directory named runs and every file larger than 1 MiB; full leaves out the files
-larger than 1 MiB; all leaves out nothing. A file left out is still in the manifest. The pack
-holds no data: every file under ROOT has to be a regular file named .txt, .json, .jsonl, .stderr
-or .host, not larger than 8 MiB, not starting with the gzip magic number, and none may hold the
-value of an environment variable whose name looks like a credential's. The pack's members carry
-no time, owner or mode of the files.
+larger than 1 MiB; all leaves out the files larger than 8 MiB, which no level holds. A file left
+out is still in the manifest. The pack holds no data: every file under ROOT has to be a regular
+file named .txt, .json, .jsonl, .stderr or .host; a member may not start with the gzip magic
+number or hold the value of an environment variable whose name looks like a credential's. The
+pack's members carry no time, owner or mode of the files.
 
 emit: prints PACK as lines of the form
   ITCHL3-PACK NAME BEGIN bytes=B sha256=H lines=K
@@ -63,15 +63,27 @@ def credentials():
             if re.search("key|token|secret|pass", k, re.IGNORECASE) and len(v) >= 8]
 
 
-def check_member(name, data, secrets):
+def check_name(name):
     if not name.endswith(SUFFIXES):
         raise Refused(f"{name} is not named {', '.join(SUFFIXES)}")
+
+
+def check_member(name, data, secrets):
+    check_name(name)
     if len(data) > FILE_LIMIT:
         raise Refused(f"{name} is larger than 8 MiB")
     if data[:2] == b"\x1f\x8b":
         raise Refused(f"{name} is gzip data")
     if any(s in data for s in secrets):
         raise Refused(f"{name} holds the value of an environment variable that looks like a credential")
+
+
+def sha256_of_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def files_under(root):
@@ -96,18 +108,27 @@ def in_level(name, size, level):
 
 def pack(root, out, level):
     secrets = credentials()
-    contents = {}
+    lines, members, too_large = [], {}, []
     for name in files_under(root):
-        with open(os.path.join(root, name), "rb") as f:
-            contents[name] = f.read()
-        check_member(name, contents[name], secrets)
-    if not contents:
+        path = os.path.join(root, name)
+        size = os.path.getsize(path)
+        if size > FILE_LIMIT:
+            # No pack holds it: its line of the manifest is what leaves the pod.
+            check_name(name)
+            lines.append(f"{sha256_of_file(path)}  {name}  {size}\n")
+            too_large.append(name)
+            continue
+        with open(path, "rb") as f:
+            data = f.read()
+        check_member(name, data, secrets)
+        lines.append(f"{sha256(data)}  {name}  {len(data)}\n")
+        if in_level(name, len(data), level):
+            members[name] = data
+    if not lines:
         raise Refused(f"{root} holds no file")
-    manifest = "".join(f"{sha256(data)}  {name}  {len(data)}\n" for name, data in contents.items()).encode()
+    members[MANIFEST] = "".join(lines).encode()
     with open(os.path.join(root, MANIFEST), "wb") as f:
-        f.write(manifest)
-    members = {MANIFEST: manifest}
-    members.update((n, d) for n, d in contents.items() if in_level(n, len(d), level))
+        f.write(members[MANIFEST])
     packed = io.BytesIO()
     with tarfile.open(fileobj=packed, mode="w:xz", format=tarfile.USTAR_FORMAT, preset=9) as tar:
         for name in sorted(members):
@@ -118,7 +139,9 @@ def pack(root, out, level):
     with open(out, "wb") as f:
         f.write(packed.getvalue())
     print(f"level: {level}")
-    print(f"files: {len(members)} of {len(contents) + 1}")
+    print(f"files: {len(members)} of {len(lines) + 1}")
+    for name in too_large:
+        print(f"larger than 8 MiB, in the manifest only: {name}")
     print(f"bytes: {len(packed.getvalue())}")
     print(f"sha256: {sha256(packed.getvalue())}")
 

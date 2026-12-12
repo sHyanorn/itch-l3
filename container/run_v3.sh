@@ -7,11 +7,13 @@
 # is published under $WORK/out, at the path the records take in the repository:
 #   p1  the pipeline of version 3 on the development BX file: `itchl3 check` with both indexes
 #       and their agreement (I1), R-b with both references reading the copy without frames of
-#       type O. Records: bench-results/v3-pipeline.
+#       type O; and the .done files of the days $DONE_FORMAT_NAMES names, never the held-out
+#       file's, for what such a file holds. Records: bench-results/v3-pipeline.
 #   w1  bench-results/v3-explain/PLAN.md on the development main file, with the seed $SEED.
 #       Records: bench-results/v3-explain/pod-$POD.
 #   h   the held-out file of 2025-11-28: fetch, `itchl3 check` with both indexes, I1, R-b.
-#       Records: bench-results/held-out-v3. The tree must contain the tag protocol-v3.
+#       Records: bench-results/held-out-v3, or bench-results/held-out-v3/h-2 on the second pod H
+#       (POD=2; version 3 section 1.6 allows no third). The tree must contain the tag protocol-v3.
 #   w2  the slot of version 3 section 6 on the held-out file, with the seed $SEED. Records:
 #       bench-results/held-out-v3/pod-$POD. The file's SHA-256 must be $EXPECT_SHA256, the one
 #       job h recorded.
@@ -26,7 +28,8 @@
 # SHA-256 stands in container/logpack.py's manifest.
 #
 # Environment: WORK (default /work); POD_TYPE, POD_PRICE and POD_DC for the record; ROUNDS for
-# job w1 (default 10); DRY_RUN=1 prints the commands without running them. Tests on a computer
+# job w1 (default 10); DONE_FORMAT_NAMES for job p1 (default: three days of November and December
+# 2025); DRY_RUN=1 prints the commands without running them. Tests on a computer
 # without a pod: TEST_FILE=<local .gz> stands in for the job's file and skips the root check, the
 # packages, the downloads and the expected counts; REFS=<directory scripts/references.sh filled>
 # skips the references' installation.
@@ -48,7 +51,11 @@ HELD_OUT=$ITCH_HELD_OUT_V3/S112825-v50.txt.gz
 INDEX_PAGES=1048576  # version 3 section 5.4: the pages of the paged index in the second check
 
 JOB=${1:-}
-[ $# -eq 1 ] || { sed -n '2,33p' "$0" >&2; exit 2; }
+usage() {
+  awk 'NR > 1 && !/^#/ { exit } NR > 1' "$0" >&2
+  exit 2
+}
+[ $# -eq 1 ] || usage
 numbered() {
   [[ ${POD:-} =~ ^[123]$ ]] || { echo "run_v3.sh: job $JOB needs POD, 1 to 3" >&2; exit 2; }
   [[ ${SEED:-} =~ ^[0-9]+$ ]] || { echo "run_v3.sh: job $JOB needs SEED, a whole number" >&2; exit 2; }
@@ -58,9 +65,13 @@ EXTRA_PACKAGES=()
 case $JOB in
   p1) DIR=bench-results/v3-pipeline NEED_GB=15 INPUT=$BX EXTRA_PACKAGES=(python3.12-venv) ;;
   w1) numbered; DIR=bench-results/v3-explain/pod-$POD NEED_GB=15 INPUT=$MAIN ;;
-  h) DIR=bench-results/held-out-v3 NEED_GB=40 INPUT=$HELD_OUT EXTRA_PACKAGES=(python3.12-venv) ;;
+  h)
+    [[ ${POD:-1} =~ ^[12]$ ]] || { echo "run_v3.sh: job h takes POD 1 or 2" >&2; exit 2; }
+    DIR=bench-results/held-out-v3 NEED_GB=40 INPUT=$HELD_OUT EXTRA_PACKAGES=(python3.12-venv)
+    [ "${POD:-1}" = 1 ] || DIR=$DIR/h-2
+    ;;
   w2) numbered; DIR=bench-results/held-out-v3/pod-$POD NEED_GB=15 INPUT=$HELD_OUT PRESETS=(portable native) ;;
-  *) sed -n '2,33p' "$0" >&2; exit 2 ;;
+  *) usage ;;
 esac
 OUT=$WORK/out/$DIR
 [ -z "$TEST" ] || INPUT=$TEST
@@ -140,7 +151,7 @@ throttled() {
 preflight() {
   [ -n "$TEST$DRY" ] || [ "$(id -u)" = 0 ] || fail "not root"
   grep -qx 'VERSION_ID="24.04"' /etc/os-release || fail "not Ubuntu 24.04"
-  local flags f affinity free cg=${CGROUP_DIR:-/sys/fs/cgroup}
+  local flags f affinity free stat cg=${CGROUP_DIR:-/sys/fs/cgroup}
   flags=$(grep -m1 '^flags' /proc/cpuinfo)
   for f in constant_tsc nonstop_tsc; do
     grep -qw "$f" <<< "$flags" || fail "no $f in /proc/cpuinfo; itchl3 bench would refuse every run"
@@ -171,6 +182,7 @@ preflight() {
   free=$(df -B1 --output=avail "$WORK" | tail -1 | tr -d ' ')
   [ -n "$TEST" ] || [ "$free" -ge $((NEED_GB * 1000000000)) ] || fail "$free bytes free in $WORK; the job needs $NEED_GB GB"
   echo "$CPU" > "$STATE/cpu"
+  stat=$(cat "$cg/cpu.stat" 2> /dev/null || cat "$cg/cpu/cpu.stat" 2> /dev/null || true)  # cgroup v2, then v1
   {
     echo "# Pod $(now), job $JOB"
     echo "pod: ${POD:-1}; seed: ${SEED:-none}"
@@ -185,7 +197,7 @@ preflight() {
     for f in cpuset.cpus.effective cpu.max memory.max; do
       echo "$f: $(cat "$cg/$f" 2> /dev/null || echo unreadable)"
     done
-    echo "cpu.stat: $(cat "$cg/cpu.stat" "$cg/cpu/cpu.stat" 2> /dev/null | tr '\n' ';' | grep . || echo unreadable)"
+    echo "cpu.stat: $([ -n "$stat" ] && tr '\n' ';' <<< "$stat" || echo unreadable)"
     echo "count of throttled periods: $(throttled)"
     echo "loadavg: $(cat /proc/loadavg)"
     echo "transparent huge pages: $(cat /sys/kernel/mm/transparent_hugepage/enabled 2> /dev/null || echo unreadable)"
@@ -279,18 +291,44 @@ references() {
 }
 
 # One file by scripts/fetch.sh; its SHA-256 must be the one given (DATA.md, or job h's record).
+# What the script recorded leaves the pod whether it passed or stopped: the file's record, the
+# record of the .done file beside the held-out file, and the record of a stop.
 fetch() {
-  local what=$1 path=$2 sha=$3
+  local what=$1 path=$2 sha=$3 status=0 f
   if [ -n "$TEST" ]; then
     note "fetch-$what: not fetched in a test (TEST_FILE)"
     return
   fi
-  x bash scripts/fetch.sh "$what"
+  x bash scripts/fetch.sh "$what" || status=$?
   [ -z "$DRY" ] || { echo "+ check: sha256 in $path.fetch.txt is ${sha:-recorded}"; return 0; }
+  mkdir -p "$OUT/fetch"
+  for f in "$path.fetch.txt" "$path.fetch-failed.txt" "${path%.gz}.done.fetch.txt"; do
+    [ ! -e "$f" ] || cp "$f" "$OUT/fetch/"
+  done
+  [ "$status" = 0 ] || fail "scripts/fetch.sh $what ended with status $status"
   [ -z "$sha" ] || grep -qx "sha256: $sha" "$path.fetch.txt" ||
     fail "$(basename "$path"): $(grep '^sha256:' "$path.fetch.txt"), expected $sha; the file is not used"
+}
+
+# The .done files of other days than the held-out file's, read for what such a file holds
+# (version 3 section 3); scripts/fetch.sh refuses the held-out file's own here. An answer other
+# than 200 is recorded and the job goes on.
+done_format() {
+  local name status
+  if [ -n "$TEST" ]; then
+    note "done-format: not fetched in a test (TEST_FILE)"
+    return
+  fi
+  for name in ${DONE_FORMAT_NAMES:-S120825-v50.txt.done S112625-v50.txt.done S120125-v50.txt.done}; do
+    status=0
+    x bash scripts/fetch.sh done-format "$name" || status=$?
+    [ -n "$DRY" ] || note "done-format $name: status $status"
+  done
+  [ -z "$DRY" ] || return 0
   mkdir -p "$OUT/fetch"
-  cp "$path.fetch.txt" "$OUT/fetch/"
+  for name in "$ITCH_DATA"/done-format/*.fetch.txt; do
+    [ ! -e "$name" ] || cp "$name" "$OUT/fetch/"
+  done
 }
 
 # The development BX file comes first: scripts/fetch.sh gives the final file only after it.
@@ -372,22 +410,33 @@ import json, sys
 print(",".join(c["symbol"] for c in json.load(open(sys.argv[1]))["ranking"]["compared"]))' "$OUT/check.json")
   x mkdir -p "$OUT/rb" "$rows"
   xo "$OUT/rb/dump.json" build/native/itchl3 dump "$INPUT" --symbols "$symbols" --out "$rows/ours"
+  # A reference that ends with status 1 did not complete a run: tools/compare.py reports the
+  # symbols it concerns as "not run" with the reason (version 3 section 5.1) and the job goes on.
+  # Any other status is a run that did not start (the guard, the arguments). MeatPy's standard
+  # error can quote a message, so it stays with the rows; only the class of its last line is noted.
+  local err=/dev/null class
+  [ -n "$DRY" ] || err=$rows/meatpy-stderr.txt
   status=0
   # shellcheck disable=SC2086 # the symbols are words
   x bash scripts/martinobdl.sh --drop-o build/native/itchl3 "$REFS/martinobdl/bin/BookConstructor" "$INPUT" \
     "$rows/martinobdl" ${symbols//,/ } || status=$?
   note "martinobdl.sh: status $status"
-  [ "$status" = 0 ] || fail "scripts/martinobdl.sh ended with status $status"
+  [ "$status" -le 1 ] || fail "scripts/martinobdl.sh ended with status $status"
+  status=0
   x "$REFS/venv/bin/python" tools/meatpy_dump.py "$INPUT" --symbols "$symbols" --out "$rows/meatpy" \
-    --copy "$rows/martinobdl/raw.itch" || status=$?
-  note "meatpy_dump.py: status $status"
-  [ "$status" = 0 ] || fail "tools/meatpy_dump.py ended with status $status"
+    --copy "$rows/martinobdl/raw.itch" 2> "$err" || status=$?
+  class=$(tail -n 1 "$err" | grep -oE '^[A-Za-z_][A-Za-z0-9_.]*(Error|Exception)\b' || true)
+  note "meatpy_dump.py: status $status${class:+, $class}"
+  [ "$status" -le 1 ] || fail "tools/meatpy_dump.py ended with status $status"
   # shellcheck disable=SC2086
   x py tools/compare.py --check "$OUT/check.json" --dump "$OUT/rb/dump.json" --ours "$rows/ours" \
     --martinobdl "$rows/martinobdl" --meatpy "$rows/meatpy" --out "$OUT/rb/summary.json" \
     --details "$rows/details.txt" --drop-report "$rows/martinobdl/inflate-drop.json" ${symbols//,/ }
   [ -z "$DRY" ] || { echo "+ record the rows' hashes in $OUT/rb/rows.txt and delete $rows"; return 0; }
-  cp "$rows/martinobdl/martinobdl-runs.jsonl" "$rows/martinobdl/inflate-drop.json" "$rows/meatpy/meatpy-runs.jsonl" "$OUT/rb/"
+  local f
+  for f in martinobdl/martinobdl-runs.jsonl martinobdl/inflate-drop.json meatpy/meatpy-runs.jsonl; do
+    [ ! -s "$rows/$f" ] || cp "$rows/$f" "$OUT/rb/"
+  done
   {
     echo "# SHA-256, bytes, lines and name of every file of the comparison, deleted after this list"
     find "$rows" -type f | LC_ALL=C sort | while read -r f; do
@@ -413,21 +462,13 @@ rows = [sum(x[k] for x in s["symbols"]) for k in ("rows", "agree")]
 sys.exit(s["r_b"] != "met" or s["r_a"]["status"] != "met" or rows != [int(sys.argv[2])] * 2)' "$OUT/rb/summary.json" "$1"
 }
 
-# As container/run.sh: stops before a slot if a process's arguments look like a credential, as
-# the slot records the list of processes. Prints no value.
+# Stops before a slot if a process's arguments look like a credential, as the slot records the
+# list of processes (container/proc_scan.py). The text of container/pod_start.sh, the argument of
+# the pod's first process, is public and is left out. Prints no value.
 scan_processes() {
   [ -z "$DRY" ] || { echo "+ check: no process argument holds a credential"; return 0; }
-  local procs hit var val
-  procs=$(ps -eo pid=,args=)
-  hit=$(grep -Ei '(token|passw|secret|api[_-]?key)[a-z_]*[=: ]' <<< "$procs" | awk '{print $1}' | paste -sd' ' || true)
-  [ -z "$hit" ] || fail "processes $hit have an argument that looks like a credential; stop them first"
-  for var in $(compgen -e | grep -Ei 'key|token|secret|pass' || true); do
-    val=${!var}
-    [ "${#val}" -ge 8 ] || continue
-    if grep -qF -- "$val" <<< "$procs"; then
-      fail "a process's arguments hold the value of \$$var; stop it first"
-    fi
-  done
+  local found
+  found=$(py container/proc_scan.py --public container/pod_start.sh 2>&1) || fail "$found"
 }
 
 explain() {
@@ -478,12 +519,16 @@ cd "$CLONE"
 CPU=
 step preflight preflight
 step packages packages
+# Every job but h scans here: a pod whose start trips the scan stops in its first minutes, not
+# after its downloads, and p1 shows it for the pods that follow. Job h records no such list.
+[ "$JOB" = h ] || step scan scan_processes
 step tree tree
 step build build
 case $JOB in
   p1)
     step references references
     step fetch-development fetch_bx
+    step done-format done_format
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
     [ -n "$TEST" ] || same_as_committed bench-results/container/dev-bx/check.json
     i1_met
