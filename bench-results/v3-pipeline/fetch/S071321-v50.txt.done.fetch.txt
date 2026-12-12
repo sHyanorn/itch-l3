@@ -1,0 +1,4 @@
+file: S071321-v50.txt.done
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/S071321-v50.txt.done
+requested_utc: 2026-12-12T06:04:19Z
+http_status: 404

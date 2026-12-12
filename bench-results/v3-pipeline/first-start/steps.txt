@@ -1,0 +1,2 @@
+2026-12-12T04:05:54Z preflight: start
+2026-12-12T04:05:54Z preflight: CPU 65 is outside this process's affinity 25,65,121,161

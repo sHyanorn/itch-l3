@@ -1,0 +1,30 @@
+2026-12-12T04:58:16Z preflight: start
+2026-12-12T04:58:16Z preflight: done
+2026-12-12T04:58:16Z packages: start
+2026-12-12T04:58:24Z packages: done
+2026-12-12T04:58:24Z scan: start
+2026-12-12T04:58:24Z scan: done
+2026-12-12T04:58:24Z tree: start
+2026-12-12T04:58:24Z tree: done
+2026-12-12T04:58:24Z build: start
+2026-12-12T04:59:43Z build: done
+2026-12-12T04:59:43Z references: start
+2026-12-12T04:59:47Z references: done
+2026-12-12T04:59:47Z fetch-development: start
+2026-12-12T06:04:16Z fetch-development: done
+2026-12-12T06:04:16Z done-format: start
+2026-12-12T06:04:18Z done-format S120825-v50.txt.done: status 1
+2026-12-12T06:04:19Z done-format S121125-v50.txt.done: status 1
+2026-12-12T06:04:55Z done-format S071321-v50.txt.done: status 1
+2026-12-12T06:04:55Z done-format: done
+2026-12-12T06:04:55Z check: start
+2026-12-12T06:04:59Z check: status 0
+2026-12-12T06:05:02Z check with the paged index: status 0
+2026-12-12T06:05:02Z i1: {"i1": "met", "peak_index_pages": 25723}
+2026-12-12T06:05:02Z check: done
+2026-12-12T06:05:02Z r-b: start
+2026-12-12T06:05:29Z martinobdl.sh: status 0
+2026-12-12T06:07:44Z meatpy_dump.py: status 0
+2026-12-12T06:08:00Z r_b: met; r_a met; rows 2029579, agreeing 2029579
+2026-12-12T06:08:00Z r-b: done
+2026-12-12T06:08:00Z all steps done

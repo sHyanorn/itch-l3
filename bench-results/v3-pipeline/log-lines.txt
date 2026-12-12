@@ -1,0 +1,8 @@
+# Lines of the second pod's log (vh1hl4b3qrgya8) that are in none of its records, copied when the
+# log was read on 2026-12-12. These lines are not part of a pack.
+2026-12-12T04:58:14Z pod: start: job p1, pod 1, commit 4d9572e67382ad623dc3c581587c1de2b5aff757
+2026-12-12T04:58:14Z pod: hard limit 9000 s, window 3600 s; pod id vh1hl4b3qrgya8; key set
+2026-12-12T04:58:14Z pod: platform stop time 2026-12-12T07:33:14Z, PATCH to the pod API: HTTP 403
+2026-12-12T04:58:16Z pod: clone at 4d9572e67382ad623dc3c581587c1de2b5aff757
+2026-12-12T06:08:00Z pod: job ended with status 0 after 4186 s
+2026-12-12T06:08:00Z pod: result: itch-l3 pod p1: done 2026-12-12T06:08:00Z

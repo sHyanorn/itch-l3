@@ -1,0 +1,11 @@
+{"pass": 1, "messages": 29156757, "message_bytes": 862946629, "stream_bytes": 862946629, "end_frame": false, "seconds": 63.379}
+{"symbol": "SPY", "completed": true, "locate": 7451, "rows": 614578, "exceptions": {}, "seconds": 9.316}
+{"symbol": "QQQ", "completed": true, "locate": 6556, "rows": 447202, "exceptions": {}, "seconds": 8.256}
+{"symbol": "TQQQ", "completed": true, "locate": 7931, "rows": 428615, "exceptions": {}, "seconds": 8.025}
+{"symbol": "GDX", "completed": true, "locate": 3277, "rows": 204844, "exceptions": {}, "seconds": 7.434}
+{"symbol": "UVXY", "completed": true, "locate": 8266, "rows": 179989, "exceptions": {}, "seconds": 6.984}
+{"symbol": "IWF", "completed": true, "locate": 4313, "rows": 86928, "exceptions": {}, "seconds": 6.72}
+{"symbol": "USB", "completed": true, "locate": 8205, "rows": 43579, "exceptions": {}, "seconds": 6.279}
+{"symbol": "KR", "completed": true, "locate": 4646, "rows": 18559, "exceptions": {}, "seconds": 6.077}
+{"symbol": "RPAI", "completed": true, "locate": 6831, "rows": 4287, "exceptions": {}, "seconds": 6.054}
+{"symbol": "ZYME", "completed": true, "locate": 8904, "rows": 998, "exceptions": {}, "seconds": 6.11}

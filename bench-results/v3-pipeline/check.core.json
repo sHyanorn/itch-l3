@@ -1,0 +1,189 @@
+{
+ "file": "/work/data/development/20191230.BX_ITCH_50.gz",
+ "input_bytes": 390561039,
+ "stream_bytes": 862946629,
+ "gzip_members": 1,
+ "messages": 29156757,
+ "completed": true,
+ "completeness": "met",
+ "checks": {
+  "C1": {
+   "status": "met"
+  },
+  "C2": {
+   "status": "met"
+  },
+  "C3": {
+   "status": "met",
+   "first": "SO",
+   "last": "SC",
+   "system_events": "OSQMEC"
+  },
+  "C4": {
+   "end_frame_after_last_message": false,
+   "end_frames": 0,
+   "frames_after_first_end_frame": 0
+  },
+  "C5": {
+   "status": "met",
+   "violations": 0,
+   "first_violation_offset": 0
+  },
+  "C6": {
+   "timestamp_decreases": 0
+  }
+ },
+ "messages_by_type": {
+  "S": 6,
+  "R": 8906,
+  "H": 8961,
+  "Y": 9013,
+  "L": 6171,
+  "V": 1,
+  "W": 0,
+  "K": 0,
+  "J": 0,
+  "h": 0,
+  "A": 12210139,
+  "F": 45058,
+  "E": 578839,
+  "C": 2686,
+  "X": 348198,
+  "D": 11821540,
+  "U": 1741672,
+  "P": 134385,
+  "Q": 0,
+  "B": 0,
+  "I": 0,
+  "N": 2241182,
+  "O": 0
+ },
+ "symbols": {
+  "entries_left_out": 8907
+ },
+ "r_a": {
+  "levels": "sorted",
+  "index": "open",
+  "a1_failures": {},
+  "a1_failures_total": 0,
+  "status": "met",
+  "e_messages": {
+   "executed_passing_a1": 578839,
+   "a2_pass": 578839,
+   "k1": 0,
+   "k2": 0,
+   "crossed_or_locked_pending_r_b": 0,
+   "k4_if_not_k3": 0
+  },
+  "a3_head_of_queue": 578839,
+  "a3_of_a2_pass": 578839,
+  "c_messages_passing_a1": {
+   "printable_at_best": 2686,
+   "printable_not_at_best": 0,
+   "non_printable_at_best": 0,
+   "non_printable_not_at_best": 0
+  },
+  "trade_messages": {
+   "P": 134385,
+   "Q": 0,
+   "B": 0
+  },
+  "zero_share_orders": 0,
+  "peak_live_orders": 76126,
+  "live_orders_after_last_message": 0,
+  "by_symbol": {
+   "entries_left_out": 5509
+  },
+  "digests": [
+   {
+    "event": "O",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "S",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "Q",
+    "digest": "061b34d46d788e76"
+   },
+   {
+    "event": "M",
+    "digest": "189aa63a9b36c991"
+   },
+   {
+    "event": "E",
+    "digest": "d8417a68c3833fc7"
+   },
+   {
+    "event": "C",
+    "digest": "cbf29ce484222325"
+   }
+  ]
+ },
+ "ranking": {
+  "n": 7380,
+  "compared": [
+   {
+    "rank": 1,
+    "locate": 7451,
+    "symbol": "SPY",
+    "book_messages": 614578
+   },
+   {
+    "rank": 2,
+    "locate": 6556,
+    "symbol": "QQQ",
+    "book_messages": 447202
+   },
+   {
+    "rank": 3,
+    "locate": 7931,
+    "symbol": "TQQQ",
+    "book_messages": 428615
+   },
+   {
+    "rank": 5,
+    "locate": 3277,
+    "symbol": "GDX",
+    "book_messages": 204844
+   },
+   {
+    "rank": 10,
+    "locate": 8266,
+    "symbol": "UVXY",
+    "book_messages": 179989
+   },
+   {
+    "rank": 30,
+    "locate": 4313,
+    "symbol": "IWF",
+    "book_messages": 86928
+   },
+   {
+    "rank": 100,
+    "locate": 8205,
+    "symbol": "USB",
+    "book_messages": 43579
+   },
+   {
+    "rank": 300,
+    "locate": 4646,
+    "symbol": "KR",
+    "book_messages": 18559
+   },
+   {
+    "rank": 1000,
+    "locate": 6831,
+    "symbol": "RPAI",
+    "book_messages": 4287
+   },
+   {
+    "rank": 3000,
+    "locate": 8904,
+    "symbol": "ZYME",
+    "book_messages": 998
+   }
+  ]
+ }
+}
