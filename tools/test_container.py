@@ -400,6 +400,21 @@ class RunV3(Dir):
             self.assertNotIn("S112825-v50.txt.done", got.stdout)
         self.assertFalse(os.path.exists(self.path("work")))
 
+    def test_the_benchmark_cpu_is_looked_up_in_an_affinity_of_separate_cpus(self):
+        """The affinity pod p1 had: four CPUs, no range. The CPU of section 10.3 is the second."""
+        self.write("bin/taskset", "#!/bin/bash\necho \"pid $2's current affinity list: $AFFINITY\"\n", 0o755)
+        os.makedirs(self.path("cgroup"))
+        env = {"DRY_RUN": "1", "PATH": self.path("bin") + os.pathsep + os.environ["PATH"],
+               "CGROUP_DIR": self.path("cgroup")}
+        for _ in range(20):
+            got = self.job("p1", AFFINITY="25,65,121,161", **env)
+            self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+            self.assertIn("benchmark CPU 65 in the affinity 25,65,121,161", got.stdout)
+        self.write("cgroup/cpuset.cpus.effective", "0-3\n")
+        got = self.job("p1", AFFINITY="25,65,121,161", **env)
+        self.assertEqual(got.returncode, 1)
+        self.assertIn("CPU 2 is outside this process's affinity 25,65,121,161", got.stdout)
+
     def test_a_job_with_rounds_needs_its_pod_and_seed(self):
         for env in ({"SEED": "7"}, {"POD": "4", "SEED": "7"}, {"POD": "1"}, {"POD": "1", "SEED": "x"}):
             clean = {k: v for k, v in os.environ.items() if k not in ("POD", "SEED")}

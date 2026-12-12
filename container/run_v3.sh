@@ -151,7 +151,7 @@ throttled() {
 preflight() {
   [ -n "$TEST$DRY" ] || [ "$(id -u)" = 0 ] || fail "not root"
   grep -qx 'VERSION_ID="24.04"' /etc/os-release || fail "not Ubuntu 24.04"
-  local flags f affinity free stat cg=${CGROUP_DIR:-/sys/fs/cgroup}
+  local flags f affinity cpus free stat cg=${CGROUP_DIR:-/sys/fs/cgroup}
   flags=$(grep -m1 '^flags' /proc/cpuinfo)
   for f in constant_tsc nonstop_tsc; do
     grep -qw "$f" <<< "$flags" || fail "no $f in /proc/cpuinfo; itchl3 bench would refuse every run"
@@ -176,9 +176,11 @@ preflight() {
   list=$(tr -d '[:space:]' < "$rule/cpuset.cpus.effective")
   CPU=$(CGROUP_DIR=$rule bash "$HERE/run.sh" cpu 2>&1) || fail "CPU rule on $source: $CPU"
   rm -rf "$rule"
+  # The whole list first, then the search: grep -q leaves at its first match, and a writer that
+  # still had CPUs to write would die of SIGPIPE and fail the pipeline (pipefail).
+  cpus=$(tr ',' '\n' <<< "$affinity" | while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done)
+  grep -qx "$CPU" <<< "$cpus" || fail "CPU $CPU is outside this process's affinity $affinity"
   [ -z "$DRY" ] || { echo "+ check: benchmark CPU $CPU in the affinity $affinity, $NEED_GB GB free in $WORK"; return 0; }
-  tr ',' '\n' <<< "$affinity" | while IFS=- read -r a b; do seq "$a" "${b:-$a}"; done | grep -qx "$CPU" ||
-    fail "CPU $CPU is outside this process's affinity $affinity"
   free=$(df -B1 --output=avail "$WORK" | tail -1 | tr -d ' ')
   [ -n "$TEST" ] || [ "$free" -ge $((NEED_GB * 1000000000)) ] || fail "$free bytes free in $WORK; the job needs $NEED_GB GB"
   echo "$CPU" > "$STATE/cpu"
