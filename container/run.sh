@@ -144,7 +144,7 @@ preflight() {
   CPU=$(pick_cpu 2>&1) || fail "CPU rule: $CPU"
   local affinity
   affinity=$(taskset -pc $$ | sed 's/.*: //')
-  cpus_of "$affinity" | grep -qx "$CPU" || fail "CPU $CPU is outside this process's affinity $affinity"
+  grep -qx "$CPU" <<< "$(cpus_of "$affinity")" || fail "CPU $CPU is outside this process's affinity $affinity"
   [ -z "$DRY" ] || { echo "+ check: benchmark CPU $CPU, 15 GB free in $WORK"; return; }
   local free
   free=$(df -B1 --output=avail "$WORK" | tail -1 | tr -d ' ')

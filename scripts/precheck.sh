@@ -33,7 +33,7 @@ if [ -r "$WINDOWS" ]; then
     windows_note="written $(( -age )) s after this check"
   elif [ "$age" -gt 180 ]; then
     windows_note="written $age s ago, more than 180 s"
-  elif tr -d '\r' < "$WINDOWS" | grep -qx 'result: PASS'; then
+  elif grep -qx 'result: PASS' <<< "$(tr -d '\r' < "$WINDOWS")"; then
     windows_ok=1 windows_note="PASS, written $age s ago"
   else
     windows_note="FAIL, written $age s ago"

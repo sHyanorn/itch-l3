@@ -38,8 +38,8 @@ done
 tar -czf "$PACK" -C "$ROOT" "$DIR"
 # The pack itself: every member under the directory, no member that is not a file or directory.
 members=$(tar -tvzf "$PACK")
-if grep -v "^[-d]" <<< "$members" | grep -q .; then fail "the pack holds a member that is not a file"; fi
-if tar -tzf "$PACK" | grep -v "^$DIR/" | grep -q .; then fail "the pack holds a member outside $DIR"; fi
+if [ -n "$(grep -v "^[-d]" <<< "$members")" ]; then fail "the pack holds a member that is not a file"; fi
+if [ -n "$(tar -tzf "$PACK" | grep -v "^$DIR/")" ]; then fail "the pack holds a member outside $DIR"; fi
 echo "files: $(tar -tzf "$PACK" | grep -vc '/$')"
 echo "bytes: $(stat -c %s "$PACK")"
 sha256sum "$PACK"
