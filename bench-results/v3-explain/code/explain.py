@@ -243,6 +243,8 @@ def summarise_x2(out, rounds):
     rise = paired(series["paged"]["all_p99_ns"], series["open"]["all_p99_ns"])
     rise["exists"] = rise["differs"] and rise["direction"] == "higher"
     res["rise"] = rise
+    # PROTOCOL.md version 3 section 6.9 takes its second row from this; no rule of PLAN.md uses it.
+    res["p50"] = paired(series["paged"]["all_p50_ns"], series["open"]["all_p50_ns"])
     med = {n: {k: configs[n][k]["median"] for k in figures} for n in X2}
     gap = med["paged"]["all_p99_ns"] - med["open"]["all_p99_ns"]
     res["gap_all_p99_ns"] = gap

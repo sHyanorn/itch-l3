@@ -29,6 +29,7 @@ bad = [l for l in lines if not l["valid"]]
 print("runs:", len(lines), "invalid:", len(bad), bad[0]["reason"] if bad else "")
 print("x2 valid rounds:", {k: v["valid_rounds"] for k, v in s["x2"]["configs"].items()})
 print("x2 rise:", s["x2"]["rise"].get("exists"), "s:", s["x2"].get("s"))
+print("x2 p50:", s["x2"]["p50"]["direction"], "pairs:", s["x2"]["p50"]["test"]["pairs"])
 print("x1 D:", {k: v["count"] for k, v in s["x1"]["D"].items() if isinstance(v, dict) and "count" in v},
       "freed pages:", s["x1"]["freed_pages"])
 print("anchor:", {k: v["valid_rounds"] for k, v in s["anchor"]["configs"].items()},
