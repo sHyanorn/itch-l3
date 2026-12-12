@@ -11,13 +11,12 @@
 #                 "full core"); the last one is the one printed again
 #   CHANNEL_TEST_BYTES  if set, that many random bytes are printed once as lines of the same form,
 #                 named channel-test, to learn how much of a log is read back whole
-# In order: starts the timer of the hard limit; asks the pod API to stop the pod 300 s after the
-# hard limit (the platform's `stopAt`), which holds if nothing below can stop it; clones REPO_URL
-# at COMMIT into $WORK/itch-l3; runs the job, whose output goes to $WORK/run.log and whose step
-# lines go to this log; prints the job's last line; prints the records as the lines of
-# container/logpack.py, the last level again every 15 minutes of the window; when the window ends
-# or the hard limit comes, whichever is first, stops the pod. The pod is deleted by whoever read
-# the records, before the window ends if they were read whole.
+# In order: starts the timer of the hard limit; clones REPO_URL at COMMIT into $WORK/itch-l3, if
+# the image holds curl (without it the job is not run); runs the job, whose output goes to
+# $WORK/run.log and whose step lines go to this log; prints the job's last line; prints the
+# records as the lines of container/logpack.py, the last level again every 15 minutes of the
+# window; when the window ends or the hard limit comes, whichever is first, stops the pod. The
+# pod is deleted by whoever read the records, before the window ends if they were read whole.
 #
 # A stopped pod keeps neither its files nor this log, so the records count as taken only where
 # the lines were read while the pod ran and gave the SHA-256 they state. Stopping asks three ways,
@@ -81,8 +80,6 @@ say "hard limit $HARD s, window $WINDOW s; pod id ${RUNPOD_POD_ID:-UNSET}; key $
   done
 ) &
 TIMER=$!
-STOP_AT=$(date -u -d "@$((LIMIT + 300))" +%Y-%m-%dT%H:%M:%SZ)
-say "platform stop time $STOP_AT, PATCH to the pod API: HTTP $(api PATCH "" "{\"stopAt\":\"$STOP_AT\"}")"
 
 job() {
   if [ -e "$WORK/started" ]; then
@@ -92,6 +89,8 @@ job() {
   mkdir -p "$WORK" && date -u +%FT%TZ > "$WORK/started" || return 1
   [[ ${COMMIT:-} =~ ^[0-9a-f]{40}$ ]] || { say "COMMIT is not 40 hexadecimal digits"; return 1; }
   [[ ${REPO_URL:-} == https://* && ${REPO_URL:-} != *@* ]] || { say "REPO_URL is not a plain https address"; return 1; }
+  # The third way of stopping and the job's downloads need curl; the image of section 10.1 has it.
+  command -v curl > /dev/null || { say "this image has no curl; the job is not run"; return 1; }
   if ! command -v git > /dev/null; then
     say "installing git"
     { DEBIAN_FRONTEND=noninteractive apt-get update -q &&

@@ -6,16 +6,13 @@ no build without the tag protocol-v3 reads a file of that name). The last needs 
 references, as tools/test_drop_o.py:
   ITCHL3=build/portable/itchl3 ITCHL3_REFERENCES=DIR python3 -m unittest discover -s tools"""
 
-import calendar
 import hashlib
 import json
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -244,24 +241,28 @@ class PodStart(Dir):
                          {"MANIFEST.txt", "records/result.json", "records/runs/r00.json"})
         self.assertEqual(set(self.records(got.stdout, "p1-2-core", "core")), {"MANIFEST.txt", "records/result.json"})
         stops = self.stops()
-        self.assertEqual(stops[1:3], ["runpodctl pod stop pod123", "runpodctl stop pod pod123"])
-        self.assertIn("-X POST", stops[3])
-        self.assertTrue(stops[3].endswith(' -d {"action":"stop"} https://api.runpod.io/v2/pods/pod123/action'))
+        self.assertEqual(stops[:2], ["runpodctl pod stop pod123", "runpodctl stop pod pod123"])
+        self.assertIn("-X POST", stops[2])
+        self.assertTrue(stops[2].endswith(' -d {"action":"stop"} https://api.runpod.io/v2/pods/pod123/action'))
         with open(self.path("stops.txt.stdin")) as f:
             self.assertIn(f"Bearer {KEY}", f.read())
         self.assertNotIn(KEY, got.stdout + got.stderr + "\n".join(stops))
 
-    def test_the_platform_is_asked_first_to_stop_the_pod_300_s_after_the_hard_limit(self):
-        before = int(time.time())
-        got = self.start()
-        asked = self.stops()[0]
-        at = re.fullmatch(r'curl .* -X PATCH .* -d \{"stopAt":"(\S+)"\} https://api\.runpod\.io/v2/pods/pod123', asked)
-        self.assertIsNotNone(at, asked)
-        when = calendar.timegm(time.strptime(at.group(1), "%Y-%m-%dT%H:%M:%SZ"))
-        self.assertTrue(before + 900 <= when <= time.time() + 900, at.group(1))
-        self.assertIn(f"platform stop time {at.group(1)}, PATCH to the pod API: HTTP 200", got.stdout)
-        self.assertLess(got.stdout.index("platform stop time"), got.stdout.index("clone at"))
-        self.assertNotIn(KEY, asked)
+    def test_an_image_without_curl_runs_no_job_and_says_so(self):
+        """PROTOCOL.md version 3, section 10.1 names an image that holds curl."""
+        tools = self.path("tools")
+        os.makedirs(tools)
+        for d in os.environ["PATH"].split(os.pathsep):
+            for name in os.listdir(d) if os.path.isdir(d) else []:
+                if name != "curl" and not os.path.lexists(os.path.join(tools, name)):
+                    os.symlink(os.path.join(d, name), os.path.join(tools, name))
+        os.remove(self.path("bin", "curl"))
+        got = self.start(PATH=self.path("bin") + os.pathsep + tools)
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertIn("this image has no curl; the job is not run", got.stdout)
+        self.assertIn("job ended with status 1", got.stdout)
+        self.assertNotIn("clone at", got.stdout)
+        self.assertFalse(os.path.exists(self.path("work", "itch-l3")))
 
     def test_started_as_a_pod_is_the_scan_passes_only_with_the_public_text_left_out(self):
         self.write("repo/container/run_v3.sh", STUB_SCAN_JOB)
@@ -285,7 +286,7 @@ class PodStart(Dir):
         self.assertIn("result: itch-l3 pod p1: stopped at build: no compiler", got.stdout)
         files = self.records(got.stdout, "p1-2-core", "core")
         self.assertIn(b"output of the job", files["diagnostic/run-log-tail.txt"])
-        self.assertEqual(len(self.stops()), 4)
+        self.assertEqual(len(self.stops()), 3)
 
     def test_a_second_start_runs_no_job_and_prints_the_first_ones_records(self):
         self.start()
@@ -294,7 +295,7 @@ class PodStart(Dir):
         self.assertIn("it is not run again", got.stdout)
         self.assertNotIn("p1: step line", got.stdout)
         self.assertIn("records/result.json", self.records(got.stdout, "p1-2-core", "again"))
-        self.assertEqual(len(self.stops()), 4)
+        self.assertEqual(len(self.stops()), 3)
 
     def test_at_the_hard_limit_the_stops_are_asked_again_and_a_later_job_prints_no_record(self):
         got = self.start(HARD_LIMIT_S="1", STUB_SLEEP="4", WINDOW_S="30")
@@ -316,7 +317,7 @@ class PodStart(Dir):
         self.assertIn("COMMIT is not 40 hexadecimal digits", got.stdout)
         self.assertIn("no records to print", got.stdout)
         self.assertFalse(os.path.exists(self.path("work", "itch-l3")))
-        self.assertEqual(len(self.stops()), 4)
+        self.assertEqual(len(self.stops()), 3)
 
     def test_the_channel_test_prints_that_many_bytes(self):
         got = self.start(CHANNEL_TEST_BYTES="3000")
