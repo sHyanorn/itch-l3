@@ -2,7 +2,7 @@
 """Writes a synthetic day with frames of type O among the compared symbols' messages, to show that
 the references read the copy without them (PROTOCOL.md version 3, section 5.1).
 
-Usage: synth_o.py OUT.gz [--without-o]
+Usage: synth_o.py OUT.gz [--without-o] [--end-frame]
 
 Two symbols, OSYM (locate 1) and PLAIN (locate 2), in a whole session (O, S, Q, M, E, C); compare
 both. Three frames of type O (Direct Listing with Capital Raise Price Discovery, 48 bytes) stand
@@ -11,7 +11,8 @@ the first of them: martinobdl/ITCH at an unknown type, MeatPy 0.5.0 at a type it
 With `scripts/martinobdl.sh --drop-o` and `tools/meatpy_dump.py --copy`, `tools/compare.py
 --drop-report` should find both symbols met, with every row of this book in agreement.
 --without-o writes the same day without the three frames; this book's rows for it are those for
-the day with them.
+the day with them. --end-frame adds BinaryFILE's end frame, of length zero, after the last
+message: the copy keeps it, and the count rule of section 5.1 holds with it.
 """
 
 import gzip
@@ -50,7 +51,7 @@ class DayWithO(Day):
                         + struct.pack(">Q", self.ts + 1) + struct.pack(">II", 950_000, 1_050_000))
 
 
-def day(with_o=True):
+def day(with_o=True, end_frame=False):
     d = DayWithO(with_o).system(b"O").directory(OSYM).directory(PLAIN).system(b"S").system(b"Q")
     d.trading(OSYM).trading(PLAIN)
     d.add(OSYM, 1, b"B", 100, 1_000_000).add(OSYM, 2, b"S", 50, 1_010_000)
@@ -63,15 +64,16 @@ def day(with_o=True):
     d.delete(OSYM, 2).add(OSYM, 4, b"S", 20, 1_020_000).executed_with_price(OSYM, 4, 5, 1_020_000)
     d.delete(PLAIN, 101).add(PLAIN, 105, b"S", 5, 505_000)
     d.system(b"M").system(b"E").system(b"C")
-    return b"".join(d.out)
+    return b"".join(d.out) + (struct.pack(">H", 0) if end_frame else b"")
 
 
 def main():
-    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "--without-o"):
+    flags = set(sys.argv[2:])
+    if len(sys.argv) < 2 or len(flags) != len(sys.argv) - 2 or not flags <= {"--without-o", "--end-frame"}:
         print(__doc__, file=sys.stderr)
         return 2
     with gzip.open(sys.argv[1], "wb") as f:
-        f.write(day(with_o=len(sys.argv) == 2))
+        f.write(day(with_o="--without-o" not in flags, end_frame="--end-frame" in flags))
     return 0
 
 

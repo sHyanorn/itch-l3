@@ -369,6 +369,28 @@ class CopyWithoutO(unittest.TestCase):
         _, reasons, _ = self.counts(check={"messages": 27, "checks": {"C4": {"status": "not run"}}})
         self.assertEqual(reasons, ["the copy without O was not written from the file check read"])
 
+    def test_the_frames_left_out_are_those_check_counts_of_type_o(self):
+        check = {"messages": 27, "checks": {"C4": {"end_frames": 1}}, "messages_by_type": {"O": 3}}
+        self.assertEqual(self.counts(check=check)[1], [])
+        check["messages_by_type"]["O"] = 2
+        self.assertEqual(self.counts(check=check)[1],
+                         ["the copy leaves out 3 frames, check counts 2 of type O"])
+
+    def test_without_the_line_of_inflate_no_symbol_is_compared(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "inflate-drop.json")
+            self.assertIsNone(compare.load_drop_report(path))
+            for text in ("", "[1]", '{"frames": 28}'):  # what a failed `inflate` can leave
+                with open(path, "w") as f:
+                    f.write(text)
+                self.assertIsNone(compare.load_drop_report(path), text)
+            with open(path, "w") as f:
+                f.write('{"frames": 28, "dropped_o": 3}\n')
+            self.assertEqual(compare.load_drop_report(path), {"frames": 28, "dropped_o": 3})
+        counts, reasons, by_symbol = compare.copy_without_o({"messages": 27}, None, None, {}, ["S1"])
+        self.assertEqual((counts, reasons, by_symbol),
+                         (None, ["itchl3 inflate did not write the copy without O"], {}))
+
 
 class MeatpyDump(unittest.TestCase):
     def test_the_final_file_fingerprint_matches_the_guard(self):

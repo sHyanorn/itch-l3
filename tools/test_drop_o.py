@@ -24,7 +24,11 @@ class DropO(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
         self.gz = self.path("day.gz")
-        subprocess.run([sys.executable, os.path.join(REPO, "tools", "synth_o.py"), self.gz], check=True)
+        self.day()
+
+    def day(self, *flags):
+        """Writes the day and this book's report and rows of it."""
+        subprocess.run([sys.executable, os.path.join(REPO, "tools", "synth_o.py"), self.gz, *flags], check=True)
         self.run_ok([ITCHL3, "check", self.gz, "--market", "Q", "--out", self.path("check.json")])
         self.dump(self.gz, "ours")
 
@@ -84,6 +88,24 @@ class DropO(unittest.TestCase):
                           "meatpy_messages": 24, "martinobdl_messages": {"OSYM": 24, "PLAIN": 24}})
         self.assertEqual([(s["symbol"], s["status"], s["rows"], s["agree"]) for s in summary["symbols"]],
                          [("OSYM", "met", 8, 8), ("PLAIN", "met", 6, 6)])
+
+    def test_with_an_end_frame_the_counts_hold_and_r_b_is_met(self):
+        self.day("--end-frame")
+        with open(self.path("check.json")) as f:
+            check = json.load(f)
+        self.assertEqual((check["messages"], check["checks"]["C4"]["end_frames"]), (27, 1))
+        m_status, p_status, summary = self.references(drop=True)
+        self.assertEqual((m_status, p_status), (0, 0))
+        with open(self.path("m", "inflate-drop.json")) as f:
+            report = json.load(f)
+        self.assertEqual((report["frames"], report["dropped_o"]), (28, synth_o.FRAMES_OF_TYPE_O))
+        with open(self.path("m", "martinobdl-runs.jsonl")) as f:
+            # Each run's count is one more than the messages of the copy, as without the end frame.
+            self.assertEqual([json.loads(line)["processed"] for line in f], [25, 25])
+        self.assertEqual(summary["r_b"], "met")
+        self.assertEqual(summary["copy_without_o"],
+                         {"dropped_o": synth_o.FRAMES_OF_TYPE_O, "expected_messages": 24,
+                          "meatpy_messages": 24, "martinobdl_messages": {"OSYM": 24, "PLAIN": 24}})
 
     def test_this_books_rows_are_those_of_the_day_without_o(self):
         without = self.path("without.gz")

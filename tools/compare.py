@@ -116,10 +116,23 @@ def martinobdl_messages(run):
     return None if processed is None else processed - 1
 
 
+def load_drop_report(path):
+    """The line `itchl3 inflate --drop O` printed, or None if the run that should have written it
+    left no such line (scripts/martinobdl.sh leaves an empty file when `inflate` fails)."""
+    try:
+        with open(path) as f:
+            report = json.load(f)
+    except (OSError, ValueError):
+        return None
+    return report if isinstance(report, dict) and {"frames", "dropped_o"} <= set(report) else None
+
+
 def copy_without_o(check, report, pass1, m_runs, symbols):
     """The copy without O (PROTOCOL.md version 3, section 5.1): each reference's message count is
     the correctness run's less the frames left out. Returns the counts for the summary, why no
     symbol can be compared, and why one symbol cannot, by symbol."""
+    if report is None:
+        return None, ["itchl3 inflate did not write the copy without O"], {}
     expected = check["messages"] - report["dropped_o"]
     counts = {"dropped_o": report["dropped_o"], "expected_messages": expected,
               "meatpy_messages": (pass1 or {}).get("messages"),
@@ -128,6 +141,10 @@ def copy_without_o(check, report, pass1, m_runs, symbols):
     end_frames = check["checks"]["C4"].get("end_frames")  # absent if check did not complete
     if end_frames is None or report["frames"] != check["messages"] + end_frames:
         reasons.append("the copy without O was not written from the file check read")
+    # A report of a build that knows the type counts it; the frames left out must be those.
+    counted = check.get("messages_by_type", {}).get("O")
+    if counted is not None and counted != report["dropped_o"]:
+        reasons.append(f"the copy leaves out {report['dropped_o']} frames, check counts {counted} of type O")
     if counts["meatpy_messages"] != expected:
         reasons.append(f"MeatPy read {counts['meatpy_messages']} messages, not {expected}")
     by_symbol = {sym: [f"martinobdl/ITCH read {n} messages, not {expected}"]
@@ -340,9 +357,8 @@ def main():
     drop = None
     m_reasons = {}
     if args.drop_report:
-        with open(args.drop_report) as f:
-            drop, all_reasons, m_reasons = copy_without_o(check, json.load(f), pass1, m_runs,
-                                                          args.symbols)
+        drop, all_reasons, m_reasons = copy_without_o(check, load_drop_report(args.drop_report),
+                                                      pass1, m_runs, args.symbols)
         reasons += all_reasons
     details = []
     symbols = [compare_symbol(sym, args, m_runs.get(sym), p_runs.get(sym), details,
