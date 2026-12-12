@@ -2,6 +2,7 @@
 requests, the record and the check of the .done file, and done-format, which reads the .done file
 of another day. The script under test is a copy in a repository of its
 own whose only change is the size of the data file, so that the stub can serve a small one.
+scripts/fetch.sh speed against a `curl` that states the bytes and seconds it is told to.
 scripts/martinobdl.sh on a file with the name of the held-out file of 2025-11-28, in a repository
 of its own too, so that no test writes this repository's run logs."""
 
@@ -190,6 +191,103 @@ class FetchHeldOutV3(unittest.TestCase):
         for name, expected in ((DONE, 1), (NAME, 2), ("S120825-v50.txt.gz", 2), ("../" + DONE, 2), ("", 2)):
             status, urls, left = self.fetch(b"", mode=("done-format", name))
             self.assertEqual((status, urls, left), (expected, [], []), name)
+
+
+STUB_CURL_SPEED = r"""#!/bin/bash
+# Writes one byte, prints "$STUB_ANSWER" (status, bytes, seconds) and ends with $STUB_ENDED;
+# appends its arguments to $STUB_LOG.
+echo "$*" >> "$STUB_LOG"
+while [ $# -gt 1 ]; do
+  [ "$1" != --output ] || printf x > "$2"
+  shift
+done
+printf '%s' "$STUB_ANSWER"
+exit "${STUB_ENDED:-0}"
+"""
+
+
+class FetchSpeed(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        os.makedirs(self.path("bin"))
+        with open(self.path("bin", "curl"), "w") as f:
+            f.write(STUB_CURL_SPEED)
+        os.chmod(self.path("bin", "curl"), 0o755)
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def path(self, *parts):
+        return os.path.join(self.dir.name, *parts)
+
+    def speed(self, answer, *args, ended="0"):
+        """Runs the script; returns its exit status, its record and the calls of curl."""
+        env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
+                   ITCH_DATA=self.path("development"), STUB_LOG=self.path("log"), STUB_ANSWER=answer,
+                   STUB_ENDED=ended)
+        r = subprocess.run(["bash", os.path.join(REPO, "scripts", "fetch.sh"), "speed", *args],
+                           env=env, capture_output=True, text=True, check=False)
+        record, calls = {}, []
+        out = self.path("development", "speed")
+        if os.path.isdir(out):
+            self.assertEqual(os.listdir(out), ["speed.fetch.txt"])
+            with open(os.path.join(out, "speed.fetch.txt")) as f:
+                record = dict(line.rstrip("\n").split(": ", 1) for line in f)
+            shutil.rmtree(out)
+        if os.path.exists(self.path("log")):
+            with open(self.path("log")) as f:
+                calls = f.read().splitlines()
+            os.remove(self.path("log"))
+        return r.returncode, record, calls
+
+    def test_one_ranged_request_of_the_development_file_and_no_byte_kept(self):
+        status, record, calls = self.speed("206 33554432 1.500000")
+        self.assertEqual((status, len(calls)), (0, 1))
+        self.assertIn("--range 0-33554431 --max-time 30 ", calls[0])
+        self.assertTrue(calls[0].endswith("/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz"), calls[0])
+        self.assertEqual((record["http_status"], record["bytes"], record["bytes_per_second"]),
+                         ("206", "33554432", "22369621"))
+        self.assertNotIn("fits", record)
+
+    def test_bytes_that_arrive_in_time_fit(self):
+        # The files of job w1 at the rate of the pod of 2026-12-05, 5.6 GB in 188 s.
+        status, record, _ = self.speed("206 33554432 1.126", "3914574096", "8900")
+        self.assertEqual(status, 0)
+        self.assertEqual((record["downloads_seconds"], record["seconds_left"], record["fits"]),
+                         ("132", "8900", "yes"))
+
+    def test_bytes_that_would_arrive_after_the_seconds_left_do_not_fit(self):
+        # The rate of pod p1 on 2026-12-12: curl ended at its 30 s (status 28) with 3,028,000 bytes.
+        status, record, _ = self.speed("206 3028000 30.000312", "3914574096", "8900", ended="28")
+        self.assertEqual(status, 3)
+        self.assertEqual((record["curl_status"], record["bytes_per_second"], record["downloads_seconds"],
+                          record["fits"]), ("28", "100932", "38785", "no"))
+        # The last second that fits, and the first that does not.
+        for left, fits, expected in (("38785", "yes", 0), ("38784", "no", 3)):
+            status, record, _ = self.speed("206 3028000 30.000312", "3914574096", left)
+            self.assertEqual((status, record["fits"]), (expected, fits))
+
+    def test_without_seconds_the_time_is_recorded_and_nothing_judged(self):
+        status, record, _ = self.speed("200 1000 2.0", "390561039")
+        self.assertEqual((status, record["downloads_seconds"], record["fits"]), (0, "781123", "not asked"))
+
+    def test_no_rate_is_measured_from_another_answer_or_from_no_bytes(self):
+        for answer, ended in (("404 9 0.2", "0"), ("206 0 30.0", "28"), ("206 20 30.0", "28"), ("", "6"),
+                              ("206 1000 0.000000", "0")):
+            status, record, _ = self.speed(answer, "390561039", "9000", ended=ended)
+            self.assertEqual(status, 1, answer)
+            self.assertIn(record["bytes_per_second"], ("none", "0"), answer)
+            self.assertNotIn("fits", record)
+
+    def test_a_second_measurement_and_other_arguments_are_refused(self):
+        for args in (("x",), ("0",), ("", "10"), ("10", "-1"), ("10", "10", "10")):
+            status, record, calls = self.speed("206 1 1", *args)
+            self.assertEqual((status, record, calls), (2, {}, []), args)
+        os.makedirs(self.path("development", "speed"))
+        with open(self.path("development", "speed", "speed.fetch.txt"), "w") as f:
+            f.write("file: x\n")
+        status, _, calls = self.speed("206 1 1")
+        self.assertEqual((status, calls), (1, []))
 
 
 class MartinobdlHeldOutV3(unittest.TestCase):

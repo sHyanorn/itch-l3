@@ -9,10 +9,12 @@ references, as tools/test_drop_o.py:
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -53,7 +55,7 @@ echo "$1: step line" >&3
 echo "output of the job"
 sleep "${STUB_SLEEP:-0}"
 mkdir -p "$WORK/out/records/runs"
-echo '{"job": "'"$1"'"}' > "$WORK/out/records/result.json"
+echo '{"job": "'"$1"'", "limit": "'"$HARD_LIMIT_S"'", "begin": "'"$POD_BEGIN_S"'"}' > "$WORK/out/records/result.json"
 echo run > "$WORK/out/records/runs/r00.json"
 echo "itch-l3 pod $1: ${STUB_RESULT:-done}" > "$WORK/result.txt"
 [ "${STUB_RESULT:-done}" = done ]
@@ -237,8 +239,13 @@ class PodStart(Dir):
                      "stop 3 of 3, POST to the pod API: HTTP 200"):
             self.assertIn(text, got.stdout)
         self.assertNotIn("output of the job", got.stdout)
-        self.assertEqual(set(self.records(got.stdout, "p1-2-full", "full")),
-                         {"MANIFEST.txt", "records/result.json", "records/runs/r00.json"})
+        before = int(time.time())
+        records = self.records(got.stdout, "p1-2-full", "full")
+        self.assertEqual(set(records), {"MANIFEST.txt", "records/result.json", "records/runs/r00.json"})
+        # The job is given the hard limit and the second the pod started, for its step speed.
+        given = json.loads(records["records/result.json"])
+        self.assertEqual(given["limit"], "600")
+        self.assertTrue(before - 120 <= int(given["begin"]) <= before, given)
         self.assertEqual(set(self.records(got.stdout, "p1-2-core", "core")), {"MANIFEST.txt", "records/result.json"})
         stops = self.stops()
         self.assertEqual(stops[:2], ["runpodctl pod stop pod123", "runpodctl stop pod pod123"])
@@ -383,6 +390,7 @@ class RunV3(Dir):
             "w2": ["cmake --preset portable", "scripts/fetch.sh held-out-v3", "ITCHL3_SEED=7",
                    "scripts/bench_slot.sh v3"],
         }
+        nbytes = {"p1": "390561039", "w1": str(390561039 + 3524013057), "h": "4735308661", "w2": "4735308661"}
         for job, texts in want.items():
             got = self.job(job, DRY_RUN="1", POD="2", SEED="7")
             self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
@@ -397,6 +405,10 @@ class RunV3(Dir):
                 self.assertNotIn(scan, got.stdout)
             else:
                 self.assertLess(got.stdout.index(scan), got.stdout.index("scripts/fetch.sh"), job)
+            # The first request of every job measures the speed, for the bytes the job downloads.
+            fetches = [line for line in got.stdout.splitlines() if line.startswith("+ bash scripts/fetch.sh")]
+            self.assertEqual(fetches[0], "+ bash scripts/fetch.sh speed " + nbytes[job], job)
+            self.assertEqual(sum("fetch.sh speed" in line for line in fetches), 1, job)
             self.assertEqual("done-format" in got.stdout, job == "p1")
             self.assertNotIn("S112825-v50.txt.done", got.stdout)
         self.assertFalse(os.path.exists(self.path("work")))
@@ -415,6 +427,16 @@ class RunV3(Dir):
         got = self.job("p1", AFFINITY="25,65,121,161", **env)
         self.assertEqual(got.returncode, 1)
         self.assertIn("CPU 2 is outside this process's affinity 25,65,121,161", got.stdout)
+
+    def test_the_seconds_left_before_the_hard_limit_go_to_the_speed_step(self):
+        got = self.job("w1", DRY_RUN="1", POD="1", SEED="7", HARD_LIMIT_S="9000",
+                       POD_BEGIN_S=str(int(time.time()) - 100))
+        left = re.search(r"^\+ bash scripts/fetch.sh speed 3914574096 (\d+)$", got.stdout, re.MULTILINE)
+        self.assertTrue(left, got.stdout)
+        self.assertTrue(8890 <= int(left.group(1)) <= 8900, left.group(1))
+        got = self.job("w1", DRY_RUN="1", POD="1", SEED="7", HARD_LIMIT_S="50",
+                       POD_BEGIN_S=str(int(time.time()) - 100))
+        self.assertIn("+ bash scripts/fetch.sh speed 3914574096 0\n", got.stdout)
 
     def test_a_job_with_rounds_needs_its_pod_and_seed(self):
         for env in ({"SEED": "7"}, {"POD": "4", "SEED": "7"}, {"POD": "1"}, {"POD": "1", "SEED": "x"}):
@@ -436,7 +458,7 @@ class RunV3(Dir):
         self.assertEqual(third.returncode, 2)
         self.assertIn("POD 1 or 2", third.stderr)
 
-    def job_h(self, references):
+    def job_h(self, references, **more):
         """Job h on tools/synth_o.py's day in a repository of its own; returns the run, the
         directory of its records and its environment."""
         repo = self.path("repo")
@@ -453,9 +475,31 @@ class RunV3(Dir):
             subprocess.run(git + args, check=True)
         day = self.path("synth.NASDAQ_ITCH50.gz")
         subprocess.run([sys.executable, os.path.join(REPO, "tools", "synth_o.py"), day], check=True)
-        env = {**os.environ, "WORK": self.path("work"), "TEST_FILE": day, "REFS": references}
+        env = {**os.environ, "WORK": self.path("work"), "TEST_FILE": day, "REFS": references, **more}
         got = run(["bash", os.path.join(repo, "container", "run_v3.sh"), "h"], env=env)
         return got, self.path("work", "out", "bench-results", "held-out-v3"), env
+
+    @unittest.skipUnless(ITCHL3, "set ITCHL3")
+    def test_a_job_whose_downloads_would_pass_the_hard_limit_downloads_nothing(self):
+        """The rate pod p1 had on 2026-12-12, with 9,000 s for the held-out file's 4.7 GB."""
+        self.write("bin/curl", "#!/bin/bash\necho \"$*\" >> \"$STUB_LOG\"\nprintf '206 3028000 30.000312'\nexit 28\n", 0o755)
+        got, out, _ = self.job_h(self.path("no-references"), TEST_SPEED="1", HARD_LIMIT_S="9000",
+                                 POD_BEGIN_S=str(int(time.time())), STUB_LOG=self.path("curl.txt"),
+                                 PATH=self.path("bin") + os.pathsep + os.environ["PATH"])
+        self.assertEqual(got.returncode, 1, got.stdout[-2000:] + got.stderr[-2000:])
+        with open(self.path("work", "result.txt")) as f:
+            result = f.read()
+        self.assertTrue(result.startswith("itch-l3 pod h: stopped at speed: at 100932 bytes per second the "
+                                          "downloads of 4735308661 bytes would take about 46916 s; "), result)
+        self.assertIn(" s left before the hard limit; nothing is downloaded", result)
+        with open(os.path.join(out, "fetch", "speed.fetch.txt")) as f:
+            self.assertIn("fits: no\n", f.read())
+        with open(self.path("curl.txt")) as f:
+            calls = f.read().splitlines()
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(calls[0].endswith("20191230.BX_ITCH_50.gz"), calls[0])
+        with open(os.path.join(out, "steps.txt")) as f:
+            self.assertNotIn("fetch-held-out", f.read())
 
     @unittest.skipUnless(ITCHL3 and REFERENCES, "set ITCHL3 and ITCHL3_REFERENCES")
     def test_job_h_on_a_day_with_frames_of_type_o(self):

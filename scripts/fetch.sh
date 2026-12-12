@@ -9,6 +9,9 @@
 #                                        tree that contains the tag protocol-v3)
 #        scripts/fetch.sh done-format S<MMDDYY>-v50.txt.done   (into $ITCH_DATA/done-format: the
 #                                        .done file of another day than 2025-11-28, and no data)
+#        scripts/fetch.sh speed [BYTES [SECONDS]]   (into $ITCH_DATA/speed: how fast this
+#                                        machine gets the start of the development file, and
+#                                        whether BYTES more would arrive within SECONDS)
 # The held-out files of 2020-01-30 are only fetched and hashed here; nothing decompresses or
 # decodes them before the tag protocol-v2 (PROTOCOL.md version 2, section 1). The held-out file of
 # 2025-11-28 is not fetched before the tag protocol-v3 (PROTOCOL.md version 3, section 1), and
@@ -30,11 +33,21 @@
 # be the MD5 or the SHA-256 computed here, or the download is deleted and the script stops.
 # Whenever the script stops after its first request, FILE.fetch-failed.txt says where and holds
 # what was known by then; the .done file and its record stay.
+#
+# speed makes one GET of its own, for the first 32 MiB of the development file (a range request)
+# and for 30 s at most, and keeps none of the bytes. speed.fetch.txt records the bytes that came,
+# the seconds they took and their quotient in whole bytes per second. With BYTES, the seconds that
+# many bytes would take at that rate; with SECONDS too, whether they fit. Exit status 0: measured,
+# and the bytes fit or nothing was asked; 1: not measured (another answer than 200 or 206, or less
+# than one byte per second); 3: measured, and the bytes do not fit. It is the only request of this
+# script that asks for a range, and no file a result reads comes from it.
 set -euo pipefail
 
 BASE=https://emi.nasdaq.com/ITCH
 DONE_NAME=
 HELD_OUT_V3_DONE=S112825-v50.txt.done
+SPEED_BYTES=33554432  # 32 MiB
+SPEED_S=30
 case "${1:-}" in
   development)
     DIR=${ITCH_DATA:?set ITCH_DATA}
@@ -85,8 +98,16 @@ case "${1:-}" in
       { echo "$NAME belongs to the held-out file of 2025-11-28; only held-out-v3 requests it" >&2; exit 1; }
     URL="$BASE/Nasdaq%20ITCH/$NAME"
     ;;
+  speed)
+    DIR=${ITCH_DATA:?set ITCH_DATA}/speed
+    NAME=20191230.BX_ITCH_50.gz
+    URL="$BASE/Nasdaq%20BX%20ITCH/$NAME"
+    WANT=${2:-} LEFT=${3:-}
+    [[ $# -le 3 && $WANT =~ ^([1-9][0-9]*)?$ && $LEFT =~ ^[0-9]*$ ]] && { [ -n "$WANT" ] || [ -z "$LEFT" ]; } ||
+      { echo "usage: fetch.sh speed [BYTES [SECONDS]]" >&2; exit 2; }
+    ;;
   *)
-    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3|done-format NAME" >&2
+    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3|done-format NAME|speed [BYTES [SECONDS]]" >&2
     exit 2
     ;;
 esac
@@ -132,6 +153,46 @@ if [ "$1" = done-format ]; then
   done_record "$NAME" "$URL" "$STATUS" > "$NAME.fetch.txt"
   cat "$NAME.fetch.txt"
   [ "$STATUS" = 200 ] || { rm -f "$NAME"; exit 1; }
+  exit 0
+fi
+
+if [ "$1" = speed ]; then
+  [ ! -e speed.fetch.txt ] || { echo "$DIR/speed.fetch.txt exists; not measuring again" >&2; exit 1; }
+  START=$(date -u +%FT%TZ)
+  ENDED=0
+  GOT=$(curl --silent --show-error --proto '=https' --range "0-$((SPEED_BYTES - 1))" --max-time "$SPEED_S" \
+    --output speed.part --write-out '%{http_code} %{size_download} %{time_total}' "$URL") || ENDED=$?
+  rm -f speed.part
+  read -r STATUS BYTES TOOK <<< "$GOT" || true
+  RATE=none
+  if [[ $STATUS =~ ^20[06]$ && $BYTES =~ ^[0-9]+$ && $TOOK =~ ^[0-9]+(\.[0-9]+)?$ ]]; then
+    RATE=$(awk -v b="$BYTES" -v t="$TOOK" 'BEGIN { printf "%d", (t > 0) ? b / t : 0 }')
+  fi
+  FITS="not asked"
+  {
+    echo "file: $NAME, bytes 0 to $((SPEED_BYTES - 1)), $SPEED_S s at most"
+    echo "url: $URL"
+    echo "requested_utc: $START"
+    echo "http_status: ${STATUS:-none}"
+    echo "curl_status: $ENDED"
+    echo "bytes: ${BYTES:-none}"
+    echo "seconds: ${TOOK:-none}"
+    echo "bytes_per_second: $RATE"
+    if [[ $RATE =~ ^[1-9][0-9]*$ && -n $WANT ]]; then
+      NEED=$(((WANT + RATE - 1) / RATE))
+      echo "downloads_bytes: $WANT"
+      echo "downloads_seconds: $NEED"
+      if [ -n "$LEFT" ]; then
+        FITS=yes
+        [ "$NEED" -le "$LEFT" ] || FITS=no
+        echo "seconds_left: $LEFT"
+      fi
+      echo "fits: $FITS"
+    fi
+  } > speed.fetch.txt
+  cat speed.fetch.txt
+  [[ $RATE =~ ^[1-9][0-9]*$ ]] || exit 1
+  [ "$FITS" != no ] || exit 3
   exit 0
 fi
 

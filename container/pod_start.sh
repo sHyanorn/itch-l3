@@ -39,7 +39,7 @@ HARD=${HARD_LIMIT_S:-}
 [[ $HARD =~ ^[0-9]+$ ]] || HARD=7200
 WINDOW=${WINDOW_S:-}
 [[ $WINDOW =~ ^[0-9]+$ ]] || WINDOW=3600
-export HARD_LIMIT_S=$HARD WINDOW_S=$WINDOW  # container/run_v3.sh records them
+export HARD_LIMIT_S=$HARD WINDOW_S=$WINDOW POD_BEGIN_S=$BEGIN  # for container/run_v3.sh
 LIMIT=$((BEGIN + HARD))
 GAP=${STOP_GAP_S:-30}
 AGAIN=${STOP_AGAIN_S:-600}

@@ -27,12 +27,17 @@
 # 2.5 MB; beside each, FILE.core.json holds it without its per-symbol lists, and the report's
 # SHA-256 stands in container/logpack.py's manifest.
 #
-# Environment: WORK (default /work); POD_TYPE, POD_PRICE and POD_DC for the record; ROUNDS for
+# Before its first download every job measures how fast the pod gets the start of the development
+# file, and downloads nothing if its files would not arrive before the hard limit (step speed).
+#
+# Environment: WORK (default /work); POD_TYPE, POD_PRICE and POD_DC for the record; HARD_LIMIT_S
+# and POD_BEGIN_S, the pod's hard limit and the second it started, as container/pod_start.sh
+# exports them, for the record and for the step speed; ROUNDS for
 # job w1 (default 10); DONE_FORMAT_NAMES for job p1 (default: three days of November and December
 # 2025); DRY_RUN=1 prints the commands without running them. Tests on a computer
 # without a pod: TEST_FILE=<local .gz> stands in for the job's file and skips the root check, the
-# packages, the downloads and the expected counts; REFS=<directory scripts/references.sh filled>
-# skips the references' installation.
+# packages, the downloads and the expected counts, and with TEST_SPEED=1 still runs the step
+# speed; REFS=<directory scripts/references.sh filled> skips the references' installation.
 set -eEuo pipefail
 umask 022
 
@@ -62,15 +67,19 @@ numbered() {
 }
 PRESETS=(native)
 EXTRA_PACKAGES=()
+# FETCH_BYTES: the bytes of the files the job downloads (DATA.md), for the step speed.
 case $JOB in
-  p1) DIR=bench-results/v3-pipeline NEED_GB=15 INPUT=$BX EXTRA_PACKAGES=(python3.12-venv) ;;
-  w1) numbered; DIR=bench-results/v3-explain/pod-$POD NEED_GB=15 INPUT=$MAIN ;;
+  p1) DIR=bench-results/v3-pipeline NEED_GB=15 INPUT=$BX FETCH_BYTES=390561039 EXTRA_PACKAGES=(python3.12-venv) ;;
+  w1) numbered; DIR=bench-results/v3-explain/pod-$POD NEED_GB=15 INPUT=$MAIN FETCH_BYTES=$((390561039 + 3524013057)) ;;
   h)
     [[ ${POD:-1} =~ ^[12]$ ]] || { echo "run_v3.sh: job h takes POD 1 or 2" >&2; exit 2; }
-    DIR=bench-results/held-out-v3 NEED_GB=40 INPUT=$HELD_OUT EXTRA_PACKAGES=(python3.12-venv)
+    DIR=bench-results/held-out-v3 NEED_GB=40 INPUT=$HELD_OUT FETCH_BYTES=4735308661 EXTRA_PACKAGES=(python3.12-venv)
     [ "${POD:-1}" = 1 ] || DIR=$DIR/h-2
     ;;
-  w2) numbered; DIR=bench-results/held-out-v3/pod-$POD NEED_GB=15 INPUT=$HELD_OUT PRESETS=(portable native) ;;
+  w2)
+    numbered
+    DIR=bench-results/held-out-v3/pod-$POD NEED_GB=15 INPUT=$HELD_OUT FETCH_BYTES=4735308661 PRESETS=(portable native)
+    ;;
   *) usage ;;
 esac
 OUT=$WORK/out/$DIR
@@ -92,6 +101,8 @@ MAIN_PEAK_PAGES=262674
 BX_RB_ROWS=2029579
 
 STEP=start
+BEGIN_S=${POD_BEGIN_S:-}
+[[ $BEGIN_S =~ ^[0-9]+$ ]] || BEGIN_S=$(date +%s)
 now() { date -u +%FT%TZ; }
 note() {
   echo "$(now) $*"
@@ -290,6 +301,36 @@ references() {
   fi
   REFS=$WORK/refs
   xo "$OUT/references.txt" bash scripts/references.sh "$REFS"
+}
+
+# Before a job's first download: how fast this pod gets the start of the development file
+# (scripts/fetch.sh speed), and whether the job's files would arrive before the pod's hard limit
+# at that rate. If not, or if no rate was measured, nothing is downloaded and the job stops here.
+# The seconds left count from the pod's start (POD_BEGIN_S, by container/pod_start.sh), else from
+# this script's; without a hard limit the rate is only recorded.
+speed() {
+  local status=0 rate need record=$ITCH_DATA/speed/speed.fetch.txt args=("$FETCH_BYTES") left="no hard limit"
+  if [ -n "$TEST" ] && [ -z "${TEST_SPEED:-}" ]; then
+    note "speed: not measured in a test (TEST_FILE)"
+    return
+  fi
+  if [[ ${HARD_LIMIT_S:-} =~ ^[0-9]+$ ]]; then
+    left=$((HARD_LIMIT_S - ($(date +%s) - BEGIN_S)))
+    [ "$left" -ge 0 ] || left=0
+    args+=("$left")
+    left="$left s left before the hard limit"
+  fi
+  x bash scripts/fetch.sh speed "${args[@]}" || status=$?
+  [ -z "$DRY" ] || return 0
+  mkdir -p "$OUT/fetch"
+  [ ! -e "$record" ] || cp "$record" "$OUT/fetch/"
+  rate=$(sed -n 's/^bytes_per_second: //p' "$record" 2> /dev/null || true)
+  need=$(sed -n 's/^downloads_seconds: //p' "$record" 2> /dev/null || true)
+  case $status in
+    0) note "speed: $rate bytes per second; the downloads of $FETCH_BYTES bytes: about $need s; $left" ;;
+    3) fail "at $rate bytes per second the downloads of $FETCH_BYTES bytes would take about $need s; $left; nothing is downloaded" ;;
+    *) fail "scripts/fetch.sh speed ended with status $status; nothing is downloaded" ;;
+  esac
 }
 
 # One file by scripts/fetch.sh; its SHA-256 must be the one given (DATA.md, or job h's record).
@@ -529,6 +570,7 @@ step build build
 case $JOB in
   p1)
     step references references
+    step speed speed
     step fetch-development fetch_bx
     step done-format done_format
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
@@ -539,6 +581,7 @@ case $JOB in
     ;;
   w1)
     step build-probe build_probe
+    step speed speed
     step fetch-development fetch_bx
     step check-development check_bx_for_fetch
     step fetch-final fetch final "$MAIN" "${SHA[12302019.NASDAQ_ITCH50.gz]}"
@@ -553,12 +596,14 @@ case $JOB in
     ;;
   h)
     step references references
+    step speed speed
     step fetch-held-out fetch held-out-v3 "$HELD_OUT" ""
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
     step r-b rb
     ;;
   w2)
     [ -n "$TEST$DRY" ] || [[ ${EXPECT_SHA256:-} =~ ^[0-9a-f]{64}$ ]] || fail "EXPECT_SHA256 is not set to the SHA-256 that job h recorded"
+    step speed speed
     step fetch-held-out fetch held-out-v3 "$HELD_OUT" "${EXPECT_SHA256:-}"
     step check checks "$CLONE" build/native/itchl3 --index-pages "$INDEX_PAGES"
     step slot slot
