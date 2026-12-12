@@ -477,4 +477,4 @@ Departures from COMPARE.md and events of the run:
 
 ## 15. v3 development
 
-v3 development, measured on the 2019-12-30 files: `bench-results/v3-dev/RESULTS.md`.
+v3 development, measured on the 2019-12-30 files: `bench-results/v3-dev/RESULTS.md`. The paged index's p99 on three rented pods, on the 2019-12-30 main file: `bench-results/v3-explain/RESULTS.md`. The held-out pipeline's trial on a pod, on the 2019-12-30 BX file: `bench-results/v3-pipeline/RESULTS.md`.

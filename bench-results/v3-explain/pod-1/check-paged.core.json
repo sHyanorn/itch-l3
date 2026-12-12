@@ -1,0 +1,190 @@
+{
+ "file": "/work/data/final/12302019.NASDAQ_ITCH50.gz",
+ "input_bytes": 3524013057,
+ "stream_bytes": 8251407909,
+ "gzip_members": 1,
+ "messages": 268744780,
+ "completed": true,
+ "completeness": "met",
+ "checks": {
+  "C1": {
+   "status": "met"
+  },
+  "C2": {
+   "status": "met"
+  },
+  "C3": {
+   "status": "met",
+   "first": "SO",
+   "last": "SC",
+   "system_events": "OSQMEC"
+  },
+  "C4": {
+   "end_frame_after_last_message": false,
+   "end_frames": 0,
+   "frames_after_first_end_frame": 0
+  },
+  "C5": {
+   "status": "met",
+   "violations": 0,
+   "first_violation_offset": 0
+  },
+  "C6": {
+   "timestamp_decreases": 0
+  }
+ },
+ "messages_by_type": {
+  "S": 6,
+  "R": 8906,
+  "H": 8966,
+  "Y": 9013,
+  "L": 215161,
+  "V": 1,
+  "W": 0,
+  "K": 3,
+  "J": 34,
+  "h": 0,
+  "A": 117145568,
+  "F": 1485888,
+  "E": 5722824,
+  "C": 99917,
+  "X": 2787676,
+  "D": 114360997,
+  "U": 21639067,
+  "P": 1218602,
+  "Q": 17836,
+  "B": 0,
+  "I": 4024315,
+  "N": 0,
+  "O": 0
+ },
+ "symbols": {
+  "entries_left_out": 8907
+ },
+ "r_a": {
+  "levels": "sorted",
+  "index": "paged",
+  "a1_failures": {},
+  "a1_failures_total": 0,
+  "status": "met",
+  "e_messages": {
+   "executed_passing_a1": 5722824,
+   "a2_pass": 5722824,
+   "k1": 0,
+   "k2": 0,
+   "crossed_or_locked_pending_r_b": 0,
+   "k4_if_not_k3": 0
+  },
+  "a3_head_of_queue": 5712259,
+  "a3_of_a2_pass": 5722824,
+  "c_messages_passing_a1": {
+   "printable_at_best": 91408,
+   "printable_not_at_best": 0,
+   "non_printable_at_best": 8236,
+   "non_printable_not_at_best": 273
+  },
+  "trade_messages": {
+   "P": 1218602,
+   "Q": 17836,
+   "B": 0
+  },
+  "zero_share_orders": 0,
+  "peak_live_orders": 1924078,
+  "live_orders_after_last_message": 0,
+  "peak_index_pages": 262674,
+  "by_symbol": {
+   "entries_left_out": 7379
+  },
+  "digests": [
+   {
+    "event": "O",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "S",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "Q",
+    "digest": "fc5012810ca6d8ce"
+   },
+   {
+    "event": "M",
+    "digest": "535d783e03a3743c"
+   },
+   {
+    "event": "E",
+    "digest": "01b37ea61a28011a"
+   },
+   {
+    "event": "C",
+    "digest": "cbf29ce484222325"
+   }
+  ]
+ },
+ "ranking": {
+  "n": 8892,
+  "compared": [
+   {
+    "rank": 1,
+    "locate": 6556,
+    "symbol": "QQQ",
+    "book_messages": 2373946
+   },
+   {
+    "rank": 2,
+    "locate": 7451,
+    "symbol": "SPY",
+    "book_messages": 2132141
+   },
+   {
+    "rank": 3,
+    "locate": 4315,
+    "symbol": "IWM",
+    "book_messages": 1938573
+   },
+   {
+    "rank": 5,
+    "locate": 13,
+    "symbol": "AAPL",
+    "book_messages": 1512179
+   },
+   {
+    "rank": 10,
+    "locate": 8748,
+    "symbol": "XLK",
+    "book_messages": 942648
+   },
+   {
+    "rank": 30,
+    "locate": 8417,
+    "symbol": "VNQ",
+    "book_messages": 648510
+   },
+   {
+    "rank": 100,
+    "locate": 2337,
+    "symbol": "EFA",
+    "book_messages": 351458
+   },
+   {
+    "rank": 300,
+    "locate": 8188,
+    "symbol": "URBN",
+    "book_messages": 179352
+   },
+   {
+    "rank": 1000,
+    "locate": 3479,
+    "symbol": "GPRO",
+    "book_messages": 58817
+   },
+   {
+    "rank": 3000,
+    "locate": 7430,
+    "symbol": "SPTI",
+    "book_messages": 15113
+   }
+  ]
+ }
+}

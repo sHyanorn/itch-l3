@@ -1,0 +1,21 @@
+# Pod 2026-12-12T11:10:06Z, job w1
+pod: 1; seed: 31
+pod id: lyw45dgx1131xw
+pod type: cpu3c; data centre: US-MD-1
+hourly price, USD: 0.12
+hard limit, s: 9000; read window, s: 3600
+model name	: AMD EPYC 7702P 64-Core Processor
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Linux 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 GNU/Linux
+nproc: 4
+cpuset.cpus.effective: 3,63,67,127
+cpu.max: max 100000
+memory.max: 8000000000
+cpu.stat: usage_usec 1991919;user_usec 722776;system_usec 1269143;core_sched.force_idle_usec 0;nr_periods 0;nr_throttled 0;throttled_usec 0;nr_bursts 0;burst_usec 0;
+count of throttled periods: 0
+loadavg: 28.80 28.86 29.47 27/4682 137
+transparent huge pages: always [madvise] never
+affinity: 3,63,67,127
+benchmark CPU (version 3 section 10.3): 63, from the list 3,63,67,127 of /sys/fs/cgroup/cpuset.cpus.effective
+free bytes in /work: 42893922304
+clone: 139091189c807faf2150d602f6c7a9f54c536ef8, 0 changed files

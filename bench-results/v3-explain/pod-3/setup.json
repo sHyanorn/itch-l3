@@ -1,0 +1,11 @@
+{
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "seed": 33,
+ "cpu": 7,
+ "rounds": 10,
+ "peak_live_orders": 1924078,
+ "peak_index_pages": 262674,
+ "arena_touch_mib": 64,
+ "messages": 268744780,
+ "throttled_periods_shown": true
+}
