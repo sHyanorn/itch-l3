@@ -78,6 +78,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] PROTOCOL.md version 3, draft
 - [ ] pipeline on a pod (`bench-results/v3-pipeline/`)
 - [ ] explanation of the paged index's p99 on three pods (`bench-results/v3-explain/`); predictions into PROTOCOL.md version 3 section 6.9
+- [ ] the format of the `.done` files and the pods' hard limits and read windows into PROTOCOL.md version 3 (sections 3 and 10.1), from those pods
 - [ ] tag `protocol-v3`, then `bench-results/held-out-v3/tag.txt`
 - [ ] the held-out file: checks on pod H, slots on three timing pods
 - [ ] results in README.md and BENCHMARKS.md; release 2.0.0
