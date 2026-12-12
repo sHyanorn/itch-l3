@@ -86,7 +86,7 @@ summary build "$SLOT" "$COMMIT" "${KIND[@]}"
   echo "pinned to vCPU $CPU"
   [ "${KIND[*]}" != v3 ] || echo "seed $ITCHL3_SEED, paged index peak pages: ${ITCHL3_PEAK_PAGES:-not run}"
   uname -srvmo
-  gcc --version | head -1
+  head -1 <<< "$(gcc --version)"  # not a pipe: head leaves early, and pipefail would fail the slot
   grep -m1 '^flags' /proc/cpuinfo
   sha256sum "$INPUT"
   lscpu
