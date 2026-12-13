@@ -1,9 +1,9 @@
 """The scripts of a rented pod (PROTOCOL.md version 3, section 10): container/logpack.py's lines
 through a log that loses or changes them, container/pod_start.sh against stubs of `runpodctl` and
-`curl` with a job of two lines, and container/run_v3.sh's jobs printed (DRY_RUN) and job h run on
-tools/synth_o.py's day, in a repository of its own (under another name than the held-out file's:
-no build without the tag protocol-v3 reads a file of that name). The last needs the built
-references, as tools/test_drop_o.py:
+`curl` with a job of two lines, and container/run_v3.sh's jobs printed (DRY_RUN), job h up to its
+step speed with a stand-in build, and job h run on tools/synth_o.py's day, in a repository of its
+own (under another name than the held-out file's: no build without the tag protocol-v3 reads a
+file of that name). The last needs the built references, as tools/test_drop_o.py:
   ITCHL3=build/portable/itchl3 ITCHL3_REFERENCES=DIR python3 -m unittest discover -s tools"""
 
 import hashlib
@@ -22,6 +22,7 @@ LOGPACK = os.path.join(REPO, "container", "logpack.py")
 ITCHL3 = os.environ.get("ITCHL3")
 REFERENCES = os.environ.get("ITCHL3_REFERENCES")
 KEY = "k9-not-a-real-key-4421"
+NOW = 1765000000  # what the stub of `date` prints for +%s
 
 STUB_RUNPODCTL = """#!/bin/bash
 echo "runpodctl $*" >> "$STUB_LOG"
@@ -438,6 +439,26 @@ class RunV3(Dir):
                        POD_BEGIN_S=str(int(time.time()) - 100))
         self.assertIn("+ bash scripts/fetch.sh speed 3914574096 0\n", got.stdout)
 
+    def stub_date(self):
+        """A `date` that prints $STUB_NOW for +%s and is the real one otherwise."""
+        real = shutil.which("date")
+        self.write("bin/date", '#!/bin/bash\n[ "$*" != +%s ] || { echo "$STUB_NOW"; exit 0; }\n'
+                   f'exec {real} "$@"\n', 0o755)
+        return {"STUB_NOW": str(NOW), "PATH": self.path("bin") + os.pathsep + os.environ["PATH"]}
+
+    def test_the_speed_step_of_h_and_w2_keeps_their_later_steps_and_the_read_window(self):
+        """100 s after the pod's start, with the hard limits of version 3 section 10.1."""
+        env = {"DRY_RUN": "1", "POD": "1", "SEED": "7", "POD_BEGIN_S": str(NOW - 100), **self.stub_date()}
+        for job, limit, after, nbytes in (("h", 14400, 2502, 4735308661), ("w2", 16367, 12270, 4735308661),
+                                         ("p1", 9000, 0, 390561039), ("w1", 9000, 0, 3914574096)):
+            got = self.job(job, HARD_LIMIT_S=str(limit), **env)
+            self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+            keep = after + 3600 if after else 0
+            self.assertIn(f"\n+ bash scripts/fetch.sh speed {nbytes} {limit - 100 - keep}\n", got.stdout, job)
+            kept = f"speed: {keep} s are kept before the hard limit, {after} s for the steps after the downloads " \
+                   "and 3600 s for the read window\n"
+            self.assertEqual(kept in got.stdout, bool(after), job)
+
     def test_a_job_with_rounds_needs_its_pod_and_seed(self):
         for env in ({"SEED": "7"}, {"POD": "4", "SEED": "7"}, {"POD": "1"}, {"POD": "1", "SEED": "x"}):
             clean = {k: v for k, v in os.environ.items() if k not in ("POD", "SEED")}
@@ -458,21 +479,61 @@ class RunV3(Dir):
         self.assertEqual(third.returncode, 2)
         self.assertIn("POD 1 or 2", third.stderr)
 
-    def job_h(self, references, **more):
-        """Job h on tools/synth_o.py's day in a repository of its own; returns the run, the
-        directory of its records and its environment."""
+    def clone(self, build):
+        """This tree's scripts in a repository of its own, with the tags a job needs before
+        protocol-v3 and BUILD as its build/native; returns the repository."""
         repo = self.path("repo")
         for name in ("container", "include", "scripts", "tools"):
             shutil.copytree(os.path.join(REPO, name), os.path.join(repo, name),
                             ignore=shutil.ignore_patterns("__pycache__"))
         os.makedirs(os.path.join(repo, "build"))
-        os.symlink(os.path.dirname(os.path.abspath(ITCHL3)), os.path.join(repo, "build", "native"))
+        os.symlink(build, os.path.join(repo, "build", "native"))
         self.write("repo/.gitignore", "build/\n")
         git = ["git", "-C", repo, "-c", "user.name=test", "-c", "user.email=test@example.invalid",
                "-c", "commit.gpgsign=false"]
         for args in (["init", "--quiet"], ["add", "."], ["commit", "--quiet", "-m", "tree"],
                      ["tag", "protocol-freeze"], ["tag", "protocol-v2"]):
             subprocess.run(git + args, check=True)
+        return repo
+
+    def test_job_h_downloads_only_if_its_later_steps_and_the_read_window_still_fit(self):
+        """At 33,554,432 bytes per second the held-out file takes 142 s, and the request 1 s. Of pod
+        H's 14,400 s, 2,502 are kept for the steps after the download and 3,600 for the read window,
+        so the download fits up to 8,155 s after the pod's start and not a second later. The build
+        stands in for one: its itchl3 ends with status 3, so a job that downloads stops at check."""
+        self.write("build/itchl3", "#!/bin/bash\nexit 3\n", 0o755)
+        self.write("build/machine_check", "#!/bin/bash\n", 0o755)
+        self.write("bin/curl", "#!/bin/bash\necho \"$*\" >> \"$STUB_LOG\"\nprintf '206 33554432 1.0'\n", 0o755)
+        self.write("day.gz", "")
+        repo = self.clone(self.path("build"))
+        records = []
+        for elapsed, fits in ((8155, True), (8156, False)):
+            work = self.path(f"work-{elapsed}")
+            got = run(["bash", os.path.join(repo, "container", "run_v3.sh"), "h"],
+                      env={**os.environ, "WORK": work, "TEST_FILE": self.path("day.gz"), "TEST_SPEED": "1",
+                           "REFS": self.path("no-references"), "HARD_LIMIT_S": "14400",
+                           "POD_BEGIN_S": str(NOW - elapsed), "STUB_LOG": self.path("curl.txt"), **self.stub_date()})
+            self.assertEqual(got.returncode, 1, got.stdout[-2000:] + got.stderr[-2000:])
+            with open(os.path.join(work, "result.txt")) as f:
+                result = f.read().strip()
+            if fits:
+                self.assertEqual(result, "itch-l3 pod h: stopped at check: the correctness run ended with status 3")
+            else:
+                self.assertEqual(result, "itch-l3 pod h: stopped at speed: at 33554432 bytes per second the downloads "
+                                 "of 4735308661 bytes would take about 142 s; 6244 s left before the hard limit, "
+                                 "6102 s of them kept; nothing is downloaded")
+            with open(os.path.join(work, "out", "bench-results", "held-out-v3", "fetch", "speed.fetch.txt")) as f:
+                records.append((elapsed, fits, dict(line.rstrip("\n").split(": ", 1) for line in f)))
+        for elapsed, fits, record in records:
+            self.assertEqual((record["seconds_left"], record["seconds_left_after_measuring"], record["fits"]),
+                             (str(14400 - elapsed - 6102), str(14400 - elapsed - 6103), "yes" if fits else "no"))
+        with open(self.path("curl.txt")) as f:
+            self.assertEqual(len(f.read().splitlines()), 2)
+
+    def job_h(self, references, **more):
+        """Job h on tools/synth_o.py's day in a repository of its own; returns the run, the
+        directory of its records and its environment."""
+        repo = self.clone(os.path.dirname(os.path.abspath(ITCHL3)))
         day = self.path("synth.NASDAQ_ITCH50.gz")
         subprocess.run([sys.executable, os.path.join(REPO, "tools", "synth_o.py"), day], check=True)
         env = {**os.environ, "WORK": self.path("work"), "TEST_FILE": day, "REFS": references, **more}
@@ -491,7 +552,7 @@ class RunV3(Dir):
             result = f.read()
         self.assertTrue(result.startswith("itch-l3 pod h: stopped at speed: at 100932 bytes per second the "
                                           "downloads of 4735308661 bytes would take about 46916 s; "), result)
-        self.assertIn(" s left before the hard limit; nothing is downloaded", result)
+        self.assertIn(" s left before the hard limit, 6102 s of them kept; nothing is downloaded", result)
         with open(os.path.join(out, "fetch", "speed.fetch.txt")) as f:
             self.assertIn("fits: no\n", f.read())
         with open(self.path("curl.txt")) as f:

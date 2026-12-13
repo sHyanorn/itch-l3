@@ -379,10 +379,23 @@ class FetchSpeed(unittest.TestCase):
         self.assertEqual(status, 3)
         self.assertEqual((record["curl_status"], record["bytes_per_second"], record["downloads_seconds"],
                           record["fits"]), ("28", "100932", "38785", "no"))
-        # The last second that fits, and the first that does not.
-        for left, fits, expected in (("38785", "yes", 0), ("38784", "no", 3)):
-            status, record, _ = self.speed("206 3028000 30.000312", "3914574096", left, ended="28")
-            self.assertEqual((status, record["fits"]), (expected, fits))
+        # The last second that fits, and the first that does not: the request's 30.000312 s count
+        # as 31 against the seconds left.
+        records = {}
+        for left, fits, expected in (("38816", "yes", 0), ("38815", "no", 3)):
+            status, records[left], _ = self.speed("206 3028000 30.000312", "3914574096", left, ended="28")
+            self.assertEqual((status, records[left]["fits"]), (expected, fits), left)
+        for left, record in records.items():
+            self.assertEqual(record["seconds_left_after_measuring"], str(int(left) - 31))
+
+    def test_the_seconds_of_the_measurement_are_not_left_for_the_downloads(self):
+        # 3,028,000 bytes in 30 s, 100,933 bytes per second: 38,784 s for the files of job w1. As
+        # many seconds left when the step began do not fit, since the request took 30 of them.
+        for left, fits, expected in (("38784", "no", 3), ("38813", "no", 3), ("38814", "yes", 0)):
+            status, record, _ = self.speed("206 3028000 30.0", "3914574096", left, ended="28")
+            self.assertEqual((status, record["downloads_seconds"], record["seconds_left"], record["fits"]),
+                             (expected, "38784", left, fits), left)
+            self.assertEqual(record["seconds_left_after_measuring"], str(int(left) - 30))
 
     def test_without_seconds_the_time_is_recorded_and_nothing_judged(self):
         status, record, _ = self.speed("206 33554432 2.0", "390561039")

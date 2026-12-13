@@ -28,7 +28,8 @@
 # SHA-256 stands in container/logpack.py's manifest.
 #
 # Before its first download every job measures how fast the pod gets the start of the development
-# file, and downloads nothing if its files would not arrive before the hard limit (step speed).
+# file, and downloads nothing if its files would not arrive before the hard limit (step speed); for
+# jobs h and w2, before the hard limit less the seconds of their later steps and the read window.
 #
 # Environment: WORK (default /work); POD_TYPE, POD_PRICE and POD_DC for the record; HARD_LIMIT_S
 # and POD_BEGIN_S, the pod's hard limit and the second it started, as container/pod_start.sh
@@ -68,17 +69,28 @@ numbered() {
 PRESETS=(native)
 EXTRA_PACKAGES=()
 # FETCH_BYTES: the bytes of the files the job downloads (DATA.md), for the step speed.
+# AFTER_S, jobs h and w2: the longest that the job's steps after its download take, by the times
+# that the pods of p1 and w1 recorded and, for what they did not run, the pod of 2026-12-05
+# (version 3 section 10.1): the requests of the .done and the .md5sum file, the hashes, the two
+# runs of itchl3 check, then R-b (h) or the slot (w2). The step speed keeps these seconds and the
+# read window free before the hard limit, so that a job that downloads still ends a whole window
+# before it. From the same times section 10.1 sets the hard limits: 14,400 s for pod H and
+# 16,367 s for a timing pod.
+AFTER_S=
+READ_WINDOW_S=3600  # version 3 section 10.1; WINDOW_S is not read here
 case $JOB in
   p1) DIR=bench-results/v3-pipeline NEED_GB=15 INPUT=$BX FETCH_BYTES=390561039 EXTRA_PACKAGES=(python3.12-venv) ;;
   w1) numbered; DIR=bench-results/v3-explain/pod-$POD NEED_GB=15 INPUT=$MAIN FETCH_BYTES=$((390561039 + 3524013057)) ;;
   h)
     [[ ${POD:-1} =~ ^[12]$ ]] || { echo "run_v3.sh: job h takes POD 1 or 2" >&2; exit 2; }
     DIR=bench-results/held-out-v3 NEED_GB=40 INPUT=$HELD_OUT FETCH_BYTES=4735308661 EXTRA_PACKAGES=(python3.12-venv)
+    AFTER_S=2502
     [ "${POD:-1}" = 1 ] || DIR=$DIR/h-2
     ;;
   w2)
     numbered
     DIR=bench-results/held-out-v3/pod-$POD NEED_GB=15 INPUT=$HELD_OUT FETCH_BYTES=4735308661 PRESETS=(portable native)
+    AFTER_S=12270
     ;;
   *) usage ;;
 esac
@@ -304,21 +316,30 @@ references() {
 }
 
 # Before a job's first download: how fast this pod gets the start of the development file
-# (scripts/fetch.sh speed), and whether the job's files would arrive before the pod's hard limit
-# at that rate. If not, or if no rate was measured, nothing is downloaded and the job stops here.
-# The seconds left count from the pod's start (POD_BEGIN_S, by container/pod_start.sh), else from
-# this script's; without a hard limit the rate is only recorded.
+# (scripts/fetch.sh speed), and whether the job's files would arrive at that rate in the seconds
+# left before the pod's hard limit, less AFTER_S and the read window for jobs h and w2, and less
+# the seconds of the measurement itself. If not, or if no rate was measured, nothing is downloaded
+# and the job stops here. The seconds left count from the pod's start (POD_BEGIN_S, by
+# container/pod_start.sh), else from this script's; without a hard limit the rate is only recorded.
 speed() {
   local status=0 rate need why record=$ITCH_DATA/speed/speed.fetch.txt args=("$FETCH_BYTES") left="no hard limit"
+  local keep=0 free
   if [ -n "$TEST" ] && [ -z "${TEST_SPEED:-}" ]; then
     note "speed: not measured in a test (TEST_FILE)"
     return
   fi
+  if [ -n "$AFTER_S" ]; then
+    keep=$((AFTER_S + READ_WINDOW_S))
+    note "speed: $keep s are kept before the hard limit, $AFTER_S s for the steps after the downloads and $READ_WINDOW_S s for the read window"
+  fi
   if [[ ${HARD_LIMIT_S:-} =~ ^[0-9]+$ ]]; then
     left=$((HARD_LIMIT_S - ($(date +%s) - BEGIN_S)))
     [ "$left" -ge 0 ] || left=0
-    args+=("$left")
+    free=$((left - keep))
+    [ "$free" -ge 0 ] || free=0
+    args+=("$free")
     left="$left s left before the hard limit"
+    [ "$keep" = 0 ] || left+=", $keep s of them kept"
   fi
   x bash scripts/fetch.sh speed "${args[@]}" || status=$?
   [ -z "$DRY" ] || return 0

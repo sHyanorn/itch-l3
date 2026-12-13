@@ -42,7 +42,8 @@
 # speed makes one GET of its own, for the first 32 MiB of the development file (a range request)
 # and for 30 s at most, and keeps none of the bytes. speed.fetch.txt records the bytes that came,
 # the seconds they took and their quotient in whole bytes per second. With BYTES, the seconds that
-# many bytes would take at that rate; with SECONDS too, whether they fit. A rate is measured only
+# many bytes would take at that rate; with SECONDS too, the seconds left when the step began,
+# whether they fit in those less this request's own seconds, rounded up. A rate is measured only
 # from a request that ended whole, with at least the 32 MiB (a server that ignores the range sends
 # the whole file), or at its 30 s; the record's line "measured" says yes, or no and why. Exit
 # status 0: measured, and the bytes fit or nothing was asked; 1: not measured (curl ended another
@@ -202,9 +203,12 @@ if [ "$1" = speed ]; then
       echo "downloads_bytes: $WANT"
       echo "downloads_seconds: $NEED"
       if [ -n "$LEFT" ]; then
+        # This request's own seconds, rounded up, are no longer left.
+        AFTER=$((LEFT - $(awk -v t="$TOOK" 'BEGIN { s = int(t); print (s < t) ? s + 1 : s }')))
         FITS=yes
-        [ "$NEED" -le "$LEFT" ] || FITS=no
+        [ "$NEED" -le "$AFTER" ] || FITS=no
         echo "seconds_left: $LEFT"
+        echo "seconds_left_after_measuring: $AFTER"
       fi
       echo "fits: $FITS"
     fi
