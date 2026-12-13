@@ -27,10 +27,15 @@
 # `itchl3 check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
 #
 # For held-out-v3 one more GET comes first, for the .done file the directory lists beside the data
-# file (at most 4 KiB; any status other than 200 stops the script). It is kept, and before anything
-# is compared its own .fetch.txt records its size, its SHA-256, its text and the digests it
-# states: every longest run of hexadecimal digits that is 32 or 64 digits long. Each of them must
-# be the MD5 or the SHA-256 computed here, or the download is deleted and the script stops.
+# file (at most 4 KiB). With 200 it is kept, and before anything is compared its own .fetch.txt
+# records its size, its SHA-256, its text and the digests it states: every longest run of
+# hexadecimal digits that is 32 or 64 digits long. Each of them is compared with the MD5 and the
+# SHA-256 of the download and, if it is neither, of its decompressed stream (the file is named
+# after the .txt), and the record gives each its own line saying which it equals. One that equals
+# none of the four is recorded as differing and the download is kept, if gzip decompresses it
+# whole; if gzip does not, the download is deleted and the script stops. 404, which the host
+# answered for the .done files of three other days on 2026-12-12, is recorded and the script goes
+# on; any other status stops it.
 # Whenever the script stops after its first request, FILE.fetch-failed.txt says where and holds
 # what was known by then; the .done file and its record stay.
 #
@@ -211,7 +216,8 @@ if [ "$1" = speed ]; then
 fi
 
 if [ -e "$NAME" ] || [ -e "$NAME.part" ] || [ -e "$NAME.md5sum.part" ] ||
-  { [ -n "$DONE_NAME" ] && { [ -e "$DONE_NAME" ] || [ -e "$DONE_NAME.part" ]; }; }; then
+  { [ -n "$DONE_NAME" ] &&
+    { [ -e "$DONE_NAME" ] || [ -e "$DONE_NAME.part" ] || [ -e "$DONE_NAME.fetch.txt" ]; }; }; then
   echo "$DIR/$NAME or a .part of it exists; not fetching again" >&2
   exit 1
 fi
@@ -220,7 +226,8 @@ fi
 # the listed size, with the MD5 its checksum file states if the host has one, carries the name.
 trap 'rm -f "$NAME.part" "$NAME.md5sum.part" ${DONE_NAME:+"$DONE_NAME.part"}' EXIT
 START=$(date -u +%FT%TZ)
-STATUS= BYTES= MD5= SHA= MD5_STATUS= DONE_STATUS=
+STATUS= BYTES= MD5= SHA= MD5_STATUS= DONE_STATUS= STREAM_MD5= STREAM_SHA=
+DONE_DIGESTS=()
 
 # Stops the script: the reason goes to standard error and, with what is known by now, to
 # FILE.fetch-failed.txt.
@@ -240,6 +247,9 @@ stop() {
       echo "done_file: $DONE_NAME"
       echo "done_http_status: ${DONE_STATUS:-none}"
       [ ! -e "$DONE_NAME" ] || done_lines "$DONE_NAME"
+      [ "${#DONE_DIGESTS[@]}" = 0 ] || printf '%s\n' "${DONE_DIGESTS[@]}"
+      echo "stream_md5: ${STREAM_MD5:-not computed}"
+      echo "stream_sha256: ${STREAM_SHA:-not computed}"
       echo "commit: $(git -C "$REPO" rev-parse HEAD)"
     fi
   } > "$NAME.fetch-failed.txt"
@@ -248,9 +258,12 @@ stop() {
 
 if [ -n "$DONE_NAME" ]; then
   DONE_STATUS=$(get "$DONE_NAME.part" "${URL%/*}/$DONE_NAME" --max-filesize 4096)
-  [ "$DONE_STATUS" = 200 ] || stop "HTTP ${DONE_STATUS:-none} for ${URL%/*}/$DONE_NAME; stopped"
+  case "$DONE_STATUS" in
+    200) mv "$DONE_NAME.part" "$DONE_NAME" ;;
+    404) rm -f "$DONE_NAME.part" ;;
+    *) stop "HTTP ${DONE_STATUS:-none} for ${URL%/*}/$DONE_NAME; stopped" ;;
+  esac
   # Recorded before anything is compared with it.
-  mv "$DONE_NAME.part" "$DONE_NAME"
   done_record "$DONE_NAME" "${URL%/*}/$DONE_NAME" "$DONE_STATUS" > "$DONE_NAME.fetch.txt"
 fi
 MD5_STATUS=$(get "$NAME.md5sum.part" "$URL.md5sum" --max-filesize 4096)
@@ -279,14 +292,45 @@ if [ "$MD5_STATUS" = 200 ]; then
   mv "$NAME.md5sum.part" "$NAME.md5sum"
 fi
 if [ -n "$DONE_NAME" ]; then
-  # Every digest the .done file states must be the data file's MD5 or SHA-256 computed here.
+  # Each digest the .done file states is compared with the MD5 and the SHA-256 computed here, of
+  # the download and, when it is neither of those, of its decompressed stream; its own line says
+  # which it equals. One that equals none of the four differs: the download is kept if gzip
+  # decompresses it whole, checking every member's CRC-32 and length, and is deleted otherwise.
+  # The summary says differs if one digest differs, else match (decompressed stream) if one
+  # equals a digest of the stream, else match.
   DONE_MATCH="no digest stated"
+  [ "$DONE_STATUS" = 200 ] || DONE_MATCH="not available (HTTP $DONE_STATUS)"
+  n=0
   for d in $(sed -n 's/^done_digests: //p' "$DONE_NAME.fetch.txt"); do
     [ "$d" != none ] || continue
-    [ "$d" = "$MD5" ] || [ "$d" = "$SHA" ] ||
-      stop "$DONE_NAME states '$d', computed MD5 $MD5 and SHA-256 $SHA; deleted and stopped"
-    DONE_MATCH=match
+    n=$((n + 1))
+    case $d in
+      "$MD5") kind="the MD5 of the download" ;;
+      "$SHA") kind="the SHA-256 of the download" ;;
+      *)
+        if [ -z "$STREAM_MD5" ]; then
+          STREAM_MD5=$(gzip -dc "$NAME.part" 2>/dev/null | md5sum | cut -d' ' -f1) &&
+            STREAM_SHA=$(gzip -dc "$NAME.part" 2>/dev/null | sha256sum | cut -d' ' -f1) ||
+            STREAM_MD5="none: not a gzip stream" STREAM_SHA="none: not a gzip stream"
+        fi
+        case $d in
+          "$STREAM_MD5") kind="the MD5 of the decompressed stream" ;;
+          "$STREAM_SHA") kind="the SHA-256 of the decompressed stream" ;;
+          *)
+            [ "$STREAM_SHA" != "none: not a gzip stream" ] ||
+              stop "$DONE_NAME states '$d', neither the MD5 $MD5 nor the SHA-256 $SHA of the download, and the download does not decompress whole; deleted and stopped"
+            kind="none of the four"
+            ;;
+        esac
+        ;;
+    esac
+    DONE_DIGESTS+=("done_digest_$n: $d, $kind")
   done
+  case "${DONE_DIGESTS[*]}" in
+    *", none of the four"*) DONE_MATCH=differs ;;
+    *"of the decompressed stream"*) DONE_MATCH="match (decompressed stream)" ;;
+    *"of the download"*) DONE_MATCH=match ;;
+  esac
 fi
 mv "$NAME.part" "$NAME"
 trap - EXIT
@@ -309,8 +353,11 @@ if [ -n "$DONE_NAME" ]; then
   {
     echo "done_file: $DONE_NAME"
     echo "done_http_status: $DONE_STATUS"
-    done_lines "$DONE_NAME"
+    [ ! -e "$DONE_NAME" ] || done_lines "$DONE_NAME"
+    [ "${#DONE_DIGESTS[@]}" = 0 ] || printf '%s\n' "${DONE_DIGESTS[@]}"
     echo "done: $DONE_MATCH"
+    echo "stream_md5: ${STREAM_MD5:-not computed}"
+    echo "stream_sha256: ${STREAM_SHA:-not computed}"
     echo "commit: $(git -C "$REPO" rev-parse HEAD)"
   } >> "$NAME.fetch.txt"
 fi

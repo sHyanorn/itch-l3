@@ -1,11 +1,13 @@
 """scripts/fetch.sh held-out-v3 against a stubbed `curl`: the tag it needs, the order of its
-requests, the record and the check of the .done file, and done-format, which reads the .done file
-of another day. The script under test is a copy in a repository of its
-own whose only change is the size of the data file, so that the stub can serve a small one.
+requests, the record and the check of the .done file (also against the decompressed stream, and
+when the host has none), and done-format, which reads the .done file of another day. The script
+under test is a copy in a repository of its own whose only change is the size of the data file,
+so that the stub can serve a small one.
 scripts/fetch.sh speed against a `curl` that states the bytes and seconds it is told to.
 scripts/martinobdl.sh on a file with the name of the held-out file of 2025-11-28, in a repository
 of its own too, so that no test writes this repository's run logs."""
 
+import gzip
 import hashlib
 import json
 import os
@@ -18,11 +20,14 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NAME = "S112825-v50.txt.gz"
 DONE = "S112825-v50.txt.done"
-DATA = b"\x1f\x8b" + bytes(range(256)) * 4
+PLAIN = bytes(range(256)) * 4
+DATA = gzip.compress(PLAIN, mtime=0)
+DATA = DATA[:9] + b"\xff" + DATA[10:]  # the OS byte: 255 from Python 3.13 on, 3 before
 
 STUB_CURL = r"""#!/bin/bash
-# Serves $STUB_DATA for the data file, $STUB_DONE with status $STUB_DONE_STATUS for the .done file
-# and 404 for the .md5sum file; appends each URL to $STUB_LOG.
+# Serves $STUB_DATA for the data file, $STUB_DONE with status $STUB_DONE_STATUS for the .done file,
+# ending then with $STUB_DONE_EXIT (default 0), and 404 for the .md5sum file; appends each URL to
+# $STUB_LOG.
 out= url=
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -35,7 +40,8 @@ done
 echo "$url" >> "$STUB_LOG"
 case "$url" in
   *.md5sum) printf 'not found' > "$out"; printf 404 ;;
-  *.done) [ "$STUB_DONE_STATUS" != 200 ] || cp "$STUB_DONE" "$out"; printf '%s' "$STUB_DONE_STATUS" ;;
+  *.done) [ "$STUB_DONE_STATUS" != 200 ] || cp "$STUB_DONE" "$out"; printf '%s' "$STUB_DONE_STATUS"
+    exit "${STUB_DONE_EXIT:-0}" ;;
   *) cp "$STUB_DATA" "$out"; printf 200 ;;
 esac
 """
@@ -72,7 +78,7 @@ class FetchHeldOutV3(unittest.TestCase):
     def git(self, *args):
         subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
 
-    def fetch(self, done, status="200", tagged=True, mode=("held-out-v3",)):
+    def fetch(self, done, status="200", tagged=True, mode=("held-out-v3",), ended="0"):
         """Runs the script; returns its exit status, the URLs it requested and what it left."""
         if tagged:
             self.git("tag", "--force", "protocol-v3")
@@ -80,7 +86,8 @@ class FetchHeldOutV3(unittest.TestCase):
             f.write(done)
         env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
                    ITCH_HELD_OUT_V3=self.out, ITCH_DATA=self.path("development"), STUB_LOG=self.path("log"),
-                   STUB_DATA=self.path("data"), STUB_DONE=self.path("done"), STUB_DONE_STATUS=status)
+                   STUB_DATA=self.path("data"), STUB_DONE=self.path("done"), STUB_DONE_STATUS=status,
+                   STUB_DONE_EXIT=ended)
         r = subprocess.run(["bash", os.path.join(self.repo, "scripts", "fetch.sh"), *mode],
                            env=env, capture_output=True, text=True, check=False)
         urls = []
@@ -115,6 +122,7 @@ class FetchHeldOutV3(unittest.TestCase):
         r = self.record()
         # The 64 digits are one digest: no run of 32 of them is taken as an MD5.
         self.assertEqual((r["done"], r["done_digests"], r["sha256"]), ("match", sha, sha))
+        self.assertEqual((r["stream_md5"], r["stream_sha256"]), ("not computed", "not computed"))
         self.assertEqual((r["done_bytes"], r["done_http_status"], r["md5sum_http_status"]),
                          ("66", "200", "404"))
         self.assertEqual(r["done_sha256"], hashlib.sha256(sha.upper().encode() + b"\r\n").hexdigest())
@@ -129,7 +137,7 @@ class FetchHeldOutV3(unittest.TestCase):
         self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]))
         self.assertEqual(self.record()["done"], "match")
 
-    def test_a_download_whose_done_digest_differs_is_deleted_and_the_done_file_recorded(self):
+    def test_a_digest_of_none_of_the_four_is_recorded_and_a_download_that_decompresses_whole_kept(self):
         # Also where the digits follow a letter or an underscore.
         for other, before in ((hashlib.sha256(DATA + b"x").hexdigest(), ""),
                               (hashlib.md5(DATA + b"x").hexdigest(), ""),
@@ -137,33 +145,142 @@ class FetchHeldOutV3(unittest.TestCase):
                               (hashlib.sha256(DATA + b"x").hexdigest(), "0x")):
             shutil.rmtree(self.out, ignore_errors=True)
             status, urls, left = self.fetch((before + other).encode() + b"\n")
-            self.assertEqual((status, urls), (1, [DONE, NAME + ".md5sum", NAME]), before + other)
-            self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"])
+            self.assertEqual((status, urls), (0, [DONE, NAME + ".md5sum", NAME]), before + other)
+            self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"])
             self.assertEqual(self.record(DONE + ".fetch.txt")["done_digests"], other)
-            failed = self.record(NAME + ".fetch-failed.txt")
-            self.assertEqual((failed["done_digests"], failed["done_text"]), (other, before + other + "\\n"))
-            self.assertEqual((failed["sha256"], failed["bytes"].split()[0]),
-                             (hashlib.sha256(DATA).hexdigest(), str(len(DATA))))
-            self.assertIn(f"states '{other}'", failed["stopped"])
+            r = self.record()
+            self.assertEqual((r["done"], r["done_digest_1"], r["done_text"]),
+                             ("differs", other + ", none of the four", before + other + "\\n"))
+            self.assertNotIn("done_digest_2", r)
+            self.assertEqual((r["sha256"], r["bytes"].split()[0]), (hashlib.sha256(DATA).hexdigest(), str(len(DATA))))
+            self.assertEqual((r["stream_md5"], r["stream_sha256"]),
+                             (hashlib.md5(PLAIN).hexdigest(), hashlib.sha256(PLAIN).hexdigest()))
 
-    def test_one_digest_that_differs_among_two_deletes_the_download(self):
-        both = hashlib.sha256(DATA).hexdigest() + " " + hashlib.md5(DATA + b"x").hexdigest()
-        status, _, left = self.fetch(both.encode())
-        self.assertEqual((status, left), (1, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"]))
+    def test_a_digest_of_none_of_the_four_deletes_a_download_that_does_not_decompress_whole(self):
+        # The same size, with the CRC-32 or the length field of the gzip trailer changed; once alone,
+        # once after the download's MD5, whose line the record of the stop keeps.
+        for at, what in ((-8, "CRC-32"), (-4, "length")):
+            broken = bytearray(DATA)
+            broken[at] ^= 1
+            with open(self.path("data"), "wb") as f:
+                f.write(broken)
+            md5 = hashlib.md5(broken).hexdigest()
+            for other, before in ((hashlib.sha256(DATA + b"x").hexdigest(), None), ("f" * 64, md5)):
+                stated = (before + " " if before else "") + other
+                shutil.rmtree(self.out, ignore_errors=True)
+                status, urls, left = self.fetch(stated.encode() + b"\n")
+                self.assertEqual((status, urls), (1, [DONE, NAME + ".md5sum", NAME]), (what, stated))
+                self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"], (what, stated))
+                failed = self.record(NAME + ".fetch-failed.txt")
+                self.assertIn(f"states '{other}'", failed["stopped"])
+                self.assertIn("does not decompress whole", failed["stopped"])
+                self.assertEqual((failed["sha256"], failed["done_digests"]), (hashlib.sha256(broken).hexdigest(), stated))
+                self.assertEqual((failed["stream_md5"], failed["stream_sha256"]),
+                                 ("none: not a gzip stream", "none: not a gzip stream"))
+                self.assertEqual(failed.get("done_digest_1"), before and before + ", the MD5 of the download")
+                self.assertNotIn("done_digest_2", failed)
+
+    def test_each_digest_is_recorded_with_what_it_equals(self):
+        # Each pair puts a digest of the stream before one of the download in done_digests' order,
+        # and one of the download before one of the stream.
+        kinds = {hashlib.md5(DATA).hexdigest(): "the MD5 of the download",
+                 hashlib.sha256(DATA).hexdigest(): "the SHA-256 of the download",
+                 hashlib.md5(PLAIN).hexdigest(): "the MD5 of the decompressed stream",
+                 hashlib.sha256(PLAIN).hexdigest(): "the SHA-256 of the decompressed stream",
+                 hashlib.md5(PLAIN + b"x").hexdigest(): "none of the four"}
+        orders = set()
+        for pair, summary in (((hashlib.sha256(PLAIN), hashlib.sha256(DATA)), "match (decompressed stream)"),
+                              ((hashlib.md5(DATA), hashlib.md5(PLAIN)), "match (decompressed stream)"),
+                              ((hashlib.md5(DATA), hashlib.sha256(DATA)), "match"),
+                              ((hashlib.sha256(DATA), hashlib.md5(PLAIN + b"x")), "differs"),
+                              ((hashlib.sha256(PLAIN), hashlib.md5(PLAIN + b"x")), "differs")):
+            digests = [h.hexdigest() for h in pair]
+            shutil.rmtree(self.out, ignore_errors=True)
+            status, _, left = self.fetch(" ".join(digests).encode() + b"\n")
+            self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]), digests)
+            r = self.record()
+            listed = r["done_digests"].split()
+            self.assertEqual(sorted(listed), sorted(digests))
+            self.assertEqual([r[f"done_digest_{i}"] for i in (1, 2)], [f"{d}, {kinds[d]}" for d in listed])
+            self.assertEqual(r["done"], summary, digests)
+            if summary.startswith("match"):
+                orders.add(tuple("stream" in kinds[d] for d in listed))
+        self.assertEqual(orders, {(True, False), (False, True), (False, False)})
 
     def test_a_done_file_without_a_digest_is_recorded(self):
-        # Neither words nor 40 hexadecimal digits are a digest.
-        text = b"transfer complete 2025-11-28 " + hashlib.sha1(DATA).hexdigest().encode() + b"\n"
-        status, _, left = self.fetch(text)
-        self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]))
-        r = self.record()
-        self.assertEqual((r["done"], r["done_digests"]), ("no digest stated", "none"))
+        # Neither words nor 40 hexadecimal digits are a digest, and an empty file states none.
+        for text in (b"transfer complete 2025-11-28 " + hashlib.sha1(DATA).hexdigest().encode() + b"\n", b""):
+            shutil.rmtree(self.out, ignore_errors=True)
+            status, _, left = self.fetch(text)
+            self.assertEqual((status, left), (0, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"]), text)
+            r = self.record()
+            self.assertEqual((r["done"], r["done_digests"], r["done_bytes"]), ("no digest stated", "none", str(len(text))))
+            self.assertNotIn("done_digest_1", r)
 
-    def test_without_the_done_file_the_data_file_is_not_requested(self):
-        status, urls, left = self.fetch(b"", status="404")
-        self.assertEqual((status, urls, left), (1, [DONE], [NAME + ".fetch-failed.txt"]))
+    def test_a_stated_digest_of_the_decompressed_stream_matches(self):
+        # The .done file carries the name of the .txt, so its digest may be that of the stream.
+        for digest in (hashlib.sha256(PLAIN).hexdigest(), hashlib.md5(PLAIN).hexdigest(),
+                       hashlib.md5(PLAIN).hexdigest() + " " + hashlib.sha256(DATA).hexdigest()):
+            shutil.rmtree(self.out, ignore_errors=True)
+            status, urls, left = self.fetch(digest.encode() + b"\n")
+            self.assertEqual((status, urls), (0, [DONE, NAME + ".md5sum", NAME]), digest)
+            self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"])
+            r = self.record()
+            self.assertEqual((r["done"], r["stream_md5"], r["stream_sha256"]),
+                             ("match (decompressed stream)", hashlib.md5(PLAIN).hexdigest(),
+                              hashlib.sha256(PLAIN).hexdigest()))
+
+    def test_a_download_that_does_not_decompress_has_no_stream_digests(self):
+        junk = b"\x00" * len(DATA)
+        with open(self.path("data"), "wb") as f:
+            f.write(junk)
+        status, _, left = self.fetch(hashlib.sha256(junk + b"x").hexdigest().encode())
+        self.assertEqual((status, left), (1, [DONE, DONE + ".fetch.txt", NAME + ".fetch-failed.txt"]))
         failed = self.record(NAME + ".fetch-failed.txt")
-        self.assertEqual((failed["done_http_status"], failed["http_status"]), ("404", "not requested"))
+        self.assertEqual((failed["stream_md5"], failed["stream_sha256"]),
+                         ("none: not a gzip stream", "none: not a gzip stream"))
+
+    def test_a_done_file_the_host_does_not_have_is_recorded_and_the_data_file_fetched(self):
+        status, urls, left = self.fetch(b"", status="404")
+        self.assertEqual((status, urls), (0, [DONE, NAME + ".md5sum", NAME]))
+        self.assertEqual(left, [DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"])
+        r = self.record()
+        self.assertEqual((r["done"], r["done_http_status"], "done_bytes" in r, r["sha256"]),
+                         ("not available (HTTP 404)", "404", False, hashlib.sha256(DATA).hexdigest()))
+        own = self.record(DONE + ".fetch.txt")
+        self.assertEqual((own["http_status"], "done_bytes" in own), ("404", False))
+
+    def test_another_answer_for_the_done_file_stops_before_the_data_file(self):
+        # A redirect is not followed, and no answer but 404 is taken for a missing file.
+        for answer in ("301", "302", "401", "403", "500", "000"):
+            shutil.rmtree(self.out, ignore_errors=True)
+            status, urls, left = self.fetch(b"", status=answer)
+            self.assertEqual((status, urls, left), (1, [DONE], [NAME + ".fetch-failed.txt"]), answer)
+            failed = self.record(NAME + ".fetch-failed.txt")
+            self.assertEqual((failed["done_http_status"], failed["http_status"]), (answer, "not requested"))
+
+    def test_a_done_request_that_curl_ended_with_an_error_stops_before_the_data_file(self):
+        # 200 or 404, but the transfer failed or broke off (curl 18, 56): neither is an answer.
+        for answer in ("200", "404"):
+            for ended in ("18", "56"):
+                shutil.rmtree(self.out, ignore_errors=True)
+                status, urls, left = self.fetch(hashlib.sha256(DATA).hexdigest().encode(), status=answer, ended=ended)
+                self.assertEqual((status, urls, left), (1, [DONE], [NAME + ".fetch-failed.txt"]), (answer, ended))
+                failed = self.record(NAME + ".fetch-failed.txt")
+                self.assertEqual(failed["done_http_status"], f"{answer}, curl ended with status {ended}")
+                self.assertNotIn("done_bytes", failed)
+
+    def test_after_a_fetch_that_stopped_without_a_done_file_nothing_is_requested(self):
+        with open(self.path("data"), "wb") as f:
+            f.write(DATA + b"x")
+        status, urls, left = self.fetch(b"", status="404")
+        self.assertEqual((status, urls), (1, [DONE, NAME + ".md5sum", NAME]))
+        self.assertEqual(left, [DONE + ".fetch.txt", NAME + ".fetch-failed.txt"])
+        failed = self.record(NAME + ".fetch-failed.txt")
+        self.assertEqual(failed["done_http_status"], "404")
+        self.assertNotIn("done_bytes", failed)
+        status, urls, _ = self.fetch(b"", status="404")
+        self.assertEqual((status, urls), (1, []))
 
     def test_a_second_fetch_requests_nothing(self):
         self.fetch(hashlib.sha256(DATA + b"x").hexdigest().encode())
