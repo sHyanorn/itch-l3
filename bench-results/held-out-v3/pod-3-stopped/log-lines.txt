@@ -1,0 +1,42 @@
+# Lines of the log of timing pod 3, 6dghw7zlmqg0ot, that are in none of its records, copied when
+# the log was read on 2026-12-14 from 06:27:40Z to 06:28:10Z. The pack's numbered lines are left
+# out; the job's step lines are those of steps.txt.
+2026-12-14T06:03:44Z pod: start: job w2, pod 3, commit 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T06:03:44Z pod: hard limit 16367 s, window 3600 s; pod id 6dghw7zlmqg0ot; key set
+2026-12-14T06:03:46Z pod: clone at 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T06:08:37Z pod: job ended with status 1 after 293 s
+2026-12-14T06:08:37Z pod: result: itch-l3 pod w2: stopped at speed: no download speed was measured: the answer was HTTP 000; nothing is downloaded
+level: full
+files: 7 of 7
+bytes: 3984
+sha256: db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1
+level: core
+files: 7 of 7
+bytes: 3984
+sha256: db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1
+ITCHL3-PACK w2-3-full BEGIN bytes=3984 sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1 lines=23
+ITCHL3-PACK w2-3-full END sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1
+ITCHL3-PACK w2-3-core BEGIN bytes=3984 sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1 lines=23
+ITCHL3-PACK w2-3-core END sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1
+2026-12-14T06:08:37Z pod: window: 3600 s left; job status 1
+2026-12-14T06:09:37Z pod: window: 3540 s left; job status 1
+2026-12-14T06:10:37Z pod: window: 3480 s left; job status 1
+2026-12-14T06:11:37Z pod: window: 3420 s left; job status 1
+2026-12-14T06:12:37Z pod: window: 3360 s left; job status 1
+2026-12-14T06:13:37Z pod: window: 3300 s left; job status 1
+2026-12-14T06:14:37Z pod: window: 3240 s left; job status 1
+2026-12-14T06:15:37Z pod: window: 3180 s left; job status 1
+2026-12-14T06:16:37Z pod: window: 3120 s left; job status 1
+2026-12-14T06:17:37Z pod: window: 3060 s left; job status 1
+2026-12-14T06:18:37Z pod: window: 3000 s left; job status 1
+2026-12-14T06:19:37Z pod: window: 2940 s left; job status 1
+2026-12-14T06:20:37Z pod: window: 2880 s left; job status 1
+2026-12-14T06:21:37Z pod: window: 2820 s left; job status 1
+2026-12-14T06:22:37Z pod: window: 2760 s left; job status 1
+ITCHL3-PACK w2-3-core BEGIN bytes=3984 sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1 lines=23
+ITCHL3-PACK w2-3-core END sha256=db7ae4c37cfc5415d4fe88a55aa01660631db70f946464a1920674d3d9e5e3d1
+2026-12-14T06:23:37Z pod: window: 2700 s left; job status 1
+2026-12-14T06:24:37Z pod: window: 2640 s left; job status 1
+2026-12-14T06:25:37Z pod: window: 2580 s left; job status 1
+2026-12-14T06:26:37Z pod: window: 2520 s left; job status 1
+2026-12-14T06:27:37Z pod: window: 2460 s left; job status 1

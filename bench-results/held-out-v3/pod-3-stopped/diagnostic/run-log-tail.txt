@@ -1,0 +1,60 @@
+[ 72%] Building CXX object CMakeFiles/fuzz_book.dir/fuzz/fuzz_book.cpp.o
+[ 72%] Building CXX object CMakeFiles/itchl3_tool.dir/src/guard.cpp.o
+[ 73%] Building CXX object CMakeFiles/itchl3_tool.dir/src/sha256.cpp.o
+[ 74%] Building CXX object CMakeFiles/itchl3_tool.dir/src/timer.cpp.o
+[ 75%] Building CXX object CMakeFiles/itchl3_tool.dir/generated/build_info.cpp.o
+[ 76%] Linking CXX static library libitchl3_tool.a
+[ 76%] Built target itchl3_tool
+[ 77%] Building CXX object CMakeFiles/fuzz_corpus.dir/fuzz/make_corpus.cpp.o
+[ 77%] Building CXX object CMakeFiles/fuzz_book.dir/fuzz/replay_random.cpp.o
+[ 78%] Linking CXX executable fuzz_book
+[ 78%] Built target fuzz_book
+[ 78%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/alloc_counter.cpp.o
+[ 79%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_alloc_counter.cpp.o
+[ 80%] Linking CXX executable fuzz_corpus
+[ 80%] Built target fuzz_corpus
+[ 80%] Building CXX object CMakeFiles/machine_check.dir/bench/machine_check.cpp.o
+[ 81%] Linking CXX executable machine_check
+[ 81%] Built target machine_check
+[ 82%] Building CXX object CMakeFiles/itchl3_distance.dir/bench/distance.cpp.o
+[ 83%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_bench.cpp.o
+[ 84%] Linking CXX executable itchl3_distance
+[ 84%] Built target itchl3_distance
+[ 85%] Building CXX object CMakeFiles/itchl3_ref_probe.dir/bench/ref_probe.cpp.o
+[ 86%] Linking CXX executable itchl3_ref_probe
+[ 86%] Built target itchl3_ref_probe
+[ 87%] Building CXX object CMakeFiles/itchl3.dir/src/main.cpp.o
+[ 88%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_book.cpp.o
+[ 89%] Linking CXX executable itchl3
+[ 89%] Built target itchl3
+[ 90%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_check.cpp.o
+[ 90%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_distance.cpp.o
+[ 91%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_dump.cpp.o
+[ 92%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_endian.cpp.o
+[ 93%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_framing.cpp.o
+[ 94%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_guard.cpp.o
+[ 94%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_histogram.cpp.o
+[ 95%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_json.cpp.o
+[ 96%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_messages.cpp.o
+[ 97%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_orders.cpp.o
+[ 97%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_property.cpp.o
+[ 98%] Building CXX object CMakeFiles/itchl3_tests.dir/tests/test_sha256.cpp.o
+[100%] Linking CXX executable itchl3_tests
+[100%] Built target itchl3_tests
++ bash scripts/machine_check.sh build/native > /work/out/bench-results/held-out-v3/pod-3/machine_check.txt
+2026-12-14T06:08:06Z build: done
+2026-12-14T06:08:06Z speed: start
+2026-12-14T06:08:06Z speed: 15870 s are kept before the hard limit, 12270 s for the steps after the downloads and 3600 s for the read window
++ bash scripts/fetch.sh speed 4735308661 235
+curl: (28) Operation timed out after 30001 milliseconds with 0 bytes received
+file: 20191230.BX_ITCH_50.gz, bytes 0 to 33554431, 30 s at most
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz
+requested_utc: 2026-12-14T06:08:06Z
+http_status: 000
+curl_status: 28
+bytes: 0
+seconds: 30.001992
+bytes_per_second: none
+measured: no, the answer was HTTP 000
+2026-12-14T06:08:37Z speed: no download speed was measured: the answer was HTTP 000; nothing is downloaded
+itch-l3 pod w2: stopped at speed: no download speed was measured: the answer was HTTP 000; nothing is downloaded

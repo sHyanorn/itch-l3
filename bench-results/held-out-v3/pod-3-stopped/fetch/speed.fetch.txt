@@ -1,0 +1,9 @@
+file: 20191230.BX_ITCH_50.gz, bytes 0 to 33554431, 30 s at most
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz
+requested_utc: 2026-12-14T06:08:06Z
+http_status: 000
+curl_status: 28
+bytes: 0
+seconds: 30.001992
+bytes_per_second: none
+measured: no, the answer was HTTP 000
