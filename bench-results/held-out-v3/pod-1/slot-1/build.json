@@ -1,0 +1,19 @@
+{
+ "builds": {
+  "native": {
+   "clean": true,
+   "commit": "563b35790cef869cd565a95f8b1f1ad8de050732",
+   "flags": "-O3 -march=native -DNDEBUG"
+  },
+  "portable": {
+   "clean": true,
+   "commit": "563b35790cef869cd565a95f8b1f1ad8de050732",
+   "flags": "-O2 -DNDEBUG"
+  }
+ },
+ "busy_check": false,
+ "cpu": 47,
+ "peak_index_pages": 537173,
+ "seed": 41,
+ "slot": "v3"
+}

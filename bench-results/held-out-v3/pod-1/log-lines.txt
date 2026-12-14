@@ -1,0 +1,33 @@
+# Lines of the log of timing pod 1, eh8k8d3kz4uboj, that are in none of its records, copied when
+# the log was read on 2026-12-14 from 09:10:45Z to 09:11:15Z. The pack's numbered lines are left
+# out; the job's step lines are those of steps.txt.
+2026-12-14T06:02:29Z pod: start: job w2, pod 1, commit 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T06:02:29Z pod: hard limit 16367 s, window 3600 s; pod id eh8k8d3kz4uboj; key set
+2026-12-14T06:02:31Z pod: clone at 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T08:58:45Z pod: job ended with status 0 after 10576 s
+2026-12-14T08:58:45Z pod: result: itch-l3 pod w2: done 2026-12-14T08:58:45Z
+level: full
+files: 351 of 353
+bytes: 42940
+sha256: 15ec61c37e9f832f622d73ab5fb405f63406f8e5403d6dc82d5235a227d00c61
+level: core
+files: 21 of 353
+bytes: 25212
+sha256: 3d96c881836549233b303536e9ddb17cd790d67410dc41c1f795d2df528dee6b
+ITCHL3-PACK w2-1-full BEGIN bytes=42940 sha256=15ec61c37e9f832f622d73ab5fb405f63406f8e5403d6dc82d5235a227d00c61 lines=239
+ITCHL3-PACK w2-1-full END sha256=15ec61c37e9f832f622d73ab5fb405f63406f8e5403d6dc82d5235a227d00c61
+ITCHL3-PACK w2-1-core BEGIN bytes=25212 sha256=3d96c881836549233b303536e9ddb17cd790d67410dc41c1f795d2df528dee6b lines=141
+ITCHL3-PACK w2-1-core END sha256=3d96c881836549233b303536e9ddb17cd790d67410dc41c1f795d2df528dee6b
+2026-12-14T08:58:45Z pod: window: 3600 s left; job status 0
+2026-12-14T08:59:45Z pod: window: 3540 s left; job status 0
+2026-12-14T09:00:45Z pod: window: 3480 s left; job status 0
+2026-12-14T09:01:45Z pod: window: 3420 s left; job status 0
+2026-12-14T09:02:45Z pod: window: 3360 s left; job status 0
+2026-12-14T09:03:46Z pod: window: 3299 s left; job status 0
+2026-12-14T09:04:46Z pod: window: 3239 s left; job status 0
+2026-12-14T09:05:46Z pod: window: 3179 s left; job status 0
+2026-12-14T09:06:46Z pod: window: 3119 s left; job status 0
+2026-12-14T09:07:46Z pod: window: 3059 s left; job status 0
+2026-12-14T09:08:46Z pod: window: 2999 s left; job status 0
+2026-12-14T09:09:46Z pod: window: 2939 s left; job status 0
+2026-12-14T09:10:46Z pod: window: 2879 s left; job status 0

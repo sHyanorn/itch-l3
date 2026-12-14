@@ -1,0 +1,18 @@
+file: S112825-v50.txt.gz
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/S112825-v50.txt.gz
+requested_utc: 2026-12-14T06:07:33Z
+http_status: 200
+bytes: 4735308661 (directory listing: 4735308661)
+size: match
+md5: 65ef35f77892ba5833ac9c24d5b970c8
+md5sum_http_status: 404
+md5sum_md5: none
+md5sum: not checked (HTTP 404)
+sha256: e965ea6f9779c1b5d7b74de4549836ffe29a5f6ff64bb7894186a6f6404baaa4
+sha256_first_mib: e352e4ffd2c30a4c6d2e965741ed7fb5ce0d39da215e091447ee7dfe8d210540
+done_file: S112825-v50.txt.done
+done_http_status: 404
+done: not available (HTTP 404)
+stream_md5: not computed
+stream_sha256: not computed
+commit: 563b35790cef869cd565a95f8b1f1ad8de050732

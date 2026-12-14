@@ -1,0 +1,14 @@
+file: 20191230.BX_ITCH_50.gz, bytes 0 to 33554431, 30 s at most
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz
+requested_utc: 2026-12-14T06:07:32Z
+http_status: 206
+curl_status: 0
+bytes: 33554432
+seconds: 1.198620
+bytes_per_second: 27994220
+measured: yes
+downloads_bytes: 4735308661
+downloads_seconds: 170
+seconds_left: 194
+seconds_left_after_measuring: 192
+fits: yes

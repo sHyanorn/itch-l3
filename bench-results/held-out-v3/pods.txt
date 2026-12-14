@@ -38,3 +38,4 @@ that offers its type. Limits with this pod: 10 pods of 12; at most 3.8007 of 6.6
 | Timing pod 3, stopped | 6dghw7zlmqg0ot | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-MO-1 | 0.12 | 2026-12-14T06:02:55Z | deleted 2026-12-14T06:30:33Z | stopped at `speed`, 06:08:37Z: HTTP 000, no rate measured | taken, core and full packs |
 | Timing pod 2 | t6ccb97y097kj4 | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-GA-2 | 0.12 | 2026-12-14T06:02:44Z | deleted 2026-12-14T08:16:47Z | all steps done, 08:11:19Z | taken, core and full packs |
 | Timing pod 3, replacement | 209c4i7c3osgjb | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-GA-2 | 0.12 | 2026-12-14T06:30:10Z | deleted 2026-12-14T08:41:32Z | all steps done, 08:36:40Z | taken, core and full packs |
+| Timing pod 1 | eh8k8d3kz4uboj | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-MD-1 | 0.12 | 2026-12-14T06:02:26Z | deleted 2026-12-14T09:11:33Z | all steps done, 08:58:45Z | taken, core and full packs |
