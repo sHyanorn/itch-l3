@@ -1,0 +1,27 @@
+2026-12-14T03:09:48Z preflight: start
+2026-12-14T03:09:48Z preflight: done
+2026-12-14T03:09:48Z packages: start
+2026-12-14T03:09:57Z packages: done
+2026-12-14T03:09:57Z tree: start
+2026-12-14T03:09:57Z tree: done
+2026-12-14T03:09:57Z build: start
+2026-12-14T03:11:07Z build: done
+2026-12-14T03:11:07Z references: start
+2026-12-14T03:11:13Z references: done
+2026-12-14T03:11:13Z speed: start
+2026-12-14T03:11:13Z speed: 6102 s are kept before the hard limit, 2502 s for the steps after the downloads and 3600 s for the read window
+2026-12-14T03:11:15Z speed: 18470895 bytes per second; the downloads of 4735308661 bytes: about 257 s; 14313 s left before the hard limit, 6102 s of them kept
+2026-12-14T03:11:15Z speed: done
+2026-12-14T03:11:15Z fetch-held-out: start
+2026-12-14T03:17:36Z fetch-held-out: done
+2026-12-14T03:17:36Z check: start
+2026-12-14T03:19:00Z check: status 0
+2026-12-14T03:20:17Z check with the paged index: status 0
+2026-12-14T03:20:17Z i1: {"i1": "met", "peak_index_pages": 537173}
+2026-12-14T03:20:17Z check: done
+2026-12-14T03:20:17Z r-b: start
+2026-12-14T03:28:13Z martinobdl.sh: status 0
+2026-12-14T05:44:30Z meatpy_dump.py: status 0
+2026-12-14T05:46:52Z r_b: met; r_a not met; rows 20424596, agreeing 20424596
+2026-12-14T05:46:52Z r-b: done
+2026-12-14T05:46:52Z all steps done

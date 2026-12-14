@@ -1,0 +1,25 @@
+# Lines of the first pod H's log (6xeb8o4qw4zti0) that are in none of its records, copied when
+# the log was read on 2026-12-14 from 05:50:41Z to 05:51:11Z. The pack's numbered lines are left
+# out; the job's step lines are those of steps.txt.
+2026-12-14T03:09:46Z pod: start: job h, pod 1, commit 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T03:09:46Z pod: hard limit 14400 s, window 3600 s; pod id 6xeb8o4qw4zti0; key set
+2026-12-14T03:09:48Z pod: clone at 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T05:46:52Z pod: job ended with status 0 after 9426 s
+2026-12-14T05:46:52Z pod: result: itch-l3 pod h: done 2026-12-14T05:46:52Z
+level: full
+files: 21 of 23
+bytes: 11076
+sha256: d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3
+level: core
+files: 21 of 23
+bytes: 11076
+sha256: d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3
+ITCHL3-PACK h-1-full BEGIN bytes=11076 sha256=d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3 lines=62
+ITCHL3-PACK h-1-full END sha256=d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3
+ITCHL3-PACK h-1-core BEGIN bytes=11076 sha256=d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3 lines=62
+ITCHL3-PACK h-1-core END sha256=d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3
+2026-12-14T05:46:53Z pod: window: 3599 s left; job status 0
+2026-12-14T05:47:53Z pod: window: 3539 s left; job status 0
+2026-12-14T05:48:53Z pod: window: 3479 s left; job status 0
+2026-12-14T05:49:53Z pod: window: 3419 s left; job status 0
+2026-12-14T05:50:53Z pod: window: 3359 s left; job status 0

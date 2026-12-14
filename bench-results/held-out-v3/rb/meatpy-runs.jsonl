@@ -1,0 +1,11 @@
+{"pass": 1, "messages": 353357889, "message_bytes": 11269366583, "stream_bytes": 11269366583, "end_frame": false, "seconds": 765.558}
+{"symbol": "GOOGL", "completed": true, "locate": 4666, "rows": 5150801, "exceptions": {"ExecutionPriorityExceptionList": 25}, "seconds": 953.971}
+{"symbol": "NVDA", "completed": true, "locate": 7685, "rows": 4554704, "exceptions": {"ExecutionPriorityExceptionList": 30}, "seconds": 5548.796}
+{"symbol": "QQQ", "completed": true, "locate": 8829, "rows": 4148626, "exceptions": {"ExecutionPriorityExceptionList": 2}, "seconds": 405.036}
+{"symbol": "SPY", "completed": true, "locate": 10090, "rows": 3382509, "exceptions": {}, "seconds": 104.113}
+{"symbol": "SOXL", "completed": true, "locate": 9975, "rows": 1525666, "exceptions": {}, "seconds": 97.071}
+{"symbol": "NVDU", "completed": true, "locate": 7693, "rows": 944222, "exceptions": {"ExecutionPriorityExceptionList": 1}, "seconds": 70.343}
+{"symbol": "VONG", "completed": true, "locate": 11353, "rows": 430480, "exceptions": {}, "seconds": 60.436}
+{"symbol": "XLP", "completed": true, "locate": 11799, "rows": 201447, "exceptions": {}, "seconds": 58.872}
+{"symbol": "DG", "completed": true, "locate": 2820, "rows": 67933, "exceptions": {}, "seconds": 56.398}
+{"symbol": "RDN", "completed": true, "locate": 8996, "rows": 18208, "exceptions": {}, "seconds": 55.459}

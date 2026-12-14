@@ -1,0 +1,21 @@
+# Pod 2026-12-14T03:09:48Z, job h
+pod: 1; seed: none
+pod id: 6xeb8o4qw4zti0
+pod type: cpu5c; data centre: EUR-IS-1
+hourly price, USD: 0.14
+hard limit, s: 14400; read window, s: 3600
+model name	: AMD EPYC 9575F 64-Core Processor
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Linux 6.8.0-147-generic #147-Ubuntu SMP PREEMPT_DYNAMIC Thu Sep 24 11:33:16 UTC 2026 x86_64 GNU/Linux
+nproc: 4
+cpuset.cpus.effective: 2,11,66,75
+cpu.max: max 100000
+memory.max: 8000000000
+cpu.stat: usage_usec 725729;user_usec 398597;system_usec 327131;core_sched.force_idle_usec 0;nr_periods 0;nr_throttled 0;throttled_usec 0;nr_bursts 0;burst_usec 0;
+count of throttled periods: 0
+loadavg: 57.42 61.09 57.81 67/10029 134
+transparent huge pages: always [madvise] never
+affinity: 2,11,66,75
+benchmark CPU (version 3 section 10.3): 2, from the list 2,11,66,75 of /sys/fs/cgroup/cpuset.cpus.effective
+free bytes in /work: 64367370240
+clone: 563b35790cef869cd565a95f8b1f1ad8de050732, 0 changed files

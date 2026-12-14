@@ -1,0 +1,15 @@
+make -C /work/refs/martinobdl CXXFLAGS="-Wall -std=c++11 -Werror -Wextra -Wconversion -Wno-deprecated -Winit-self -Wsign-conversion -Wredundant-decls -Wvla -Wshadow -Wctor-dtor-privacy -Wnon-virtual-dtor -Woverloaded-virtual -Winit-self -Wpointer-arith -Wcast-qual -Wcast-align -Wdouble-promotion -Wold-style-cast -Wno-error=old-style-cast -Wsign-promo -Wswitch-enum -Wswitch-default -MMD -O3 -include cstdint"
+make: Entering directory '/work/refs/martinobdl'
+Compiling: src/BookConstructor.cpp
+Compiling: src/Message.cpp
+Compiling: src/Order.cpp
+Compiling: src/OrderBook.cpp
+Compiling: src/OrderPool.cpp
+Compiling: src/Reader.cpp
+Compiling: src/Writer.cpp
+Compiling: src/main.cpp
+Compiling: src/utility.cpp
+make: Leaving directory '/work/refs/martinobdl'
+g++ 13.3.0; d733b900487d653d4ae1544536bfbc3f2eb841edebb9e8b12da578fc9ea17d97  /work/refs/martinobdl/bin/BookConstructor
+meatpy==0.5.0
+pyarrow==26.0.1
