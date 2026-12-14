@@ -16,6 +16,20 @@ include tests fuzz bench tools scripts container CMakeLists.txt CMakePresets.jso
 prints nothing. Each timing pod requires the SHA-256 that pod H recorded,
 e965ea6f9779c1b5d7b74de4549836ffe29a5f6ff64bb7894186a6f6404baaa4.
 
+2026-12-14T06:29:30Z Timing pod 3, 6dghw7zlmqg0ot (US-MO-1), stopped before its slot, at the step
+`speed`: at 06:08:37Z its log says "no download speed was measured: the answer was HTTP 000;
+nothing is downloaded", 293 s into its job. The stop was seen in its log at 06:28:10Z, before any
+pack of a timing pod was unpacked. It is the first `w1` or timing pod to stop at `speed`, and none
+was replaced before it, so section 1.6 replaces it: a pod with number 3 and seed 43 and the same
+settings, at commit 563b35790cef869cd565a95f8b1f1ad8de050732, the tenth pod of version 3. Its data
+centre is US-GA-2, the one where both rates measured from this host on `cpu3c` pods exceed 40,000,000
+bytes per second: 40,503,690 (`w1` pod 3, 2026-12-12) and 45,628,015 (timing pod 2, 2026-12-14).
+US-MD-1 measured 62,621,764 and 27,994,220, US-IL-1 27,358,431 and US-MO-1 none. A second stop at
+`speed` is not replaced. Section 10.1 allows a replacement in any data centre of the United States
+that offers its type. Limits with this pod: 10 pods of 12; at most 3.8007 of 6.60 USD, which is
+1.0583 billed for `p1` and `w1`, 0.56 for the first pod H while its bill is still posting, and
+0.5456 for each of the four timing pods at its price over its hard limit.
+
 ## Pods
 
 | Pod | Identifier | Type | Data centre | USD an hour | Created | Ended | Step reached | Records |
