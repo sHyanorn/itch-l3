@@ -1,0 +1,24 @@
+2026-12-14T06:03:36Z preflight: start
+2026-12-14T06:03:36Z preflight: done
+2026-12-14T06:03:36Z packages: start
+2026-12-14T06:03:49Z packages: done
+2026-12-14T06:03:49Z scan: start
+2026-12-14T06:03:49Z scan: done
+2026-12-14T06:03:49Z tree: start
+2026-12-14T06:03:49Z tree: done
+2026-12-14T06:03:49Z build: start
+2026-12-14T06:06:55Z build: done
+2026-12-14T06:06:55Z speed: start
+2026-12-14T06:06:55Z speed: 15870 s are kept before the hard limit, 12270 s for the steps after the downloads and 3600 s for the read window
+2026-12-14T06:06:56Z speed: 45628015 bytes per second; the downloads of 4735308661 bytes: about 104 s; 16167 s left before the hard limit, 15870 s of them kept
+2026-12-14T06:06:56Z speed: done
+2026-12-14T06:06:56Z fetch-held-out: start
+2026-12-14T06:08:26Z fetch-held-out: done
+2026-12-14T06:08:26Z check: start
+2026-12-14T06:09:49Z check: status 0
+2026-12-14T06:11:06Z check with the paged index: status 0
+2026-12-14T06:11:06Z i1: {"i1": "met", "peak_index_pages": 537173}
+2026-12-14T06:11:06Z check: done
+2026-12-14T06:11:06Z slot: start
+2026-12-14T08:11:19Z slot: done
+2026-12-14T08:11:19Z all steps done
