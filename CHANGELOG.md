@@ -15,7 +15,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 - `scripts/bench_slot.sh v3` and the `v3` slot of `tools/bench_summary.py`; `container/run_v3.sh`, `container/pod_start.sh` and `container/logpack.py` for the pods
 - `scripts/fetch.sh done-format NAME`, which records what the `.done` file of another day holds; `container/proc_scan.py`, the process scan before a timed step
 - `bench-results/v3-explain/`: the plan and probe that explain the paged index's p99
-- `bench-results/held-out-v3/`: the records of version 3's pods on the held-out file (c32b9eb to 5e48557), with its results in BENCHMARKS.md sections 16 and 17
+- `bench-results/held-out-v3/`: the records of version 3's pods on the held-out file (9bb81a2, c32b9eb to 5e48557), with its results in BENCHMARKS.md sections 16 and 17
 
 ### Changed
 
