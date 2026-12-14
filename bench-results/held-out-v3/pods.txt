@@ -9,6 +9,13 @@ taken: its core and full packs (SHA-256 d8a1a0a174e24d8d810b38f5841ea04f15e43215
 were read from its log and unpacked at 05:51Z. Section 1.6 creates a second pod H only if the first
 one's job stopped before its last step, other than at C1 or C2, or its records were not taken.
 
+2026-12-14T05:53:27Z The timing pods run commit 563b35790cef869cd565a95f8b1f1ad8de050732, the commit
+of the tag `protocol-v3`. Section 8 holds no entry made after the tag. The command
+`git diff protocol-v3 563b35790cef869cd565a95f8b1f1ad8de050732 -- docs/PROTOCOL.md docs/SPEC.md src
+include tests fuzz bench tools scripts container CMakeLists.txt CMakePresets.json cmake .gitignore`
+prints nothing. Each timing pod requires the SHA-256 that pod H recorded,
+e965ea6f9779c1b5d7b74de4549836ffe29a5f6ff64bb7894186a6f6404baaa4.
+
 ## Pods
 
 | Pod | Identifier | Type | Data centre | USD an hour | Created | Ended | Step reached | Records |
