@@ -1,0 +1,191 @@
+{
+ "file": "/work/data/held-out-v3/S112825-v50.txt.gz",
+ "input_bytes": 4735308661,
+ "stream_bytes": 11269366583,
+ "gzip_members": 1,
+ "messages": 353357889,
+ "completed": true,
+ "completeness": "met",
+ "checks": {
+  "C1": {
+   "status": "met"
+  },
+  "C2": {
+   "status": "met"
+  },
+  "C3": {
+   "status": "met",
+   "first": "SO",
+   "last": "SC",
+   "system_events": "OSQMEC"
+  },
+  "C4": {
+   "end_frame_after_last_message": false,
+   "end_frames": 0,
+   "frames_after_first_end_frame": 0
+  },
+  "C5": {
+   "status": "met",
+   "violations": 0,
+   "first_violation_offset": 0
+  },
+  "C6": {
+   "timestamp_decreases": 0
+  }
+ },
+ "messages_by_type": {
+  "S": 6,
+  "R": 12076,
+  "H": 12165,
+  "Y": 12239,
+  "L": 271136,
+  "V": 1,
+  "W": 0,
+  "K": 0,
+  "J": 57,
+  "h": 0,
+  "A": 127749680,
+  "F": 2419199,
+  "E": 8342301,
+  "C": 274414,
+  "X": 4906236,
+  "D": 123270024,
+  "U": 76437705,
+  "P": 3708601,
+  "Q": 24183,
+  "B": 0,
+  "I": 5917866,
+  "N": 0,
+  "O": 0
+ },
+ "symbols": {
+  "entries_left_out": 12077
+ },
+ "r_a": {
+  "levels": "sorted",
+  "index": "paged",
+  "a1_failures": {},
+  "a1_failures_total": 0,
+  "status": "not run",
+  "reason": "crossed-or-locked failures await R-b",
+  "e_messages": {
+   "executed_passing_a1": 8342301,
+   "a2_pass": 8342278,
+   "k1": 0,
+   "k2": 0,
+   "crossed_or_locked_pending_r_b": 23,
+   "k4_if_not_k3": 0
+  },
+  "a3_head_of_queue": 8325082,
+  "a3_of_a2_pass": 8342278,
+  "c_messages_passing_a1": {
+   "printable_at_best": 260975,
+   "printable_not_at_best": 0,
+   "non_printable_at_best": 12696,
+   "non_printable_not_at_best": 743
+  },
+  "trade_messages": {
+   "P": 3708601,
+   "Q": 24183,
+   "B": 0
+  },
+  "zero_share_orders": 0,
+  "peak_live_orders": 5104025,
+  "live_orders_after_last_message": 0,
+  "peak_index_pages": 537173,
+  "by_symbol": {
+   "entries_left_out": 9280
+  },
+  "digests": [
+   {
+    "event": "O",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "S",
+    "digest": "cbf29ce484222325"
+   },
+   {
+    "event": "Q",
+    "digest": "21ed679ba8457c4f"
+   },
+   {
+    "event": "M",
+    "digest": "b1ee99a7ab00b922"
+   },
+   {
+    "event": "E",
+    "digest": "814fb85075c65eeb"
+   },
+   {
+    "event": "C",
+    "digest": "cbf29ce484222325"
+   }
+  ]
+ },
+ "ranking": {
+  "n": 12056,
+  "compared": [
+   {
+    "rank": 1,
+    "locate": 4666,
+    "symbol": "GOOGL",
+    "book_messages": 5150801
+   },
+   {
+    "rank": 2,
+    "locate": 7685,
+    "symbol": "NVDA",
+    "book_messages": 4554704
+   },
+   {
+    "rank": 3,
+    "locate": 8829,
+    "symbol": "QQQ",
+    "book_messages": 4148626
+   },
+   {
+    "rank": 5,
+    "locate": 10090,
+    "symbol": "SPY",
+    "book_messages": 3382509
+   },
+   {
+    "rank": 10,
+    "locate": 9975,
+    "symbol": "SOXL",
+    "book_messages": 1525666
+   },
+   {
+    "rank": 30,
+    "locate": 7693,
+    "symbol": "NVDU",
+    "book_messages": 944222
+   },
+   {
+    "rank": 100,
+    "locate": 11353,
+    "symbol": "VONG",
+    "book_messages": 430480
+   },
+   {
+    "rank": 300,
+    "locate": 11799,
+    "symbol": "XLP",
+    "book_messages": 201447
+   },
+   {
+    "rank": 1000,
+    "locate": 2820,
+    "symbol": "DG",
+    "book_messages": 67933
+   },
+   {
+    "rank": 3000,
+    "locate": 8996,
+    "symbol": "RDN",
+    "book_messages": 18208
+   }
+  ]
+ }
+}

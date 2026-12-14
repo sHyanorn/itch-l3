@@ -1,0 +1,21 @@
+# Pod 2026-12-14T06:30:13Z, job w2
+pod: 3; seed: 43
+pod id: 209c4i7c3osgjb
+pod type: cpu3c; data centre: US-GA-2
+hourly price, USD: 0.12
+hard limit, s: 16367; read window, s: 3600
+model name	: AMD EPYC 9354 32-Core Processor
+PRETTY_NAME="Ubuntu 24.04.5 LTS"
+Linux 6.8.0-138-generic #138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC  x86_64 GNU/Linux
+nproc: 4
+cpuset.cpus.effective: 11,28,43,60
+cpu.max: max 100000
+memory.max: 8000000000
+cpu.stat: usage_usec 1205606;user_usec 443476;system_usec 762129;core_sched.force_idle_usec 0;nr_periods 0;nr_throttled 0;throttled_usec 0;nr_bursts 0;burst_usec 0;
+count of throttled periods: 0
+loadavg: 10.76 10.30 10.51 14/3422 139
+transparent huge pages: always [madvise] never
+affinity: 11,28,43,60
+benchmark CPU (version 3 section 10.3): 28, from the list 11,28,43,60 of /sys/fs/cgroup/cpuset.cpus.effective
+free bytes in /work: 42892529664
+clone: 563b35790cef869cd565a95f8b1f1ad8de050732, 0 changed files

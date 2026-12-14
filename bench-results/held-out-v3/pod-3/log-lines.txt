@@ -1,0 +1,25 @@
+# Lines of the log of the replacement timing pod 3, 209c4i7c3osgjb, that are in none of its records,
+# copied when the log was read on 2026-12-14 from 08:40:43Z to 08:41:13Z. The pack's numbered lines
+# are left out; the job's step lines are those of steps.txt.
+2026-12-14T06:30:11Z pod: start: job w2, pod 3, commit 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T06:30:11Z pod: hard limit 16367 s, window 3600 s; pod id 209c4i7c3osgjb; key set
+2026-12-14T06:30:13Z pod: clone at 563b35790cef869cd565a95f8b1f1ad8de050732
+2026-12-14T08:36:40Z pod: job ended with status 0 after 7589 s
+2026-12-14T08:36:40Z pod: result: itch-l3 pod w2: done 2026-12-14T08:36:40Z
+level: full
+files: 351 of 353
+bytes: 41964
+sha256: bffbc0f7b535b42f7a111289de58f661bd2e920e79c65ec6e1d1f87f8eb71ed8
+level: core
+files: 21 of 353
+bytes: 25096
+sha256: 04d0a728013f4944a34e898a74a48ebc2bc3272eb4013e2bd50148a7f29b0836
+ITCHL3-PACK w2-3-full BEGIN bytes=41964 sha256=bffbc0f7b535b42f7a111289de58f661bd2e920e79c65ec6e1d1f87f8eb71ed8 lines=234
+ITCHL3-PACK w2-3-full END sha256=bffbc0f7b535b42f7a111289de58f661bd2e920e79c65ec6e1d1f87f8eb71ed8
+ITCHL3-PACK w2-3-core BEGIN bytes=25096 sha256=04d0a728013f4944a34e898a74a48ebc2bc3272eb4013e2bd50148a7f29b0836 lines=140
+ITCHL3-PACK w2-3-core END sha256=04d0a728013f4944a34e898a74a48ebc2bc3272eb4013e2bd50148a7f29b0836
+2026-12-14T08:36:41Z pod: window: 3599 s left; job status 0
+2026-12-14T08:37:41Z pod: window: 3539 s left; job status 0
+2026-12-14T08:38:41Z pod: window: 3479 s left; job status 0
+2026-12-14T08:39:41Z pod: window: 3419 s left; job status 0
+2026-12-14T08:40:41Z pod: window: 3359 s left; job status 0
