@@ -2,7 +2,7 @@
 
 Sections 1 to 10 report every result of version 1 of PROTOCOL.md, made when the project was named itch-book and its program `itchbook`, on the two files of 2019-12-30. The results on the final file, `12302019.NASDAQ_ITCH50.gz`, are judged by the criteria of PROTOCOL.md, which were tagged before that file was decompressed or decoded. The results on the development file, `20191230.BX_ITCH_50.gz`, are development results (PROTOCOL.md section 1.1). In sections 1 to 10, "PROTOCOL.md section N" is a section of version 1.
 
-Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. None of version 1's results changes. Every result is copied from a committed file, named beside it; times are UTC.
+Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. Section 15 points to the development results of version 3, and sections 16 and 17 report version 3 on its held-out file, `S112825-v50.txt.gz` of 2025-11-28, checked on one rented pod and timed on three. None of the earlier versions' results changes. Every result is copied from a committed file, named beside it; times are UTC.
 
 ## Verdicts on the final file
 
@@ -478,3 +478,189 @@ Departures from COMPARE.md and events of the run:
 ## 15. v3 development
 
 v3 development, measured on the 2019-12-30 files: `bench-results/v3-dev/RESULTS.md`. The paged index's p99 on three rented pods, on the 2019-12-30 main file: `bench-results/v3-explain/RESULTS.md`. The held-out pipeline's trial on a pod, on the 2019-12-30 BX file: `bench-results/v3-pipeline/RESULTS.md`.
+
+## 16. Version 3: the held-out file of 2025-11-28
+
+PROTOCOL.md version 3 judges `S112825-v50.txt.gz`, the main-market file of The Nasdaq Stock Market for 2025-11-28, a half day, by the criteria of versions 1 and 2 with the changes of its own sections 3 to 5, and times it on three rented pods. In this section and the next, "section N" is a section of version 3. Every figure is copied from a file under `bench-results/held-out-v3/`, named beside it, and paths are relative to that directory; times are UTC, on 2026-12-14 unless a date is given.
+
+### 16.1 Verdicts
+
+| Criterion | Status | Source |
+|---|---|---|
+| Completeness (C1, C2, C3, C5) | met | `check.core.json`, `completeness` |
+| R-a | not met: 0 A1 failures, 23 K4 messages | `rb/summary.json`, `r_a` |
+| R-b | met for each of the 10 symbols compared | `rb/summary.json`, `r_b` |
+| I1 | met | `i1.json` |
+| Benchmark configurations | 10 of 10 have figures on each of the three timing places | `pod-N/slot-1/summary.json`, `figures` |
+| Section 6.8 | a difference shown in `handler` (paged higher) and in the `latency` p50 (paged lower); no difference shown in the `latency` p99 | `pod-N/slot-1/summary.json`, `comparisons` |
+| Predictions of section 6.9 | 3 of 3 held | section 16.8 |
+
+Each verdict comes from the first complete run of its kind on the first pod H, which ran its job to the end; no second pod H was created (`pods.txt`). Every run on the file names the tag's commit, 563b357, and section 8 holds no entry made after the tag, so no result is marked "after fix" or "freeze broken".
+
+### 16.2 Freeze, download and integrity
+
+The annotated tag `protocol-v3` (tag object 92839cf, tagger date 02:49:50Z) points to commit 563b357. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 02:52:28Z. The first pod H made its first request to the host at 03:11:13Z, the speed step's range request for the development file `20191230.BX_ITCH_50.gz`, and requested the held-out file's `.done` file at 03:11:15Z (`fetch/`). As section 1.3 says, these times are the author's own records, from the clocks of the machines and pods used.
+
+The host answered 404 for `S112825-v50.txt.done`, which the directory had listed at 66 bytes, and for `S112825-v50.txt.gz.md5sum` (`fetch/S112825-v50.txt.gz.fetch.txt`: `done: not available (HTTP 404)`, `md5sum: not checked (HTTP 404)`). The download was therefore checked by its size, 4,735,308,661 bytes as listed, and then by C2's checks of its gzip member; no published digest was compared with it. Its MD5, SHA-256 and first-MiB SHA-256 are in DATA.md. Each timing pod fetched the file itself, got the same two answers of 404, and got the same SHA-256, e965ea6f… (`pod-N/fetch/S112825-v50.txt.gz.fetch.txt`). Four downloads, in EUR-IS-1, US-MD-1 and twice in US-GA-2, gave one SHA-256.
+
+### 16.3 Completeness and R-a
+
+From `check.core.json`, the core of the correctness run's report (03:17:36Z to 03:19:00Z, `runs.jsonl`), and, for K3, K4 and R-a's status, `rb/summary.json`:
+
+| | Held-out file of 2025-11-28 |
+|---|---|
+| Messages | 353,357,889 |
+| Compressed and decompressed bytes | 4,735,308,661 and 11,269,366,583, in one gzip member |
+| C1, C2, C3, C5 | met |
+| C3, System Events | `O`, `S`, `Q`, `M`, `E`, `C`, each once, in that order |
+| C4, end frame after the last message | no (0 end frames) |
+| C6, timestamp decreases | 0 |
+| Messages of type `O` | 0 |
+| R-a: A1 failures | 0 |
+| R-a: `E` messages passing A1; at the best price of their side | 8,342,301; 8,342,278 |
+| R-a: K1; K2; K3; K4 | 0; 0; 0; 23 |
+| R-a | not met |
+| A3: at the head of the queue, of the `E` messages at the best price | 8,325,082 of 8,342,278 |
+| Peak live orders; live orders after the last message | 5,104,025; 0 |
+
+The 23 `E` messages that failed A2 each executed against a book that this book showed crossed or locked (`r_a.e_messages.crossed_or_locked_pending_r_b`). K3 counts such a message only when both references' last rows of R-b show the same crossed or locked book. None of the ten compared symbols had a K3 candidate (`k3_candidates`, 0 on each), so all 23 are on symbols that R-b did not compare, and version 1 section 4.3 puts every such failure in K4. R-a is therefore not met. The symbols they are on are in the whole report only: `check.json` is larger than 1 MiB, so it left the pod as its line in `MANIFEST.txt` (SHA-256 475ed011…, 3,329,658 bytes) and was deleted with the pod, and the core report keeps its list by symbol, of 9,280 entries, as a count (section 10.4). For that reason the counts of K1 to K4 by symbol, which version 1 section 4.5 reports, are not published for this file.
+
+### 16.4 R-b
+
+The ranks compared are 1, 2, 3, 5, 10, 30, 100, 300, 1000 and 3000, of 12,056 symbols with a book message (`check.core.json`, `ranking`). Both references read a copy of the decompressed file without frames of type `O` (section 5.1). The file holds none, so the copy left out 0 frames, and the four counts of section 5.1 agree (`rb/inflate-drop.json`; `rb/summary.json`, `copy_without_o`). From `rb/summary.json`; MeatPy's per-symbol times also in `rb/meatpy-runs.jsonl`, martinobdl/ITCH's in `rb/martinobdl-runs.jsonl`:
+
+| Rank | Symbol | Rows | Agree | Unpaired | R2 | R1 | High-priced rows (all Agree) | MeatPy exceptions | martinobdl/ITCH, s | MeatPy, s | Status |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | GOOGL | 5,150,801 | 5,150,801 | 0 | 0 | 0 | 0 | 25 | 48.976 | 953.971 | met |
+| 2 | NVDA | 4,554,704 | 4,554,704 | 0 | 0 | 0 | 0 | 30 | 84.466 | 5,548.796 | met |
+| 3 | QQQ | 4,148,626 | 4,148,626 | 0 | 0 | 0 | 6 | 2 | 37.761 | 405.036 | met |
+| 5 | SPY | 3,382,509 | 3,382,509 | 0 | 0 | 0 | 0 | 0 | 30.299 | 104.113 | met |
+| 10 | SOXL | 1,525,666 | 1,525,666 | 0 | 0 | 0 | 0 | 0 | 26.306 | 97.071 | met |
+| 30 | NVDU | 944,222 | 944,222 | 0 | 0 | 0 | 0 | 1 | 23.907 | 70.343 | met |
+| 100 | VONG | 430,480 | 430,480 | 0 | 0 | 0 | 0 | 0 | 22.39 | 60.436 | met |
+| 300 | XLP | 201,447 | 201,447 | 0 | 0 | 0 | 0 | 0 | 21.742 | 58.872 | met |
+| 1000 | DG | 67,933 | 67,933 | 0 | 0 | 0 | 0 | 0 | 21.659 | 56.398 | met |
+| 3000 | RDN | 18,208 | 18,208 | 0 | 0 | 0 | 21 | 0 | 21.923 | 55.459 | met |
+
+- All 20,424,596 rows agreed with both references. No symbol had an alignment mismatch, an unpaired row with either reference or a K3 candidate. The list of R2 mechanisms is empty (`mechanisms`), so an R2 row would have been unexplained; there was none.
+- 27 rows are high-priced, 6 of QQQ and 21 of RDN, all agreeing; against martinobdl/ITCH they are compared to six significant digits only.
+- MeatPy raised 58 exceptions, all of its class `ExecutionPriorityExceptionList`, and went on (`meatpy_exceptions`).
+- MeatPy's run took from 03:28:13Z to 05:44:30Z (`runs.jsonl`), NVDA alone 5,548.796 s.
+
+### 16.5 I1, and the checks repeated on the timing pods
+
+`itchl3 check --index paged --index-pages 1048576` ran from 03:19:00Z to 03:20:17Z. Its report equals the correctness run's in every field but the two that section 5.4 sets apart (`i1.json`: met), and its peak was 537,173 pages of 512 references, below the capacity of 1,048,576. The whole reports are manifest lines in `MANIFEST.txt`: `check.json` 475ed011… and `check-paged.json` b8862308…
+
+Each timing pod ran both checks on its own download before its slot (section 10.3). In each `pod-N/MANIFEST.txt` the two reports have the SHA-256 of pod H's, 475ed011… and b8862308…, so each equals pod H's byte for byte, and no pod's figures are marked "report differs". I1 is met on each pod (`pod-N/i1.json`). These runs stand beside the ones that count and replace none of them.
+
+### 16.6 The pods
+
+Ten pods were created for version 3, of the 12 that section 1.6 allows: the two of `p1` and the three of `w1` before the tag (section 10.5), and five for the held-out file. Of the replacements that section 1.6 allows, two over the `w1` and timing pods, one was used. From `pods.txt`, `steps.txt`, `fetch/speed.fetch.txt` and `log-lines.txt` of each pod's directory:
+
+| Pod | Identifier | Type, CPU | Data centre | Created | Job | Speed step, bytes per second | Fetch step | Slot | Deleted |
+|---|---|---|---|---|---|---|---|---|---|
+| First pod H | 6xeb8o4qw4zti0 | `cpu5c`, AMD EPYC 9575F | EUR-IS-1 | 03:09:44Z | all steps done, status 0 after 9,426 s | 18,470,895 | 03:11:15Z to 03:17:36Z | none | 05:51:30Z |
+| Timing place 1 | eh8k8d3kz4uboj | `cpu3c`, AMD EPYC 7702P | US-MD-1 | 06:02:26Z | all steps done, status 0 after 10,576 s | 27,994,220 | 06:07:33Z to 06:10:49Z | 06:14:43Z to 08:58:45Z | 09:11:33Z |
+| Timing place 2 | t6ccb97y097kj4 | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:02:44Z | all steps done, status 0 after 7,664 s | 45,628,015 | 06:06:56Z to 06:08:26Z | 06:11:06Z to 08:11:19Z | 08:16:47Z |
+| Timing place 3, stopped | 6dghw7zlmqg0ot | `cpu3c`, AMD EPYC 7702P | US-MO-1 | 06:02:55Z | stopped at `speed`, status 1 after 293 s | none measured | none | none | 06:30:33Z |
+| Timing place 3, replacement | 209c4i7c3osgjb | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:30:10Z | all steps done, status 0 after 7,589 s | 46,341,036 | 06:33:36Z to 06:34:40Z | 06:37:16Z to 08:36:40Z | 08:41:32Z |
+
+- Every pod ran commit 563b357. Each pod's records were taken from both its packs, `core` and `full`: every file of the `full` pack is committed, `MANIFEST.txt` lists every record with its SHA-256 and size, and `log-lines.txt` holds each pack's SHA-256 and the pod's log lines that are in no record. The stopped pod's manifest names its files under `pod-3/`, where its job wrote them; they are committed under `pod-3-stopped/`.
+- The first three timing pods were created within 29 s of each other, after pod H's records were taken at 05:51Z and after the two decisions of `pods.txt` were committed at 05:53:42Z. Each is in a different data centre, all are of type `cpu3c` (section 10.1), and their seeds are 41, 42 and 43.
+- Place 3's first pod stopped at the speed step: its request for the first 32 MiB of `20191230.BX_ITCH_50.gz` ended with HTTP status 000 and curl status 28, 0 bytes in 30.001992 s, so no rate was measured and nothing was downloaded (`pod-3-stopped/fetch/speed.fetch.txt`). The same request got status 206 on the other four pods. The cause is not known. It was the first `w1` or timing pod to stop at `speed`, so section 1.6 replaced it with a pod of number 3, seed 43 and the same settings; `pods.txt` (entry of 06:29:30Z) gives the reason for its data centre, US-GA-2. The replacement's slot is place 3's.
+- That decision was committed in f8ee879 at 06:29:39Z, before any pack of a timing pod was unpacked. Section 1.6 asks the results to say whether a pack had been read by then. When the stop was first seen in the stopped pod's log, at 06:28:10Z, the search of that log also printed some base64 lines of that pod's own `core` pack. They were not decoded, and the pack was unpacked only after f8ee879 was pushed. It holds no timing, since its pod stopped before any download. No other timing pod's pack was read before f8ee879.
+- Place 1's fetch step took 196 s, against about 170 s for the file at the rate its speed step measured (`pod-1/steps.txt`). Its job still ended with the whole read window left before its hard limit (`pod-1/log-lines.txt`: 3600 s left at 08:58:45Z).
+
+### 16.7 Benchmarks
+
+The machines (`pod-N/pod.txt`, `machine_check.txt`): Runpod `cpu3c` pods at 0.12 USD per hour, with 4 vCPUs of a host shared with other tenants, a memory limit of 8,000,000,000 bytes and no CPU quota (`cpu.max: max 100000`). Place 1 is an AMD EPYC 7702P whose time stamp counter ran at 1,996,254,462 Hz, with benchmark CPU 47 of the control group's 0,47,64,111; places 2 and 3 are AMD EPYC 9354 at 3,245,104,972 and 3,245,102,492 Hz, with CPU 31 of 17,31,49,63 and CPU 28 of 11,28,43,60 (section 10.3). Each has `constant_tsc` and `nonstop_tsc`, and on each `perf_event_open` refused the cycles and instructions counters, which no slot reads. The host's 1-minute load average at the slot's start was 47.31, 17.57 and 6.29 (`slot-1/precheck.txt`).
+
+Each slot ran a warm-up of the ten configurations and 10 rounds in the order of its seed (`slot-1/schedule.txt`), with `--peak 5104025` and `--peak-pages 537173` from its pod's own reports (`pod-N/runs.jsonl`). Each made 110 runs, all valid, none repeated (`slot-1/runs.jsonl`); the count of throttled periods was read on both sides of every run (`throttled_periods_read`), and every configuration had 10 valid rounds on every pod. The slots took 9,842, 7,213 and 7,164 s, below the 11,927 s that section 10.1 allows for a slot. Figures are per pod and are not compared from one pod to another (section 6.1).
+
+Messages per second, median over the 10 rounds (minimum to maximum), from `pod-N/slot-1/summary.json`:
+
+| Configuration | Place 1 | Place 2 | Place 3 |
+|---|---|---|---|
+| `inflate-portable` | 14,120,429 (13,316,659 to 14,172,748) | 18,344,634 (18,038,986 to 18,406,687) | 18,544,586 (17,673,904 to 18,643,626) |
+| `inflate-native` | 14,180,922 (13,470,711 to 14,285,188) | 18,574,425 (18,461,285 to 18,665,305) | 18,811,037 (17,421,624 to 18,828,094) |
+| `decode-portable` | 82,635,840 (80,062,405 to 83,105,799) | 112,833,061 (112,460,910 to 113,428,339) | 112,612,939 (109,478,312 to 113,286,974) |
+| `decode-native` | 92,679,612 (91,799,720 to 93,009,417) | 118,095,118 (117,287,135 to 118,881,587) | 118,320,378 (117,779,800 to 118,563,183) |
+| `handler-portable` | 3,886,364 (3,154,871 to 4,064,204) | 5,630,137 (5,426,841 to 5,793,821) | 5,678,851 (5,468,362 to 5,862,566) |
+| `handler-native` | 3,826,151 (3,144,332 to 4,113,235) | 5,924,103 (5,630,067 to 6,243,140) | 6,083,347 (5,859,203 to 6,212,227) |
+| `handler-native-paged` | 4,988,814 (3,677,811 to 5,076,126) | 6,624,177 (6,297,340 to 7,019,913) | 6,742,865 (6,272,395 to 7,142,270) |
+| `latency-portable` | 3,226,538 (2,607,884 to 3,293,154) | 3,958,129 (3,831,587 to 4,074,747) | 3,975,028 (3,877,008 to 4,069,109) |
+| `latency-native` | 3,265,060 (2,678,882 to 3,324,497) | 4,064,536 (3,971,671 to 4,180,456) | 4,034,668 (3,919,554 to 4,149,865) |
+| `latency-native-paged` | 3,617,216 (2,940,834 to 3,874,592) | 4,685,025 (4,438,961 to 4,857,001) | 4,656,191 (4,390,539 to 4,838,487) |
+
+Time per message over all messages in `latency`, ns, median (minimum to maximum):
+
+| Configuration, figure | Place 1 | Place 2 | Place 3 |
+|---|---|---|---|
+| `latency-portable`, p50 | 180 (180 to 230) | 160 (160 to 170) | 160 (160 to 160) |
+| `latency-portable`, p99 | 1,851 (1,843 to 2,027) | 1,237 (1,227 to 1,247) | 1,237 (1,227 to 1,257) |
+| `latency-portable`, p99.9 | 4,616 (4,552 to 5,161) | 3,066 (3,037 to 3,116) | 3,076 (3,017 to 3,135) |
+| `latency-portable`, p99.99 | 9,137 (8,527 to 9,874) | 6,350 (5,916 to 7,178) | 6,783 (6,034 to 7,454) |
+| `latency-native`, p50 | 180 (170 to 220) | 160 (150 to 160) | 160 (150 to 160) |
+| `latency-native`, p99 | 1,859 (1,851 to 1,987) | 1,158 (1,148 to 1,178) | 1,168 (1,158 to 1,227) |
+| `latency-native`, p99.9 | 4,664 (4,552 to 5,065) | 2,721 (2,701 to 2,800) | 2,761 (2,701 to 3,076) |
+| `latency-native`, p99.99 | 9,169 (8,592 to 10,066) | 6,626 (5,837 to 7,060) | 6,764 (5,956 to 7,454) |
+| `latency-native-paged`, p50 | 120 (110 to 170) | 99 (99 to 109) | 99 (99 to 109) |
+| `latency-native-paged`, p99 | 1,807 (1,747 to 1,987) | 1,188 (1,178 to 1,257) | 1,193 (1,168 to 1,262) |
+| `latency-native-paged`, p99.9 | 4,424 (4,296 to 5,097) | 2,978 (2,918 to 3,017) | 2,978 (2,879 to 3,214) |
+| `latency-native-paged`, p99.99 | 8,944 (8,656 to 9,553) | 6,527 (5,877 to 7,021) | 6,685 (5,837 to 7,415) |
+
+The four pairs of section 6.5, `portable` against `native`, each different only if their ranges share no value: `inflate` is different on place 2 (`native` higher) and not on places 1 and 3; `decode` is different on all three (`native` higher); `handler` and the `latency` p50 are different on none.
+
+The host's 1-minute load average read before each run, median per configuration (minimum to maximum), reported and judged nothing (section 6.6; `load_1m_hundredths`):
+
+| Configuration | Place 1 | Place 2 | Place 3 |
+|---|---|---|---|
+| `inflate-portable` | 21.67 (9.34 to 133.21) | 10.78 (4.06 to 24.90) | 10.18 (4.04 to 20.67) |
+| `inflate-native` | 36.50 (12.88 to 108.32) | 7.68 (3.75 to 17.56) | 10.34 (3.91 to 20.80) |
+| `decode-portable` | 29.96 (12.15 to 109.19) | 7.47 (3.88 to 20.41) | 8.25 (3.76 to 22.79) |
+| `decode-native` | 20.49 (11.37 to 62.53) | 10.14 (3.35 to 23.50) | 9.61 (4.51 to 19.51) |
+| `handler-portable` | 31.64 (9.04 to 87.85) | 8.77 (4.79 to 23.68) | 11.23 (4.07 to 22.00) |
+| `handler-native` | 28.54 (12.39 to 115.47) | 9.68 (4.22 to 21.46) | 8.60 (3.79 to 27.43) |
+| `handler-native-paged` | 24.49 (12.28 to 66.95) | 7.96 (3.77 to 21.43) | 13.03 (3.97 to 20.80) |
+| `latency-portable` | 22.50 (8.71 to 58.36) | 10.07 (4.04 to 22.87) | 10.28 (4.46 to 20.49) |
+| `latency-native` | 22.65 (11.49 to 75.78) | 9.01 (4.16 to 15.91) | 7.45 (3.74 to 22.39) |
+| `latency-native-paged` | 35.75 (12.27 to 143.20) | 5.75 (3.64 to 22.83) | 10.77 (4.05 to 29.09) |
+
+### 16.8 The paired comparisons and the predictions
+
+Section 6.8 compares each configuration with the paged index against the same one with the open index, paged minus open, round by round, by the exact two-sided signed-rank test, and shows a difference only if all three places give p < 0.05 in the same direction. Each place had 10 pairs. Direction, median difference, p, and the count of differences that are not zero, from `pod-N/slot-1/summary.json`, `comparisons`:
+
+| Comparison | Place 1 | Place 2 | Place 3 | Over the three places | Predicted (section 6.9) | Prediction |
+|---|---|---|---|---|---|---|
+| `handler`, messages per second | paged higher, +899,120, p = 2/1024, 10 nonzero | paged higher, +663,612, p = 2/1024, 10 nonzero | paged higher, +743,345, p = 2/1024, 10 nonzero | shown, paged higher | paged higher | held |
+| `latency`, p50, ns | paged lower, -55, p = 2/512, 9 nonzero | paged lower, -61, p = 2/1024, 10 nonzero | paged lower, -56, p = 2/1024, 10 nonzero | shown, paged lower | paged lower | held |
+| `latency`, p99, ns | paged lower, -60, p = 104/1024, 10 nonzero | paged higher, +40, p = 2/1024, 10 nonzero | paged higher, +20, p = 2/1024, 10 nonzero | no difference shown | no difference shown | held |
+
+In `handler` the paged index gave more messages per second on all three places, each at p = 2/1024, so a difference is shown and the prediction "paged higher" held. In the `latency` p50 it was lower on all three, at p = 2/512, 2/1024 and 2/1024, so a difference is shown and the prediction "paged lower" held. In the `latency` p99 no difference is shown, and the prediction "no difference shown" held: places 2 and 3 each gave paged higher at p = 2/1024, with median differences of +40 and +20 ns, and place 1 gave paged lower at p = 104/1024, with a median difference of -60 ns. For the host of places 2 and 3, see section 17, item 3. The timing pods were of type `cpu3c`, as the `w1` pods that set the predictions were.
+
+### 16.9 Every run
+
+Pod H's run log, `runs.jsonl`, holds 6 runs, each with a start line, an end line and exit status 0, all from commit 563b357:
+
+| Start | End | Run | Statuses |
+|---|---|---|---|
+| 03:17:36Z | 03:19:00Z | `itchl3 check`, the correctness run | completeness met; R-a not met, with R-b's rows |
+| 03:19:00Z | 03:20:17Z | `itchl3 check --index paged --index-pages 1048576` | I1 met |
+| 03:20:17Z | 03:21:53Z | `itchl3 dump` on the 10 symbols | R-b met, with the three runs below |
+| 03:21:55Z | 03:28:13Z | `scripts/martinobdl.sh --drop-o` on the 10 symbols | |
+| 03:21:55Z | 03:22:23Z | `itchl3 inflate --drop O`, inside the run above | |
+| 03:28:13Z | 05:44:30Z | `tools/meatpy_dump.py --copy` on the 10 symbols | |
+
+`tools/compare.py` then read the rows; its result is in `steps.txt` at 05:46:52Z and in `rb/summary.json`. Each timing pod's run log, `pod-N/runs.jsonl`, holds 112 runs from commit 563b357, each with exit status 0: its two runs of `itchl3 check` (section 16.5) and the 110 runs of its slot, which `slot-1/runs.jsonl` lists with their validity. The stopped pod made no run on the file. The records hold no message, price, order reference or book row (DATA.md).
+
+## 17. Limits of version 3
+
+1. The download was checked against no published digest. The host answered 404 for both the `.done` file and the `.md5sum` file, so the file rests on its size, its gzip checksums (C2) and the agreement of four downloads with one another (section 16.2).
+2. The 23 K4 messages are on symbols that R-b did not compare. Whether both references would also show those books crossed or locked is not known, and the symbols are not published, since the list by symbol leaves a pod as a count (section 16.3).
+3. Places 2 and 3 most likely ran on one host. Both ran in US-GA-2 on an AMD EPYC 9354, and the uptime in their `slot-1/precheck.txt` (4,525,824.88 s at 06:11:06Z on place 2, 4,527,395.09 s at 06:37:16Z on place 3) puts the boot of their hosts at 2026-10-22T21:00:41Z for both, 0.21 s apart. Section 6.8's rule of three places therefore rested on at most two hosts. Section 10.1 lets a replacement run in any allowed data centre, and the protocol did not foresee two places on one host.
+4. Shared hosts. Each pod's figures include its host's other tenants. Place 1's load before its runs had medians of 20.49 to 36.50 per configuration and reached 143.20, against at most 29.09 on places 2 and 3, and its ranges are wider: `handler-native` ran from 3,144,332 to 4,113,235 messages per second. Its slot took 9,842 s against 7,213 and 7,164 s. No figure says anything about another machine.
+5. The timer is the time stamp counter, and no hardware counter was read: `perf_event_open` refused them on every pod (section 16.7).
+6. The cause of the stop at the speed step in US-MO-1, HTTP status 000 after 30 s with no byte received, is not known (section 16.6).
+7. The tag's time and the times of the requests are the author's own records, from the clocks of the machines and pods used; no independent record of them exists (section 1.3).
+8. The file is a half day: Nasdaq closed at 1:00 p.m. Eastern Time. Every status is a statement about this file, and R-b about its ten compared symbols (section 2).
+9. 27 high-priced rows are compared with martinobdl/ITCH to six significant digits only (section 16.4).
