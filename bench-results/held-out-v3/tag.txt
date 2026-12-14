@@ -1,0 +1,4 @@
+$ git ls-remote origin refs/tags/protocol-v3
+92839cfb11d93cd4cee6620db36e8d0fabd3f0a2	refs/tags/protocol-v3
+$ date -u
+Mon Dec 14 02:52:28 UTC 2026
