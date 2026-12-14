@@ -1,0 +1,16 @@
+# The pods of version 3 on the held-out file (PROTOCOL.md version 3, section 1.6). Each decision is
+# committed before the step it precedes. Times are UTC, from `date -u` or the platform's API.
+
+## Decisions
+
+2026-12-14T05:53:27Z Second pod H: none is created. The first pod H, 6xeb8o4qw4zti0, ran its job to
+its last step ("all steps done" at 05:46:52Z, job status 0 after 9,426 s), and its records were
+taken: its core and full packs (SHA-256 d8a1a0a174e24d8d810b38f5841ea04f15e4321518f9fe0316ac260e6c9243c3)
+were read from its log and unpacked at 05:51Z. Section 1.6 creates a second pod H only if the first
+one's job stopped before its last step, other than at C1 or C2, or its records were not taken.
+
+## Pods
+
+| Pod | Identifier | Type | Data centre | USD an hour | Created | Ended | Step reached | Records |
+|---|---|---|---|---|---|---|---|---|
+| First pod H | 6xeb8o4qw4zti0 | cpu5c, 4 vCPUs, 8 GB, disk 60 GB | EUR-IS-1 | 0.14 | 2026-12-14T03:09:44Z | deleted 2026-12-14T05:51:30Z | all steps done, 05:46:52Z | taken, core and full packs |
