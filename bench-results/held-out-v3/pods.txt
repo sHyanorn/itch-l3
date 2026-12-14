@@ -39,3 +39,24 @@ that offers its type. Limits with this pod: 10 pods of 12; at most 3.8007 of 6.6
 | Timing pod 2 | t6ccb97y097kj4 | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-GA-2 | 0.12 | 2026-12-14T06:02:44Z | deleted 2026-12-14T08:16:47Z | all steps done, 08:11:19Z | taken, core and full packs |
 | Timing pod 3, replacement | 209c4i7c3osgjb | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-GA-2 | 0.12 | 2026-12-14T06:30:10Z | deleted 2026-12-14T08:41:32Z | all steps done, 08:36:40Z | taken, core and full packs |
 | Timing pod 1 | eh8k8d3kz4uboj | cpu3c, 4 vCPUs, 8 GB, disk 40 GB | US-MD-1 | 0.12 | 2026-12-14T06:02:26Z | deleted 2026-12-14T09:11:33Z | all steps done, 08:58:45Z | taken, core and full packs |
+
+## Bills
+
+Each pod's total as the platform bills it (compute and disk), summed over its day buckets, read at
+2026-12-14T10:25:41Z and again at 11:00:28Z; the two reads agree for every pod. USD to 10 decimal places.
+
+| Job | Pod | Identifier | USD | Milliseconds billed |
+|---|---|---|---|---|
+| `p1` | first pod, stopped at `preflight` | ud14rh8gc22mj4 | 0.0037390667 | 112,172 |
+| `p1` | second pod | vh1hl4b3qrgya8 | 0.2727190696 | 7,820,461 |
+| `w1` | pod 1 | lyw45dgx1131xw | 0.2967543961 | 8,513,743 |
+| `w1` | pod 2 | xypdoykj4kfsv2 | 0.2313515854 | 6,634,992 |
+| `w1` | pod 3 | kkwzvev10odlt7 | 0.2537776781 | 7,279,997 |
+| Held-out file | first pod H | 6xeb8o4qw4zti0 | 0.3864194176 | 9,400,785 |
+| Held-out file | timing pod 1 | eh8k8d3kz4uboj | 0.3958543267 | 11,347,852 |
+| Held-out file | timing pod 2 | t6ccb97y097kj4 | 0.2805974330 | 8,042,923 |
+| Held-out file | timing pod 3, stopped | 6dghw7zlmqg0ot | 0.0580827442 | 1,659,149 |
+| Held-out file | timing pod 3, replacement | 209c4i7c3osgjb | 0.2747898046 | 7,882,583 |
+| All | 10 pods of 12 | | 2.4540855219 | |
+
+The total, 2.4541 USD, is within the limit of 6.60 USD for version 3.
