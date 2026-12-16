@@ -20,6 +20,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 ### Changed
 
 - `dispatch`'s visitor must accept 23 types (024fd7b)
+- `itchl3 check` exits with status 4 when completeness is not met; `container/run_v3.sh` goes on after it (D031)
 
 ## [1.0.0] - 2026-12-05
 

@@ -426,6 +426,8 @@ EOF
 
 # The correctness run and the run with the paged index, by BINARY from its clone DIR, and their
 # agreement (I1). A run that fails is recorded and the job goes on: what it means is the reader's.
+# A correctness run that ends with status 4, completeness not met, does not end the job either
+# (version 3 section 1.6).
 checks() {
   local dir=$1 bin=$2 status; shift 2
   local paged=("$@")
@@ -434,7 +436,7 @@ checks() {
   [ -n "$DRY" ] || (cd "$dir" && "$bin" check "$INPUT" --out "$OUT/check.json" 2> "$OUT/check.stderr") || status=$?
   note "check: status $status"
   [ -z "$DRY" ] && [ ! -s "$OUT/check.json" ] || core_report "$OUT/check.json"
-  [ "$status" = 0 ] || fail "the correctness run ended with status $status"
+  [ "$status" = 0 ] || [ "$status" = 4 ] || fail "the correctness run ended with status $status"
   status=0
   echo "+ (cd $dir && $bin check $INPUT --index paged ${paged[*]} --out $OUT/check-paged.json)"
   [ -n "$DRY" ] || (cd "$dir" && "$bin" check "$INPUT" --index paged "${paged[@]}" --out "$OUT/check-paged.json" \

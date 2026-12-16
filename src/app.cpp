@@ -244,8 +244,15 @@ int check(const Args& a, const AppContext& ctx) {
   } else {
     write_all(stdout, report.data(), report.size(), "standard output");
   }
-  if (!r.completed()) std::fprintf(stderr, "itchl3: %s\n", r.stop_reason.c_str());
-  return r.completed() ? 0 : r.stop_status;
+  if (!r.completed()) {
+    std::fprintf(stderr, "itchl3: %s\n", r.stop_reason.c_str());
+    return r.stop_status;
+  }
+  if (r.overall() != Status::kMet) {
+    std::fprintf(stderr, "itchl3: completeness %s\n", to_string(r.overall()));
+    return 4;
+  }
+  return 0;
 }
 
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {

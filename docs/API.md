@@ -67,3 +67,5 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 | `std::runtime_error` | | a file cannot be opened or written |
 
 `run_check` and `run_dump` catch the first six while reading and report them in the result instead, as `stop_reason` and `stop_status` (`current_stop`: status 1 for C1 and C2, 3 for the others); anything else is thrown: a file that cannot be opened or written, or an error while the study is built, before reading, such as memory that cannot be mapped (`CapacityError`).
+
+`itchl3` exits with the run's `stop_status`, 2 on a usage error, and 0 when the run read its whole input. `itchl3 check` exits with 4 when it read the whole file and completeness is not met (C3 or C5, PROTOCOL.md section 2), so a batch job can stop on the status alone; C4 and C6 are reported and do not change it.

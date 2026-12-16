@@ -3,6 +3,7 @@
 #include <array>
 #include <filesystem>
 
+#include "itchl3/app.hpp"
 #include "itchl3/check.hpp"
 #include "synth.hpp"
 
@@ -194,6 +195,25 @@ TEST(Check, C2FailsOnAReadError) {
   EXPECT_EQ(r.c2, Status::kNotMet);
   EXPECT_EQ(r.stop_status, 1);
   EXPECT_NE(r.stop_reason.find("read error"), std::string::npos) << r.stop_reason;
+}
+
+// The exit status of `itchl3 check` tells a whole day from one that fails completeness, so that a
+// batch job can stop on it: 0 when completeness is met, 4 when the run read the file and C3 fails.
+TEST(Check, TheExitStatusSaysWhetherCompletenessIsMet) {
+  const auto status = [](const std::string& events) {
+    Stream s;
+    std::uint64_t ts = 0;
+    for (const char c : events) s.system_event(c, ts += 1'000'000'000);
+    TempFile f(gzip(s.bytes));
+    const AppContext ctx{
+        {"abc123", true, false}, {1, std::nullopt}, f.path() + ".log", kOptions.study};
+    const int code =
+        run_app({"check", f.path(), "--market", "Q", "--out", f.path() + ".json"}, ctx);
+    std::filesystem::remove(f.path() + ".json");
+    return code;
+  };
+  EXPECT_EQ(status("OSQMEC"), 0);
+  EXPECT_EQ(status("OSMEC"), 4);
 }
 
 TEST(Ranking, FollowsProtocolSection53) {

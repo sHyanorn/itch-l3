@@ -26,9 +26,10 @@ struct AppContext {
 AppContext default_context();
 
 // Runs one command line (args[0] is the command). Exit status, the same for every command (Stop):
-// 0 the run read its whole input; 1 the input broke a check that stops the run (C1, C2), or a
-// symbol given to dump was never announced; 2 usage error; 3 refused, or stopped by a value the
-// specification forbids, a full capacity, a broken invariant or another failure.
+// 0 the run read its whole input, with completeness met for check; 1 the input broke a check that
+// stops the run (C1, C2), or a symbol given to dump was never announced; 2 usage error; 3 refused,
+// or stopped by a value the specification forbids, a full capacity, a broken invariant or another
+// failure; 4 check read its whole input and completeness is not met (C3 or C5).
 int run_app(const std::vector<std::string>& args, const AppContext& ctx);
 
 }  // namespace itchl3

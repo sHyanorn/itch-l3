@@ -530,6 +530,27 @@ class RunV3(Dir):
         with open(self.path("curl.txt")) as f:
             self.assertEqual(len(f.read().splitlines()), 2)
 
+    def test_job_h_goes_on_after_a_correctness_run_with_completeness_not_met(self):
+        """itchl3 check ends with status 4 when completeness is not met. Version 3 section 1.6
+        lets such a run go on to the job's other runs, so job h stops after check, at R-b, where
+        this build's stand-in fails."""
+        self.write("build/itchl3", "#!/bin/bash\nexit 4\n", 0o755)
+        self.write("build/machine_check", "#!/bin/bash\n", 0o755)
+        self.write("bin/curl", "#!/bin/bash\nprintf '206 33554432 1.0'\n", 0o755)
+        self.write("day.gz", "")
+        repo = self.clone(self.path("build"))
+        work = self.path("work")
+        got = run(["bash", os.path.join(repo, "container", "run_v3.sh"), "h"],
+                  env={**os.environ, "WORK": work, "TEST_FILE": self.path("day.gz"), "TEST_SPEED": "1",
+                       "REFS": self.path("no-references"), "HARD_LIMIT_S": "14400",
+                       "POD_BEGIN_S": str(NOW), **self.stub_date()})
+        self.assertEqual(got.returncode, 1, got.stdout[-2000:] + got.stderr[-2000:])
+        with open(os.path.join(work, "result.txt")) as f:
+            result = f.read()
+        self.assertTrue(result.startswith("itch-l3 pod h: stopped at r-b: "), result)
+        with open(os.path.join(work, "out", "bench-results", "held-out-v3", "steps.txt")) as f:
+            self.assertIn("check: status 4", f.read())
+
     def job_h(self, references, **more):
         """Job h on tools/synth_o.py's day in a repository of its own; returns the run, the
         directory of its records and its environment."""

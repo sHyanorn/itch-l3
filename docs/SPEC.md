@@ -139,6 +139,8 @@ An uncrossed book is not among them. The specification says Market Hours orders 
 
 `check`, `dump` and `bench` (in the modes with a book) take `[--index open|paged]` (default `open`, D026). `check` with `paged` reports `peak_index_pages`; `bench --index paged` requires `--peak-pages N`, which sizes the page pool from it, as `--peak` sizes the order pool. `check` and `dump` with `paged` use a pool of 524,288 pages, or of `--index-pages N`, and stop if a day needs more.
 
+Exit status: 0 the run read its whole input, with completeness met for `check`; 1 the input broke C1 or C2, or a symbol given to `dump` was never announced; 2 a usage error; 3 refused, or stopped by a forbidden value, a full capacity or a broken invariant; 4, from `check` only, the file was read to its end and completeness is not met (C3 or C5).
+
 Every command applies the guard of PROTOCOL.md section 1.4 and, on the final file, writes the run log of section 1.5; on a file of 2020-01-30 it applies the guard of PROTOCOL.md version 2 section 1.4 and writes the run log of its section 1.5, `bench-results/held-out/runs.jsonl`; on the file of 2025-11-28, the guard and the run log of version 3 sections 1.4 and 1.5, `bench-results/held-out-v3/runs.jsonl`. The market code of Operational Halt messages comes from `--market` or from the file's name: `B` if it holds `BX_ITCH`, `Q` if it holds `NASDAQ_ITCH` or has the form `S`, six digits, `-v50.txt.gz`. Scripts in `tools/` and `scripts/` build and run the reference implementations and compare their rows with `dump` (PROTOCOL.md section 5).
 
 ## 10. Correctness and performance
