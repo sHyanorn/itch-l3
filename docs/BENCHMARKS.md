@@ -35,6 +35,8 @@ No published result of another project on the final file was read before the fre
 
 `bench-results/final/runs.jsonl` holds 166 lines: 83 runs, each with a start line and an end line, every one with exit status 0 (section 7). It was committed after each top-level run outside the benchmark slot and once after the slot. `tools/compare.py` reads the rows that the three implementations wrote, not the final file or its decompressed copy, so section 1.5 does not log it; its output is `bench-results/final/rb/summary.json`.
 
+The history of this repository from 2026-12-03T16:58:52Z on was rewritten to replace a local path in the records of three commits, and pushed to GitHub on 2026-12-06. Every rewritten commit kept its author and dates and, from 1ee20e2 on, its tree, and got a new identifier. `docs/commit-map.txt` maps every earlier commit and tag object cited in this repository to its current identifier. The tags `protocol-freeze`, `protocol-v2`, `compare-v1` and `v1.0.0` were made again on the mapped commits with their original tagger dates and messages, and the earlier commits and tag objects could be fetched from GitHub on 2026-12-16 by the full identifiers in that file.
+
 ## 3. Method
 
 The method is PROTOCOL.md section 6. What matters for reading the figures:
@@ -378,7 +380,7 @@ The empty timed region cost a median p50 of 13 ns and p99 of 15 ns or 16 ns in e
 
 What these figures are: version 2 times the book with the state digests outside the timed part, reported apart (`digest_times`), and with pool, index and level arena in 2 MiB pages (PROTOCOL.md version 2, section 6.3). The work timed and the files differ from version 1's, so these figures are not compared with sections 6 and 8. The slots depart from version 2's rules in two ways, described in `bench-results/held-out/README.md`: the 300 s uptime check read the uptime of WSL's virtual machine, while the Ubuntu distribution in it had been up for 71 s and 134 s; and work on the Windows side was neither stopped nor measured during either slot.
 
-The results of version 2 refer to the tag `protocol-v2`. Release 1.0.0 adds packaging after it, which changes `CMakeLists.txt` and `cmake/`, files of the frozen set. Section 1.7 of version 2 is read as binding the runs it counts: every one of them, and every run of the comparison, ran on a commit whose frozen set equals the tag's (c3a3189 on the laptop and the container, 3abb3e9 for the comparison); the packaging came after the last of them, in de686b4, and leaves every compile and link command of the measured targets unchanged. No result is therefore marked "freeze broken" (DECISIONS.md D024).
+The results of version 2 refer to the tag `protocol-v2`. Release 1.0.0 adds packaging after it, which changes `CMakeLists.txt` and `cmake/`, files of the frozen set. Section 1.7 of version 2 is read as binding the runs it counts: every one of them, and every run of the comparison, ran on a commit whose frozen set equals the tag's (c3a3189 on the laptop and the container, 3abb3e9 for the comparison); the packaging came after the last of them, in de686b4 and 635257a, and leaves every compile and link command of the measured targets unchanged. No result is therefore marked "freeze broken" (DECISIONS.md D024).
 
 ## 12. Version 2: the Linux container
 
@@ -390,7 +392,7 @@ The pod fetched the four files from emi.nasdaq.com itself, each with the size an
 
 Hardware counters: `perf_event_paranoid` was 4 and `perf_event_open` refused the cycles and instructions counters (errno 1, Operation not permitted), so `perf stat` was not run (`perf/not-run.txt`). No hardware counter figure exists.
 
-Two slots on 2026-12-05 (`steps.txt`): `12302019.NASDAQ_ITCH50.gz` from 01:01:04Z to 02:01:41Z, then `01302020.NASDAQ_ITCH50.gz` from 02:01:41Z to 03:38:50Z. The host's 1-minute load average at their starts was 33.95 and 7.83 (`precheck.txt`); it covers the whole shared host, so section 10.3 applies no precondition and no busy check. Each slot made 78 runs, all valid, none repeated (`dev-main-slot-1/` and `held-out-main-slot-1/`). Messages per second, median (minimum to maximum):
+Two slots on 2026-12-05 (the first and last run of each, in `runs/`): `12302019.NASDAQ_ITCH50.gz` from 01:01:07Z to 02:01:41Z, then `01302020.NASDAQ_ITCH50.gz` from 02:01:47Z to 03:38:50Z. The host's 1-minute load average at their starts was 33.95 and 7.83 (`precheck.txt`); it covers the whole shared host, so section 10.3 applies no precondition and no busy check. Each slot made 78 runs, all valid, none repeated (`dev-main-slot-1/` and `held-out-main-slot-1/`). Messages per second, median (minimum to maximum):
 
 | Mode | Build | `12302019.NASDAQ_ITCH50.gz` | `01302020.NASDAQ_ITCH50.gz` |
 |---|---|---|---|
@@ -557,15 +559,15 @@ Each timing pod ran both checks on its own download before its slot (section 10.
 
 ### 16.6 The pods
 
-Ten pods were created for version 3, of the 12 that section 1.6 allows: the two of `p1` and the three of `w1` before the tag (section 10.5), and five for the held-out file. Of the replacements that section 1.6 allows, two over the `w1` and timing pods, one was used. From `pods.txt`, `steps.txt`, `fetch/speed.fetch.txt` and `log-lines.txt` of each pod's directory:
+Ten pods were created for version 3, of the 12 that section 1.6 allows: the two of `p1` and the three of `w1` before the tag (section 10.5), and five for the held-out file. Of the replacements that section 1.6 allows, two over the `w1` and timing pods, one was used. From `pods.txt`, `steps.txt`, `fetch/speed.fetch.txt`, `log-lines.txt` and `slot-1/runs/` of each pod's directory:
 
 | Pod | Identifier | Type, CPU | Data centre | Created | Job | Speed step, bytes per second | Fetch step | Slot | Deleted |
 |---|---|---|---|---|---|---|---|---|---|
 | First pod H | 6xeb8o4qw4zti0 | `cpu5c`, AMD EPYC 9575F | EUR-IS-1 | 03:09:44Z | all steps done, status 0 after 9,426 s | 18,470,895 | 03:11:15Z to 03:17:36Z | none | 05:51:30Z |
-| Timing place 1 | eh8k8d3kz4uboj | `cpu3c`, AMD EPYC 7702P | US-MD-1 | 06:02:26Z | all steps done, status 0 after 10,576 s | 27,994,220 | 06:07:33Z to 06:10:49Z | 06:14:43Z to 08:58:45Z | 09:11:33Z |
-| Timing place 2 | t6ccb97y097kj4 | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:02:44Z | all steps done, status 0 after 7,664 s | 45,628,015 | 06:06:56Z to 06:08:26Z | 06:11:06Z to 08:11:19Z | 08:16:47Z |
+| Timing place 1 | eh8k8d3kz4uboj | `cpu3c`, AMD EPYC 7702P | US-MD-1 | 06:02:26Z | all steps done, status 0 after 10,576 s | 27,994,220 | 06:07:33Z to 06:10:49Z | 06:14:48Z to 08:58:45Z | 09:11:33Z |
+| Timing place 2 | t6ccb97y097kj4 | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:02:44Z | all steps done, status 0 after 7,664 s | 45,628,015 | 06:06:56Z to 06:08:26Z | 06:11:10Z to 08:11:19Z | 08:16:47Z |
 | Timing place 3, stopped | 6dghw7zlmqg0ot | `cpu3c`, AMD EPYC 7702P | US-MO-1 | 06:02:55Z | stopped at `speed`, status 1 after 293 s | none measured | none | none | 06:30:33Z |
-| Timing place 3, replacement | 209c4i7c3osgjb | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:30:10Z | all steps done, status 0 after 7,589 s | 46,341,036 | 06:33:36Z to 06:34:40Z | 06:37:16Z to 08:36:40Z | 08:41:32Z |
+| Timing place 3, replacement | 209c4i7c3osgjb | `cpu3c`, AMD EPYC 9354 | US-GA-2 | 06:30:10Z | all steps done, status 0 after 7,589 s | 46,341,036 | 06:33:36Z to 06:34:40Z | 06:37:20Z to 08:36:40Z | 08:41:32Z |
 
 - Every pod ran commit 563b357. Each pod's records were taken from both its packs, `core` and `full`: every file of the `full` pack is committed, `MANIFEST.txt` lists every record with its SHA-256 and size, and `log-lines.txt` holds each pack's SHA-256 and the pod's log lines that are in no record. The stopped pod's manifest names its files under `pod-3/`, where its job wrote them, apart from `diagnostic/run-log-tail.txt`; they are committed under `pod-3-stopped/`.
 - The first three timing pods were created within 29 s of each other, after pod H's records were taken at 05:51Z and after the two decisions of `pods.txt` were committed at 05:53:42Z. Each is in a different data centre, all are of type `cpu3c` (section 10.1), and their seeds are 41, 42 and 43.
@@ -576,7 +578,7 @@ Ten pods were created for version 3, of the 12 that section 1.6 allows: the two 
 
 The machines (`pod-N/pod.txt`, `machine_check.txt`): Runpod `cpu3c` pods at 0.12 USD per hour, with 4 vCPUs of a host shared with other tenants, a memory limit of 8,000,000,000 bytes and no CPU quota (`cpu.max: max 100000`). Place 1 is an AMD EPYC 7702P whose time stamp counter ran at 1,996,254,462 Hz, with benchmark CPU 47 of the control group's 0,47,64,111; places 2 and 3 are AMD EPYC 9354 at 3,245,104,972 and 3,245,102,492 Hz, with CPU 31 of 17,31,49,63 and CPU 28 of 11,28,43,60 (section 10.3). Each has `constant_tsc` and `nonstop_tsc`, and on each `perf_event_open` refused the cycles and instructions counters, which no slot reads. The host's 1-minute load average at the slot's start was 47.31, 17.57 and 6.29 (`slot-1/precheck.txt`).
 
-Each slot ran a warm-up of the ten configurations and 10 rounds in the order of its seed (`slot-1/schedule.txt`), with `--peak 5104025` and `--peak-pages 537173` from its pod's own reports (`pod-N/runs.jsonl`). Each made 110 runs, all valid, none repeated (`slot-1/runs.jsonl`); the count of throttled periods was read on both sides of every run (`throttled_periods_read`), and every configuration had 10 valid rounds on every pod. The slots took 9,842, 7,213 and 7,164 s, below the 11,927 s that section 10.1 counts for a slot. Figures are per pod and are not compared from one pod to another (section 6.1).
+Each slot ran a warm-up of the ten configurations and 10 rounds in the order of its seed (`slot-1/schedule.txt`), with `--peak 5104025` and `--peak-pages 537173` from its pod's own reports (`pod-N/runs.jsonl`). Each made 110 runs, all valid, none repeated (`slot-1/runs.jsonl`); the count of throttled periods was read on both sides of every run (`throttled_periods_read`), and every configuration had 10 valid rounds on every pod. The slots took 9,837, 7,209 and 7,160 s, below the 11,927 s that section 10.1 counts for a slot. Figures are per pod and are not compared from one pod to another (section 6.1).
 
 Messages per second, median over the 10 rounds (minimum to maximum), from `pod-N/slot-1/summary.json`:
 
@@ -665,7 +667,7 @@ Pod H's run log, `runs.jsonl`, holds 6 runs, each with a start line, an end line
 5. The timer is the time stamp counter, and no hardware counter was read: `perf_event_open` refused them on every pod (section 16.7).
 6. The cause of the stop at the speed step in US-MO-1, HTTP status 000 after 30 s with no byte received, is not known (section 16.6).
 7. When that stop was first seen, some base64 lines of the stopped pod's own `core` pack were printed before the decision to replace it was committed; they were not decoded, and that pack holds no timing (section 16.6).
-8. Place 1's speed step left 194 s for the downloads against about 170 s at its measured rate (`pod-1/fetch/speed.fetch.txt`, `steps.txt`); its fetch step, which also holds the requests of the `.done` and `.md5sum` files and the hashes, took 196 s. Its job still ended with the whole read window left before its hard limit (`pod-1/log-lines.txt`: 3600 s left at 08:58:45Z).
+8. Place 1's speed step left 192 s for the downloads against about 170 s at its measured rate (`pod-1/fetch/speed.fetch.txt`, `steps.txt`); its fetch step, which also holds the requests of the `.done` and `.md5sum` files and the hashes, took 196 s. Its job still ended with the whole read window left before its hard limit (`pod-1/log-lines.txt`: 3600 s left at 08:58:45Z).
 9. The tag's time and the times of the requests are the author's own records, from the clocks of the machines and pods used; the project keeps no independent attestation of them (section 1.3).
 10. The file is a half day: Nasdaq closed at 1:00 p.m. Eastern Time. Every status is a statement about this file, and R-b about its ten compared symbols (section 2).
 11. 27 high-priced rows are compared with martinobdl/ITCH to six significant digits only (section 16.4).

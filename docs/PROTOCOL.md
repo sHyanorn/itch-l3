@@ -8,6 +8,8 @@ Version 1, 2026-12-03. This document fixes what the results on the final file ar
 
 **Status, 2026-12-12.** Version 3 is written below, after version 2, and is not yet frozen: until the tag `protocol-v3` (version 3, section 1.3) it may change. Its section 6.9 was completed on 2026-12-12, and its changes since the pods of its section 10.5 ran are the entries of its section 8. The file of 2025-11-28, `S112825-v50.txt.gz`, is not downloaded before that tag; from it, the rule of version 3 section 1.7 applies to the frozen set that version 3 names. This paragraph is not an entry of section 8 of any version.
 
+**Note, 2026-12-16.** C5 counts each Stock Directory message as the announcement of the stock locate code it carries, so that message itself is no violation. `src/completeness.cpp` and the test `C5NeedsADirectoryMessageBeforeALocate` in `tests/test_check.cpp` have applied this reading since 3e86981, before the tag `protocol-freeze`. This paragraph is not an entry of section 8 of any version.
+
 Terms used throughout:
 
 - **This book**: the book that `itchbook` builds.
