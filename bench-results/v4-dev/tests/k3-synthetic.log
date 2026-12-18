@@ -1,0 +1,7 @@
+PASS check: 3 E messages wait on K3, expected 3
+PASS crossed: run.py exit 0
+PASS crossed: read, K3 3, K4 0 (0 with groovg not crossed); expected 3, 0 (0)
+PASS dropping every 3683th order message of locate 1 drops one of 4976
+PASS crossed-drop: run.py exit 3
+PASS crossed-drop: read, K3 2, K4 1 (1 with groovg not crossed); expected 2, 1 (1)
+0 failed

@@ -1,0 +1,11 @@
+== blind2: diff-test
+FAIL line 109: r.rows.size() == 1
+FAIL line 109: r.rows.size() == 1
+FAIL line 126: r.rows.size() == 1
+FAIL line 127: !r.rows.empty() && r.rows[0].rec.frame == 101 && r.rows[0].cls == diff::kAlone2
+diff-test: 4 failures
+== blind2: test_plant (synthetic)
+FAIL drop-itchcpp: 0 disagreeing rows on locate 5
+FAIL drop-itchcpp: first disagreeing row at frame None, expected 53
+FAIL drop-itchcpp: classes [], expected [alone_itchcpp]
+3 failed

@@ -1,0 +1,26 @@
+PASS guard: diff-itchl3 refuses 12302019.NASDAQ_ITCH50.gz before the tag (exit 3)
+PASS guard: diff-groovg refuses 12302019.NASDAQ_ITCH50.gz before the tag (exit 3)
+PASS guard: diff-itchcpp refuses 12302019.NASDAQ_ITCH50.gz before the tag (exit 3)
+PASS guard: diff-itchl3 refuses S112825-v50.txt.gz before the tag (exit 3)
+PASS guard: diff-groovg refuses S112825-v50.txt.gz before the tag (exit 3)
+PASS guard: diff-itchcpp refuses S112825-v50.txt.gz before the tag (exit 3)
+PASS unplanted: run valid, 48681898 rows, 7315 symbols, 0 disagreeing rows
+PASS locate 8274 has no disagreeing row unplanted
+PASS export of locate 8274: 420381 rows, 420381 order messages read here
+locate 8274: 420381 order messages, first E at frame 256669, every 10: first dropped frame 254680
+PASS plant-e: run valid (counts equal check)
+PASS plant-e: 225443 disagreeing rows on locate 8274
+PASS plant-e: first disagreeing row at frame 256669, expected 256669
+PASS plant-e: rows on other locates as unplanted (0 and 0)
+PASS plant-e: classes ['alone_itchl3'], expected [alone_itchl3]
+PASS drop-groovg: run valid (counts equal check)
+PASS drop-groovg: 420372 disagreeing rows on locate 8274
+PASS drop-groovg: first disagreeing row at frame 254680, expected 254680
+PASS drop-groovg: rows on other locates as unplanted (0 and 0)
+PASS drop-groovg: classes ['alone_groovg'], expected [alone_groovg]
+PASS drop-itchcpp: run valid (counts equal check)
+PASS drop-itchcpp: 420372 disagreeing rows on locate 8274
+PASS drop-itchcpp: first disagreeing row at frame 254680, expected 254680
+PASS drop-itchcpp: rows on other locates as unplanted (0 and 0)
+PASS drop-itchcpp: classes ['alone_itchcpp'], expected [alone_itchcpp]
+0 failed

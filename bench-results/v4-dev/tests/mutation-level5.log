@@ -1,0 +1,7 @@
+== level5: diff-test
+FAIL line 109: r.rows.size() == 1
+FAIL line 109: r.rows.size() == 1
+FAIL line 109: r.rows.size() == 1
+diff-test: 3 failures
+== level5: test_plant (synthetic)
+0 failed

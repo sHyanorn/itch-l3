@@ -1,0 +1,9 @@
+== noalign: diff-test
+FAIL line 149: !r.res.aligned
+FAIL line 148: !r.res.invalid.empty()
+FAIL line 149: !r.res.aligned
+FAIL line 148: !r.res.invalid.empty()
+FAIL line 149: !r.res.aligned
+diff-test: 6 failures
+== noalign: test_plant (synthetic)
+0 failed
