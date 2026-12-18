@@ -85,6 +85,49 @@ jobs:
           cmake --build build/installed
           build/installed/installed_consumer build/installed/consumer.itch.gz
 
+  # The package job's steps on the other platforms of the wheels: Linux aarch64 with GCC, macOS
+  # arm64 and x86-64 with Apple clang. Warnings fail the library build only with GCC.
+  other-platforms:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-24.04-arm, cc: gcc-13, cxx: g++-13, werror: "ON" }
+          - { os: macos-15, cc: cc, cxx: c++, werror: "OFF" }
+          - { os: macos-15-intel, cc: cc, cxx: c++, werror: "OFF" }
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake --preset portable -DITCHL3_WERROR=${{ matrix.werror }}
+      - run: cmake --build --preset portable --target itchl3_book itchl3_study
+      - run: cmake --install build/portable --prefix "$RUNNER_TEMP/prefix"
+      - name: exactly the libraries, their headers and the package files (D024)
+        run: |
+          sed "s|^$RUNNER_TEMP/prefix/||" build/portable/install_manifest.txt | sort > installed.txt
+          {
+            for h in arena book check completeness distance dump endian frame_reader gzip_reader \
+                     histogram json levels messages orders study; do
+              echo "include/itchl3/$h.hpp"
+            done
+            for f in libitchl3_book.a libitchl3_study.a itchl3/libz.a cmake/itchl3/itchl3Config.cmake \
+                     cmake/itchl3/itchl3ConfigVersion.cmake cmake/itchl3/itchl3Targets.cmake \
+                     cmake/itchl3/itchl3Targets-release.cmake; do
+              echo "lib/$f"
+            done
+          } | sort > expected.txt
+          diff expected.txt installed.txt
+      - name: a project that finds the installed package and decodes messages through it
+        run: |
+          cmake -S tests/consumer/installed -B build/installed -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/installed
+          build/installed/installed_consumer build/installed/consumer.itch.gz
+
   lint:
     runs-on: ubuntu-24.04
     steps:
