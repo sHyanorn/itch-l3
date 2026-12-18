@@ -1,0 +1,126 @@
+{
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "start_utc": "2026-12-18T09:09:11Z",
+ "argv": {
+  "itchl3": [
+   "$WORK/ext/bin/diff-itchl3",
+   "$WORK/final/12302019.NASDAQ_ITCH50.gz",
+   "--records",
+   "$WORK/runs/n1230/rc/tmph8a7nbmt/itchl3.rec",
+   "--report",
+   "$WORK/runs/n1230/rc/itchl3.json",
+   "--k3",
+   "$WORK/runs/n1230/rc/k3.txt",
+   "--market",
+   "Q"
+  ],
+  "groovg": [
+   "$WORK/ext/bin/diff-groovg",
+   "$WORK/final/12302019.NASDAQ_ITCH50.gz",
+   "--records",
+   "$WORK/runs/n1230/rc/tmph8a7nbmt/groovg.rec",
+   "--report",
+   "$WORK/runs/n1230/rc/groovg.json"
+  ],
+  "itchcpp": [
+   "$WORK/ext/bin/diff-itchcpp",
+   "$WORK/final/12302019.NASDAQ_ITCH50.gz",
+   "--records",
+   "$WORK/runs/n1230/rc/tmph8a7nbmt/itchcpp.rec",
+   "--report",
+   "$WORK/runs/n1230/rc/itchcpp.json"
+  ]
+ },
+ "end_utc": "2026-12-18T09:17:44Z",
+ "processes": {
+  "cmp": {
+   "exit": 0,
+   "peak_resident_bytes": 28934144,
+   "seconds": 513.136
+  },
+  "itchl3": {
+   "exit": 0,
+   "peak_resident_bytes": 606507008,
+   "seconds": 513.136
+  },
+  "itchcpp": {
+   "exit": 0,
+   "peak_resident_bytes": 316198912,
+   "seconds": 513.156
+  },
+  "groovg": {
+   "exit": 0,
+   "peak_resident_bytes": 1371643904,
+   "seconds": 513.182
+  }
+ },
+ "itchl3": {
+  "driver": "itchl3",
+  "frames": 268744780,
+  "end_frames": 0,
+  "order_messages": 263241937,
+  "records": 263241937,
+  "depth": true,
+  "planted": 0,
+  "ns": 512921417879,
+  "peak_resident_bytes": 606507008,
+  "refused": 0,
+  "waiting_k3": 0,
+  "ra_crossed": 0
+ },
+ "groovg": {
+  "driver": "groovg",
+  "frames": 268744780,
+  "end_frames": 0,
+  "order_messages": 263241937,
+  "records": 263241937,
+  "depth": true,
+  "planted": 0,
+  "ns": 513108583239,
+  "peak_resident_bytes": 1371643904,
+  "unknown": 0,
+  "malformed": 0,
+  "missing_ref": 0,
+  "dup_ref": 0,
+  "rejected": 0,
+  "clamped": 0
+ },
+ "itchcpp": {
+  "driver": "itchcpp",
+  "frames": 268744780,
+  "end_frames": 0,
+  "order_messages": 263241937,
+  "records": 263241937,
+  "depth": true,
+  "planted": 0,
+  "ns": 513108773159,
+  "peak_resident_bytes": 316198912,
+  "messages_processed": 268744780
+ },
+ "cmp_exit": 0,
+ "cmp": {
+  "streams": [
+   "itchl3",
+   "groovg",
+   "itchcpp"
+  ],
+  "valid": true,
+  "invalid": "",
+  "counts_checked": true,
+  "rows": 263241937,
+  "counts": [
+   263241937,
+   263241937,
+   263241937
+  ],
+  "by_class": {
+   "agree": 263241937,
+   "alone_itchl3": 0,
+   "alone_groovg": 0,
+   "alone_itchcpp": 0,
+   "all_differ": 0
+  },
+  "symbols": 8892,
+  "symbols_disagreeing": 0
+ }
+}
