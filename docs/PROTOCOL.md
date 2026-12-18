@@ -874,7 +874,7 @@ Outside it: README.md, BENCHMARKS.md, DECISIONS.md, TASKS.md, DATA.md and `bench
 ### 1.3 The machines
 
 - Both evaluation days are read in the container of the cloud session that runs version 4's runs, as the development files were; no pod is rented. Version 3 read the file of 2025-11-28 on rented pods for the sake of its timing runs, and version 4 has none. What protects its results, the tag before the fetch, the guard and the run log, holds the same in a container.
-- The container fetches each day itself, whole: the final file with `scripts/fetch.sh final`, and the file of 2025-11-28 with `scripts/fetch.sh held-out-v4`, which refuses to run from a tree that lacks the tag `protocol-v4` or is not clean. The file of 2025-11-28 is therefore first requested by version 4 after the tag, from a clean clone that contains it. Each day's SHA-256 must be the one DATA.md gives.
+- The container fetches each day itself, whole: the final file with `scripts/fetch.sh final`, and the file of 2025-11-28 with `scripts/fetch.sh held-out-v4`, which refuses to run from a tree that lacks the tag `protocol-v4` or is not clean. Version 3's target, `held-out-v3`, also refuses until the tree contains that tag. The file of 2025-11-28 is therefore first requested by version 4 after the tag, from a clean clone that contains it. Each day's SHA-256 must be the one DATA.md gives.
 - Nothing of either day passes from the container to another machine; what is committed holds counts, digests and logs only (DATA.md). Each day is deleted after its runs, with every row exported from it.
 
 ### 1.4 Which run counts

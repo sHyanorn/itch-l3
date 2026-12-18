@@ -78,10 +78,12 @@ class FetchHeldOutV3(unittest.TestCase):
     def git(self, *args):
         subprocess.run(["git", "-C", self.repo, *args], check=True, capture_output=True)
 
-    def fetch(self, done, status="200", tagged=True, mode=("held-out-v3",), ended="0"):
+    def fetch(self, done, status="200", tagged=True, mode=("held-out-v3",), ended="0", v4=True):
         """Runs the script; returns its exit status, the URLs it requested and what it left."""
         if tagged:
             self.git("tag", "--force", "protocol-v3")
+        if tagged and v4:
+            self.git("tag", "--force", "protocol-v4")
         with open(self.path("done"), "wb") as f:
             f.write(done)
         env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
@@ -116,7 +118,11 @@ class FetchHeldOutV3(unittest.TestCase):
         self.assertEqual((status, urls, left), (1, [], []))
 
     def test_version_4_requests_nothing_before_the_tag_protocol_v4(self):
-        status, urls, left = self.fetch(b"", mode=("held-out-v4",))
+        status, urls, left = self.fetch(b"", mode=("held-out-v4",), v4=False)
+        self.assertEqual((status, urls, left), (1, [], []))
+
+    def test_version_3s_target_requests_nothing_before_the_tag_protocol_v4(self):
+        status, urls, left = self.fetch(b"", v4=False)
         self.assertEqual((status, urls, left), (1, [], []))
 
     def test_version_4_requests_nothing_from_a_dirty_tree(self):

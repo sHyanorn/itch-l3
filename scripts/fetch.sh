@@ -6,7 +6,7 @@
 #        scripts/fetch.sh held-out-main (into $ITCH_HELD_OUT: 01302020.NASDAQ_ITCH50.gz; only after
 #                                        held-out-bx's size matched)
 #        scripts/fetch.sh held-out-v3   (into $ITCH_HELD_OUT_V3: S112825-v50.txt.gz; only from a
-#                                        tree that contains the tag protocol-v3)
+#                                        tree that contains the tags protocol-v3 and protocol-v4)
 #        scripts/fetch.sh held-out-v4   (into $ITCH_HELD_OUT_V4: S112825-v50.txt.gz as held-out-v3
 #                                        fetches it; only from a clean tree that contains the tag
 #                                        protocol-v4, PROTOCOL.md version 4, section 1.3)
@@ -102,6 +102,9 @@ case "${1:-}" in
       DIR=${ITCH_HELD_OUT_V3:?set ITCH_HELD_OUT_V3}
       git -C "$REPO" merge-base --is-ancestor protocol-v3 HEAD 2>/dev/null ||
         { echo "this tree lacks the tag protocol-v3; the held-out file of 2025-11-28 is not fetched before it" >&2; exit 1; }
+      # Version 3's reads of the file are done; until the tag protocol-v4, version 4 forbids any.
+      git -C "$REPO" merge-base --is-ancestor protocol-v4 HEAD 2>/dev/null ||
+        { echo "this tree lacks the tag protocol-v4; version 4 does not fetch the file of 2025-11-28 before it" >&2; exit 1; }
     else
       DIR=${ITCH_HELD_OUT_V4:?set ITCH_HELD_OUT_V4}
       git -C "$REPO" merge-base --is-ancestor protocol-v4 HEAD 2>/dev/null ||
