@@ -87,6 +87,23 @@ class Errors(unittest.TestCase):
         self.assertEqual(reader.advance(5), 0)
         self.assertEqual(list(reader), [])
 
+    def test_a_missing_file_raises_file_not_found_error(self):
+        path = os.path.join(self.dir.name, "missing.gz")
+        for call in (lambda: itchl3.Reader(path), lambda: itchl3.check(path, market="Q")):
+            with self.assertRaises(FileNotFoundError) as caught:
+                call()
+            self.assertEqual(caught.exception.filename, path)
+
+    def test_an_unreadable_file_raises_permission_error(self):
+        path = self.file(EVENT)
+        os.chmod(path, 0)
+        if os.access(path, os.R_OK):
+            self.skipTest("this user reads every file")
+        for call in (lambda: itchl3.Reader(path), lambda: itchl3.check(path, market="Q")):
+            with self.assertRaises(PermissionError) as caught:
+                call()
+            self.assertEqual(caught.exception.filename, path)
+
     def test_the_six_errors_are_runtime_errors(self):
         for name in ("FrameError", "TruncatedStream", "GzipError", "DataError", "CapacityError",
                      "InvariantError"):

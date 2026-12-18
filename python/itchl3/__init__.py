@@ -40,8 +40,13 @@ class Reader(_Reader):
 
     Reader(path, book=True) also applies every message to the books of all symbols, which
     best, depth, locate and symbol read. Iterating gives read()'s batches until the end of the
-    file. After an error or an interrupt, every later read or advance raises it again.
+    file. After an error or an interrupt, every later read or advance raises it again. A file
+    that cannot be opened raises the OSError of open(), such as FileNotFoundError.
     """
+
+    def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:
+        _open(path)
+        super().__init__(path, book=book)
 
     def read(self, n: int = 1_048_576) -> dict[str, dict[str, ndarray]]:
         """Decodes the next n messages, fewer only at the end of the file.
@@ -69,6 +74,14 @@ class Reader(_Reader):
 def check(path: str | PathLike[str], *, market: str) -> dict:
     """Reads the file once and returns the report of `itchl3 check` as a dict.
 
-    market is the file's own code in Operational Halt messages: 'Q' for Nasdaq, 'B' for BX.
+    market is the file's own code in Operational Halt messages: 'Q' for Nasdaq, 'B' for BX. A file
+    that cannot be opened raises the OSError of open(), such as FileNotFoundError.
     """
+    _open(path)
     return json.loads(_check(path, market=market))
+
+
+def _open(path: str | PathLike[str]) -> None:
+    """Raises open()'s OSError, with the path and the system's message, for a file that cannot be
+    opened, where the library raises RuntimeError."""
+    open(path, "rb").close()
