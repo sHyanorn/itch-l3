@@ -40,6 +40,8 @@ class InterruptsAndThreads(unittest.TestCase):
         payload = b"N" + struct.pack(">HH", 1, 0) + (1000).to_bytes(6, "big") + b"AAPL    A"
         frame = struct.pack(">H", len(payload)) + payload
         repeated(cls.messages, frame * ((1 << 20) // len(frame)), 8192)
+        cls.one_message = os.path.join(cls.dir.name, "one_message.gz")
+        repeated(cls.one_message, frame, 1)
 
     @classmethod
     def tearDownClass(cls):
@@ -49,14 +51,14 @@ class InterruptsAndThreads(unittest.TestCase):
         self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT,
                                                                     signal.default_int_handler))
 
-    def interrupted(self, call, during=None):
-        """Runs call and, after DELAY and during() in another thread, interrupts it; returns
+    def interrupted(self, call, during=None, delay=DELAY):
+        """Runs call and, after delay and during() in another thread, interrupts it; returns
         the seconds from the interrupt to KeyboardInterrupt.
         """
         sent, finished = [], threading.Event()
 
         def interrupt():
-            time.sleep(DELAY)
+            time.sleep(delay)
             if during:
                 during()
             if not finished.is_set():
@@ -77,7 +79,12 @@ class InterruptsAndThreads(unittest.TestCase):
         return caught - sent[0]
 
     def test_check(self):
-        self.assertLess(self.interrupted(lambda: itchl3.check(self.messages, market="Q")), LATENCY)
+        # check sets up its book before the first message, so the interrupt comes after the setup.
+        start = time.monotonic()
+        itchl3.check(self.one_message, market="Q")
+        setup = time.monotonic() - start
+        call = lambda: itchl3.check(self.messages, market="Q")
+        self.assertLess(self.interrupted(call, delay=setup + DELAY), LATENCY)
 
     def test_read(self):
         reader = itchl3.Reader(self.end_frames)
