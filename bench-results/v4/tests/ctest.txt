@@ -1,0 +1,569 @@
+Test project /home/user/work/itch-l3/build/native
+        Start   1: AllocationCounter.CountsEveryFormOfNew
+  1/282 Test   #1: AllocationCounter.CountsEveryFormOfNew ..........................................................................................   Passed    0.00 sec
+        Start   2: AllocationCounter.CountsTheCAllocationFunctions
+  2/282 Test   #2: AllocationCounter.CountsTheCAllocationFunctions .................................................................................   Passed    0.00 sec
+        Start   3: AllocationCounter.CountsContainerGrowth
+  3/282 Test   #3: AllocationCounter.CountsContainerGrowth .........................................................................................   Passed    0.00 sec
+        Start   4: AllocationCounter.CountsNothingWithoutAllocation
+  4/282 Test   #4: AllocationCounter.CountsNothingWithoutAllocation ................................................................................   Passed    0.00 sec
+        Start   5: Bench.TheSessionCrossesBlocksAndMeetsTheChecks
+  5/282 Test   #5: Bench.TheSessionCrossesBlocksAndMeetsTheChecks ..................................................................................   Passed    0.09 sec
+        Start   6: Bench.InflateReadsEveryByte
+  6/282 Test   #6: Bench.InflateReadsEveryByte .....................................................................................................   Passed    0.12 sec
+        Start   7: Bench.DecodeCountsEveryTypeAsCheckDoes
+  7/282 Test   #7: Bench.DecodeCountsEveryTypeAsCheckDoes ..........................................................................................   Passed    0.10 sec
+        Start   8: Bench.TheModesWithABookGiveCheckDigestsOnEveryStructureAndIndex
+  8/282 Test   #8: Bench.TheModesWithABookGiveCheckDigestsOnEveryStructureAndIndex .................................................................   Passed    0.89 sec
+        Start   9: Bench.LatencyTimesEveryMessageByType
+  9/282 Test   #9: Bench.LatencyTimesEveryMessageByType ............................................................................................   Passed    0.16 sec
+        Start  10: Bench.RefusesAMachineWithoutAnInvariantCounter
+ 10/282 Test  #10: Bench.RefusesAMachineWithoutAnInvariantCounter ..................................................................................   Passed    0.10 sec
+        Start  11: Bench.TheCommandWritesItsReport
+ 11/282 Test  #11: Bench.TheCommandWritesItsReport .................................................................................................   Passed    0.14 sec
+        Start  12: Bench.TheBookModeNeedsNoMarket
+ 12/282 Test  #12: Bench.TheBookModeNeedsNoMarket ..................................................................................................   Passed    0.15 sec
+        Start  13: Bench.ThePeakSizesThePool
+ 13/282 Test  #13: Bench.ThePeakSizesThePool .......................................................................................................   Passed    0.12 sec
+        Start  14: Bench.EveryCommandGivesAFullPoolOneStatus
+ 14/282 Test  #14: Bench.EveryCommandGivesAFullPoolOneStatus .......................................................................................   Passed    0.14 sec
+        Start  15: Bench.ThePeakOfPagesSizesThePagedIndex
+ 15/282 Test  #15: Bench.ThePeakOfPagesSizesThePagedIndex ..........................................................................................   Passed    0.28 sec
+        Start  16: Bench.IndexPagesSizesThePagedIndexOfCheckAndDump
+ 16/282 Test  #16: Bench.IndexPagesSizesThePagedIndexOfCheckAndDump ................................................................................   Passed    0.43 sec
+        Start  17: Bench.TheGuardRefusesTheFinalFile
+ 17/282 Test  #17: Bench.TheGuardRefusesTheFinalFile ...............................................................................................   Passed    0.13 sec
+        Start  18: BenchArithmetic.RoundsDown
+ 18/282 Test  #18: BenchArithmetic.RoundsDown ......................................................................................................   Passed    0.00 sec
+        Start  19: BenchUsage.RejectsBadArguments
+ 19/282 Test  #19: BenchUsage.RejectsBadArguments ..................................................................................................   Passed    0.00 sec
+        Start  20: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 20/282 Test  #20: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ....................................   Passed    0.01 sec
+        Start  21: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 21/282 Test  #21: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ........................   Passed    0.01 sec
+        Start  22: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 22/282 Test  #22: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .................................   Passed    0.01 sec
+        Start  23: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 23/282 Test  #23: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ........................................   Passed    0.01 sec
+        Start  24: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 24/282 Test  #24: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ....................   Passed    0.01 sec
+        Start  25: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 25/282 Test  #25: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...........   Passed    0.01 sec
+        Start  26: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 26/282 Test  #26: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...................................   Passed    0.01 sec
+        Start  27: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 27/282 Test  #27: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ..............................   Passed    0.01 sec
+        Start  28: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 28/282 Test  #28: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...................   Passed    0.01 sec
+        Start  29: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 29/282 Test  #29: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...................   Passed    0.01 sec
+        Start  30: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 30/282 Test  #30: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .......................   Passed    0.01 sec
+        Start  31: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 31/282 Test  #31: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .....................................   Passed    0.01 sec
+        Start  32: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 32/282 Test  #32: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...................   Passed    0.01 sec
+        Start  33: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 33/282 Test  #33: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .................   Passed    0.01 sec
+        Start  34: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 34/282 Test  #34: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .........................   Passed    0.02 sec
+        Start  35: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 35/282 Test  #35: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ....................................   Passed    0.01 sec
+        Start  36: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+ 36/282 Test  #36: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ............................   Passed    0.01 sec
+        Start  37: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 37/282 Test  #37: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .................................   Passed    0.01 sec
+        Start  38: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 38/282 Test  #38: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .....................   Passed    0.01 sec
+        Start  39: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 39/282 Test  #39: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ..............................   Passed    0.01 sec
+        Start  40: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 40/282 Test  #40: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .....................................   Passed    0.01 sec
+        Start  41: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 41/282 Test  #41: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .................   Passed    0.01 sec
+        Start  42: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 42/282 Test  #42: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ........   Passed    0.01 sec
+        Start  43: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 43/282 Test  #43: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ................................   Passed    0.01 sec
+        Start  44: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 44/282 Test  #44: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ...........................   Passed    0.01 sec
+        Start  45: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 45/282 Test  #45: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ................   Passed    0.01 sec
+        Start  46: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 46/282 Test  #46: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ................   Passed    0.01 sec
+        Start  47: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 47/282 Test  #47: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ....................   Passed    0.01 sec
+        Start  48: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 48/282 Test  #48: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ..................................   Passed    0.01 sec
+        Start  49: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 49/282 Test  #49: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ................   Passed    0.01 sec
+        Start  50: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 50/282 Test  #50: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ..............   Passed    0.01 sec
+        Start  51: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 51/282 Test  #51: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ......................   Passed    0.01 sec
+        Start  52: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 52/282 Test  #52: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .................................   Passed    0.01 sec
+        Start  53: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+ 53/282 Test  #53: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .........................   Passed    0.01 sec
+        Start  54: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 54/282 Test  #54: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ..................................   Passed    0.01 sec
+        Start  55: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 55/282 Test  #55: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ......................   Passed    0.01 sec
+        Start  56: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 56/282 Test  #56: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ...............................   Passed    0.01 sec
+        Start  57: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 57/282 Test  #57: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ......................................   Passed    0.01 sec
+        Start  58: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 58/282 Test  #58: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ..................   Passed    0.01 sec
+        Start  59: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 59/282 Test  #59: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .........   Passed    0.02 sec
+        Start  60: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 60/282 Test  #60: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .................................   Passed    0.01 sec
+        Start  61: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 61/282 Test  #61: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ............................   Passed    0.01 sec
+        Start  62: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 62/282 Test  #62: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .................   Passed    0.01 sec
+        Start  63: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 63/282 Test  #63: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .................   Passed    0.01 sec
+        Start  64: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 64/282 Test  #64: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .....................   Passed    0.01 sec
+        Start  65: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 65/282 Test  #65: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ...................................   Passed    0.01 sec
+        Start  66: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 66/282 Test  #66: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .................   Passed    0.01 sec
+        Start  67: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 67/282 Test  #67: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ...............   Passed    0.01 sec
+        Start  68: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 68/282 Test  #68: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .......................   Passed    0.03 sec
+        Start  69: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 69/282 Test  #69: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ..................................   Passed    0.01 sec
+        Start  70: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+ 70/282 Test  #70: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ..........................   Passed    0.01 sec
+        Start  71: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 71/282 Test  #71: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ...............................   Passed    0.01 sec
+        Start  72: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 72/282 Test  #72: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ...................   Passed    0.01 sec
+        Start  73: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 73/282 Test  #73: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ............................   Passed    0.01 sec
+        Start  74: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 74/282 Test  #74: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ...................................   Passed    0.01 sec
+        Start  75: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 75/282 Test  #75: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ...............   Passed    0.01 sec
+        Start  76: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 76/282 Test  #76: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ......   Passed    0.31 sec
+        Start  77: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 77/282 Test  #77: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..............................   Passed    0.01 sec
+        Start  78: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 78/282 Test  #78: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> .........................   Passed    0.01 sec
+        Start  79: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 79/282 Test  #79: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..............   Passed    0.01 sec
+        Start  80: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 80/282 Test  #80: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..............   Passed    0.01 sec
+        Start  81: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 81/282 Test  #81: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..................   Passed    0.01 sec
+        Start  82: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 82/282 Test  #82: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ................................   Passed    0.01 sec
+        Start  83: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 83/282 Test  #83: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..............   Passed    0.01 sec
+        Start  84: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 84/282 Test  #84: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ............   Passed    0.01 sec
+        Start  85: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 85/282 Test  #85: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ....................   Passed    0.02 sec
+        Start  86: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 86/282 Test  #86: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ...............................   Passed    0.01 sec
+        Start  87: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+ 87/282 Test  #87: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> .......................   Passed    0.01 sec
+        Start  88: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 88/282 Test  #88: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ............................   Passed    0.01 sec
+        Start  89: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 89/282 Test  #89: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ................   Passed    0.01 sec
+        Start  90: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 90/282 Test  #90: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> .........................   Passed    0.01 sec
+        Start  91: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 91/282 Test  #91: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ................................   Passed    0.01 sec
+        Start  92: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 92/282 Test  #92: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ............   Passed    0.01 sec
+        Start  93: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 93/282 Test  #93: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...   Passed    0.27 sec
+        Start  94: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 94/282 Test  #94: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...........................   Passed    0.01 sec
+        Start  95: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 95/282 Test  #95: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ......................   Passed    0.01 sec
+        Start  96: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 96/282 Test  #96: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...........   Passed    0.01 sec
+        Start  97: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 97/282 Test  #97: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...........   Passed    0.01 sec
+        Start  98: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 98/282 Test  #98: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...............   Passed    0.01 sec
+        Start  99: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+ 99/282 Test  #99: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> .............................   Passed    0.01 sec
+        Start 100: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+100/282 Test #100: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...........   Passed    0.01 sec
+        Start 101: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+101/282 Test #101: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> .........   Passed    0.01 sec
+        Start 102: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+102/282 Test #102: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> .................   Passed    0.02 sec
+        Start 103: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+103/282 Test #103: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ............................   Passed    0.01 sec
+        Start 104: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+104/282 Test #104: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ....................   Passed    0.01 sec
+        Start 105: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+105/282 Test #105: BookRules.AddJoinsTheTailOfItsQueue<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .............................   Passed    0.01 sec
+        Start 106: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+106/282 Test #106: BookRules.PartialExecutionAndCancelKeepThePlace<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .................   Passed    0.01 sec
+        Start 107: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+107/282 Test #107: BookRules.AnOrderAtZeroSharesIsRemoved<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ..........................   Passed    0.02 sec
+        Start 108: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+108/282 Test #108: BookRules.DeleteRemovesTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .................................   Passed    0.01 sec
+        Start 109: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+109/282 Test #109: BookRules.ReplaceMovesToTheTailUnderTheNewReference<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .............   Passed    0.02 sec
+        Start 110: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+110/282 Test #110: BookRules.AReplaceProbesTheIndexAgainAfterErasingTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ....   Passed    0.24 sec
+        Start 111: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+111/282 Test #111: BookRules.TradeMessagesChangeNothing<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ............................   Passed    0.01 sec
+        Start 112: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+112/282 Test #112: BookRules.A1FailuresLeaveTheBookUnchanged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .......................   Passed    0.01 sec
+        Start 113: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+113/282 Test #113: BookRules.A2ClassifiesExecutionsAwayFromTheBestPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ............   Passed    0.01 sec
+        Start 114: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+114/282 Test #114: BookRules.OperationalHaltCountsOnlyForTheFilesMarket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ............   Passed    0.01 sec
+        Start 115: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+115/282 Test #115: BookRules.ExecutionsWithPriceAreCountedNotJudged<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ................   Passed    0.01 sec
+        Start 116: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+116/282 Test #116: BookRules.AnInvalidSideStopsTheRun<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ..............................   Passed    0.01 sec
+        Start 117: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+117/282 Test #117: BookRules.AFullPoolStopsTheRunAndLeavesTheBooksWhole<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ............   Passed    0.01 sec
+        Start 118: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+118/282 Test #118: BookRules.AFullLevelArenaStopsTheRunAndRollsTheAddBack<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ..........   Passed    0.01 sec
+        Start 119: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+119/282 Test #119: BookRules.ADigestCanBeTakenAfterItsSystemEvent<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ..................   Passed    0.03 sec
+        Start 120: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+120/282 Test #120: BookRules.BestAndDepthReadTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .............................   Passed    0.01 sec
+        Start 121: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+121/282 Test #121: BookRules.TheSymbolTableFollowsTheDirectory<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .....................   Passed    0.02 sec
+        Start 122: PagedIndex.AFullIndexStopsTheRunAndLeavesTheBooksWhole
+122/282 Test #122: PagedIndex.AFullIndexStopsTheRunAndLeavesTheBooksWhole ..........................................................................   Passed    0.01 sec
+        Start 123: BookOwnership.ABookCannotBeMovedOrCopied
+123/282 Test #123: BookOwnership.ABookCannotBeMovedOrCopied ........................................................................................   Passed    0.00 sec
+        Start 124: ArrayWindow.FollowsTheMarketAwayFromAStubQuote
+124/282 Test #124: ArrayWindow.FollowsTheMarketAwayFromAStubQuote ..................................................................................   Passed    0.01 sec
+        Start 125: Check.AWholeSessionMeetsEveryCheck
+125/282 Test #125: Check.AWholeSessionMeetsEveryCheck ..............................................................................................   Passed    0.01 sec
+        Start 126: Check.ReportsAMissingEndFrameWithoutFailing
+126/282 Test #126: Check.ReportsAMissingEndFrameWithoutFailing .....................................................................................   Passed    0.01 sec
+        Start 127: Check.CountsFramesAfterTheEndFrame
+127/282 Test #127: Check.CountsFramesAfterTheEndFrame ..............................................................................................   Passed    0.02 sec
+        Start 128: Check.C3NeedsEachDailyEventOnceInOrder
+128/282 Test #128: Check.C3NeedsEachDailyEventOnceInOrder ..........................................................................................   Passed    0.06 sec
+        Start 129: Check.C5NeedsADirectoryMessageBeforeALocate
+129/282 Test #129: Check.C5NeedsADirectoryMessageBeforeALocate .....................................................................................   Passed    0.01 sec
+        Start 130: Check.C6CountsDecreasingTimestamps
+130/282 Test #130: Check.C6CountsDecreasingTimestamps ..............................................................................................   Passed    0.01 sec
+        Start 131: Check.C1StopsTheRunAtTheFirstBadFrame
+131/282 Test #131: Check.C1StopsTheRunAtTheFirstBadFrame ...........................................................................................   Passed    0.01 sec
+        Start 132: Check.CountsADirectListingWithNoEffectOnTheBook
+132/282 Test #132: Check.CountsADirectListingWithNoEffectOnTheBook .................................................................................   Passed    0.03 sec
+        Start 133: Check.C1RejectsAWrongLength
+133/282 Test #133: Check.C1RejectsAWrongLength .....................................................................................................   Passed    0.02 sec
+        Start 134: Check.C2FailsOnAStreamEndingInsideAFrame
+134/282 Test #134: Check.C2FailsOnAStreamEndingInsideAFrame ........................................................................................   Passed    0.01 sec
+        Start 135: Check.C2FailsOnAnEmptyFile
+135/282 Test #135: Check.C2FailsOnAnEmptyFile ......................................................................................................   Passed    0.02 sec
+        Start 136: Check.C1IsCheckedOnTheBytesBeforeADamagedTrailer
+136/282 Test #136: Check.C1IsCheckedOnTheBytesBeforeADamagedTrailer ................................................................................   Passed    0.02 sec
+        Start 137: Check.C2FailsOnADamagedMember
+137/282 Test #137: Check.C2FailsOnADamagedMember ...................................................................................................   Passed    0.02 sec
+        Start 138: Check.C2FailsOnAReadError
+138/282 Test #138: Check.C2FailsOnAReadError .......................................................................................................   Passed    0.01 sec
+        Start 139: Check.TheExitStatusSaysWhetherCompletenessIsMet
+139/282 Test #139: Check.TheExitStatusSaysWhetherCompletenessIsMet .................................................................................   Passed    0.04 sec
+        Start 140: Ranking.FollowsProtocolSection53
+140/282 Test #140: Ranking.FollowsProtocolSection53 ................................................................................................   Passed    0.00 sec
+        Start 141: Ranking.BreaksTiesByTheLowerLocate
+141/282 Test #141: Ranking.BreaksTiesByTheLowerLocate ..............................................................................................   Passed    0.01 sec
+        Start 142: ReadFrame.DecodesEachFrameOnceForChecksStudyAndCaller
+142/282 Test #142: ReadFrame.DecodesEachFrameOnceForChecksStudyAndCaller ...........................................................................   Passed    0.01 sec
+        Start 143: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+143/282 Test #143: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ........................   Passed    0.01 sec
+        Start 144: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+144/282 Test #144: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ......................   Passed    0.01 sec
+        Start 145: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+145/282 Test #145: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ........   Passed    0.01 sec
+        Start 146: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+146/282 Test #146: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ..................   Passed    0.01 sec
+        Start 147: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+147/282 Test #147: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...............................   Passed    0.01 sec
+        Start 148: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+148/282 Test #148: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .....................   Passed    0.01 sec
+        Start 149: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+149/282 Test #149: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ...................   Passed    0.01 sec
+        Start 150: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+150/282 Test #150: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> .....   Passed    0.01 sec
+        Start 151: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+151/282 Test #151: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ...............   Passed    0.01 sec
+        Start 152: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+152/282 Test #152: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ............................   Passed    0.01 sec
+        Start 153: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+153/282 Test #153: Distance.AddsCountTheLevelsBetterThanTheirPrice<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ......................   Passed    0.01 sec
+        Start 154: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+154/282 Test #154: Distance.RemovalsCountTheLevelsBetterThanTheOrder<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ....................   Passed    0.01 sec
+        Start 155: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+155/282 Test #155: Distance.AReplaceCountsBothHalvesAndTheNewOneWithoutTheOriginal<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ......   Passed    0.01 sec
+        Start 156: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+156/282 Test #156: Distance.DistancesOf64LevelsAndMoreShareTheLastBucket<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ................   Passed    0.01 sec
+        Start 157: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+157/282 Test #157: Distance.MessagesThatFailA1AreNotCounted<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .............................   Passed    0.01 sec
+        Start 158: Dump.WritesOneRowAfterEachBookMessageOfTheSymbol
+158/282 Test #158: Dump.WritesOneRowAfterEachBookMessageOfTheSymbol ................................................................................   Passed    0.01 sec
+        Start 159: Dump.FlagsAnExecutionThatFailedA2OnACrossedBook
+159/282 Test #159: Dump.FlagsAnExecutionThatFailedA2OnACrossedBook .................................................................................   Passed    0.02 sec
+        Start 160: Dump.MarksTheA1KindOfEachRow
+160/282 Test #160: Dump.MarksTheA1KindOfEachRow ....................................................................................................   Passed    0.01 sec
+        Start 161: Dump.StopsWritingALocateAnnouncedAgainForAnotherSymbol
+161/282 Test #161: Dump.StopsWritingALocateAnnouncedAgainForAnotherSymbol ..........................................................................   Passed    0.01 sec
+        Start 162: Dump.ReportsASymbolNeverAnnounced
+162/282 Test #162: Dump.ReportsASymbolNeverAnnounced ...............................................................................................   Passed    0.01 sec
+        Start 163: Endian.ReadsBigEndianAtEveryAlignment
+163/282 Test #163: Endian.ReadsBigEndianAtEveryAlignment ...........................................................................................   Passed    0.00 sec
+        Start 164: Endian.ReadsSixByteTimestamp
+164/282 Test #164: Endian.ReadsSixByteTimestamp ....................................................................................................   Passed    0.00 sec
+        Start 165: FrameReader.CarriesFramesAcrossEveryBlockBoundary
+165/282 Test #165: FrameReader.CarriesFramesAcrossEveryBlockBoundary ...............................................................................   Passed    0.00 sec
+        Start 166: FrameReader.FillThenParseGivesWhatNextBlockGives
+166/282 Test #166: FrameReader.FillThenParseGivesWhatNextBlockGives ................................................................................   Passed    0.00 sec
+        Start 167: FrameReader.ReportsAStreamEndingInsideAFrame
+167/282 Test #167: FrameReader.ReportsAStreamEndingInsideAFrame ....................................................................................   Passed    0.00 sec
+        Start 168: FrameParser.GivesTheFramesOfThePullReaderHoweverTheBytesArrive
+168/282 Test #168: FrameParser.GivesTheFramesOfThePullReaderHoweverTheBytesArrive ..................................................................   Passed    0.00 sec
+        Start 169: Framing.CarriesFramesOfTheLongestLength
+169/282 Test #169: Framing.CarriesFramesOfTheLongestLength .........................................................................................   Passed    0.00 sec
+        Start 170: GzipReader.ReadsEveryMemberWithFramesSplitAnywhere
+170/282 Test #170: GzipReader.ReadsEveryMemberWithFramesSplitAnywhere ..............................................................................   Passed    0.02 sec
+        Start 171: GzipReader.RejectsADamagedTrailer
+171/282 Test #171: GzipReader.RejectsADamagedTrailer ...............................................................................................   Passed    0.00 sec
+        Start 172: GzipReader.RejectsATruncatedFile
+172/282 Test #172: GzipReader.RejectsATruncatedFile ................................................................................................   Passed    0.00 sec
+        Start 173: GzipReader.RejectsBytesAfterTheLastMember
+173/282 Test #173: GzipReader.RejectsBytesAfterTheLastMember .......................................................................................   Passed    0.00 sec
+        Start 174: GzipReader.ReadsAnEmptyFileAsAnEmptyStream
+174/282 Test #174: GzipReader.ReadsAnEmptyFileAsAnEmptyStream ......................................................................................   Passed    0.00 sec
+        Start 175: Guard.RecognisesTheFileBySizeOrFirstMib
+175/282 Test #175: Guard.RecognisesTheFileBySizeOrFirstMib .........................................................................................   Passed    0.11 sec
+        Start 176: Guard.RefusesACopyOfAnotherSizeWithTheSameFirstMib
+176/282 Test #176: Guard.RefusesACopyOfAnotherSizeWithTheSameFirstMib ..............................................................................   Passed    0.13 sec
+        Start 177: Guard.RefusesTheFinalFileWithoutTheTagOrFromADirtyTree
+177/282 Test #177: Guard.RefusesTheFinalFileWithoutTheTagOrFromADirtyTree ..........................................................................   Passed    0.11 sec
+        Start 178: Guard.CommandsRefuseBeforeWritingAnything
+178/282 Test #178: Guard.CommandsRefuseBeforeWritingAnything .......................................................................................   Passed    0.12 sec
+        Start 179: Guard.CheckOnTheFinalFileNeedsAnOutputFile
+179/282 Test #179: Guard.CheckOnTheFinalFileNeedsAnOutputFile ......................................................................................   Passed    0.11 sec
+        Start 180: HeldOut.NamesTheTwoFilesOf20200130
+180/282 Test #180: HeldOut.NamesTheTwoFilesOf20200130 ..............................................................................................   Passed    0.00 sec
+        Start 181: HeldOut.RefusedBeforeTheTagProtocolV2
+181/282 Test #181: HeldOut.RefusedBeforeTheTagProtocolV2 ...........................................................................................   Passed    0.01 sec
+        Start 182: EvaluationV4.NamesTheTwoDays
+182/282 Test #182: EvaluationV4.NamesTheTwoDays ....................................................................................................   Passed    0.00 sec
+        Start 183: EvaluationV4.EitherDayIsRefusedBeforeTheTagProtocolV4
+183/282 Test #183: EvaluationV4.EitherDayIsRefusedBeforeTheTagProtocolV4 ...........................................................................   Passed    0.02 sec
+        Start 184: HeldOutV3.NamesTheFileOf20251128
+184/282 Test #184: HeldOutV3.NamesTheFileOf20251128 ................................................................................................   Passed    0.00 sec
+        Start 185: HeldOutV3.AFileOfItsSizeIsRefusedBeforeTheTagProtocolV3
+185/282 Test #185: HeldOutV3.AFileOfItsSizeIsRefusedBeforeTheTagProtocolV3 .........................................................................   Passed    0.01 sec
+        Start 186: HeldOutV3.AFileOfItsNameIsRefusedThenLoggedInItsOwnRunLog
+186/282 Test #186: HeldOutV3.AFileOfItsNameIsRefusedThenLoggedInItsOwnRunLog .......................................................................   Passed    0.03 sec
+        Start 187: RunLog.ARunOnAHeldOutFileWritesTheHeldOutLog
+187/282 Test #187: RunLog.ARunOnAHeldOutFileWritesTheHeldOutLog ....................................................................................   Passed    0.02 sec
+        Start 188: RunLog.ARunOnTheFinalFileWritesStartAndEndLines
+188/282 Test #188: RunLog.ARunOnTheFinalFileWritesStartAndEndLines .................................................................................   Passed    0.41 sec
+        Start 189: RunLog.AnOutputThatCannotBeHashedStillGetsAnEndLine
+189/282 Test #189: RunLog.AnOutputThatCannotBeHashedStillGetsAnEndLine .............................................................................   Passed    0.11 sec
+        Start 190: RunLog.OtherFilesAreNotLogged
+190/282 Test #190: RunLog.OtherFilesAreNotLogged ...................................................................................................   Passed    0.12 sec
+        Start 191: Inflate.WritesTheDecompressedStream
+191/282 Test #191: Inflate.WritesTheDecompressedStream .............................................................................................   Passed    0.01 sec
+        Start 192: Inflate.DropOLeavesOutTheFramesOfTypeO
+192/282 Test #192: Inflate.DropOLeavesOutTheFramesOfTypeO ..........................................................................................   Passed    0.02 sec
+        Start 193: Inflate.DropOStopsOnATruncatedStream
+193/282 Test #193: Inflate.DropOStopsOnATruncatedStream ............................................................................................   Passed    0.01 sec
+        Start 194: App.TheNasdaqDateNameGivesMarketQ
+194/282 Test #194: App.TheNasdaqDateNameGivesMarketQ ...............................................................................................   Passed    0.07 sec
+        Start 195: App.RejectsBadUsage
+195/282 Test #195: App.RejectsBadUsage .............................................................................................................   Passed    0.00 sec
+        Start 196: CycleHistogram.KeepsValuesBelow128Exactly
+196/282 Test #196: CycleHistogram.KeepsValuesBelow128Exactly .......................................................................................   Passed    0.00 sec
+        Start 197: CycleHistogram.BucketsAreContiguousAndAtMostAOneIn128ShareOfTheirLowerBound
+197/282 Test #197: CycleHistogram.BucketsAreContiguousAndAtMostAOneIn128ShareOfTheirLowerBound .....................................................   Passed    0.00 sec
+        Start 198: CycleHistogram.GivesPercentilesAsBucketLowerBounds
+198/282 Test #198: CycleHistogram.GivesPercentilesAsBucketLowerBounds ..............................................................................   Passed    0.00 sec
+        Start 199: CycleHistogram.KeepsTheMaximumExactly
+199/282 Test #199: CycleHistogram.KeepsTheMaximumExactly ...........................................................................................   Passed    0.00 sec
+        Start 200: CycleHistogram.IsEmptyAtFirst
+200/282 Test #200: CycleHistogram.IsEmptyAtFirst ...................................................................................................   Passed    0.00 sec
+        Start 201: Json.EscapesQuotesAndBackslashes
+201/282 Test #201: Json.EscapesQuotesAndBackslashes ................................................................................................   Passed    0.00 sec
+        Start 202: Json.EscapesControlCharacters
+202/282 Test #202: Json.EscapesControlCharacters ...................................................................................................   Passed    0.00 sec
+        Start 203: Json.PassesNonAsciiUtf8Through
+203/282 Test #203: Json.PassesNonAsciiUtf8Through ..................................................................................................   Passed    0.00 sec
+        Start 204: Json.ReplacesBytesThatAreNotUtf8
+204/282 Test #204: Json.ReplacesBytesThatAreNotUtf8 ................................................................................................   Passed    0.00 sec
+        Start 205: Json.WritesNestedContainers
+205/282 Test #205: Json.WritesNestedContainers .....................................................................................................   Passed    0.00 sec
+        Start 206: Golden.SystemEvent
+206/282 Test #206: Golden.SystemEvent ..............................................................................................................   Passed    0.00 sec
+        Start 207: Golden.StockDirectory
+207/282 Test #207: Golden.StockDirectory ...........................................................................................................   Passed    0.00 sec
+        Start 208: Golden.StockTradingAction
+208/282 Test #208: Golden.StockTradingAction .......................................................................................................   Passed    0.00 sec
+        Start 209: Golden.RegShoRestriction
+209/282 Test #209: Golden.RegShoRestriction ........................................................................................................   Passed    0.00 sec
+        Start 210: Golden.MarketParticipantPosition
+210/282 Test #210: Golden.MarketParticipantPosition ................................................................................................   Passed    0.00 sec
+        Start 211: Golden.MwcbDeclineLevel
+211/282 Test #211: Golden.MwcbDeclineLevel .........................................................................................................   Passed    0.00 sec
+        Start 212: Golden.MwcbStatus
+212/282 Test #212: Golden.MwcbStatus ...............................................................................................................   Passed    0.00 sec
+        Start 213: Golden.IpoQuotingPeriodUpdate
+213/282 Test #213: Golden.IpoQuotingPeriodUpdate ...................................................................................................   Passed    0.00 sec
+        Start 214: Golden.LuldAuctionCollar
+214/282 Test #214: Golden.LuldAuctionCollar ........................................................................................................   Passed    0.00 sec
+        Start 215: Golden.OperationalHalt
+215/282 Test #215: Golden.OperationalHalt ..........................................................................................................   Passed    0.00 sec
+        Start 216: Golden.AddOrder
+216/282 Test #216: Golden.AddOrder .................................................................................................................   Passed    0.00 sec
+        Start 217: Golden.AddOrderMpid
+217/282 Test #217: Golden.AddOrderMpid .............................................................................................................   Passed    0.00 sec
+        Start 218: Golden.OrderExecuted
+218/282 Test #218: Golden.OrderExecuted ............................................................................................................   Passed    0.00 sec
+        Start 219: Golden.OrderExecutedWithPrice
+219/282 Test #219: Golden.OrderExecutedWithPrice ...................................................................................................   Passed    0.00 sec
+        Start 220: Golden.OrderCancel
+220/282 Test #220: Golden.OrderCancel ..............................................................................................................   Passed    0.00 sec
+        Start 221: Golden.OrderDelete
+221/282 Test #221: Golden.OrderDelete ..............................................................................................................   Passed    0.00 sec
+        Start 222: Golden.OrderReplace
+222/282 Test #222: Golden.OrderReplace .............................................................................................................   Passed    0.00 sec
+        Start 223: Golden.Trade
+223/282 Test #223: Golden.Trade ....................................................................................................................   Passed    0.00 sec
+        Start 224: Golden.CrossTrade
+224/282 Test #224: Golden.CrossTrade ...............................................................................................................   Passed    0.00 sec
+        Start 225: Golden.BrokenTrade
+225/282 Test #225: Golden.BrokenTrade ..............................................................................................................   Passed    0.00 sec
+        Start 226: Golden.Noii
+226/282 Test #226: Golden.Noii .....................................................................................................................   Passed    0.00 sec
+        Start 227: Golden.RetailInterest
+227/282 Test #227: Golden.RetailInterest ...........................................................................................................   Passed    0.00 sec
+        Start 228: Golden.NoiiWithTheValuesAddedSince2018
+228/282 Test #228: Golden.NoiiWithTheValuesAddedSince2018 ..........................................................................................   Passed    0.00 sec
+        Start 229: Golden.DirectListingCapitalRaise
+229/282 Test #229: Golden.DirectListingCapitalRaise ................................................................................................   Passed    0.00 sec
+        Start 230: LengthTable.HasExactlyTheTypesOfSpecSection4
+230/282 Test #230: LengthTable.HasExactlyTheTypesOfSpecSection4 ....................................................................................   Passed    0.00 sec
+        Start 231: Dispatch.RejectsUnknownTypeAndWrongLength
+231/282 Test #231: Dispatch.RejectsUnknownTypeAndWrongLength .......................................................................................   Passed    0.00 sec
+        Start 232: Dispatch.RejectsAnEmptyPayloadWithoutReadingIt
+232/282 Test #232: Dispatch.RejectsAnEmptyPayloadWithoutReadingIt ..................................................................................   Passed    0.00 sec
+        Start 233: FuzzDictionary.HasEveryTypeWithItsLength
+233/282 Test #233: FuzzDictionary.HasEveryTypeWithItsLength ........................................................................................   Passed    0.00 sec
+        Start 234: OrderPool.ReusesFreedSlotsAndStopsWhenFull
+234/282 Test #234: OrderPool.ReusesFreedSlotsAndStopsWhenFull ......................................................................................   Passed    0.00 sec
+        Start 235: OrderIndex.MatchesAHashMapUnderRandomInsertsAndErases
+235/282 Test #235: OrderIndex.MatchesAHashMapUnderRandomInsertsAndErases ...........................................................................   Passed    0.12 sec
+        Start 236: OrderIndex.StopsAtSevenEighthsFull
+236/282 Test #236: OrderIndex.StopsAtSevenEighthsFull ..............................................................................................   Passed    0.00 sec
+        Start 237: PagedOrderIndex.MatchesAHashMapOnRisingReferences
+237/282 Test #237: PagedOrderIndex.MatchesAHashMapOnRisingReferences ...............................................................................   Passed    0.07 sec
+        Start 238: PagedOrderIndex.MatchesAHashMapOnScatteredReferences
+238/282 Test #238: PagedOrderIndex.MatchesAHashMapOnScatteredReferences ............................................................................   Passed    2.09 sec
+        Start 239: PagedOrderIndex.RefusesAReferenceAtTheCapOrWithNoFreePage
+239/282 Test #239: PagedOrderIndex.RefusesAReferenceAtTheCapOrWithNoFreePage .......................................................................   Passed    0.00 sec
+        Start 240: HugeMemory.IsAlignedWholeAndZero
+240/282 Test #240: HugeMemory.IsAlignedWholeAndZero ................................................................................................   Passed    0.00 sec
+        Start 241: HugeMemory.PoolAndIndexTakeNoFaultAfterConstruction
+241/282 Test #241: HugeMemory.PoolAndIndexTakeNoFaultAfterConstruction .............................................................................   Passed    0.00 sec
+        Start 242: Arena.TouchesWhatItIsAskedTo
+242/282 Test #242: Arena.TouchesWhatItIsAskedTo ....................................................................................................   Passed    0.01 sec
+        Start 243: Arena.ReusesBlocksBySizeAndStopsWhenFull
+243/282 Test #243: Arena.ReusesBlocksBySizeAndStopsWhenFull ........................................................................................   Passed    0.00 sec
+        Start 244: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::BidSide>>
+244/282 Test #244: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::BidSide>> ..................................   Passed    0.02 sec
+        Start 245: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::BidSide>>
+245/282 Test #245: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::BidSide>> ................................   Passed    0.00 sec
+        Start 246: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::AskSide>>
+246/282 Test #246: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::AskSide>> ..................................   Passed    0.02 sec
+        Start 247: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::AskSide>>
+247/282 Test #247: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::MapLevels,itchl3::AskSide>> ................................   Passed    0.00 sec
+        Start 248: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::BidSide>>
+248/282 Test #248: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::BidSide>> ...............................   Passed    0.02 sec
+        Start 249: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::BidSide>>
+249/282 Test #249: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::BidSide>> .............................   Passed    0.00 sec
+        Start 250: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::AskSide>>
+250/282 Test #250: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::AskSide>> ...............................   Passed    0.02 sec
+        Start 251: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::AskSide>>
+251/282 Test #251: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::SortedLevels,itchl3::AskSide>> .............................   Passed    0.00 sec
+        Start 252: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::BidSide>>
+252/282 Test #252: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::BidSide>> ................................   Passed    0.02 sec
+        Start 253: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::BidSide>>
+253/282 Test #253: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::BidSide>> ..............................   Passed    0.00 sec
+        Start 254: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::AskSide>>
+254/282 Test #254: LevelsTest.MatchesAnOrderedMap<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::AskSide>> ................................   Passed    0.02 sec
+        Start 255: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::AskSide>>
+255/282 Test #255: LevelsTest.ForEachStopsWhenAsked<(anonymous namespace)::Pick<itchl3::ArrayLevels,itchl3::AskSide>> ..............................   Passed    0.00 sec
+        Start 256: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+256/282 Test #256: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> .........................................   Passed    1.59 sec
+        Start 257: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+257/282 Test #257: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ..............................   Passed    0.29 sec
+        Start 258: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+258/282 Test #258: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ......................................   Passed    1.54 sec
+        Start 259: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+259/282 Test #259: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ...........................   Passed    0.17 sec
+        Start 260: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+260/282 Test #260: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .......................................   Passed    1.70 sec
+        Start 261: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+261/282 Test #261: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> ............................   Passed    0.18 sec
+        Start 262: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+262/282 Test #262: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ....................................   Passed    1.74 sec
+        Start 263: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+263/282 Test #263: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> .........................   Passed    0.21 sec
+        Start 264: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+264/282 Test #264: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> .................................   Passed    1.51 sec
+        Start 265: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+265/282 Test #265: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ......................   Passed    0.17 sec
+        Start 266: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+266/282 Test #266: Property.BooksMatchAPlainModel<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ..................................   Passed    1.61 sec
+        Start 267: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+267/282 Test #267: Property.ListenerEventsReproduceTheLevels<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> .......................   Passed    0.19 sec
+        Start 268: Property.TheThreeStructuresAndTwoIndexesGiveTheSameDigests
+268/282 Test #268: Property.TheThreeStructuresAndTwoIndexesGiveTheSameDigests ......................................................................   Passed    0.12 sec
+        Start 269: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>>
+269/282 Test #269: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::MapLevels,itchl3::OrderIndex>> ...................   Passed    0.22 sec
+        Start 270: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>>
+270/282 Test #270: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::SortedLevels,itchl3::OrderIndex>> ................   Passed    0.21 sec
+        Start 271: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>>
+271/282 Test #271: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::ArrayLevels,itchl3::OrderIndex>> .................   Passed    0.22 sec
+        Start 272: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>>
+272/282 Test #272: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::MapLevels,itchl3::PagedOrderIndex>> ..............   Passed    0.20 sec
+        Start 273: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>>
+273/282 Test #273: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::SortedLevels,itchl3::PagedOrderIndex>> ...........   Passed    0.26 sec
+        Start 274: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>>
+274/282 Test #274: NoAllocation.ASyntheticDayAllocatesNothingAfterStart<itchl3::test::Use<itchl3::ArrayLevels,itchl3::PagedOrderIndex>> ............   Passed    0.23 sec
+        Start 275: Sha256.MatchesTheFipsExamples
+275/282 Test #275: Sha256.MatchesTheFipsExamples ...................................................................................................   Passed    0.01 sec
+        Start 276: Sha256.HashesAPrefix
+276/282 Test #276: Sha256.HashesAPrefix ............................................................................................................   Passed    0.01 sec
+        Start 277: Sha256.FailsLoudly
+277/282 Test #277: Sha256.FailsLoudly ..............................................................................................................   Passed    0.01 sec
+        Start 278: Sha256.IgnoresToolsEarlierOnPath
+278/282 Test #278: Sha256.IgnoresToolsEarlierOnPath ................................................................................................   Passed    0.01 sec
+        Start 279: fuzz_stream_replay
+279/282 Test #279: fuzz_stream_replay ..............................................................................................................   Passed    9.52 sec
+        Start 280: fuzz_book_replay
+280/282 Test #280: fuzz_book_replay ................................................................................................................   Passed    1.99 sec
+        Start 281: fuzz_corpus
+281/282 Test #281: fuzz_corpus .....................................................................................................................   Passed    0.00 sec
+        Start 282: consumer_add_subdirectory
+282/282 Test #282: consumer_add_subdirectory .......................................................................................................   Passed   54.83 sec
+
+100% tests passed, 0 tests failed out of 282
+
+Total Test time (real) =  88.38 sec

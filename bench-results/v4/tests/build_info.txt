@@ -1,0 +1,7 @@
+#include "itchl3/build_info.hpp"
+
+namespace itchl3 {
+
+const BuildInfo kBuildInfo{"1e83b24491b6ec9e337f02888dc57793384f3b61", true, true, true, true, true};
+
+}  // namespace itchl3
