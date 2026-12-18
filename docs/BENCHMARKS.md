@@ -2,7 +2,7 @@
 
 Sections 1 to 10 report every result of version 1 of PROTOCOL.md, made when the project was named itch-book and its program `itchbook`, on the two files of 2019-12-30. The results on the final file, `12302019.NASDAQ_ITCH50.gz`, are judged by the criteria of PROTOCOL.md, which were tagged before that file was decompressed or decoded. The results on the development file, `20191230.BX_ITCH_50.gz`, are development results (PROTOCOL.md section 1.1). In sections 1 to 10, "PROTOCOL.md section N" is a section of version 1.
 
-Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. Section 15 points to the development results of version 3, and sections 16 and 17 report version 3 on its held-out file, `S112825-v50.txt.gz` of 2025-11-28, checked on one rented pod and timed on three. None of the earlier versions' results changes. Every result is copied from a committed file, named beside it; times are UTC.
+Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. Section 15 points to the development results of version 3, and sections 16 and 17 report version 3 on its held-out file, `S112825-v50.txt.gz` of 2025-11-28, checked on one rented pod and timed on three. Sections 18 and 19 report version 4, which compares every symbol of `S112825-v50.txt.gz` and of the final file with two more implementations. None of the earlier versions' results changes. Every result is copied from a committed file, named beside it; times are UTC.
 
 ## Verdicts on the final file
 
@@ -672,3 +672,89 @@ Pod H's run log, `runs.jsonl`, holds 6 runs, each with a start line, an end line
 10. The file is a half day: Nasdaq closed at 1:00 p.m. Eastern Time. Every status is a statement about this file, and R-b about its ten compared symbols (section 2).
 11. 27 high-priced rows are compared with martinobdl/ITCH to six significant digits only (section 16.4).
 12. The paged index uses more memory than the default index: 1,140,130,812 bytes against 268,435,456 for the index in `handler` and `latency` (section 16.7).
+
+## 18. Version 4: every symbol of the two evaluation days
+
+PROTOCOL.md version 4 compares this book's top five levels on both sides with groovg/itch-book and bbalouki/itchcpp after every order message of every symbol (R-c), on `S112825-v50.txt.gz` of 2025-11-28 and the final file `12302019.NASDAQ_ITCH50.gz` of 2019-12-30, and reads version 3's 23 Order Executed messages again under version 1's K3 rule with these two references. In this section and the next, "section N" is a section of version 4. Every result is copied from a committed file under `bench-results/v4/`, named beside it. Times are UTC, on 2026-12-18. The development results before the tag are in `bench-results/v4-dev/RESULTS.md`.
+
+### 18.1 Verdicts
+
+| Day | R-c | K3 reading (section 3) | Source |
+|---|---|---|---|
+| 2025-11-28 | met: 343,399,559 of 343,399,559 rows agree, on 12,056 symbols | 23 `E` messages read: 23 K3, 0 K4 | `S112825/cmp.json`, `S112825/k3.json` |
+| 2019-12-30 | met: 263,241,937 of 263,241,937 rows agree, on 8,892 symbols | 0 `E` messages read | `12302019/cmp.json`, `12302019/k3.json` |
+
+Each status comes from the first run of the three drivers on its day after the tag, which was valid; no other run of them was made (section 1.4). Every run names commit `1e83b24`, which contains the tag, and section 5 holds no entry made after the tag, so nothing is marked "after fix" or "freeze broken". Version 3's result on 2025-11-28, R-a not met with 23 K4 messages (section 16.1), stands; the K3 reading is published beside it.
+
+### 18.2 Tag, download and integrity
+
+The annotated tag `protocol-v4` (tag object `87d5e4d`) points to commit `3590a5f`. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 07:56:28Z. One cloud session's container then built commit `1e83b24` from a clean clone, ran the 282 tests and the comparator's tests, and fetched each day itself: 2025-11-28 with `scripts/fetch.sh held-out-v4` from 08:31:10Z, and 2019-12-30 with `scripts/fetch.sh final` from 09:04:36Z. Each size matched the listing, and each MD5, SHA-256 and first-MiB SHA-256 was the one in DATA.md (`S112825/S112825-v50.txt.gz.fetch.txt`, `12302019/12302019.NASDAQ_ITCH50.gz.fetch.txt`). The host answered 404 for both days' `.md5sum` files and for `S112825-v50.txt.done`.
+
+### 18.3 Completeness and the counts of R-c
+
+From each day's `check.json`, the run of `itchl3 check` whose counts R-c's validity requires (section 2.3):
+
+| | 2025-11-28 | 2019-12-30 |
+|---|---|---|
+| Messages | 353,357,889 | 268,744,780 |
+| Order messages | 343,399,559 | 263,241,937 |
+| Completeness | met | met |
+| A1 failures; orders added with 0 shares | 0; 0 | 0; 0 |
+| `E` messages waiting on K3 | 23 | 0 |
+
+Each report equals the earlier one of its day in every field but the input file's path: version 3's `bench-results/held-out-v3/check.core.json` in every field it keeps, and version 1's `bench-results/final/check.json`.
+
+### 18.4 R-c
+
+From `run.json` and `cmp.json` of each day:
+
+| Day | Valid | Rows | Agree | Alone this book | Alone groovg | Alone itchcpp | All differ | Symbols disagreeing |
+|---|---|---|---|---|---|---|---|---|
+| 2025-11-28 | yes | 343,399,559 | 343,399,559 | 0 | 0 | 0 | 0 | 0 of 12,056 |
+| 2019-12-30 | yes | 263,241,937 | 263,241,937 | 0 | 0 | 0 | 0 | 0 of 8,892 |
+
+Every stream had the correctness check's count of order messages, and so did every symbol. No row disagreed, so the list of mechanisms of section 2.6, which is empty, was never needed and the second pass had nothing to export. On both days this book refused no message; groovg skipped no frame and counted no missing reference, reused reference, rejected add or clamped execution; itchcpp processed every frame.
+
+### 18.5 The 23 executions under version 1's K3 rule
+
+From `S112825/k3.json`: the 23 `E` messages that R-a left waiting on K3 are all on SMX (locate 9878), as `itchl3 check` counts them. Before each of them, in the row of the last order message of SMX, the book of SMX was crossed or locked in this book and in both references, and the three hashes agreed. Under version 1's rule with R-c's references, all 23 are K3 and none is K4. Version 3 judged them with R-b's references, which compared ten other symbols, and put all 23 in K4; that verdict stands. On 2019-12-30 no `E` message waited on K3 (`12302019/k3.json`).
+
+### 18.6 Time and memory
+
+From `run.json` and `*.k3-export.json`. In the R-c run the three drivers and the comparator ran at once on 4 vCPUs of an Intel Xeon at 2.30 GHz, paced by the slowest; in the export pass of section 3 each driver ran alone, without depth reads. No criterion uses these figures.
+
+| Day | Process | R-c run | Peak resident, R-c run | Export pass alone |
+|---|---|---|---|---|
+| 2025-11-28 | this book | 736.7 s | 650,850,304 bytes | 154.4 s |
+| | groovg | 736.8 s | 2,828,718,080 bytes | 137.6 s |
+| | itchcpp | 736.7 s | 632,102,912 bytes | 233.2 s |
+| | comparator | 736.7 s | 33,366,016 bytes | |
+| 2019-12-30 | this book | 513.1 s | 606,507,008 bytes | 107.0 s |
+| | groovg | 513.2 s | 1,371,643,904 bytes | 99.5 s |
+| | itchcpp | 513.2 s | 316,198,912 bytes | 162.1 s |
+| | comparator | 513.1 s | 28,934,144 bytes | |
+
+### 18.7 Every run
+
+`bench-results/v4/runs.jsonl` holds 24 lines: a start line and an end line for each of 12 driver runs, each with exit status 0. Each day's own log, `bench-results/held-out-v3/runs.jsonl` and `bench-results/final/runs.jsonl`, holds the same lines for its day and the two lines of its run of `itchl3 check`, also with exit status 0.
+
+| Start | End | Day | Run |
+|---|---|---|---|
+| 08:34:52Z | 08:37:15Z | 2025-11-28 | `itchl3 check` |
+| 08:39:02Z | 08:51:19Z | 2025-11-28 | R-c: the three drivers and the comparator |
+| 08:52:59Z | 09:01:45Z | 2025-11-28 | K3 export: the three drivers one after another |
+| 09:06:30Z | 09:08:04Z | 2019-12-30 | `itchl3 check` |
+| 09:09:11Z | 09:17:44Z | 2019-12-30 | R-c: the three drivers and the comparator |
+| 09:18:36Z | 09:24:44Z | 2019-12-30 | K3 export: the three drivers one after another |
+
+Both days were deleted after their runs, with the lists of waiting `E` messages and the export rows. The records hold no message, price, order reference, timestamp or book row (DATA.md).
+
+## 19. Limits of version 4
+
+1. An error that all three implementations share is invisible to R-c.
+2. Levels below the fifth, order counts and queues are not compared.
+3. A row covers the book of its message's own symbol: a change that an implementation makes to another symbol's book shows only at that symbol's next order message, and not at all if it has none.
+4. The references' departures found by reading their code (section 2.6) were not exercised: neither day holds an order added with 0 shares or a message that fails A1.
+5. `run.py` and `k3.py` check no tree state. The guard checks that the build's commit contains the tag; `tag.txt` records that the tag was pushed. That each day's SHA-256 is the one in DATA.md was checked by the runner, from the record `scripts/fetch.sh` writes.
+6. Neither day has a published digest, so each rests on its size, its gzip checksums and a SHA-256 equal to that of earlier downloads.
+7. The tag's time and the times of the requests and runs are the author's own records, from the container's clock.

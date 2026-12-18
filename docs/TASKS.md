@@ -92,8 +92,8 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] both development files: every row agrees; the mechanism list stays empty
 - [x] PROTOCOL.md version 4, draft
 - [x] tag `protocol-v4`, then `bench-results/v4/tag.txt`
-- [ ] R-c and the K3 reading on `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz`
-- [ ] results in README.md and BENCHMARKS.md
+- [x] R-c and the K3 reading on `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz`
+- [x] results in README.md and BENCHMARKS.md
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
