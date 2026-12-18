@@ -26,8 +26,9 @@ class CapacityError : public std::runtime_error {
 };
 
 // Zeroed memory mapped once, its start aligned to 2 MiB, with transparent huge pages asked for
-// (MADV_HUGEPAGE): where the kernel grants them, one TLB entry covers 2 MiB. Nothing is touched
-// here; objects() starts an array at the start of the memory and touches every page it covers.
+// where the system defines MADV_HUGEPAGE (Linux): where the kernel grants them, one TLB entry
+// covers 2 MiB. Nothing is touched here; objects() starts an array at the start of the memory and
+// touches every page it covers.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
@@ -45,7 +46,9 @@ class HugeMemory {
     if (lead > 0) ::munmap(raw, lead);
     ::munmap(raw + lead + size_, kAlign - lead);
     data_ = raw + lead;
+#ifdef MADV_HUGEPAGE
     ::madvise(data_, size_, MADV_HUGEPAGE);  // advice: refused, the memory works on 4 KiB pages
+#endif
   }
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}

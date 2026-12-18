@@ -1,6 +1,6 @@
 # API
 
-The public interface of itchl3 2.0.0: the two installed libraries and their headers. Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux (`mmap`, `MADV_HUGEPAGE`).
+The public interface of itchl3 2.0.0: the two installed libraries and their headers. Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined).
 
 ## Package
 

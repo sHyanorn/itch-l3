@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
+## [Unreleased]
+
+### Added
+
+- The book and study libraries and their package build on macOS: `HugeMemory` asks for transparent huge pages only where `MADV_HUGEPAGE` is defined, and CI builds, installs and runs the installed consumer on Linux aarch64 and macOS arm64 and x86-64 (b510de2, this commit; D033)
+
 ## [2.0.0] - 2026-12-18
 
 Changes since 1.0.0. The results of version 3 were measured at the tag `protocol-v3` (PROTOCOL.md version 3); 2.0.0 adds after it the exit status of D031 and the version number, which changes no compile or link command.

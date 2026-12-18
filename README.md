@@ -55,7 +55,7 @@ Earlier timings are not compared with the pods': version 2's on a laptop under W
 
 ## Build and use
 
-Requirements: Linux, CMake 3.28 or newer, GCC 13.3 or Clang 18.
+Requirements: CMake 3.28 or newer and GCC 13.3, Clang 18 or Apple clang. The two libraries and their package build on Linux and macOS; the `itchl3` program needs Linux on x86-64.
 
 ```bash
 cmake --preset native && cmake --build --preset native && ctest --preset native
