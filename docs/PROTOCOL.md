@@ -8,6 +8,8 @@ Version 1, 2026-12-03. This document fixes what the results on the final file ar
 
 **Status, 2026-12-12.** Version 3 is written below, after version 2, and is not yet frozen: until the tag `protocol-v3` (version 3, section 1.3) it may change. Its section 6.9 was completed on 2026-12-12, and its changes since the pods of its section 10.5 ran are the entries of its section 8. The file of 2025-11-28, `S112825-v50.txt.gz`, is not downloaded before that tag; from it, the rule of version 3 section 1.7 applies to the frozen set that version 3 names. This paragraph is not an entry of section 8 of any version.
 
+**Status, 2026-12-18.** Version 3, frozen by the tag `protocol-v3`, is closed: its results, its run logs and its records stay as written, the result on 2025-11-28 included. Version 4 is written below, after version 3, and is not yet frozen: until the tag `protocol-v4` (version 4, section 1.2) it may change. Neither of its evaluation days is read by the drivers of its section 2 before that tag. This paragraph is not an entry of section 8 of any version.
+
 **Note, 2026-12-16.** C5 counts each Stock Directory message as the announcement of the stock locate code it carries, so that message itself is no violation. `src/completeness.cpp` and the test `C5NeedsADirectoryMessageBeforeALocate` in `tests/test_check.cpp` have applied this reading since 3e86981, before the tag `protocol-freeze`. This paragraph is not an entry of section 8 of any version.
 
 Terms used throughout:
@@ -834,3 +836,145 @@ Two jobs of `container/run_v3.sh` run before the tag, on development files only,
 - `p1`, one pod: the pipeline of pod H on `20191230.BX_ITCH_50.gz`, whose results are known (29,156,757 messages, 2,029,579 rows of R-b), with the references reading the copy that `--drop O` writes. It shows that the packages, the references, the log pack and the count rule of section 5.1 work on a pod; that file holds no frame of type `O` and no end frame, so the copy leaves nothing out there, and those two cases rest on the synthetic tests of section 5.1. Its first start showed that a pod may not set the platform's stop time (section 10.1). It also shows how much of a log is read back whole, and it requests the `.done` files of up to three other days of the directory, never the held-out day's, for section 3. It ran on 2026-12-12; records and results in `bench-results/v3-pipeline/`.
 - `w1`, three pods of type `cpu3c` in three data centres (section 10.1): the experiments of `bench-results/v3-explain/PLAN.md` on `12302019.NASDAQ_ITCH50.gz`, from which section 6.9 is completed by its rule. Both jobs run the speed step of section 3 before their first download, for the bytes of their own files (390,561,039 for `p1`; that and 3,524,013,057 for `w1`); the second pod of `p1` ran before that step existed. A `w1` pod whose job stopped at the step `speed`, before any download and so before any timing, is replaced by a pod with its number and its seed in another data centre of section 10.1, while fewer than two `w1` pods have been replaced and the limits over all pods of section 1.6 allow it; this is not a choice. Those limits leave one such replacement: a second `w1` pod that stops at `speed` is not replaced. No other `w1` pod is replaced: one whose job stopped elsewhere or whose records were not taken, or one that a limit left without a replacement, gives its place no figures, section 6.9's rule for fewer than three pods applies, and `RESULTS.md` lists every `w1` pod that stopped with the step at which it stopped. The three pods ran on 2026-12-12 and none stopped or was replaced; records in `bench-results/v3-explain/pod-N/`.
 - The times both jobs took, with those of the pod of 2026-12-05 for what they did not run, set the hard limits and read windows of section 10.1 (section 8): pod H's as planned, and a timing pod's at 16,367 s in place of the planned 16,200.
+
+# Version 4
+
+Version 4, written on 2026-12-18 before the all-symbol comparison runs on either of its evaluation days. It adds one check, R-c, which compares the book of every symbol with two more implementations after every order message, and fixes how the 23 Order Executed messages that version 3 counted as K4 on 2025-11-28 are read under version 1's K3 rule. It is frozen by the annotated tag `protocol-v4` (section 1.2); until that tag exists it may change, and each change is entered in section 5.
+
+Versions 1 to 3 stay as written: no result, run log or record of theirs changes, and version 4 judges nothing that they judged. In this part, "section N" is a section of version 4; a section of an earlier version is named with its version. Everything that version 4 uses is defined here or named where it is defined.
+
+Terms:
+
+- **Evaluation days**: `12302019.NASDAQ_ITCH50.gz` (The Nasdaq Stock Market, 2019-12-30, version 1's final file) and `S112825-v50.txt.gz` (The Nasdaq Stock Market, 2025-11-28, version 3's held-out file). Both were decoded before, by this book and, on ten symbols each, by R-b's two references. Neither has been read here by the two implementations of R-c, and no comparison of all their symbols exists.
+- **Development files**: `20191230.BX_ITCH_50.gz` and `20200130.BX_ITCH_50.gz` (Nasdaq BX). The mechanisms of section 2.6 are written from these two only.
+- **Order message**: a message of type `A`, `F`, `E`, `C`, `X`, `D` or `U`.
+- **This book**: the book that `itchl3` builds. **R-c's references**: groovg/itch-book and bbalouki/itchcpp (section 2.1). R-b's references, martinobdl/ITCH and MeatPy, take no part in version 4.
+- **Row**: what one implementation's driver writes after one order message (section 2.2).
+- **Correctness check**: a run of `itchl3 check` on the same file, whose report gives the counts of section 2.3.
+
+## 1. Freeze, runs and changes
+
+### 1.1 What the tag fixes
+
+The frozen set is:
+
+- version 4 of this document, from its heading to its end;
+- the tagged tree's `comparison/diff/` (the drivers, the comparator, `run.py`, `k3.py`, `build.sh` and their tests), the lines of `comparison/pins.txt` for groovg and itchcpp, and the commit of fixed-decimal that groovg's `CMakeLists.txt` names at its pinned commit;
+- the tagged tree's `src/`, `include/`, `tests/`, `tools/`, `scripts/`, `cmake/`, `CMakeLists.txt`, `CMakePresets.json` and `.gitignore`: the decoder and the book, `itchl3 check`, the study code the list of section 3 comes from, and the guards and run logs of section 1.2.
+
+Outside it: README.md, BENCHMARKS.md, DECISIONS.md, TASKS.md, DATA.md and `bench-results/`.
+
+### 1.2 The tag, the guard and the run logs
+
+- An annotated tag `protocol-v4` is made on a commit of `main` that contains the frozen set, and is pushed to the public repository before any driver of section 2 reads an evaluation day. Right after the push, the output of `git ls-remote origin refs/tags/protocol-v4` and the time from `date -u` are written to `bench-results/v4/tag.txt`, which is committed before that first read.
+- The drivers refuse an evaluation day, before any of it is decompressed, unless they were built from a clean tree whose commit contains the tag. They know the final file by its name, its size or the SHA-256 of its first MiB, and the file of 2025-11-28 by its name or its size (`kEvaluationV4Files` and `enforce_v4_guard` in `include/itchl3/guard.hpp`); `cmake/BuildInfo.cmake` records whether the commit contains the tag. They also apply the guards of versions 1 to 3 as `itchl3` does.
+- Every driver run on the final file appends to `bench-results/final/runs.jsonl`, and every one on the file of 2025-11-28 to `bench-results/held-out-v3/runs.jsonl`, as runs of `itchl3` do (version 1 section 1.5, version 3 section 1.5): a start line before the file is read, an end line with the exit status and the SHA-256 of each output file. The rows go through pipes and are no output file. The logs are committed after each run.
+- Before the tag the guard is tested on files made for the test: empty files under the two names and sparse files of the two sizes (`tests/test_guard.cpp`), and each driver on empty files under the two names (`comparison/diff/test_plant.py`).
+
+### 1.3 The machines
+
+- Each evaluation day is fetched whole by the machine that runs R-c on it, itself, with `scripts/fetch.sh` (`final` and `held-out-v3`), and its SHA-256 must be the one DATA.md gives. Nothing of either day passes from one machine to another; the records that leave a machine hold counts, digests and logs only (DATA.md).
+- The final file is read in a cloud session's container, as the development files were for this version. The file of 2025-11-28 is read on a rented pod, as CLAUDE.md requires.
+
+### 1.4 Which run counts
+
+- On each evaluation day, the first valid run of section 2.3 after the tag counts. An invalid run is reported with its reason. A run that stopped for a cause outside the frozen code, such as a machine that stopped or a disk that filled, is followed by another; an invalid run caused by the frozen code is a defect (section 1.5).
+- A later run never replaces the one that counts; it is reported beside it.
+
+### 1.5 Changes after the tag
+
+- The frozen set changes only to fix a defect: code that does not do what the frozen text states. Each fix is a dated entry in section 5 that names the defect, the text the code broke, and a test on synthetic messages or a development file that fails without the fix and passes with it. A run after a fix is reported beside the run it follows, marked "after fix".
+- No class, mechanism, validity rule, pass rule or rule of section 3 is added or changed after the tag. A disagreeing row that matches no frozen mechanism is unexplained; any explanation written for it afterwards is published marked post hoc and does not make it explained.
+- If a driver read an evaluation day before the tag was pushed, or the frozen set changed in any other way, every result of version 4 on that day is published marked "freeze broken" and nothing on it is called met.
+
+## 2. R-c: every symbol against two more implementations
+
+### 2.1 The implementations
+
+| | groovg/itch-book | bbalouki/itchcpp |
+|---|---|---|
+| Version | commit `b502b002abf650760b79c010b3ae3a8f82896ae8` (v0.2.1) | commit `c77aec5271df909855fe4010908e207aed0bc55e` |
+| Language, licence | C++23, MIT | C++20, built as C++23 as COMPARE.md builds it, MIT |
+| Build | its CMake files, Release, target `book_throughput`; its dependency fixed-decimal is cloned with git at the commit its `CMakeLists.txt` names and given to CMake as `FETCHCONTENT_SOURCE_DIR_FIXED_DECIMAL`, since the archive it downloads is not reachable from every machine | its CMake files, Release, `ITCH_CXX_STANDARD=23`, target `itch` |
+| Interface the driver calls | `itch::parse` over each frame into the default `itch::BookManager<>`; a side's levels from `Book::side()` and `Book::level()` | `itch::Parser::parse` over each frame, each message to `itch::book::BookManager::process`; a side's levels from `L3Book::depth(side, 5)` |
+
+This book's driver uses `itchl3::Study<SortedLevels>` with the default configuration of `itchl3 check`, the market code taken from the file's name as `itchl3 check` takes it, and reads its levels with `Book::depth`. `comparison/diff/build.sh` builds the two references and compiles each driver with its implementation's own compile options. The references run as published: their code is neither changed nor copied (DECISIONS.md D020). The two were chosen because they rebuild the book of every symbol, are independent of this book and of each other, and built and ran on the files of COMPARE.md.
+
+### 2.2 Rows
+
+- Each driver reads the gzip file through `itchl3::GzipReader` in blocks of 1 MiB, frames it itself and hands each frame, its two length bytes included, to its implementation. Nothing decompressed is written to disk. An end frame ends the file.
+- After every order message, whether its implementation applied it or not, the driver writes one row of 24 bytes: the frame's index in the file from 0, the hash of the book of the message's stock locate code in its implementation, the locate code and the type.
+- The hash covers the best five levels of each side as the implementation reports them: the number of bid levels and of ask levels, up to five each, then the price and the total shares of each bid level, best first, then of each ask level. Each of these values is one 64-bit word, and the words are folded by a multiply and xor that is a bijection of the state for each word, then by the splitmix64 finalizer (`comparison/diff/record.hpp`). Two books that differ in exactly one of these values therefore always have different hashes; books that differ in more than one value are missed with a probability of about 2^-64 per row.
+- The three drivers run at once, each writing its rows into a pipe that the comparator reads in step (`comparison/diff/run.py run`), so no row is written to disk.
+
+### 2.3 Validity
+
+A run is valid if all of these hold, and invalid otherwise:
+
+- every driver and the comparator exit normally;
+- the three streams carry the same frame index, locate code and type in the same order, and none ends before another or inside a row;
+- each stream has as many rows as the correctness check counts order messages (`messages_by_type`, the seven types added);
+- each stock locate code has as many rows as the correctness check counts order messages under it (`symbols`, `by_type`).
+
+An invalid run has no result of R-c.
+
+### 2.4 Tests made before the tag
+
+- The comparator (`comparison/diff/test_cmp.cpp`): three equal streams give no disagreeing row; one share more at level 5 of either side in any one stream is reported at that row only, in that stream's class; a level missing in one stream is reported; three different hashes give all differ; a row missing from any one stream, at its start, middle or end, makes the run invalid; the same row missing from all three makes it invalid by the counts, and so does a wrong count of one locate; a stream cut inside a row makes it invalid.
+- Planted errors (`comparison/diff/test_plant.py`), with three builds that exist for these tests only: `diff-itchl3-plant-e`, in which the first `E` of one locate takes one share more than it carries, and `diff-groovg-plant-drop` and `diff-itchcpp-plant-drop`, which never apply every N-th order message of one locate to that reference. N is the smallest from 10 up whose message changes the top five levels of the locate in this book, so that the first affected row is the dropped message's own. Each planted run must be valid, its first disagreeing row must be at exactly the frame the test finds by reading the file itself, every disagreeing row must be on that locate and in the planted implementation's class, and the rows on all other symbols must be those of the unplanted run. A planted error that gives no disagreeing row fails the test. They run on a synthetic day in CI and on both development files.
+- The tests are shown to fail on three defects made for the purpose: a hash without bid level 5, a comparator blind to the third stream, and a comparator that ignores alignment (`bench-results/v4-dev/RESULTS.md`).
+- The guard (section 1.2) and the reading of section 3 (`comparison/diff/test_k3.py`).
+
+### 2.5 Classes
+
+| Class | Row |
+|---|---|
+| Agree | The three hashes are equal |
+| Alone this book | The two references' hashes are equal and this book's differs |
+| Alone groovg, alone itchcpp | This book's hash equals one reference's and the other reference's differs |
+| All differ | No two hashes are equal |
+
+### 2.6 Mechanisms
+
+A disagreeing row is explained if it matches an entry of the list below. Each entry gives an identifier, the implementation it concerns, that implementation's code line, the specification's text that this book follows and the implementation departs from, and a rule over the row, its message and the levels of the second pass (section 2.8) that decides without judgement whether the row matches. Entries are written from the development files only.
+
+| ID | Implementation | Code line | Specification | Rule |
+|---|---|---|---|---|
+| | | | | |
+
+The list is empty. On both development files every row agreed: 26,748,132 rows on 7,380 symbols of `20191230.BX_ITCH_50.gz` and 48,681,898 rows on 7,315 symbols of `20200130.BX_ITCH_50.gz` (`bench-results/v4-dev/RESULTS.md`), so no row gives the evidence an entry needs. Reading the references' code finds them departing from this book only on messages that neither development file holds: groovg drops an order added with 0 shares or a price of 0 (`include/itch/book_manager.hpp`, `on_add()`), where this book keeps it; groovg takes at most an order's shares on an execution or cancel that asks for more, and replaces a live order when an add reuses its reference, where this book refuses the message (A1); and itchcpp looks for the order of an `E`, `C`, `X`, `D` or `U` only in the book of the message's own locate. Both development files have 0 orders added with 0 shares and 0 failures of A1. On an evaluation day a row caused by any of these is unexplained.
+
+### 2.7 Status per day
+
+- **Met**: a valid run in which every row agrees or is explained.
+- **Not met**: a valid run with at least one unexplained disagreeing row.
+- **Not run**: no valid run, with the reason.
+
+Reported in any case: rows, symbols, rows by class, the symbols with a disagreeing row with their rows by class, the counts each implementation reports of its own, and each driver's time and peak resident memory. A status is a statement about this book's top five levels after order messages of this one file, compared with two implementations; an error that all three share stays invisible.
+
+### 2.8 The second pass
+
+For each symbol with disagreeing rows, `comparison/diff/run.py export` takes a window of 2,000 frames before and after each run of them and has each driver write, for each order message of the symbol in the window, the message and up to ten levels a side with their order counts. These rows stay on the machine and are deleted with the file (DATA.md); the counts by symbol, by class and by the type of each window's first disagreeing message are published. The second pass explains nothing by itself: only section 2.6 does.
+
+## 3. The 23 executions under version 1's K3 rule
+
+- Version 3's result on 2025-11-28 stands: R-a not met, 23 Order Executed messages in K4. This section reads the same messages once more, under version 1's rule for K3 with R-c's references in place of R-b's, and the reading is published beside version 3's result, never in its place. The same reading is made on the final file.
+- The messages read are the `E` messages that pass A1, are not at the best price of their side, are inside Market Hours on a trading symbol, and meet this book crossed or locked (version 1 sections 4.1 and 4.3): those that R-a leaves waiting on K3. This book's driver lists them from the same counters as `itchl3 check` (`RaCounts` in `include/itchl3/study.hpp`). Their count, in all and by symbol, must be the correctness check's `crossed_or_locked_pending_r_b`, or the reading is not run.
+- Version 1's rule: K3 holds for such a message if each reference's book is crossed or locked in that reference's last row before the message's own row: the best bid is at or above the best ask. In R-c every implementation has a row after every order message of every symbol, so that row is the reference's row of the last order message of the same locate before the `E`. If the locate has no order message before the `E`, the message is K4.
+- `comparison/diff/k3.py` reads the R-c run's list and takes each reference's levels at those rows from an export pass of the three drivers, each the build that made the run. This book's levels there must be crossed or locked, and a reference whose hash equalled this book's at that row must show the same best levels, or the reading is not run.
+- Reported: for each day, the messages read, K3 and K4, by symbol, and for each K4 which reference's book was not crossed or locked. The README keeps version 3's verdict on 2025-11-28; the reading is added beside it with its version named.
+- If R-c's run on the day is not valid, the reading is not run.
+
+## 4. What is published
+
+- `bench-results/v4/tag.txt`, every line of the run logs of section 1.2, and the results of each run of `run.py` and `k3.py` without rows: counts, statuses, times and peak memory.
+- R-c's status per evaluation day and section 3's reading, with every run beside the one that counts.
+- What DATA.md allows; no message, price, order reference, timestamp, book row or exported window.
+
+## 5. Amendments
+
+- Before the tag, any part of the frozen set may change, and a change to a class, a mechanism, a validity rule, a pass rule or the rule of section 3 is entered below with its date and its evidence.
+- After the tag, entries are defect fixes only (section 1.5).
+
+| Date | Section | Change | Evidence |
+|---|---|---|---|

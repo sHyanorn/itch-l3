@@ -85,6 +85,16 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] results in README.md and BENCHMARKS.md
 - [x] release 2.0.0
 
+## v4: every symbol against two more implementations
+- [x] drivers for this book, groovg/itch-book and bbalouki/itchcpp, a comparator over pipes, `run.py` (`comparison/diff/`)
+- [x] tests: comparator units, planted errors on a synthetic day and both BX development files, the K3 reading; CI job `diff`
+- [x] guard: the drivers refuse both evaluation days before the tag `protocol-v4`
+- [x] both development files: every row agrees; the mechanism list stays empty
+- [x] PROTOCOL.md version 4, draft
+- [ ] tag `protocol-v4`, then `bench-results/v4/tag.txt`
+- [ ] R-c and the K3 reading on `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz`
+- [ ] results in README.md and BENCHMARKS.md
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)
