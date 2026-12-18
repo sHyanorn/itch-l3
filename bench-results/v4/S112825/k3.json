@@ -1,0 +1,15 @@
+{
+ "waiting": 23,
+ "check_waiting": 23,
+ "status": "read",
+ "k3": 23,
+ "k4": 0,
+ "by_symbol": [
+  {
+   "locate": 9878,
+   "symbol": "SMX",
+   "waiting": 23,
+   "k3": 23
+  }
+ ]
+}

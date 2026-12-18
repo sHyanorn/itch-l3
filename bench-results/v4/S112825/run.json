@@ -1,0 +1,126 @@
+{
+ "file": "S112825-v50.txt.gz",
+ "start_utc": "2026-12-18T08:39:02Z",
+ "argv": {
+  "itchl3": [
+   "$WORK/ext/bin/diff-itchl3",
+   "$WORK/v4/S112825-v50.txt.gz",
+   "--records",
+   "$WORK/runs/s112825/rc/tmpkmgn14gv/itchl3.rec",
+   "--report",
+   "$WORK/runs/s112825/rc/itchl3.json",
+   "--k3",
+   "$WORK/runs/s112825/rc/k3.txt",
+   "--market",
+   "Q"
+  ],
+  "groovg": [
+   "$WORK/ext/bin/diff-groovg",
+   "$WORK/v4/S112825-v50.txt.gz",
+   "--records",
+   "$WORK/runs/s112825/rc/tmpkmgn14gv/groovg.rec",
+   "--report",
+   "$WORK/runs/s112825/rc/groovg.json"
+  ],
+  "itchcpp": [
+   "$WORK/ext/bin/diff-itchcpp",
+   "$WORK/v4/S112825-v50.txt.gz",
+   "--records",
+   "$WORK/runs/s112825/rc/tmpkmgn14gv/itchcpp.rec",
+   "--report",
+   "$WORK/runs/s112825/rc/itchcpp.json"
+  ]
+ },
+ "end_utc": "2026-12-18T08:51:19Z",
+ "processes": {
+  "itchl3": {
+   "exit": 0,
+   "peak_resident_bytes": 650850304,
+   "seconds": 736.66
+  },
+  "cmp": {
+   "exit": 0,
+   "peak_resident_bytes": 33366016,
+   "seconds": 736.664
+  },
+  "itchcpp": {
+   "exit": 0,
+   "peak_resident_bytes": 632102912,
+   "seconds": 736.684
+  },
+  "groovg": {
+   "exit": 0,
+   "peak_resident_bytes": 2828718080,
+   "seconds": 736.762
+  }
+ },
+ "itchl3": {
+  "driver": "itchl3",
+  "frames": 353357889,
+  "end_frames": 0,
+  "order_messages": 343399559,
+  "records": 343399559,
+  "depth": true,
+  "planted": 0,
+  "ns": 736462273930,
+  "peak_resident_bytes": 650850304,
+  "refused": 0,
+  "waiting_k3": 23,
+  "ra_crossed": 23
+ },
+ "groovg": {
+  "driver": "groovg",
+  "frames": 353357889,
+  "end_frames": 0,
+  "order_messages": 343399559,
+  "records": 343399559,
+  "depth": true,
+  "planted": 0,
+  "ns": 736629458779,
+  "peak_resident_bytes": 2828718080,
+  "unknown": 0,
+  "malformed": 0,
+  "missing_ref": 0,
+  "dup_ref": 0,
+  "rejected": 0,
+  "clamped": 0
+ },
+ "itchcpp": {
+  "driver": "itchcpp",
+  "frames": 353357889,
+  "end_frames": 0,
+  "order_messages": 343399559,
+  "records": 343399559,
+  "depth": true,
+  "planted": 0,
+  "ns": 736629189740,
+  "peak_resident_bytes": 632102912,
+  "messages_processed": 353357889
+ },
+ "cmp_exit": 0,
+ "cmp": {
+  "streams": [
+   "itchl3",
+   "groovg",
+   "itchcpp"
+  ],
+  "valid": true,
+  "invalid": "",
+  "counts_checked": true,
+  "rows": 343399559,
+  "counts": [
+   343399559,
+   343399559,
+   343399559
+  ],
+  "by_class": {
+   "agree": 343399559,
+   "alone_itchl3": 0,
+   "alone_groovg": 0,
+   "alone_itchcpp": 0,
+   "all_differ": 0
+  },
+  "symbols": 12056,
+  "symbols_disagreeing": 0
+ }
+}

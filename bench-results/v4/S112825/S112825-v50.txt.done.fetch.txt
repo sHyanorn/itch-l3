@@ -1,0 +1,4 @@
+file: S112825-v50.txt.done
+url: https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/S112825-v50.txt.done
+requested_utc: 2026-12-18T08:31:10Z
+http_status: 404
