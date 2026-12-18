@@ -49,6 +49,18 @@ bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
   return true;
 }
 
+bool enforce_v4_guard(const std::string& path, const BuildInfo& build,
+                      const std::vector<HeldOutFile>& days) {
+  if (!is_held_out(path, days)) return false;
+  if (!build.v4_frozen || !build.clean) {
+    throw GuardRefusal(path + " is an evaluation day of version 4; this build (commit " +
+                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                       (build.v4_frozen ? "contains" : "lacks") +
+                       " the tag protocol-v4) may not read it (PROTOCOL.md version 4, 1.2)");
+  }
+  return true;
+}
+
 std::string utc_now() {
   const std::time_t t = std::time(nullptr);
   std::tm tm{};

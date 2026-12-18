@@ -8,6 +8,7 @@ struct BuildInfo {
   bool frozen;             // the commit contains the tag protocol-freeze
   bool v2_frozen = false;  // the commit contains the tag protocol-v2
   bool v3_frozen = false;  // the commit contains the tag protocol-v3
+  bool v4_frozen = false;  // the commit contains the tag protocol-v4
 };
 
 // Written at every build by cmake/BuildInfo.cmake.

@@ -22,6 +22,8 @@ constexpr BuildInfo kV2{"abc123", true, true, true};
 constexpr BuildInfo kV2Dirty{"abc123", false, true, true};
 constexpr BuildInfo kV3{"abc123", true, true, true, true};
 constexpr BuildInfo kV3Dirty{"abc123", false, true, true, true};
+constexpr BuildInfo kV4{"abc123", true, true, true, true, true};
+constexpr BuildInfo kV4Dirty{"abc123", false, true, true, true, true};
 const StudyConfig kSmall{1 << 18, 1 << 19, 16 << 20, 256, 'Q', true};
 
 // A gzip file larger than 1 MiB, so the first-MiB hash covers part of it.
@@ -182,6 +184,35 @@ TEST(HeldOut, RefusedBeforeTheTagProtocolV2) {
 
 // The file of 2025-11-28 is named and sized as emi.nasdaq.com lists it, and has no first-MiB hash:
 // the tag protocol-v3 comes before its download.
+TEST(EvaluationV4, NamesTheTwoDays) {
+  ASSERT_EQ(kEvaluationV4Files.size(), 2u);
+  EXPECT_EQ(kEvaluationV4Files[0].name, "12302019.NASDAQ_ITCH50.gz");
+  EXPECT_EQ(kEvaluationV4Files[0].fingerprint.size, kFinalFile.size);
+  EXPECT_EQ(kEvaluationV4Files[0].fingerprint.first_mib_sha256, kFinalFile.first_mib_sha256);
+  EXPECT_EQ(kEvaluationV4Files[1].name, kHeldOutV3Files[0].name);
+  EXPECT_EQ(kEvaluationV4Files[1].fingerprint.size, kHeldOutV3Files[0].fingerprint.size);
+}
+
+// Either day, by its name or by its size, is refused by a build without the tag protocol-v4,
+// whatever earlier tags it contains, and by a dirty tree; any other file passes. The files are
+// empty or sparse: the guard reads names, sizes and at most a first MiB.
+TEST(EvaluationV4, EitherDayIsRefusedBeforeTheTagProtocolV4) {
+  const TempDir dir;
+  const std::string final_sized = dir.file("a.gz", {});
+  std::filesystem::resize_file(final_sized, kFinalFile.size);
+  const std::string v3_sized = dir.file("b.gz", {});
+  std::filesystem::resize_file(v3_sized, 4'735'308'661u);
+  const std::string other = dir.file("20191230.BX_ITCH_50.gz", {1, 2, 3});
+  for (const std::string& day : {final_sized, v3_sized, dir.file("12302019.NASDAQ_ITCH50.gz", {}),
+                                 dir.file("S112825-v50.txt.gz", {})}) {
+    EXPECT_THROW(enforce_v4_guard(day, kV3), GuardRefusal) << day;
+    EXPECT_THROW(enforce_v4_guard(day, kV4Dirty), GuardRefusal) << day;
+    EXPECT_TRUE(enforce_v4_guard(day, kV4)) << day;
+  }
+  EXPECT_FALSE(enforce_v4_guard(other, kV3));
+  EXPECT_FALSE(enforce_v4_guard(other, kV4Dirty));
+}
+
 TEST(HeldOutV3, NamesTheFileOf20251128) {
   ASSERT_EQ(kHeldOutV3Files.size(), 1u);
   EXPECT_EQ(kHeldOutV3Files[0].name, "S112825-v50.txt.gz");

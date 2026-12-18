@@ -53,6 +53,15 @@ inline const std::vector<HeldOutFile> kHeldOutV3Files{
     {"S112825-v50.txt.gz", {4'735'308'661, std::nullopt}}};
 // clang-format on
 
+// The evaluation days of v4: the final file of v1 and the held-out file of v3. The all-symbol
+// comparison reads neither before the tag protocol-v4 (PROTOCOL.md version 4, section 1.2). The
+// final file is known as kFinalFile is, the file of 2025-11-28 as in kHeldOutV3Files.
+// clang-format off
+inline const std::vector<HeldOutFile> kEvaluationV4Files{
+    {"12302019.NASDAQ_ITCH50.gz", kFinalFile},
+    {"S112825-v50.txt.gz", {4'735'308'661, std::nullopt}}};
+// clang-format on
+
 bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files);
 
 class GuardRefusal : public std::runtime_error {
@@ -68,6 +77,11 @@ class GuardRefusal : public std::runtime_error {
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
                    const BuildInfo& build, const std::vector<HeldOutFile>& held_out = kHeldOutFiles,
                    const std::vector<HeldOutFile>& held_out_v3 = kHeldOutV3Files);
+
+// Returns whether path is an evaluation day of v4. Throws GuardRefusal, before any of the file is
+// decompressed, if it is and the build lacks the tag protocol-v4 or came from a dirty tree.
+bool enforce_v4_guard(const std::string& path, const BuildInfo& build,
+                      const std::vector<HeldOutFile>& days = kEvaluationV4Files);
 
 std::string utc_now();
 
