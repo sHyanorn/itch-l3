@@ -5,3 +5,6 @@ data/
 build/
 # Written by the tools tests; a dirty tree makes the guard refuse the final file (PROTOCOL.md 1.4).
 __pycache__/
+# The sdist and wheels of the Python package.
+dist/
+wheelhouse/
