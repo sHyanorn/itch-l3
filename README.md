@@ -84,6 +84,30 @@ std::optional<itchl3::LevelView> bid = book->best(locate, 'B');  // price, share
 
 [docs/API.md](docs/API.md) describes the interface; `add_subdirectory` also works.
 
+## Python
+
+The package `itchl3` reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked, and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS. On Linux x86-64:
+
+```bash
+pip install "itchl3 @ https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/itchl3-2.1.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+```
+
+```python
+import itchl3
+
+path = "20191230.BX_ITCH_50.gz"  # the development file: scripts/fetch.sh development
+report = itchl3.check(path, market="B")  # the report of `itchl3 check`; "B" for BX, "Q" for Nasdaq
+print(report["messages"], report["completeness"], report["r_a"]["status"])
+
+shares = 0
+for batch in itchl3.Reader(path):  # {type: {column: numpy array}}, 1,048,576 messages at a time
+    if "E" in batch:  # Order Executed
+        shares += int(batch["E"]["shares"].sum())
+print("shares executed:", shares)
+```
+
+[docs/API.md](docs/API.md#python) names the files for the other systems and the sdist, and describes the whole interface, the book's queries included.
+
 ## Reproduce
 
 ```bash

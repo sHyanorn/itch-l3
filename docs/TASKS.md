@@ -95,6 +95,14 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] R-c and the K3 reading on `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz`
 - [x] results in README.md and BENCHMARKS.md
 
+## Python package and release 2.1.0
+- [x] the libraries on Linux aarch64 and macOS: `#ifdef MADV_HUGEPAGE`, CI job `other-platforms` (D033)
+- [x] the package `itchl3`: `Reader`, `check`, the six exceptions; tests T1 to T5 (D034, D035)
+- [x] four wheels tested under CPython 3.12 to 3.15 on every push; CI job `python`: the wheel from the sdist, its exports and contents, the tests with numpy 2.0.2 (D036)
+- [x] release.yml attaches the wheels and the sdist after `scripts/check_assets.sh`, which CI runs on every push
+- [x] README.md, API.md, CHANGELOG.md
+- [ ] tag `v2.1.0`; a wheel installed from the release and run
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)

@@ -1,6 +1,6 @@
 # API
 
-The public interface of itchl3 2.0.0: the two installed libraries and their headers. Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined).
+The public interface of itchl3 2.0.0: the two installed libraries and their headers, and the [Python package](#python). Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined).
 
 ## Package
 
@@ -69,3 +69,37 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 `run_check` and `run_dump` catch the first six while reading and report them in the result instead, as `stop_reason` and `stop_status` (`current_stop`: status 1 for C1 and C2, 3 for the others); anything else is thrown: a file that cannot be opened or written, or an error while the study is built, before reading, such as memory that cannot be mapped (`CapacityError`).
 
 `itchl3` exits with the run's `stop_status`, 2 on a usage error, and 0 when the run read its whole input. `itchl3 check` exits with 4 when it read the whole file and completeness is not met (C3 or C5, PROTOCOL.md section 2), so a batch job can stop on the status alone; C4 and C6 are reported and do not change it.
+
+## Python
+
+The package `itchl3`, of the same version, binds `itchl3::study` with nanobind (D034). Decoding is `dispatch`, the book is `Book<SortedLevels>` with `BookConfig{}` and `check` is `read_file` followed by `check_report`: the binding adds no logic of its own, and, like the installed libraries, has no guard and writes no run log. It needs CPython 3.12 or newer and numpy 2.0 or newer.
+
+Each release carries one wheel per system, for every CPython from 3.12 on, and the sdist (D036). Install the file for your system from the release:
+
+```bash
+pip install "itchl3 @ https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/FILE"
+```
+
+| System | FILE |
+|---|---|
+| Linux x86-64, glibc 2.27 or newer | `itchl3-2.1.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` |
+| Linux aarch64, glibc 2.26 or newer | `itchl3-2.1.0-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl` |
+| macOS 11 or newer, arm64 | `itchl3-2.1.0-cp312-abi3-macosx_11_0_arm64.whl` |
+| macOS 11 or newer, x86-64 | `itchl3-2.1.0-cp312-abi3-macosx_11_0_x86_64.whl` |
+| Any other Linux or macOS, built from source | `itchl3-2.1.0.tar.gz` |
+
+The sdist needs GCC 13.3 or newer, Clang 18 or newer, or Apple clang, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
+
+- `Reader(path, *, book=False)` reads a gzip file of BinaryFILE frames; `path` is a `str` or a path-like object.
+- `read(n=1_048_576)` decodes the next `n` messages, fewer only at the end of the file, and returns `{type: {column: array}}` for each message type among them, or `{}` at the end. A type's columns are `index` (`uint64`, the message's number in the file from 0), `locate` and `tracking` (`uint16`), `timestamp` (`uint64`), then the fields of its struct under the same names: integers at their widths, text as bytes of its width (`S1` for a character, `S8` for a symbol padded with spaces, `S4` for an MPID). The arrays are handed over without a copy (D035). Iterating over a `Reader` gives `read()`'s batches.
+- `advance(n)` reads `n` messages as `read` does without returning them, and returns how many it read. `messages` is the number read so far.
+- With `book=True` every message read is also applied to the book of its symbol, and the book takes 512 MiB at start. `best(locate, side)` gives `(price, shares, orders)` or `None` for an empty side; `depth(locate, side, n)` gives up to `n` levels, best first; `locate(symbol)` gives the stock locate under which the symbol was last announced, and `symbol(locate)` the symbol last announced under it, each `None` if there is none. `side` is `'B'` or `'S'`. Without a book these raise `RuntimeError`.
+- `check(path, *, market)` reads the file once and returns the report of `itchl3 check` as a dict; a run stopped by an error is reported in it, as the program reports it. `market` is the code of the file's own Operational Halt messages, `'Q'` for Nasdaq or `'B'` for BX; the program guesses it from the file name, which the package does not.
+- `__version__` is the package's version.
+
+Errors and threads:
+
+- The six exceptions of the table above are raised under the same names, each a subclass of `RuntimeError`, with the C++ message and no other attributes. After an error or an interrupt, every later `read`, `advance` or iteration raises it again.
+- A file that cannot be opened raises the `OSError` of `open()`, such as `FileNotFoundError`, with its path. A `side`, `market` or symbol outside its values raises `ValueError`.
+- `read`, `advance` and `check` release the GIL for their C++ work. `read` and `advance` check for signals once per block of 1 MiB and `check` once per 1,048,576 messages, so Ctrl-C raises `KeyboardInterrupt` within milliseconds.
+- One thread uses a `Reader` at a time; a call from another thread while one is running raises `RuntimeError`. Separate `Reader` objects may run on separate threads.
