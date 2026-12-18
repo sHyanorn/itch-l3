@@ -1,8 +1,8 @@
 name: ci
 
 on:
+  # Every branch, so that a branch is checked before it lands on main.
   push:
-    branches: [main]
   pull_request:
 
 permissions:
