@@ -43,17 +43,19 @@ step() {
 }
 
 # target_flags BUILD_DIR TARGET: the compile options CMake gave TARGET, without warning options.
+# The build directory's own target first: this repository's build also holds a copy of its targets
+# under consumer/, which a build of the itchl3 target does not bring up to date.
 target_flags() {
-  local f
-  f=$(find "$1" -path "*/CMakeFiles/$2.dir/flags.make" | head -1)
+  local f=$1/CMakeFiles/$2.dir/flags.make
+  [ -f "$f" ] || f=$(find "$1" -path "*/CMakeFiles/$2.dir/flags.make" | head -1)
   [ -n "$f" ] || die "no flags.make for $2 under $1"
   sed -n 's/^CXX_DEFINES = //p; s/^CXX_INCLUDES = //p; s/^CXX_FLAGS = //p' "$f" |
     tr -s ' \n' '\n\n' | grep -v '^-W' | tr '\n' ' '
 }
 # target_libs BUILD_DIR TARGET: the libraries of TARGET's link line, by path or by -l.
 target_libs() {
-  local f dir t
-  f=$(find "$1" -path "*/CMakeFiles/$2.dir/link.txt" | head -1)
+  local f=$1/CMakeFiles/$2.dir/link.txt dir t
+  [ -f "$f" ] || f=$(find "$1" -path "*/CMakeFiles/$2.dir/link.txt" | head -1)
   [ -n "$f" ] || die "no link.txt for $2 under $1"
   dir=$(dirname "$(dirname "$(dirname "$f")")")
   for t in $(cat "$f"); do
