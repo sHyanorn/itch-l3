@@ -102,6 +102,32 @@ jobs:
           git grep -nwE 'float|double|_Float[0-9]+[a-z]?' -- '*.cpp' '*.hpp' || rc=$?
           test $rc -eq 1
 
+  # The all-symbol comparison of PROTOCOL.md version 4: the comparator's tests, then the planted
+  # errors on a synthetic day, with groovg/itch-book and bbalouki/itchcpp at the commits of
+  # comparison/pins.txt. No market data is downloaded.
+  diff:
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake --preset portable
+      - run: cmake --build --preset portable --target itchl3
+      - run: comparison/diff/build.sh "$RUNNER_TEMP/ext" build/portable
+      - name: comparator tests
+        run: '"$RUNNER_TEMP/ext/bin/diff-test"'
+      - name: planted errors on a synthetic day
+        run: |
+          python3 comparison/diff/synth_day.py "$RUNNER_TEMP/synth.gz"
+          build/portable/itchl3 check "$RUNNER_TEMP/synth.gz" --market Q --out "$RUNNER_TEMP/check.json"
+          python3 comparison/diff/test_plant.py "$RUNNER_TEMP/synth.gz" --check "$RUNNER_TEMP/check.json" \
+            --bin "$RUNNER_TEMP/ext/bin" --work "$RUNNER_TEMP/plant" --market Q
+      - name: the K3 reading on a synthetic day with crossed books
+        run: >-
+          python3 comparison/diff/test_k3.py --bin "$RUNNER_TEMP/ext/bin" --itchl3 build/portable/itchl3
+          --work "$RUNNER_TEMP/k3"
+
   fuzz:
     runs-on: ubuntu-24.04
     env:
