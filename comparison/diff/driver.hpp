@@ -16,8 +16,10 @@
 // A planted build (DIFF_PLANT_EXTRA_SHARE or DIFF_PLANT_DROP) also takes --plant-locate L and, for
 // a drop, --plant-every N; section 2.4 of version 4 says what each plants.
 // An evaluation day of version 4 is refused, before any of it is read, unless the build is from a
-// clean tree that contains the tag protocol-v4; a run on one appends to the run log DIFF_RUN_LOG
-// (section 1.2). Exit status: 0 done, 1 an error, 3 refused by the guard.
+// clean tree that contains the tag protocol-v4 (section 1.2), and so are the files that the guards
+// of `itchl3` refuse, as they refuse them. A run on the final file, a held-out file of 2020-01-30
+// or the file of 2025-11-28 appends to that file's run log, the one `itchl3` writes, under
+// DIFF_BENCH_RESULTS. Exit status: 0 done, 1 an error, 3 refused by a guard.
 
 #include <sys/resource.h>
 
@@ -37,8 +39,9 @@
 #include "itchl3/gzip_reader.hpp"
 #include "record.hpp"
 
-#ifndef DIFF_RUN_LOG
-#error "DIFF_RUN_LOG names the run log of the evaluation days (comparison/diff/build.sh)"
+#ifndef DIFF_BENCH_RESULTS
+#error \
+    "DIFF_BENCH_RESULTS names the repository's bench-results directory (comparison/diff/build.sh)"
 #endif
 
 namespace diff {
@@ -186,8 +189,16 @@ int run(int argc, char** argv) {
   std::optional<itchl3::RunLog> log;
   try {
     const Options o = parse_options(argc, argv);
-    if (itchl3::enforce_v4_guard(o.file, itchl3::kBuildInfo))
-      log.emplace(DIFF_RUN_LOG, itchl3::kBuildInfo, std::vector<std::string>(argv, argv + argc));
+    itchl3::enforce_v4_guard(o.file, itchl3::kBuildInfo);
+    const bool final_file = itchl3::enforce_guard(o.file, itchl3::kFinalFile, itchl3::kBuildInfo);
+    const bool held_out_v3 = itchl3::is_held_out(o.file, itchl3::kHeldOutV3Files);
+    if (final_file || held_out_v3 || itchl3::is_held_out(o.file, itchl3::kHeldOutFiles)) {
+      const std::string dir = DIFF_BENCH_RESULTS;
+      log.emplace(dir + (final_file    ? "/final/runs.jsonl"
+                         : held_out_v3 ? "/held-out-v3/runs.jsonl"
+                                       : "/held-out/runs.jsonl"),
+                  itchl3::kBuildInfo, std::vector<std::string>(argv, argv + argc));
+    }
     std::vector<Window> windows;
     std::unique_ptr<std::ofstream> exp;
     if (!o.windows.empty()) {

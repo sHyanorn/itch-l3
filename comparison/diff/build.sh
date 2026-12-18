@@ -104,11 +104,10 @@ driver() {
   shift 3
   local -a d
   read -r -a d <<< "$defs"
-  step "driver-$name.log" g++ "$@" "${GZ_INC[@]}" "${d[@]}" -I"$D" "-DDIFF_RUN_LOG=\"$RUN_LOG\"" \
+  step "driver-$name.log" g++ "$@" "${GZ_INC[@]}" "${d[@]}" -I"$D" "-DDIFF_BENCH_RESULTS=\"$REPO/bench-results\"" \
     "$D/$source" "${LIBS[@]}" "${L3_LIBS[@]}" -o "$EXT/bin/$name"
 }
 
-RUN_LOG=$REPO/bench-results/v4/runs.jsonl
 LIBS=()
 driver diff-itchl3 itchl3_driver.cpp "" "${L3_FLAGS[@]}"
 driver diff-itchl3-plant-e itchl3_driver.cpp "-DDIFF_PLANT_EXTRA_SHARE" "${L3_FLAGS[@]}"
