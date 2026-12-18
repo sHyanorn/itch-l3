@@ -85,7 +85,8 @@ class FetchHeldOutV3(unittest.TestCase):
         with open(self.path("done"), "wb") as f:
             f.write(done)
         env = dict(os.environ, PATH=self.path("bin") + os.pathsep + os.environ["PATH"],
-                   ITCH_HELD_OUT_V3=self.out, ITCH_DATA=self.path("development"), STUB_LOG=self.path("log"),
+                   ITCH_HELD_OUT_V3=self.out, ITCH_HELD_OUT_V4=self.out,
+                   ITCH_DATA=self.path("development"), STUB_LOG=self.path("log"),
                    STUB_DATA=self.path("data"), STUB_DONE=self.path("done"), STUB_DONE_STATUS=status,
                    STUB_DONE_EXIT=ended)
         r = subprocess.run(["bash", os.path.join(self.repo, "scripts", "fetch.sh"), *mode],
@@ -95,7 +96,8 @@ class FetchHeldOutV3(unittest.TestCase):
             with open(self.path("log")) as f:
                 urls = [line.rsplit("/", 1)[1].strip() for line in f]
             os.remove(self.path("log"))
-        out = self.out if mode == ("held-out-v3",) else self.path("development", "done-format")
+        out = (self.out if mode[0] in ("held-out-v3", "held-out-v4")
+               else self.path("development", "done-format"))
         left = sorted(os.listdir(out)) if os.path.isdir(out) else []
         return r.returncode, urls, left
 
@@ -112,6 +114,26 @@ class FetchHeldOutV3(unittest.TestCase):
     def test_nothing_is_requested_before_the_tag_protocol_v3(self):
         status, urls, left = self.fetch(b"", tagged=False)
         self.assertEqual((status, urls, left), (1, [], []))
+
+    def test_version_4_requests_nothing_before_the_tag_protocol_v4(self):
+        status, urls, left = self.fetch(b"", mode=("held-out-v4",))
+        self.assertEqual((status, urls, left), (1, [], []))
+
+    def test_version_4_requests_nothing_from_a_dirty_tree(self):
+        self.git("tag", "protocol-v4")
+        with open(os.path.join(self.repo, "untracked"), "w") as f:
+            f.write("x")
+        status, urls, left = self.fetch(b"", mode=("held-out-v4",))
+        self.assertEqual((status, urls, left), (1, [], []))
+
+    def test_version_4_fetches_as_version_3_from_a_clean_tree_with_its_tag(self):
+        self.git("tag", "protocol-v4")
+        sha = hashlib.sha256(DATA).hexdigest()
+        status, urls, left = self.fetch(sha.encode() + b"\n", mode=("held-out-v4",))
+        self.assertEqual(status, 0)
+        self.assertEqual(urls, [DONE, NAME + ".md5sum", NAME])
+        self.assertEqual(left, [DONE, DONE + ".fetch.txt", NAME, NAME + ".fetch.txt"])
+        self.assertEqual(self.record()["done"], "match")
 
     def test_the_done_file_is_requested_first_and_a_stated_sha256_must_match(self):
         sha = hashlib.sha256(DATA).hexdigest()

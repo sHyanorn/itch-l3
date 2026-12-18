@@ -7,6 +7,9 @@
 #                                        held-out-bx's size matched)
 #        scripts/fetch.sh held-out-v3   (into $ITCH_HELD_OUT_V3: S112825-v50.txt.gz; only from a
 #                                        tree that contains the tag protocol-v3)
+#        scripts/fetch.sh held-out-v4   (into $ITCH_HELD_OUT_V4: S112825-v50.txt.gz as held-out-v3
+#                                        fetches it; only from a clean tree that contains the tag
+#                                        protocol-v4, PROTOCOL.md version 4, section 1.3)
 #        scripts/fetch.sh done-format S<MMDDYY>-v50.txt.done   (into $ITCH_DATA/done-format: the
 #                                        .done file of another day than 2025-11-28, and no data)
 #        scripts/fetch.sh speed [BYTES [SECONDS]]   (into $ITCH_DATA/speed: how fast this
@@ -26,7 +29,7 @@
 # is requested only once the development file's
 # `itchl3 check --out $ITCH_DATA/20191230.BX_ITCH_50.check.json` reported completeness met.
 #
-# For held-out-v3 one more GET comes first, for the .done file the directory lists beside the data
+# For held-out-v3 and held-out-v4 one more GET comes first, for the .done file the directory lists beside the data
 # file (at most 4 KiB). With 200 it is kept, and before anything is compared its own .fetch.txt
 # records its size, its SHA-256, its text and the digests it states: every longest run of
 # hexadecimal digits that is 32 or 64 digits long. Each of them is compared with the MD5 and the
@@ -89,15 +92,23 @@ case "${1:-}" in
     grep -q '^size: match$' "$DIR/20200130.BX_ITCH_50.gz.fetch.txt" 2>/dev/null ||
       { echo "fetch the held-out BX file first" >&2; exit 1; }
     ;;
-  held-out-v3)
-    DIR=${ITCH_HELD_OUT_V3:?set ITCH_HELD_OUT_V3}
+  held-out-v3 | held-out-v4)
     NAME=S112825-v50.txt.gz
     URL="$BASE/Nasdaq%20ITCH/$NAME"
     SIZE=4735308661
     DONE_NAME=$HELD_OUT_V3_DONE
     REPO=$(cd "$(dirname "$0")/.." && pwd)
-    git -C "$REPO" merge-base --is-ancestor protocol-v3 HEAD 2>/dev/null ||
-      { echo "this tree lacks the tag protocol-v3; the held-out file of 2025-11-28 is not fetched before it" >&2; exit 1; }
+    if [ "$1" = held-out-v3 ]; then
+      DIR=${ITCH_HELD_OUT_V3:?set ITCH_HELD_OUT_V3}
+      git -C "$REPO" merge-base --is-ancestor protocol-v3 HEAD 2>/dev/null ||
+        { echo "this tree lacks the tag protocol-v3; the held-out file of 2025-11-28 is not fetched before it" >&2; exit 1; }
+    else
+      DIR=${ITCH_HELD_OUT_V4:?set ITCH_HELD_OUT_V4}
+      git -C "$REPO" merge-base --is-ancestor protocol-v4 HEAD 2>/dev/null ||
+        { echo "this tree lacks the tag protocol-v4; version 4 does not fetch the file of 2025-11-28 before it" >&2; exit 1; }
+      [ -z "$(git -C "$REPO" status --porcelain)" ] ||
+        { echo "this tree is not clean; version 4 fetches the file of 2025-11-28 from a clean clone only" >&2; exit 1; }
+    fi
     ;;
   done-format)
     DIR=${ITCH_DATA:?set ITCH_DATA}/done-format
@@ -105,7 +116,7 @@ case "${1:-}" in
     [[ $NAME =~ ^S[0-9]{6}-v50\.txt\.done$ ]] ||
       { echo "usage: fetch.sh done-format S<MMDDYY>-v50.txt.done" >&2; exit 2; }
     [ "$NAME" != "$HELD_OUT_V3_DONE" ] ||
-      { echo "$NAME belongs to the held-out file of 2025-11-28; only held-out-v3 requests it" >&2; exit 1; }
+      { echo "$NAME belongs to the held-out file of 2025-11-28; only held-out-v3 and held-out-v4 request it" >&2; exit 1; }
     URL="$BASE/Nasdaq%20ITCH/$NAME"
     ;;
   speed)
@@ -117,7 +128,7 @@ case "${1:-}" in
       { echo "usage: fetch.sh speed [BYTES [SECONDS]]" >&2; exit 2; }
     ;;
   *)
-    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3|done-format NAME|speed [BYTES [SECONDS]]" >&2
+    echo "usage: fetch.sh development|final|held-out-bx|held-out-main|held-out-v3|held-out-v4|done-format NAME|speed [BYTES [SECONDS]]" >&2
     exit 2
     ;;
 esac
