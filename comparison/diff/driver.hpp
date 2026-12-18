@@ -19,7 +19,8 @@
 // clean tree that contains the tag protocol-v4 (section 1.2), and so are the files that the guards
 // of `itchl3` refuse, as they refuse them. A run on the final file, a held-out file of 2020-01-30
 // or the file of 2025-11-28 appends to that file's run log, the one `itchl3` writes, under
-// DIFF_BENCH_RESULTS. Exit status: 0 done, 1 an error, 3 refused by a guard.
+// DIFF_BENCH_RESULTS; a run on an evaluation day also appends to v4/runs.jsonl there. Exit status:
+// 0 done, 1 an error, 3 refused by a guard.
 
 #include <sys/resource.h>
 
@@ -186,10 +187,10 @@ inline void put_levels(std::ostream& out, char side, const Level* l, int n) {
 // counts as JSON members, each preceded by ", ".
 template <class Impl>
 int run(int argc, char** argv) {
-  std::optional<itchl3::RunLog> log;
+  std::optional<itchl3::RunLog> log, log_v4;
   try {
     const Options o = parse_options(argc, argv);
-    itchl3::enforce_v4_guard(o.file, itchl3::kBuildInfo);
+    const bool evaluation_day = itchl3::enforce_v4_guard(o.file, itchl3::kBuildInfo);
     const bool final_file = itchl3::enforce_guard(o.file, itchl3::kFinalFile, itchl3::kBuildInfo);
     const bool held_out_v3 = itchl3::is_held_out(o.file, itchl3::kHeldOutV3Files);
     if (final_file || held_out_v3 || itchl3::is_held_out(o.file, itchl3::kHeldOutFiles)) {
@@ -198,6 +199,10 @@ int run(int argc, char** argv) {
                          : held_out_v3 ? "/held-out-v3/runs.jsonl"
                                        : "/held-out/runs.jsonl"),
                   itchl3::kBuildInfo, std::vector<std::string>(argv, argv + argc));
+    }
+    if (evaluation_day) {
+      log_v4.emplace(std::string(DIFF_BENCH_RESULTS) + "/v4/runs.jsonl", itchl3::kBuildInfo,
+                     std::vector<std::string>(argv, argv + argc));
     }
     std::vector<Window> windows;
     std::unique_ptr<std::ofstream> exp;
@@ -288,9 +293,11 @@ int run(int argc, char** argv) {
     if (!rep) throw std::runtime_error("cannot write " + o.report);
     (void)plant_seen;
     (void)copy;
-    if (log)
-      log->finish(0, o.export_out.empty() ? std::vector<std::string>{o.report}
-                                          : std::vector<std::string>{o.report, o.export_out});
+    const std::vector<std::string> outputs = o.export_out.empty()
+                                                 ? std::vector<std::string>{o.report}
+                                                 : std::vector<std::string>{o.report, o.export_out};
+    if (log) log->finish(0, outputs);
+    if (log_v4) log_v4->finish(0, outputs);
     return 0;
   } catch (const itchl3::GuardRefusal& e) {
     std::fprintf(stderr, "%s: %s\n", Impl::name, e.what());
@@ -298,6 +305,7 @@ int run(int argc, char** argv) {
   } catch (const std::exception& e) {
     std::fprintf(stderr, "%s: %s\n", Impl::name, e.what());
     if (log) log->finish(1, {});
+    if (log_v4) log_v4->finish(1, {});
     return 1;
   }
 }
