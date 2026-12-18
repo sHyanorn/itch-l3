@@ -83,7 +83,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] tag `protocol-v3`, then `bench-results/held-out-v3/tag.txt`
 - [x] the held-out file: checks on pod H, slots on three timing pods
 - [x] results in README.md and BENCHMARKS.md
-- [ ] release 2.0.0
+- [x] release 2.0.0
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)

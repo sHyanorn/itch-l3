@@ -1,17 +1,17 @@
 # API
 
-The public interface of itchl3 1.0.0: the two installed libraries and their headers. Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux (`mmap`, `MADV_HUGEPAGE`).
+The public interface of itchl3 2.0.0: the two installed libraries and their headers. Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC or Clang (GNU attributes and builtins), a little-endian host and Linux (`mmap`, `MADV_HUGEPAGE`).
 
 ## Package
 
 ```cmake
-find_package(itchl3 1.0 CONFIG REQUIRED)
+find_package(itchl3 2.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 ```
 
 - `itchl3::book`: messages, framing, gzip input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
 - `itchl3::study`: `itchl3::book` plus `Study`, `run_check`, `run_dump`, `Completeness` and `Json`.
-- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 1.x up to the one installed, and no other major version.
+- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 2.x up to the one installed, and no other major version.
 - A project may instead add the source tree with `add_subdirectory` and link the same targets.
 
 ## Messages (`messages.hpp`, `endian.hpp`)

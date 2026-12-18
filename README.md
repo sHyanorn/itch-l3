@@ -38,7 +38,7 @@ Earlier timings are not compared with the pods': version 2's on a laptop under W
 - Criteria first: `protocol-freeze` for the main file of 2019-12-30, `protocol-v2` for the files of 2020-01-30, and `protocol-v3`, dated 2026-12-14T02:49:50Z, before the file of 2025-11-28 was first requested at 03:11:15Z. `itchl3` refuses a held-out file unless built from a clean tree that contains its tag, and logs every run on it. The one deviation, version 2's guard test, is in PROTOCOL.md version 2, section 1.3; its outputs were deleted unread.
 - Version 3: one rented pod made the checks; three timing pods each fetched the file, required its SHA-256, repeated the checks and ran a slot. Records left each pod as checked lines of its log (`bench-results/held-out-v3/`).
 - Timing: the time stamp counter on one pinned vCPU; a warm-up, then 10 rounds; median with minimum and maximum.
-- Version 1's records keep the old names itch-book and `itchbook`. Release 1.0.0 added packaging after `protocol-v2` and changed no measured target ([D024](docs/DECISIONS.md)).
+- Version 1's records keep the old names itch-book and `itchbook`. Release 1.0.0 added packaging after `protocol-v2` and changed no measured target ([D024](docs/DECISIONS.md)). Release 2.0.0 adds the exit status of [D031](docs/DECISIONS.md) after `protocol-v3`; every run of version 3 came from a commit before it.
 
 ## Build and use
 
@@ -50,7 +50,7 @@ cmake --install build/native --prefix "$HOME/.local"
 ```
 
 ```cmake
-find_package(itchl3 1.0 CONFIG REQUIRED)
+find_package(itchl3 2.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # itchl3::study adds the checks
 ```
 

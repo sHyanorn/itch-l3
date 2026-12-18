@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(itchl3_installed_consumer LANGUAGES CXX)
 
-find_package(itchl3 1.0 CONFIG REQUIRED)
+find_package(itchl3 2.0 CONFIG REQUIRED)
 
 add_executable(installed_consumer main.cpp)
 target_link_libraries(installed_consumer PRIVATE itchl3::study)

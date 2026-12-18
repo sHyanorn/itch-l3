@@ -2,25 +2,41 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
-## [Unreleased]
+## [2.0.0] - 2026-12-18
 
-### Added
-
-- The Direct Listing with Capital Raise message `O`, decoded and counted (024fd7b; D025)
-- `PagedOrderIndex` beside `OrderIndex`, `--index open|paged`, `--peak-pages` (024fd7b; D026)
-- `itchl3_ref_probe`, the reference-number probe (106089e)
-- PROTOCOL.md version 3, frozen by the tag `protocol-v3` on 2026-12-14: one held-out file, `S112825-v50.txt.gz` of 2025-11-28, tagged before its download (D027); the index agreement check I1; the slot of version 3 on three rented pods with paired comparisons of the two order indexes (D029)
-- `--index-pages N` for `check` and `dump`; `itchl3 inflate --drop O`, and the references reading that copy (`scripts/martinobdl.sh --drop-o`, `tools/meatpy_dump.py --copy`, `tools/compare.py --drop-report`; D028)
-- The guard and `scripts/fetch.sh held-out-v3` for the held-out file of version 3; a file named `S`, six digits, `-v50.txt.gz` is a main-market file
-- `scripts/bench_slot.sh v3` and the `v3` slot of `tools/bench_summary.py`; `container/run_v3.sh`, `container/pod_start.sh` and `container/logpack.py` for the pods
-- `scripts/fetch.sh done-format NAME`, which records what the `.done` file of another day holds; `container/proc_scan.py`, the process scan before a timed step
-- `bench-results/v3-explain/`: the plan and probe that explain the paged index's p99
-- `bench-results/held-out-v3/`: the records of version 3's pods on the held-out file (9bb81a2, c32b9eb to 5e48557), with its results in BENCHMARKS.md sections 16 and 17
+Changes since 1.0.0. The results of version 3 were measured at the tag `protocol-v3` (PROTOCOL.md version 3); 2.0.0 adds after it the exit status of D031 and the version number, which changes no compile or link command.
 
 ### Changed
 
-- `dispatch`'s visitor must accept 23 types (024fd7b)
-- `itchl3 check` exits with status 4 when completeness is not met; `container/run_v3.sh` goes on after it (D031)
+- Breaking: `itchl3 check` exits with status 4, where 1.0.0 exited with 0, when it read the whole file and completeness is not met (C3 or C5); it writes its report as before and prints `itchl3: completeness not met` on standard error. A script that reads the report of an incomplete day must accept status 4. `container/run_v3.sh` goes on after it (ee0ae63; D031)
+- Breaking: a visitor given to `dispatch` must also accept `DirectListingCapitalRaise`; one that overloads the 22 types of 1.0.0 by name does not compile. `kMessageTypes`, `Completeness::by_type`, each entry of `Completeness::by_locate` and `BookResult::a1` have 23 entries, and `kTypeIndex` gives 23 for a type outside the table (024fd7b; D025)
+- Breaking: the report of `itchl3 check` adds `r_a.index` and the count of `O` in `messages_by_type`, and `peak_index_pages` with `--index paged`; the report of `itchl3 bench` adds `index` in the modes with a book and the count of `O` in `messages_by_type` in the mode `decode`. A reader that requires the keys of 1.0.0 exactly must accept these (024fd7b)
+- Breaking: the package's version is 2.0.0 and its version file accepts a request for 2.x only, so `find_package(itchl3 1.0 CONFIG)` no longer finds it; ask for `find_package(itchl3 2.0 CONFIG REQUIRED)` (this release; D024)
+
+### Added
+
+- The Direct Listing with Capital Raise Price Discovery message `O` of the revision of April 28, 2023, decoded and counted, with no effect on the book (024fd7b, 422154b; D025)
+- `PagedOrderIndex` beside `OrderIndex`, chosen by the template parameter `Index` of `Book` and `Study` (`OrderIndex` by default) or by `--index open|paged` of `check`, `dump` and `bench`; `--peak-pages` for `bench` (024fd7b, 76668e3, 422154b; D026)
+- `itchl3_ref_probe`, the reference-number probe (106089e, 3a08879)
+- PROTOCOL.md version 3, frozen by the tag `protocol-v3` on 2026-12-14: one held-out file, `S112825-v50.txt.gz` of 2025-11-28, tagged before its download (D027); the index agreement check I1; the slot of version 3 on three rented pods with paired comparisons of the two order indexes (D029); version 2 closed with its results as written (decf2cc, e1e3c7c, 7696b96, 0c9332d, 71e4192, ded87b3, 1390911, bad0757, ba04b3b, 563b357)
+- `--index-pages N` for `check` and `dump`; `itchl3 inflate --drop O`, and the references reading that copy (`scripts/martinobdl.sh --drop-o`, `tools/meatpy_dump.py --copy`, `tools/compare.py --drop-report`, which requires as many frames left out as `check` counts of type `O`) (8ded23e, 720cac2; D028)
+- The guard of version 3: `itchl3`, `tools/meatpy_dump.py` and `scripts/martinobdl.sh` refuse `S112825-v50.txt.gz`, by name or size, from a build without the tag `protocol-v3` or from a dirty tree, and log every run on it in `bench-results/held-out-v3/runs.jsonl`; `scripts/fetch.sh held-out-v3` fetches it; a file named `S`, six digits, `-v50.txt.gz` is a main-market file (8ded23e, 06e6b5a, 5a86f3a, 6df086a; D027)
+- `scripts/fetch.sh speed`, which measures the download rate before a pod's first download (96421f3, 29d72e9, 84248f5, d3b1875; D030)
+- `scripts/bench_slot.sh v3` and the `v3` slot of `tools/bench_summary.py` (cdca415, e9041ed)
+- `container/run_v3.sh`, `container/pod_start.sh` and `container/logpack.py` for the pods (56aeea1, 19b7e02, 4d9572e, daac1fd)
+- `scripts/fetch.sh done-format NAME`, which records what the `.done` file of another day holds (bad42e4); `container/proc_scan.py`, the process scan before a timed step (19b7e02)
+- `bench-results/v3-dev/`: the plan, the probe's records, the slot's scripts and records, and the checks of the 23 types and the paged index on the development files (7cf6123, 75fc4a4, 5b513bd, 13572e3, 0b83023, 1f39208, f22a559, 1e41de9, 9d7ff9b, 36bc2cd, 49ffb20)
+- `bench-results/v3-pipeline/`: the trial of the held-out pipeline on a pod with a development file (0d1e815)
+- `bench-results/v3-explain/`: the plan, probe and records of the experiments on the paged index's higher p99, which three pods did not reproduce (f64e132, d39f733, 0b05c7a)
+- `bench-results/held-out-v3/`: the records of version 3's pods on the held-out file and their bills, with the file's hashes in DATA.md (9bb81a2, c32b9eb to 5e48557, de781e5), and its results in README.md and BENCHMARKS.md sections 16 and 17 (3101dc0, 989c51d)
+- `docs/commit-map.txt`, which maps the identifiers cited before the history rewrite of 2026-12-06 to the current ones (e0824bd)
+
+### Fixed
+
+- `container/run.sh`, `container/pack.sh` and `scripts/precheck.sh` search text collected first where a writer was piped into `grep -q` under `pipefail`: a writer still writing when `grep` left could fail a check that should pass, or in `pack.sh` pass one that should fail (de6d446)
+- `scripts/bench_slot.sh` reads the compiler's first line without a pipe, which could fail the slot's machine record (857c76f)
+- The scripts of `bench-results/explain/` and `bench-results/v2-dev/` name the commits as they are on `main` (84b2228)
+- README.md and BENCHMARKS.md state five results no more strongly than their evidence (33bec41); BENCHMARKS.md and PROTOCOL.md give the slots' start times, place 1's speed step and how C5 counts a Stock Directory message (e0824bd)
 
 ## [1.0.0] - 2026-12-05
 
