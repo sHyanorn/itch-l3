@@ -684,11 +684,11 @@ PROTOCOL.md version 4 compares this book's top five levels on both sides with gr
 | 2025-11-28 | met: 343,399,559 of 343,399,559 rows agree, on 12,056 symbols | 23 `E` messages read: 23 K3, 0 K4 | `S112825/cmp.json`, `S112825/k3.json` |
 | 2019-12-30 | met: 263,241,937 of 263,241,937 rows agree, on 8,892 symbols | 0 `E` messages read | `12302019/cmp.json`, `12302019/k3.json` |
 
-Each status comes from the first run of the three drivers on its day after the tag, which was valid; no other run of them was made (section 1.4). Every run names commit `1e83b24`, which contains the tag, and section 5 holds no entry made after the tag, so nothing is marked "after fix" or "freeze broken". Version 3's result on 2025-11-28, R-a not met with 23 K4 messages (section 16.1), stands; the K3 reading is published beside it.
+Each status comes from the first run of the three drivers on its day after the tag, which was valid. No other R-c run was made on either day; each driver ran once more for the export of section 3 (section 1.4). Every run names commit `1e83b24`, which contains the tag, and section 5 holds no entry made after the tag, so nothing is marked "after fix" or "freeze broken". Version 3's result on 2025-11-28, R-a not met with 23 K4 messages (section 16.1), stands; the K3 reading is published beside it.
 
 ### 18.2 Tag, download and integrity
 
-The annotated tag `protocol-v4` (tag object `87d5e4d`) points to commit `3590a5f`. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 07:56:28Z. One cloud session's container then built commit `1e83b24` from a clean clone, ran the 282 tests and the comparator's tests, and fetched each day itself: 2025-11-28 with `scripts/fetch.sh held-out-v4` from 08:31:10Z, and 2019-12-30 with `scripts/fetch.sh final` from 09:04:36Z. Each size matched the listing, and each MD5, SHA-256 and first-MiB SHA-256 was the one in DATA.md (`S112825/S112825-v50.txt.gz.fetch.txt`, `12302019/12302019.NASDAQ_ITCH50.gz.fetch.txt`). The host answered 404 for both days' `.md5sum` files and for `S112825-v50.txt.done`.
+The annotated tag `protocol-v4` (tag object `87d5e4d`) points to commit `3590a5f`. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 07:56:28Z. One cloud session's container then built commit `1e83b24` from a clean clone, ran the 282 tests (`tests/ctest.txt`) and the comparator's tests (`tests/diff-test.txt`), and fetched each day itself: 2025-11-28 with `scripts/fetch.sh held-out-v4` from 08:31:10Z, and 2019-12-30 with `scripts/fetch.sh final` from 09:04:36Z. Each size matched the listing, and each MD5, SHA-256 and first-MiB SHA-256 was the one in DATA.md (`S112825/S112825-v50.txt.gz.fetch.txt`, `12302019/12302019.NASDAQ_ITCH50.gz.fetch.txt`). The host answered 404 for both days' `.md5sum` files and for `S112825-v50.txt.done`.
 
 ### 18.3 Completeness and the counts of R-c
 
@@ -702,7 +702,7 @@ From each day's `check.json`, the run of `itchl3 check` whose counts R-c's valid
 | A1 failures; orders added with 0 shares | 0; 0 | 0; 0 |
 | `E` messages waiting on K3 | 23 | 0 |
 
-Each report equals the earlier one of its day in every field but the input file's path: version 3's `bench-results/held-out-v3/check.core.json` in every field it keeps, and version 1's `bench-results/final/check.json`.
+Each report equals the earlier one of its day, the input file's path apart: version 3's `bench-results/held-out-v3/check.core.json` in every field it keeps, and version 1's `bench-results/final/check.json` in every field it has. The report of 2019-12-30 adds two fields that version 1's lacks, `messages_by_type.O` (0) and `r_a.index` (`open`).
 
 ### 18.4 R-c
 

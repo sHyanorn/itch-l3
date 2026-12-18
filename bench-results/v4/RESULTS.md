@@ -1,6 +1,6 @@
 # R-c and the K3 reading on the evaluation days
 
-Results of PROTOCOL.md version 4 on its two evaluation days, after the tag `protocol-v4`. In this file "section N" is a section of version 4. `$WORK` in each `run.json` stands for the directory the runs used, outside the repository; every other file is as the run wrote it, so its SHA-256 is the one in the run logs. Times are UTC, on 2026-12-18.
+Results of PROTOCOL.md version 4 on its two evaluation days, after the tag `protocol-v4`. In this file "section N" is a section of version 4. `$WORK` in each `run.json` stands for the directory the runs used, outside the repository; every other file is as the run wrote it. The run logs give the SHA-256 of `check.json` and of the drivers' reports (`itchl3.json`, `groovg.json`, `itchcpp.json`, `*.k3-export.json`); `cmp.json`, `k3.json`, `run.json` and the fetch records are hashed in no log. Times are UTC, on 2026-12-18.
 
 ## Status
 
@@ -9,15 +9,15 @@ Results of PROTOCOL.md version 4 on its two evaluation days, after the tag `prot
 | `S112825-v50.txt.gz`, 2025-11-28 | met | 343,399,559 | 343,399,559 | 12,056 | 0 | 23 | 23 | 0 |
 | `12302019.NASDAQ_ITCH50.gz`, 2019-12-30 | met | 263,241,937 | 263,241,937 | 8,892 | 0 | 0 | 0 | 0 |
 
-Each status comes from the first run of the three drivers on its day after the tag. That run was valid, and no other run of the drivers was made on either day (section 1.4). Section 5 holds no entry made after the tag, so nothing is marked "after fix" or "freeze broken".
+Each status comes from the first run of the three drivers on its day after the tag. That run was valid. No other R-c run was made on either day; each driver ran once more for the export of section 3 (section 1.4). Section 5 holds no entry made after the tag, so nothing is marked "after fix" or "freeze broken".
 
 Version 3's result on 2025-11-28 stands: R-a not met, with these 23 Order Executed messages in K4 (`docs/BENCHMARKS.md`, section 16). The reading of section 3 is published beside it.
 
 ## Tag, build and machine
 
-- Tag: `protocol-v4`, tag object `87d5e4d` on commit `3590a5f`. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 07:56:28Z. The first request for either day came after it, at 08:31:10Z.
-- Build: commit `1e83b24`, which contains the tag and adds after it only `.github/workflows/release.yml`, from a clean clone with full history, preset `native`; 282 of 282 tests passed. `comparison/diff/build.sh` built the drivers with groovg/itch-book at `b502b00`, bbalouki/itchcpp at `c77aec5` and fixed-decimal at `a25e158`, each checkout unmodified; `diff-test` gave 0 failures. The build's record reads a clean tree whose commit contains the tags `protocol-freeze`, `protocol-v2`, `protocol-v3` and `protocol-v4`, and every line of the run logs names commit `1e83b24`.
-- Machine: a cloud session's container with 4 vCPUs of an Intel Xeon at 2.30 GHz, 16,868,499,456 bytes of memory, Linux 6.18.44, GCC 13.3.0, CMake 3.28.3 and Python 3.13.18. No pod was rented (section 1.3).
+- Tag: `protocol-v4`, tag object `87d5e4d` on commit `3590a5f`. `tag.txt` holds the output of `git ls-remote` with the tag on the public repository and the time 07:56:28Z. Version 4's first request for either day came after it, at 08:31:10Z. PROTOCOL.md version 4's terms say neither reference had read these days here, but both had run over 2019-12-30 on 2026-12-05 in version 2's comparison, which counted messages and compared no book (`bench-results/compare/pod/12302019.NASDAQ/runs.jsonl`).
+- Build: commit `1e83b24`, which contains the tag and adds after it `bench-results/v4/tag.txt`, one line of `docs/TASKS.md` and `.github/workflows/release.yml`, none of them in the frozen set, from a clean clone with full history, preset `native` (`tests/configure.txt`); 282 of 282 tests passed (`tests/ctest.txt`). `comparison/diff/build.sh` built the drivers with groovg/itch-book at `b502b00`, bbalouki/itchcpp at `c77aec5` and fixed-decimal at `a25e158`, each checkout unmodified; `diff-test` gave 0 failures (`tests/diff-test.txt`). The build's record (`tests/build_info.txt`) reads a clean tree whose commit contains the tags `protocol-freeze`, `protocol-v2`, `protocol-v3` and `protocol-v4`, and every line of the run logs names commit `1e83b24`.
+- Machine: a cloud session's container with 4 vCPUs of an Intel Xeon at 2.30 GHz, 16,868,499,456 bytes of memory, Linux 6.18.44, GCC 13.3.0, CMake 3.28.3 and Python 3.13.18. The compiler is in `tests/configure.txt`; the other machine figures are the session's own records and are not committed. No pod was rented (section 1.3).
 
 ## Files
 
@@ -40,7 +40,7 @@ Each size matched the directory listing, and each MD5, SHA-256 and SHA-256 of th
 | Orders added with 0 shares | 0 | 0 |
 | `E` messages waiting on K3 (`crossed_or_locked_pending_r_b`) | 23 | 0 |
 
-Each report equals the earlier one of its day in every field but the input file's path: for 2025-11-28, every field that version 3's `bench-results/held-out-v3/check.core.json` keeps; for 2019-12-30, version 1's `bench-results/final/check.json`.
+Each report equals the earlier one of its day, the input file's path apart: for 2025-11-28, in every field that version 3's `bench-results/held-out-v3/check.core.json` keeps; for 2019-12-30, in every field of version 1's `bench-results/final/check.json`, to which it adds two fields, `messages_by_type.O` (0) and `r_a.index` (`open`).
 
 ## R-c
 
@@ -102,7 +102,7 @@ These are records of the runs on a shared container, made by none of the benchma
 | 09:20:23Z | 09:22:02Z | 2019-12-30 | K3 export: groovg's driver | 0 |
 | 09:22:02Z | 09:24:44Z | 2019-12-30 | K3 export: itchcpp's driver | 0 |
 
-Each driver run has a start line and an end line in `bench-results/v4/runs.jsonl`, 24 lines in all, and the same two lines in its day's own log, `bench-results/held-out-v3/runs.jsonl` or `bench-results/final/runs.jsonl`, where each run of `itchl3 check` also has its two lines. Each end line gives the SHA-256 of its run's outputs: the reports under this directory, and the list of waiting `E` messages and the export rows, which were deleted. Every log was committed after each run, unedited. No run was invalid, stopped or repeated.
+Each driver run has a start line and an end line in `bench-results/v4/runs.jsonl`, 24 lines in all, and the same two lines in its day's own log, `bench-results/held-out-v3/runs.jsonl` or `bench-results/final/runs.jsonl`, where each run of `itchl3 check` also has its two lines. Each end line gives the SHA-256 of its run's outputs: the reports under this directory, and the list of waiting `E` messages and the export rows, which were deleted. The logs were only appended to. Each day's three export runs were committed together after the third (`fb22e08`, `8bcf74b`), a departure from section 1.2, which asks for a commit after each run. No run was invalid, stopped or repeated.
 
 Both days were deleted after their runs, with the lists of waiting `E` messages (`k3.txt`), the windows and the export rows. What is committed holds counts, digests, symbol names and logs only (DATA.md).
 
