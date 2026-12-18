@@ -2,11 +2,26 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
-## [Unreleased]
+## [2.1.0] - DATE
+
+Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.1.0 adds after it the builds on macOS and Linux aarch64, the Python package and the version number. On Linux x86-64 the object files of every target are those of fba89c5, whose sources are those of 1e83b24, `build_info` aside (D033); the version number changes no compile or link command.
 
 ### Added
 
-- The book and study libraries and their package build on macOS: `HugeMemory` asks for transparent huge pages only where `MADV_HUGEPAGE` is defined, and CI builds, installs and runs the installed consumer on Linux aarch64 and macOS arm64 and x86-64 (b510de2, this commit; D033)
+- The Python package `itchl3`, of the same version: `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol through `best`, `depth`, `locate` and `symbol`; `check` gives the report of `itchl3 check` as a dict; the library's six exceptions keep their names, and a file that cannot be opened raises the `OSError` of `open()`. README.md and API.md describe it (8c6c7be, 62e7558, b5a8940; D034, D035)
+- Wheels for CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS arm64 and x86-64, each tested under CPython 3.12 to 3.15 on every push, and the sdist. A release carries the four wheels and the sdist once `scripts/check_assets.sh` finds exactly those files, of the release's version; CI runs the same check on every push. The release page takes its notes from the version's section of this file (1e83b24, aa8788c, 006abc6; D036)
+- The book and study libraries and their package build on macOS: `HugeMemory` asks for transparent huge pages only where `MADV_HUGEPAGE` is defined, and CI builds, installs and runs the installed consumer on Linux aarch64 and macOS arm64 and x86-64 (b510de2, 96fb4e5; D033)
+- R-c of PROTOCOL.md version 4: drivers for this book, groovg/itch-book and bbalouki/itchcpp, at the commits of `comparison/pins.txt`, hash the top five levels a side after every order message for a comparator that reads them over pipes; `comparison/diff/run.py` runs them on a day and `comparison/diff/k3.py` reads again the Order Executed messages waiting on K3; the CI job `diff` runs the comparator's tests, planted errors and the K3 reading on synthetic days (ccd265d, cd6ad86, 956c1a1, 3590a5f; D032)
+- The guard of version 4: the drivers refuse `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz` from a build without the tag `protocol-v4` or from a dirty tree (`enforce_v4_guard`), apply the guards of `itchl3`, and append every run on an evaluation day to `bench-results/v4/runs.jsonl` and to the day's own run log; `scripts/fetch.sh held-out-v4` fetches the file of 2025-11-28 only from a clean tree with that tag, and `held-out-v3` refuses until it (d16e030, 62a5de5, 86d2413, 17729f8, 7bca668; D032)
+- PROTOCOL.md version 4, frozen by the tag `protocol-v4` on 2026-12-18: R-c on every symbol of both evaluation days, the K3 reading, and both days read in the container of a cloud session (cc99dcf, 681f063, 7bca668, 956c1a1; D032)
+- `bench-results/v4-dev/`: R-c on the two BX development files (a950315, 5c284f1, 21d3543)
+- `bench-results/v4/`: the tag's record, then the runs, records and results of R-c and the K3 reading on both evaluation days, with the build's and tests' records, and the results in README.md and BENCHMARKS.md (4ec838d, 734a27f to fba89c5)
+
+### Changed
+
+- CI runs on a push to any branch, so a branch is checked before it lands on main (2eda7df)
+- README.md and API.md give the requirements: the two libraries and their package build on Linux and macOS, the `itchl3` program needs Linux on x86-64, and the Python package needs CPython 3.12 and numpy 2.0 or newer (96fb4e5, b5a8940)
+- The package's version is 2.1.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
 
 ## [2.0.0] - 2026-12-18
 
