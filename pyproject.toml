@@ -1,0 +1,32 @@
+[build-system]
+requires = ["scikit-build-core==1.2.0"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "itchl3"
+dynamic = ["version"]
+description = "Nasdaq TotalView-ITCH 5.0 messages as numpy columns, and the order book of every symbol"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.12"
+dependencies = ["numpy>=2.0"]
+
+[project.urls]
+Repository = "https://github.com/sHyanorn/itch-l3"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.source-dir = "python"
+wheel.py-api = "cp312"
+wheel.packages = ["python/itchl3"]
+sdist.exclude = ["bench-results"]
+
+# As the portable preset.
+[tool.scikit-build.cmake.define]
+CMAKE_C_FLAGS_RELEASE = "-O2 -DNDEBUG"
+CMAKE_CXX_FLAGS_RELEASE = "-O2 -DNDEBUG"
+
+[tool.scikit-build.metadata.version]
+provider = "scikit_build_core.metadata.regex"
+input = "CMakeLists.txt"
+regex = 'project\(itchl3 VERSION (?P<value>[0-9.]+)'

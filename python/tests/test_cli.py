@@ -1,0 +1,85 @@
+"""T5: on the synthetic days of T3, check() gives the report of `itchl3 check`, the rows of a
+stepped Reader are those of `itchl3 dump --depth 5` for every symbol, and the constants of T3 are
+the program's.
+
+Run: ITCHL3_CLI=build/portable/itchl3 python3 -m unittest discover -s python/tests
+"""
+
+import csv
+import json
+import os
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+import itchl3
+from days import DAYS, DEPTH, report_sha, rows_sha, sha256, stepped_rows, write
+from expected import EXPECTED
+
+CLI = os.environ.get("ITCHL3_CLI")
+
+
+@unittest.skipUnless(CLI, "ITCHL3_CLI names no itchl3 program")
+class AgainstTheProgram(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        cls.work = Path(cls.dir.name)
+        cls.paths = {name: write(name, cls.dir.name) for name in DAYS}
+        cls.reports = {name: cls.report(path) for name, path in cls.paths.items()}
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    @classmethod
+    def run_cli(cls, *args):
+        # check exits with 4 when completeness is not met; the report is written all the same.
+        done = subprocess.run([CLI, *map(str, args)], check=False, capture_output=True,
+                              text=True)
+        if done.returncode not in (0, 4):
+            raise AssertionError(f"itchl3 {' '.join(map(str, args))}: {done.stderr}")
+
+    @classmethod
+    def report(cls, path):
+        out = cls.work / f"{path.stem}.json"
+        cls.run_cli("check", path, "--market", "Q", "--out", out)
+        return json.loads(out.read_text())
+
+    def program_rows(self, name):
+        """The program's dump of every announced symbol, without the columns a2_crossed and a1."""
+        out = self.work / f"{name}.dump"
+        symbols = [s["symbol"] for s in self.reports[name]["symbols"] if "symbol" in s]
+        self.run_cli("dump", self.paths[name], "--symbols", ",".join(symbols), "--out", out,
+                     "--depth", DEPTH, "--market", "Q")
+        rows = {}
+        for symbol in symbols:
+            with open(out / f"{symbol}.csv", newline="") as f:
+                lines = list(csv.reader(f))[1:]
+            if lines:
+                rows[symbol] = [",".join(line[:3] + line[5:]) for line in lines]
+        return rows
+
+    def test_check_gives_the_program_report(self):
+        for name, path in self.paths.items():
+            with self.subTest(day=name):
+                self.assertEqual(itchl3.check(path, market="Q"), self.reports[name])
+
+    def test_stepped_rows_are_the_program_rows(self):
+        for name, path in self.paths.items():
+            with self.subTest(day=name):
+                self.assertEqual(stepped_rows(path), self.program_rows(name))
+
+    def test_the_constants_of_t3_are_the_program_hashes(self):
+        for name, path in self.paths.items():
+            with self.subTest(day=name):
+                stream = self.work / f"{name}.itch"
+                self.run_cli("inflate", path, "--out", stream)
+                self.assertEqual(sha256(stream.read_bytes()), EXPECTED[name]["stream"])
+                self.assertEqual(report_sha(self.reports[name]), EXPECTED[name]["report"])
+                self.assertEqual(rows_sha(self.program_rows(name)), EXPECTED[name]["rows"])
+
+
+if __name__ == "__main__":
+    unittest.main()

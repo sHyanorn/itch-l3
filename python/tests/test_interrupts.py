@@ -1,0 +1,116 @@
+"""T4: Ctrl-C stops check and read within a second, and a Reader refuses a second thread while it
+reads.
+
+Run: python3 -m unittest discover -s python/tests
+"""
+
+import gc
+import gzip
+import os
+import signal
+import struct
+import tempfile
+import threading
+import time
+import unittest
+import weakref
+
+import itchl3
+
+DELAY = 0.2  # seconds from the start of a call to the interrupt
+LATENCY = 1.0  # seconds from the interrupt to KeyboardInterrupt, at most
+
+
+def repeated(path, block, members):
+    """A gzip file of the same member again and again: a long stream from a small file."""
+    member = gzip.compress(block, compresslevel=9)
+    with open(path, "wb") as f:
+        f.writelines(member for _ in range(members))
+
+
+class InterruptsAndThreads(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dir = tempfile.TemporaryDirectory()
+        # 16 GiB of end frames, which a Reader skips: one read(1) runs for seconds.
+        cls.end_frames = os.path.join(cls.dir.name, "end_frames.gz")
+        repeated(cls.end_frames, bytes(1 << 20), 16384)
+        # 8 GiB of Retail Interest messages, about 390 million: check runs for seconds.
+        cls.messages = os.path.join(cls.dir.name, "messages.gz")
+        payload = b"N" + struct.pack(">HH", 1, 0) + (1000).to_bytes(6, "big") + b"AAPL    A"
+        frame = struct.pack(">H", len(payload)) + payload
+        repeated(cls.messages, frame * ((1 << 20) // len(frame)), 8192)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.dir.cleanup()
+
+    def setUp(self):
+        self.addCleanup(signal.signal, signal.SIGINT, signal.signal(signal.SIGINT,
+                                                                    signal.default_int_handler))
+
+    def interrupted(self, call, during=None):
+        """Runs call and, after DELAY and during() in another thread, interrupts it; returns
+        the seconds from the interrupt to KeyboardInterrupt.
+        """
+        sent, finished = [], threading.Event()
+
+        def interrupt():
+            time.sleep(DELAY)
+            if during:
+                during()
+            if not finished.is_set():
+                sent.append(time.monotonic())
+                os.kill(os.getpid(), signal.SIGINT)
+
+        thread = threading.Thread(target=interrupt)
+        thread.start()
+        caught = None
+        try:
+            call()
+        except KeyboardInterrupt:
+            caught = time.monotonic()
+        finally:
+            finished.set()
+            thread.join()
+        self.assertIsNotNone(caught, "the call ended before the interrupt")
+        return caught - sent[0]
+
+    def test_check(self):
+        self.assertLess(self.interrupted(lambda: itchl3.check(self.messages, market="Q")), LATENCY)
+
+    def test_read(self):
+        reader = itchl3.Reader(self.end_frames)
+        self.assertLess(self.interrupted(lambda: reader.read(1)), LATENCY)
+        with self.assertRaises(KeyboardInterrupt):
+            reader.read(1)
+
+    def test_an_interrupted_reader_is_freed(self):
+        # What it keeps to raise again refers neither to it nor to its book.
+        def interrupted_reader():
+            reader = itchl3.Reader(self.end_frames, book=True)
+            self.interrupted(lambda: reader.read(1))
+            return weakref.ref(reader)
+
+        gone = interrupted_reader()
+        gc.collect()
+        self.assertIsNone(gone())
+
+    def test_a_second_thread_gets_runtime_error(self):
+        reader = itchl3.Reader(self.end_frames, book=True)
+        refused = []
+
+        def during():
+            for call in (reader.read, lambda: reader.advance(1), lambda: reader.messages,
+                         lambda: reader.best(1, "B")):
+                try:
+                    call()
+                except RuntimeError as e:
+                    refused.append(str(e))
+
+        self.interrupted(lambda: reader.read(1), during)
+        self.assertEqual(refused, ["this Reader is in use by another thread"] * 4)
+
+
+if __name__ == "__main__":
+    unittest.main()

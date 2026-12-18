@@ -1,0 +1,536 @@
+// The module itchl3._core: Reader, check and the six exceptions. It adds no decoding or book
+// logic: decoding is dispatch, the book is Book<SortedLevels> with BookConfig{}, and check is
+// read_file followed by check_report. The glue copies decoded fields into numpy columns, stops a
+// read exactly after n messages, releases the GIL and checks for Ctrl-C.
+#include <nanobind/nanobind.h>
+#include <nanobind/ndarray.h>
+#include <nanobind/stl/filesystem.h>
+#include <nanobind/stl/optional.h>
+#include <nanobind/stl/string.h>
+#include <nanobind/stl/tuple.h>
+#include <nanobind/stl/vector.h>
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <exception>
+#include <filesystem>
+#include <memory>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <vector>
+
+#include "itchl3/arena.hpp"
+#include "itchl3/book.hpp"
+#include "itchl3/check.hpp"
+#include "itchl3/endian.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
+#include "itchl3/levels.hpp"
+#include "itchl3/messages.hpp"
+
+namespace nb = nanobind;
+using namespace nb::literals;
+
+namespace itchl3 {
+namespace {
+
+// A column: its name and the member of the message it holds.
+template <class M, class T>
+struct Field {
+  const char* name;
+  T M::* member;
+};
+
+template <class M, class T>
+constexpr Field<M, T> field(const char* name, T M::* member) {
+  return {name, member};
+}
+
+#define ITCHL3_COLUMN(member) field(#member, &M::member)
+
+// The columns of each type after index, locate, tracking and timestamp: the struct's fields.
+template <class M>
+constexpr auto fields() {
+  if constexpr (std::is_same_v<M, SystemEvent>) {
+    return std::tuple{ITCHL3_COLUMN(event_code)};
+  } else if constexpr (std::is_same_v<M, StockDirectory>) {
+    return std::tuple{ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(market_category),
+                      ITCHL3_COLUMN(financial_status),
+                      ITCHL3_COLUMN(round_lot_size),
+                      ITCHL3_COLUMN(round_lots_only),
+                      ITCHL3_COLUMN(issue_classification),
+                      ITCHL3_COLUMN(issue_subtype),
+                      ITCHL3_COLUMN(authenticity),
+                      ITCHL3_COLUMN(short_sale_threshold),
+                      ITCHL3_COLUMN(ipo_flag),
+                      ITCHL3_COLUMN(luld_reference_price_tier),
+                      ITCHL3_COLUMN(etp_flag),
+                      ITCHL3_COLUMN(etp_leverage_factor),
+                      ITCHL3_COLUMN(inverse_indicator)};
+  } else if constexpr (std::is_same_v<M, StockTradingAction>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(trading_state), ITCHL3_COLUMN(reserved),
+                      ITCHL3_COLUMN(reason)};
+  } else if constexpr (std::is_same_v<M, RegShoRestriction>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(reg_sho_action)};
+  } else if constexpr (std::is_same_v<M, MarketParticipantPosition>) {
+    return std::tuple{ITCHL3_COLUMN(mpid), ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(primary_market_maker), ITCHL3_COLUMN(market_maker_mode),
+                      ITCHL3_COLUMN(market_participant_state)};
+  } else if constexpr (std::is_same_v<M, MwcbDeclineLevel>) {
+    return std::tuple{ITCHL3_COLUMN(level1), ITCHL3_COLUMN(level2), ITCHL3_COLUMN(level3)};
+  } else if constexpr (std::is_same_v<M, MwcbStatus>) {
+    return std::tuple{ITCHL3_COLUMN(breached_level)};
+  } else if constexpr (std::is_same_v<M, IpoQuotingPeriodUpdate>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(release_time),
+                      ITCHL3_COLUMN(release_qualifier), ITCHL3_COLUMN(ipo_price)};
+  } else if constexpr (std::is_same_v<M, LuldAuctionCollar>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(reference_price),
+                      ITCHL3_COLUMN(upper_price), ITCHL3_COLUMN(lower_price),
+                      ITCHL3_COLUMN(extension)};
+  } else if constexpr (std::is_same_v<M, OperationalHalt>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(market_code), ITCHL3_COLUMN(action)};
+  } else if constexpr (std::is_same_v<M, AddOrder>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(side), ITCHL3_COLUMN(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price)};
+  } else if constexpr (std::is_same_v<M, AddOrderMpid>) {
+    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_COLUMN(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price), ITCHL3_COLUMN(attribution)};
+  } else if constexpr (std::is_same_v<M, OrderExecuted>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares), ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares), ITCHL3_COLUMN(match),
+                      ITCHL3_COLUMN(printable), ITCHL3_COLUMN(price)};
+  } else if constexpr (std::is_same_v<M, OrderCancel>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares)};
+  } else if constexpr (std::is_same_v<M, OrderDelete>) {
+    return std::tuple{ITCHL3_COLUMN(ref)};
+  } else if constexpr (std::is_same_v<M, OrderReplace>) {
+    return std::tuple{ITCHL3_COLUMN(old_ref), ITCHL3_COLUMN(new_ref), ITCHL3_COLUMN(shares),
+                      ITCHL3_COLUMN(price)};
+  } else if constexpr (std::is_same_v<M, Trade>) {
+    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_COLUMN(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price), ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, CrossTrade>) {
+    return std::tuple{ITCHL3_COLUMN(shares), ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price),
+                      ITCHL3_COLUMN(match), ITCHL3_COLUMN(cross_type)};
+  } else if constexpr (std::is_same_v<M, BrokenTrade>) {
+    return std::tuple{ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, Noii>) {
+    return std::tuple{ITCHL3_COLUMN(paired_shares),
+                      ITCHL3_COLUMN(imbalance_shares),
+                      ITCHL3_COLUMN(imbalance_direction),
+                      ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(far_price),
+                      ITCHL3_COLUMN(near_price),
+                      ITCHL3_COLUMN(current_reference_price),
+                      ITCHL3_COLUMN(cross_type),
+                      ITCHL3_COLUMN(price_variation_indicator)};
+  } else if constexpr (std::is_same_v<M, RetailInterest>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(interest_flag)};
+  } else {
+    static_assert(std::is_same_v<M, DirectListingCapitalRaise>);
+    return std::tuple{ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(open_eligibility_status),
+                      ITCHL3_COLUMN(minimum_allowable_price),
+                      ITCHL3_COLUMN(maximum_allowable_price),
+                      ITCHL3_COLUMN(near_execution_price),
+                      ITCHL3_COLUMN(near_execution_time),
+                      ITCHL3_COLUMN(lower_price_range_collar),
+                      ITCHL3_COLUMN(upper_price_range_collar)};
+  }
+}
+
+#undef ITCHL3_COLUMN
+
+// The element of a field's column: an integer as it is, a character as one byte, and a symbol,
+// an MPID or another fixed text as an unsigned integer of its width holding its bytes in order,
+// which Python views as S1, S2, S4 or S8.
+template <class T>
+struct CellOf {
+  using type = T;
+};
+template <>
+struct CellOf<char> {
+  using type = std::uint8_t;
+};
+template <>
+struct CellOf<std::array<char, 2>> {
+  using type = std::uint16_t;
+};
+template <>
+struct CellOf<std::array<char, 4>> {
+  using type = std::uint32_t;
+};
+template <>
+struct CellOf<std::array<char, 8>> {
+  using type = std::uint64_t;
+};
+template <class T>
+using Cell = typename CellOf<T>::type;
+
+template <class T>
+constexpr std::size_t kTextWidth = 0;
+template <>
+constexpr std::size_t kTextWidth<char> = 1;
+template <std::size_t N>
+constexpr std::size_t kTextWidth<std::array<char, N>> = N;
+
+template <class T>
+Cell<T> cell(const T& value) {
+  if constexpr (kTextWidth<T> == 0) {
+    return value;
+  } else if constexpr (std::is_same_v<T, char>) {
+    return static_cast<std::uint8_t>(value);
+  } else {
+    static_assert(sizeof(Cell<T>) == kTextWidth<T>);
+    Cell<T> c;
+    std::memcpy(&c, value.data(), sizeof c);
+    return c;
+  }
+}
+
+template <class Fields>
+struct VectorsOf;
+template <class... M, class... T>
+struct VectorsOf<std::tuple<Field<M, T>...>> {
+  using type = std::tuple<std::vector<Cell<T>>...>;
+};
+
+// One type's messages of a batch, a vector per column.
+template <class M>
+struct Columns {
+  static constexpr auto kFields = fields<M>();
+  static constexpr std::size_t kCount = std::tuple_size_v<decltype(kFields)>;
+
+  std::vector<std::uint64_t> index;
+  std::vector<std::uint16_t> locate;
+  std::vector<std::uint16_t> tracking;
+  std::vector<std::uint64_t> timestamp;
+  typename VectorsOf<std::remove_const_t<decltype(kFields)>>::type values;
+
+  void push(std::uint64_t i, const M& m) {
+    index.push_back(i);
+    locate.push_back(m.h.locate);
+    tracking.push_back(m.h.tracking);
+    timestamp.push_back(m.h.timestamp);
+    [&]<std::size_t... k>(std::index_sequence<k...>) {
+      (std::get<k>(values).push_back(cell(m.*std::get<k>(kFields).member)), ...);
+    }(std::make_index_sequence<kCount>{});
+  }
+};
+
+template <class... M>
+struct Types {};
+using MessageTypes =
+    Types<SystemEvent, StockDirectory, StockTradingAction, RegShoRestriction,
+          MarketParticipantPosition, MwcbDeclineLevel, MwcbStatus, IpoQuotingPeriodUpdate,
+          LuldAuctionCollar, OperationalHalt, AddOrder, AddOrderMpid, OrderExecuted,
+          OrderExecutedWithPrice, OrderCancel, OrderDelete, OrderReplace, Trade, CrossTrade,
+          BrokenTrade, Noii, RetailInterest, DirectListingCapitalRaise>;
+
+template <class>
+struct BatchOf;
+template <class... M>
+struct BatchOf<Types<M...>> {
+  using type = std::tuple<Columns<M>...>;
+};
+using Batch = BatchOf<MessageTypes>::type;
+
+// A numpy array that owns the vector's memory, without a copy.
+template <class T>
+nb::object array(std::vector<T>& column) {
+  auto owned = std::make_unique<std::vector<T>>(std::move(column));
+  const nb::capsule owner(owned.get(),
+                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
+  std::vector<T>& v = *owned.release();
+  return nb::ndarray<nb::numpy, T, nb::ndim<1>>(v.data(), {v.size()}, owner).cast();
+}
+
+std::string type_key(char type) { return {type}; }
+
+// {type: {column: array}} for the types present in the batch, the columns in struct order.
+nb::dict to_python(Batch& batch) {
+  nb::dict out;
+  std::apply(
+      [&out]<class... M>(Columns<M>&... columns) {
+        const auto add = [&out]<class T>(Columns<T>& c) {
+          if (c.index.empty()) return;
+          nb::dict d;
+          d["index"] = array(c.index);
+          d["locate"] = array(c.locate);
+          d["tracking"] = array(c.tracking);
+          d["timestamp"] = array(c.timestamp);
+          [&]<std::size_t... k>(std::index_sequence<k...>) {
+            ((d[std::get<k>(Columns<T>::kFields).name] = array(std::get<k>(c.values))), ...);
+          }(std::make_index_sequence<Columns<T>::kCount>{});
+          out[type_key(T::kType).c_str()] = d;
+        };
+        (add(columns), ...);
+      },
+      batch);
+  return out;
+}
+
+// {type: {column: dtype}} for the text columns, which Python views as bytes of their width.
+nb::dict text_columns() {
+  nb::dict out;
+  const auto add = [&out]<class M>(Types<M>) {
+    nb::dict d;
+    std::apply(
+        [&d]<class... T>(const Field<M, T>&... f) {
+          const auto put = [&d](const char* name, std::size_t width) {
+            if (width > 0) d[name] = "S" + std::to_string(width);
+          };
+          (put(f.name, kTextWidth<T>), ...);
+        },
+        Columns<M>::kFields);
+    out[type_key(M::kType).c_str()] = d;
+  };
+  [&add]<class... M>(Types<M...>) { (add(Types<M>{}), ...); }(MessageTypes{});
+  return out;
+}
+
+// Raises KeyboardInterrupt, or whatever a signal handler raised, in a thread without the GIL.
+void check_signals() {
+  const nb::gil_scoped_acquire gil;
+  if (PyErr_CheckSignals() != 0) throw nb::python_error();
+}
+
+using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
+
+char side_of(const std::string& side) {
+  if (side != "B" && side != "S") {
+    throw std::invalid_argument("side must be 'B' or 'S', not '" + side + "'");
+  }
+  return side[0];
+}
+
+class Reader {
+ public:
+  Reader(const std::filesystem::path& path, bool book)
+      : gz_(path.string()),
+        frames_(gz_),
+        book_(book ? std::make_unique<Book<SortedLevels>>(BookConfig{}) : nullptr) {}
+
+  nb::dict read(std::size_t n) {
+    enter();
+    Batch batch;
+    try {
+      const nb::gil_scoped_release release;
+      step(n, [&batch]<class M>(std::uint64_t index, const M& m) {
+        std::get<Columns<M>>(batch).push(index, m);
+      });
+    } catch (...) {
+      fail();
+    }
+    busy_ = false;
+    return to_python(batch);
+  }
+
+  std::size_t advance(std::size_t n) {
+    enter();
+    std::size_t done = 0;
+    try {
+      const nb::gil_scoped_release release;
+      done = step(n, [](std::uint64_t, const auto&) {});
+    } catch (...) {
+      fail();
+    }
+    busy_ = false;
+    return done;
+  }
+
+  std::uint64_t messages() const {
+    idle();
+    return messages_;
+  }
+
+  std::optional<LevelTuple> best(std::uint16_t locate, const std::string& side) const {
+    const std::optional<LevelView> l = book().best(locate, side_of(side));
+    if (!l) return std::nullopt;
+    return LevelTuple{l->price, l->shares, l->orders};
+  }
+
+  std::vector<LevelTuple> depth(std::uint16_t locate, const std::string& side,
+                                std::size_t n) const {
+    const char s = side_of(side);
+    std::vector<LevelView> levels(n);
+    levels.resize(book().depth(locate, s, levels));
+    std::vector<LevelTuple> out;
+    out.reserve(levels.size());
+    for (const LevelView& l : levels) out.emplace_back(l.price, l.shares, l.orders);
+    return out;
+  }
+
+  std::optional<std::uint16_t> locate(const std::string& symbol) const {
+    Symbol s;
+    if (symbol.empty() || symbol.size() > s.size()) {
+      throw std::invalid_argument("a symbol has 1 to 8 characters, not '" + symbol + "'");
+    }
+    s.fill(' ');
+    std::memcpy(s.data(), symbol.data(), symbol.size());
+    return book().locate_of(s);
+  }
+
+  std::optional<std::string> symbol(std::uint16_t locate) const {
+    const std::optional<Symbol> s = book().symbol(locate);
+    if (!s) return std::nullopt;
+    return trimmed(*s);
+  }
+
+ private:
+  // Decodes up to n messages, applies each to the book if there is one and passes it to take
+  // with its index; returns how many, fewer than n only at the end of the input. Frames of the
+  // last block after the n-th message are kept for the next call, since the frame reader moves
+  // its buffer once its callback returns.
+  template <class Take>
+  std::size_t step(std::size_t n, Take&& take) {
+    std::size_t done = 0;
+    const auto on_frame = [&](std::uint64_t offset, Payload p) {
+      if (done == n) return keep(offset, p);
+      if (p.empty()) return;  // the end frame carries no message
+      dispatch(p, offset, [&](const auto& m) {
+        if (book_) book_->apply(offset, m);
+        take(messages_, m);
+      });
+      ++messages_;
+      ++done;
+    };
+    while (done < n && kept_pos_ < kept_.size()) {
+      const std::size_t len = load_be<std::uint16_t>(kept_.data() + kept_pos_);
+      const std::uint64_t offset = kept_offset_ + kept_pos_;
+      kept_pos_ += 2 + len;
+      on_frame(offset, Payload(kept_.data() + kept_pos_ - len, len));
+    }
+    if (kept_pos_ == kept_.size()) {
+      kept_.clear();
+      kept_pos_ = 0;
+    }
+    while (done < n) {
+      check_signals();  // once a block
+      if (!frames_.next_block(on_frame)) {
+        if (gz_.members() == 0) throw GzipError("no gzip member in the input");
+        break;
+      }
+    }
+    return done;
+  }
+
+  // Appends a frame, its length field and payload, to the frames kept for the next call.
+  void keep(std::uint64_t offset, Payload p) {
+    if (kept_.empty()) kept_offset_ = offset;
+    kept_.push_back(static_cast<std::uint8_t>(p.size() >> 8));
+    kept_.push_back(static_cast<std::uint8_t>(p.size() & 0xFF));
+    kept_.insert(kept_.end(), p.begin(), p.end());
+  }
+
+  // Under the GIL: refuses a second thread, and raises again the error that stopped a read.
+  void enter() {
+    idle();
+    if (error_) std::rethrow_exception(error_);
+    if (python_error_.is_valid()) {
+      PyErr_SetString(python_error_.ptr(), python_error_text_.c_str());
+      throw nb::python_error();
+    }
+    busy_ = true;
+  }
+
+  void idle() const {
+    if (busy_) throw std::runtime_error("this Reader is in use by another thread");
+  }
+
+  // In a catch handler, with the GIL: keeps the error for every later read, and rethrows it.
+  [[noreturn]] void fail() {
+    busy_ = false;
+    try {
+      throw;
+    } catch (const nb::python_error& e) {
+      // Its type and text only: its traceback refers to frames that hold this Reader.
+      python_error_ = nb::borrow(e.type());
+      python_error_text_ = nb::str(e.value()).c_str();
+      throw;
+    } catch (...) {
+      error_ = std::current_exception();
+      throw;
+    }
+  }
+
+  const Book<SortedLevels>& book() const {
+    idle();
+    if (!book_) throw std::runtime_error("this Reader has no book; open it with book=True");
+    return *book_;
+  }
+
+  GzipReader gz_;
+  FrameReader<GzipReader> frames_;
+  std::unique_ptr<Book<SortedLevels>> book_;
+  std::uint64_t messages_ = 0;
+  std::vector<std::uint8_t> kept_;
+  std::size_t kept_pos_ = 0;
+  std::uint64_t kept_offset_ = 0;
+  bool busy_ = false;
+  std::exception_ptr error_;
+  nb::object python_error_;  // the type of what a signal handler raised
+  std::string python_error_text_;
+};
+
+// The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
+// what they raise passes out through current_stop, which rethrows exceptions it does not know.
+std::string check(const std::filesystem::path& path, const std::string& market) {
+  if (market != "Q" && market != "B") {
+    throw std::invalid_argument("market must be 'Q' or 'B', not '" + market + "'");
+  }
+  CheckOptions options;
+  options.study.market = market[0];
+  const std::string file = path.string();
+  CheckResult r;
+  const nb::gil_scoped_release release;
+  std::uint64_t count = 0;
+  read_file(r, file, options, [&count](const auto&, const Completeness&, const auto&) {
+    if ((++count & ((std::uint64_t{1} << 20) - 1)) == 0) check_signals();
+  });
+  return check_report(r, file);
+}
+
+}  // namespace
+}  // namespace itchl3
+
+NB_MODULE(_core, m) {
+  using namespace itchl3;
+  // Each adds the class to the module and translates the C++ exception of its name to it.
+  const nb::exception<FrameError> frame_error(m, "FrameError", PyExc_RuntimeError);
+  const nb::exception<TruncatedStream> truncated(m, "TruncatedStream", PyExc_RuntimeError);
+  const nb::exception<GzipError> gzip_error(m, "GzipError", PyExc_RuntimeError);
+  const nb::exception<DataError> data_error(m, "DataError", PyExc_RuntimeError);
+  const nb::exception<CapacityError> capacity_error(m, "CapacityError", PyExc_RuntimeError);
+  const nb::exception<InvariantError> invariant_error(m, "InvariantError", PyExc_RuntimeError);
+
+  nb::class_<Reader>(m, "Reader", "Reads messages; itchl3.Reader adds the text columns' dtypes.")
+      .def(nb::init<const std::filesystem::path&, bool>(), "path"_a, nb::kw_only(),
+           "book"_a = false)
+      .def("read", &Reader::read, "n"_a = std::size_t{1} << 20,
+           "Decodes the next n messages into {type: {column: array}}.")
+      .def("advance", &Reader::advance, "n"_a,
+           "Reads the next n messages as read does, applying them to the book if there is one, "
+           "without returning them; returns how many, fewer than n only at the end of the file.")
+      .def_prop_ro("messages", &Reader::messages, "The number of messages read so far.")
+      .def("best", &Reader::best, "locate"_a, "side"_a,
+           "The best level of side 'B' or 'S' as (price, shares, orders), or None if it is "
+           "empty.")
+      .def("depth", &Reader::depth, "locate"_a, "side"_a, "n"_a,
+           "Up to n levels of side 'B' or 'S', best first, each (price, shares, orders).")
+      .def("locate", &Reader::locate, "symbol"_a,
+           "The stock locate under which the symbol was last announced, or None.")
+      .def("symbol", &Reader::symbol, "locate"_a,
+           "The symbol the last Stock Directory message for this locate named, or None.");
+  m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
+        "The report of `itchl3 check` on the file, as JSON.");
+  m.attr("text_columns") = text_columns();
+}
