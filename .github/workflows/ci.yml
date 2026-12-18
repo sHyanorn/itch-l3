@@ -128,9 +128,21 @@ jobs:
           cmake --build build/installed
           build/installed/installed_consumer build/installed/consumer.itch.gz
 
-  # The four wheels of the Python package, each tested under CPython 3.12 to 3.15.
+  # The four wheels of the Python package, each tested under CPython 3.12 to 3.15, and its sdist.
   wheels:
     uses: ./.github/workflows/wheels.yml
+
+  # The files release.yml attaches to a release, checked as it checks them; no release is made.
+  assets:
+    needs: wheels
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - run: scripts/check_assets.sh dist
 
   # The Python package built as from source, from the sdist with GCC 13: what the wheel exports and
   # holds (T7), then its tests with the oldest numpy it accepts on the image's Python 3.12, against
