@@ -2,7 +2,7 @@
 
     run.py run FILE --check CHECK.json --bin BIN --out OUT [--market Q|B] [--timing]
                     [--plant-e LOCATE] [--plant-drop NAME:LOCATE:N]
-    run.py export FILE --bin BIN --out OUT [--window-rows R]
+    run.py export FILE --bin BIN --out OUT [--window-frames R] [--market Q|B]
 
 `run` starts the three drivers with their records going to named pipes and the comparator reading
 the pipes, so that no record and no decompressed byte is written to disk. It writes OUT/run.json
@@ -13,7 +13,7 @@ unless --market gives it. With --timing each driver first runs alone with --no-d
 the time of the depth reads can be compared. A planted build replaces one driver (section 2.4).
 
 `export` is the second pass: for every symbol with disagreeing rows it takes a window around each
-run of them (R rows of the symbol before and after, by frame) and has each driver write its levels
+run of them (R frames before and after) and has each driver write its levels
 for the rows of those windows. The exports hold rows of the file and stay with OUT, which is never
 committed (DATA.md).
 """
@@ -44,10 +44,10 @@ def expect_text(check):
     return "\n".join(lines) + "\n"
 
 
-def wait_all(procs, ok=(0,)):
+def wait_all(procs, ok=None):
     """Waits for every process; returns name -> (exit status, peak resident bytes, seconds).
 
-    When one exits with a status outside ok, the others are killed: a driver that stops before it
+    When one exits with a status outside ok[name] ((0,) by default), the others are killed: a driver that stops before it
     opens its pipe would otherwise leave the comparator waiting for it."""
     out = {}
     pending = {p.pid: name for name, (p, _) in procs.items()}
@@ -59,7 +59,7 @@ def wait_all(procs, ok=(0,)):
         start = procs[name][1]
         code = os.waitstatus_to_exitcode(status)
         out[name] = (code, usage.ru_maxrss * 1024, round(time.monotonic() - start, 3))
-        if code not in ok:
+        if code not in (ok or {}).get(name, (0,)):
             for other in pending.values():
                 procs[other][0].kill()
     return out
@@ -96,8 +96,11 @@ def cmd_run(args):
     out.mkdir(parents=True, exist_ok=True)
     result = out / "run.json"
     if result.exists():
+        stored = json.loads(result.read_text())
+        if stored["file"] != os.path.basename(args.file):
+            sys.exit(f"{result} holds a run on {stored['file']}; give another --out")
         print(f"{result} exists; nothing to do")
-        return json.loads(result.read_text())["cmp_exit"]
+        return stored["cmp_exit"]
     bin_dir = Path(args.bin)
     check = json.loads(Path(args.check).read_text())
     (out / "expect.txt").write_text(expect_text(check))
@@ -135,7 +138,7 @@ def cmd_run(args):
             argv = driver_argv(bin_dir, name, args, rest)
             run.setdefault("argv", {})[name] = argv
             procs[name] = (subprocess.Popen(argv), time.monotonic())
-        done = wait_all(procs, ok=(0, 3))
+        done = wait_all(procs, ok={"cmp": (0, 3)})
     run["end_utc"] = utc()
     run["processes"] = {name: {"exit": e, "peak_resident_bytes": rss, "seconds": s}
                         for name, (e, rss, s) in done.items()}
@@ -182,6 +185,8 @@ def cmd_export(args):
         argv = [str(Path(args.bin) / f"diff-{name}"), args.file, "--no-depth", "--report",
                 str(rep), "--export", str(out / "windows.txt"), "--export-out",
                 str(out / f"{name}.export.txt")]
+        if name == "itchl3":
+            argv += ["--market", market(args)]
         procs[name] = (subprocess.Popen(argv), time.monotonic())
     done = wait_all(procs)
     bad = {n: e for n, (e, _, _) in done.items() if e != 0}
@@ -212,6 +217,7 @@ def main():
     e.add_argument("--bin", required=True)
     e.add_argument("--out", required=True)
     e.add_argument("--window-frames", type=int, default=2000)
+    e.add_argument("--market", choices=("Q", "B"))
     args = p.parse_args()
     return cmd_run(args) if args.cmd == "run" else cmd_export(args)
 

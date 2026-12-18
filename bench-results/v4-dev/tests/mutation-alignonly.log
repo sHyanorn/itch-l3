@@ -1,0 +1,9 @@
+== alignonly: diff-test
+FAIL line 182: !run1.res.aligned
+FAIL line 181: !run1.res.invalid.empty()
+FAIL line 182: !run1.res.aligned
+FAIL line 181: !run1.res.invalid.empty()
+FAIL line 182: !run1.res.aligned
+diff-test: 6 failures
+== alignonly: test_plant (synthetic)
+0 failed

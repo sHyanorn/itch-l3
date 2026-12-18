@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 ORDER = set(b"AFECXDU")
 DRIVERS = ("itchl3", "groovg", "itchcpp")
 EVALUATION_DAYS = ("12302019.NASDAQ_ITCH50.gz", "S112825-v50.txt.gz")
+EVALUATION_SIZES = (3_524_013_057, 4_735_308_661)
 
 
 def order_frames(path, locate):
@@ -150,6 +151,9 @@ def main():
     p.add_argument("--locate", type=int)
     p.add_argument("--every", type=int, default=10)
     args = p.parse_args()
+    if (Path(args.file).name in EVALUATION_DAYS
+            or Path(args.file).stat().st_size in EVALUATION_SIZES):
+        sys.exit(f"{args.file} is an evaluation day; the planted tests read development files only")
     work = Path(args.work)
     work.mkdir(parents=True, exist_ok=True)
     rep = Report()

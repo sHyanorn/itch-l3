@@ -12,6 +12,7 @@ FAIL line per check; exit status 1 if any failed.
 import argparse
 import importlib.util
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -20,6 +21,9 @@ HERE = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("test_plant", HERE / "test_plant.py")
 test_plant = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(test_plant)
+spec = importlib.util.spec_from_file_location("k3", HERE / "k3.py")
+k3 = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(k3)
 
 
 def py(*argv):
@@ -58,7 +62,22 @@ def main():
         rep.check(ok, f"{label}: {r['status']}, K3 {r.get('k3')}, K4 {r.get('k4')} "
                   f"({g} with groovg not crossed); expected {k3}, {k4} ({groovg_k4})")
 
+    for cls, groovg, itchcpp in ((None, True, True), ("alone_itchl3", False, False),
+                                 ("alone_groovg", False, True), ("alone_itchcpp", True, False),
+                                 ("all_differ", False, False)):
+        got = (k3.matched(cls, "groovg"), k3.matched(cls, "itchcpp"))
+        rep.check(got == (groovg, itchcpp), f"a row of class {cls}: matched {got}, expected "
+                  f"{(groovg, itchcpp)}")
+
     read("crossed", [], 3, 0, 0)
+    invalid = work / "crossed-invalid"
+    shutil.copytree(work / "crossed", invalid)
+    run = json.loads((invalid / "run.json").read_text())
+    run["cmp"]["valid"], run["cmp"]["invalid"] = False, "made invalid for the test"
+    (invalid / "run.json").write_text(json.dumps(run))
+    code = py(HERE / "k3.py", day, "--run", invalid, "--check", check)
+    status = json.loads((invalid / "k3.json").read_text())["status"]
+    rep.check(code == 4 and status == "not run", f"an invalid run: {status}, exit {code}")
     frames = [fr for fr, _ in test_plant.order_frames(day, 1)]
     nth = frames.index(episodes[2]["add_frame"]) + 1
     rep.check(2 * nth > len(frames), f"dropping every {nth}th order message of locate 1 drops "

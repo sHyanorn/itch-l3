@@ -193,6 +193,11 @@ int run(int argc, char** argv) {
     const bool evaluation_day = itchl3::enforce_v4_guard(o.file, itchl3::kBuildInfo);
     const bool final_file = itchl3::enforce_guard(o.file, itchl3::kFinalFile, itchl3::kBuildInfo);
     const bool held_out_v3 = itchl3::is_held_out(o.file, itchl3::kHeldOutV3Files);
+#if defined(DIFF_PLANT_EXTRA_SHARE) || defined(DIFF_PLANT_DROP)
+    // A planted build exists for the tests only and never reads an evaluation day.
+    if (evaluation_day)
+      throw itchl3::GuardRefusal(o.file + " is an evaluation day; this build is planted");
+#endif
     if (final_file || held_out_v3 || itchl3::is_held_out(o.file, itchl3::kHeldOutFiles)) {
       const std::string dir = DIFF_BENCH_RESULTS;
       log.emplace(dir + (final_file    ? "/final/runs.jsonl"
@@ -293,9 +298,9 @@ int run(int argc, char** argv) {
     if (!rep) throw std::runtime_error("cannot write " + o.report);
     (void)plant_seen;
     (void)copy;
-    const std::vector<std::string> outputs = o.export_out.empty()
-                                                 ? std::vector<std::string>{o.report}
-                                                 : std::vector<std::string>{o.report, o.export_out};
+    std::vector<std::string> outputs{o.report};
+    if (!o.export_out.empty()) outputs.push_back(o.export_out);
+    if (!o.k3.empty()) outputs.push_back(o.k3);
     if (log) log->finish(0, outputs);
     if (log_v4) log_v4->finish(0, outputs);
     return 0;

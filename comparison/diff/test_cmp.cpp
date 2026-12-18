@@ -166,6 +166,24 @@ void a_missing_record_makes_the_run_invalid() {
   EXPECT(!q.res.invalid.empty());
 }
 
+// The same number of rows in every stream, but one row of one stream names another frame, locate
+// or type: the streams are not aligned, whatever the counts.
+void a_row_out_of_step_makes_the_run_invalid() {
+  const auto a = stream(1000, same);
+  for (int s = 0; s < diff::kStreams; ++s) {
+    for (int field = 0; field < 3; ++field) {
+      std::array<std::vector<diff::Record>, diff::kStreams> v{a, a, a};
+      diff::Record& r = v[s][500];
+      if (field == 0) r.frame += 1;
+      if (field == 1) r.locate = static_cast<std::uint16_t>(r.locate == 7 ? 8 : 7);
+      if (field == 2) r.type = 'D';
+      Run run1 = run(v);
+      EXPECT(!run1.res.invalid.empty());
+      EXPECT(!run1.res.aligned);
+    }
+  }
+}
+
 void a_cut_record_makes_the_run_invalid() {
   const auto a = stream(100, same);
   std::array<std::FILE*, diff::kStreams> f{to_file(a), to_file(a), to_file(a)};
@@ -196,6 +214,7 @@ int main() {
   a_level_missing_in_one_stream_is_reported();
   three_different_books_are_all_differ();
   a_missing_record_makes_the_run_invalid();
+  a_row_out_of_step_makes_the_run_invalid();
   a_cut_record_makes_the_run_invalid();
   records_survive_encoding();
   std::printf("diff-test: %d failures\n", failures);

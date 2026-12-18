@@ -17,6 +17,10 @@ mkdir -p "$1"
 EXT=$(cd "$1" && pwd)
 case "$EXT/" in "$REPO"/*) echo "EXT_DIR must be outside the repository" >&2; exit 2 ;; esac
 L3=$(cd "${2:-build/native}" && pwd)
+# The guard the drivers carry is the record of the tree BUILD_DIR was built from: it must be this one.
+[ "$(sed -n 's/^CMAKE_HOME_DIRECTORY:INTERNAL=//p' "$L3/CMakeCache.txt")" = "$REPO" ] ||
+  { echo "BUILD_DIR must be a build of this repository" >&2; exit 2; }
+CXX=${CXX:-g++}
 mkdir -p "$EXT/logs" "$EXT/bin" "$EXT/obj"
 D=$REPO/comparison/diff
 
@@ -30,6 +34,8 @@ clone() {
   [ -d "$EXT/$1/.git" ] || git clone --quiet "$url" "$EXT/$1"
   git -C "$EXT/$1" -c advice.detachedHead=false checkout --quiet "$commit"
   [ "$(git -C "$EXT/$1" rev-parse HEAD)" = "$commit" ] || die "$1 is not at $commit"
+  [ -z "$(git -C "$EXT/$1" status --porcelain --untracked-files=no)" ] ||
+    die "$1 has changes to its files; the references run as published"
 }
 
 # step LOG COMMAND...: runs COMMAND with its output in logs/LOG; on failure prints the first error.
@@ -77,6 +83,8 @@ FD=$(grep -o 'groovg/fixed-decimal/archive/[0-9a-f]\{40\}' "$EXT/groovg/CMakeLis
   git clone --quiet https://github.com/groovg/fixed-decimal.git "$EXT/fixed-decimal"
 git -C "$EXT/fixed-decimal" -c advice.detachedHead=false checkout --quiet "$FD"
 [ "$(git -C "$EXT/fixed-decimal" rev-parse HEAD)" = "$FD" ] || die "fixed-decimal is not at $FD"
+[ -z "$(git -C "$EXT/fixed-decimal" status --porcelain --untracked-files=no)" ] ||
+  die "fixed-decimal has changes to its files"
 step groovg.log bash -c "cd '$EXT/groovg' && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
   -DFETCHCONTENT_SOURCE_DIR_FIXED_DECIMAL='$EXT/fixed-decimal' &&
   cmake --build build --target book_throughput"
@@ -106,7 +114,7 @@ driver() {
   shift 3
   local -a d
   read -r -a d <<< "$defs"
-  step "driver-$name.log" g++ "$@" "${GZ_INC[@]}" "${d[@]}" -I"$D" "-DDIFF_BENCH_RESULTS=\"$REPO/bench-results\"" \
+  step "driver-$name.log" "$CXX" "$@" "${GZ_INC[@]}" "${d[@]}" -I"$D" "-DDIFF_BENCH_RESULTS=\"$REPO/bench-results\"" \
     "$D/$source" "${LIBS[@]}" "${L3_LIBS[@]}" -o "$EXT/bin/$name"
 }
 

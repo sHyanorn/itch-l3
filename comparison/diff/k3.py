@@ -42,6 +42,12 @@ def parse_export(path):
     return out
 
 
+def matched(cls, name):
+    """Whether a reference's hash equalled this book's in a row of class cls (None: agree)."""
+    other = {"groovg": "itchcpp", "itchcpp": "groovg"}[name]
+    return cls in (None, "agree", f"alone_{other}")
+
+
 def crossed(best):
     bid, ask = best
     return bid is not None and ask is not None and bid >= ask
@@ -71,6 +77,11 @@ def main():
             disagreeing[int(w[0])] = w[3]
 
     result = {"waiting": len(waiting), "check_waiting": sum(expected.values())}
+    run = json.loads((out / "run.json").read_text())
+    if not run["cmp"]["valid"]:
+        result["status"] = "not run"
+        result["reason"] = "the R-c run is not valid: " + run["cmp"]["invalid"]
+        return finish(out, result)
     found = Counter(locate for _, locate, _ in waiting)
     if dict(found) != expected:
         result["status"] = "not run"
@@ -80,11 +91,12 @@ def main():
     rows = sorted({(locate, prev) for _, locate, prev in waiting if prev is not None})
     (out / "k3-windows.txt").write_text("".join(f"{a} {b} {b}\n" for a, b in rows))
     best = {}
-    argv = json.loads((out / "run.json").read_text())["argv"]
     for name in DRIVERS:
         export = out / f"{name}.k3-export.txt"
-        made = argv[name]
+        made = run["argv"][name]
         plant = made[made.index("--plant-locate"):] if "--plant-locate" in made else []
+        if "--market" in made:
+            plant = made[made.index("--market"):made.index("--market") + 2] + plant
         subprocess.run([made[0], args.file, "--no-depth", "--report",
                         str(out / f"{name}.k3-export.json"), "--export",
                         str(out / "k3-windows.txt"), "--export-out", str(export), *plant],
@@ -109,8 +121,7 @@ def main():
             if theirs is None:
                 problems.append(f"frame {frame}: no export row {prev} from {name}")
                 continue
-            agreed = disagreeing.get(prev) not in (f"alone_{name}", "all_differ")
-            if agreed and theirs != mine:
+            if matched(disagreeing.get(prev), name) and theirs != mine:
                 problems.append(f"frame {frame}: {name}'s hash agreed at {prev} but its best "
                                 "levels differ")
             refs[name] = crossed(theirs)
