@@ -295,7 +295,12 @@ int run(int argc, char** argv) {
     j << "}\n";
     std::ofstream rep(o.report);
     rep << j.str();
+    rep.close();  // closed before the run log hashes it, as the export is
     if (!rep) throw std::runtime_error("cannot write " + o.report);
+    if (exp) {
+      exp->close();
+      if (!*exp) throw std::runtime_error("cannot write " + o.export_out);
+    }
     (void)plant_seen;
     (void)copy;
     std::vector<std::string> outputs{o.report};
