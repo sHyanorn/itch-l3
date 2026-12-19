@@ -1,7 +1,8 @@
 // The module itchl3._core: Reader, check and the six exceptions. It adds no decoding or book
 // logic: decoding is dispatch, the book is Book<SortedLevels> with BookConfig{}, and check is
 // read_file followed by check_report. The glue copies decoded fields into numpy columns, stops a
-// read exactly after n messages, releases the GIL and checks for Ctrl-C.
+// read exactly after n messages, counts the messages the book refuses, releases the GIL and checks
+// for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -17,6 +18,7 @@
 #include <exception>
 #include <filesystem>
 #include <memory>
+#include <new>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -305,6 +307,19 @@ void check_signals() {
 
 using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
 
+// The messages the book left unapplied, by reason, named as in the report of check.
+struct RefusalCounts : NoListener {
+  static constexpr std::array<const char*, kAccepted> kNames = {
+      "unknown_reference", "other_locate", "too_many_shares", "reference_already_live"};
+  std::array<std::uint64_t, kAccepted> counts{};
+
+  template <class B>
+  void refused(const B&, char, Refusal why) noexcept {
+    ++counts[why];
+  }
+};
+using ReaderBook = Book<SortedLevels, RefusalCounts>;
+
 char side_of(const std::string& side) {
   if (side != "B" && side != "S") {
     throw std::invalid_argument("side must be 'B' or 'S', not '" + side + "'");
@@ -317,34 +332,18 @@ class Reader {
   Reader(const std::filesystem::path& path, bool book)
       : gz_(path.string()),
         frames_(gz_),
-        book_(book ? std::make_unique<Book<SortedLevels>>(BookConfig{}) : nullptr) {}
+        book_(book ? std::make_unique<ReaderBook>(BookConfig{}) : nullptr) {}
 
   nb::dict read(std::size_t n) {
-    enter();
     Batch batch;
-    try {
-      const nb::gil_scoped_release release;
-      step(n, [&batch]<class M>(std::uint64_t index, const M& m) {
-        std::get<Columns<M>>(batch).push(index, m);
-      });
-    } catch (...) {
-      fail();
-    }
-    busy_ = false;
+    run(n, true, [&batch]<class M>(std::uint64_t index, const M& m) {
+      std::get<Columns<M>>(batch).push(index, m);
+    });
     return to_python(batch);
   }
 
   std::size_t advance(std::size_t n) {
-    enter();
-    std::size_t done = 0;
-    try {
-      const nb::gil_scoped_release release;
-      done = step(n, [](std::uint64_t, const auto&) {});
-    } catch (...) {
-      fail();
-    }
-    busy_ = false;
-    return done;
+    return run(n, false, [](std::uint64_t, const auto&) {});
   }
 
   std::uint64_t messages() const {
@@ -385,13 +384,36 @@ class Reader {
     return trimmed(*s);
   }
 
+  nb::dict refused() const {
+    const RefusalCounts& r = book().listener();
+    nb::dict out;
+    for (std::size_t k = 0; k < r.counts.size(); ++k) out[RefusalCounts::kNames[k]] = r.counts[k];
+    return out;
+  }
+
  private:
+  // step without the GIL; returns how many messages it took. With defer, an error after some
+  // messages is kept and raised by the next call, so that this call returns them.
+  template <class Take>
+  std::size_t run(std::size_t n, bool defer, Take&& take) {
+    enter();
+    const std::uint64_t start = messages_;
+    try {
+      const nb::gil_scoped_release release;
+      step(n, take);
+    } catch (...) {
+      fail(defer && messages_ > start);
+    }
+    busy_ = false;
+    return messages_ - start;
+  }
+
   // Decodes up to n messages, applies each to the book if there is one and passes it to take
-  // with its index; returns how many, fewer than n only at the end of the input. Frames of the
+  // with its index; fewer than n only at the end of the input or before an error. Frames of the
   // last block after the n-th message are kept for the next call, since the frame reader moves
   // its buffer once its callback returns.
   template <class Take>
-  std::size_t step(std::size_t n, Take&& take) {
+  void step(std::size_t n, Take&& take) {
     std::size_t done = 0;
     const auto on_frame = [&](std::uint64_t offset, Payload p) {
       if (done == n) return keep(offset, p);
@@ -420,7 +442,6 @@ class Reader {
         break;
       }
     }
-    return done;
   }
 
   // Appends a frame, its length field and payload, to the frames kept for the next call.
@@ -431,14 +452,19 @@ class Reader {
     kept_.insert(kept_.end(), p.begin(), p.end());
   }
 
-  // Under the GIL: refuses a second thread, and raises again the error that stopped a read.
-  void enter() {
+  // Under the GIL: refuses a second thread, and raises again the error that stopped a read, which
+  // may have left the book halfway through a message.
+  void stopped() const {
     idle();
     if (error_) std::rethrow_exception(error_);
     if (python_error_.is_valid()) {
       PyErr_SetString(python_error_.ptr(), python_error_text_.c_str());
       throw nb::python_error();
     }
+  }
+
+  void enter() {
+    stopped();
     busy_ = true;
   }
 
@@ -446,8 +472,10 @@ class Reader {
     if (busy_) throw std::runtime_error("this Reader is in use by another thread");
   }
 
-  // In a catch handler, with the GIL: keeps the error for every later read, and rethrows it.
-  [[noreturn]] void fail() {
+  // In a catch handler, with the GIL: keeps the error for every later call, and rethrows it unless
+  // the call returns the messages it took before it. An interrupt, and memory that ran out while a
+  // message was copied into the columns, are rethrown at once.
+  void fail(bool keep) {
     busy_ = false;
     try {
       throw;
@@ -456,21 +484,24 @@ class Reader {
       python_error_ = nb::borrow(e.type());
       python_error_text_ = nb::str(e.value()).c_str();
       throw;
-    } catch (...) {
+    } catch (const std::bad_alloc&) {
       error_ = std::current_exception();
       throw;
+    } catch (...) {
+      error_ = std::current_exception();
+      if (!keep) throw;
     }
   }
 
-  const Book<SortedLevels>& book() const {
-    idle();
+  const ReaderBook& book() const {
+    stopped();
     if (!book_) throw std::runtime_error("this Reader has no book; open it with book=True");
     return *book_;
   }
 
   GzipReader gz_;
   FrameReader<GzipReader> frames_;
-  std::unique_ptr<Book<SortedLevels>> book_;
+  std::unique_ptr<ReaderBook> book_;
   std::uint64_t messages_ = 0;
   std::vector<std::uint8_t> kept_;
   std::size_t kept_pos_ = 0;
@@ -521,6 +552,8 @@ NB_MODULE(_core, m) {
            "Reads the next n messages as read does, applying them to the book if there is one, "
            "without returning them; returns how many, fewer than n only at the end of the file.")
       .def_prop_ro("messages", &Reader::messages, "The number of messages read so far.")
+      .def_prop_ro("refused", &Reader::refused,
+                   "The messages the book left unapplied so far, counted by reason.")
       .def("best", &Reader::best, "locate"_a, "side"_a,
            "The best level of side 'B' or 'S' as (price, shares, orders), or None if it is "
            "empty.")

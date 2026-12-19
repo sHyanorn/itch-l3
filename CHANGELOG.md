@@ -9,6 +9,7 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 ### Added
 
 - The Python package `itchl3`, of the same version: `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol through `best`, `depth`, `locate` and `symbol`; `check` gives the report of `itchl3 check` as a dict; the library's six exceptions keep their names, and a file that cannot be opened raises the `OSError` of `open()`. README.md and API.md describe it (8c6c7be, 62e7558, b5a8940; D034, D035)
+- `Reader.refused` in the Python package: with `book=True`, the messages the book left unapplied, as a dict of counts by reason under the names of `a1_failures` in the report of `check`, so a book built from a file with gaps shows them (this release; D037)
 - Wheels for CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS arm64 and x86-64, each tested under CPython 3.12 to 3.15 on every push, and the sdist. A release carries the four wheels and the sdist once `scripts/check_assets.sh` finds exactly those files, of the release's version; CI runs the same check on every push. The release page takes its notes from the version's section of this file (1e83b24, aa8788c, 006abc6; D036)
 - The book and study libraries and their package build on macOS: `HugeMemory` asks for transparent huge pages only where `MADV_HUGEPAGE` is defined, and CI builds, installs and runs the installed consumer on Linux aarch64 and macOS arm64 and x86-64 (b510de2, 96fb4e5; D033)
 - R-c of PROTOCOL.md version 4: drivers for this book, groovg/itch-book and bbalouki/itchcpp, at the commits of `comparison/pins.txt`, hash the top five levels a side after every order message for a comparator that reads them over pipes; `comparison/diff/run.py` runs them on a day and `comparison/diff/k3.py` reads again the Order Executed messages waiting on K3; the CI job `diff` runs the comparator's tests, planted errors and the K3 reading on synthetic days (ccd265d, cd6ad86, 956c1a1, 3590a5f; D032)
@@ -21,6 +22,7 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 
 - CI runs on a push to any branch, so a branch is checked before it lands on main (2eda7df)
 - README.md and API.md give the requirements: the two libraries and their package build on Linux and macOS, the `itchl3` program needs Linux on x86-64, and the Python package needs CPython 3.12 and numpy 2.0 or newer (96fb4e5, b5a8940)
+- A `read` of the Python package that meets an error returns the messages decoded before it and the next call raises the error; before, the error was raised at once and the batch was lost. After an error, the book's queries and `refused` raise it too (this release; D037)
 - The package's version is 2.1.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
 
 ## [2.0.0] - 2026-12-18

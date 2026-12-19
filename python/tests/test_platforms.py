@@ -1,6 +1,6 @@
 """T3: four synthetic days give the same stream, report and book rows on every platform, as
-constants in expected.py that T5 checks against the itchl3 program; read(n) stops exactly after
-n messages, partway through a block.
+constants in expected.py that T5 checks against the itchl3 program; a Reader's refused counts are
+check's A1 failures; read(n) stops exactly after n messages, partway through a block.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -31,6 +31,20 @@ class SameResultsOnEveryPlatform(unittest.TestCase):
                 self.assertEqual(stream_sha(path), EXPECTED[name]["stream"])
                 self.assertEqual(report_sha(itchl3.check(path, market="Q")), EXPECTED[name]["report"])
                 self.assertEqual(rows_sha(stepped_rows(path)), EXPECTED[name]["rows"])
+
+    def test_refused_counts_are_the_a1_failures_of_check(self):
+        for name, path in self.paths.items():
+            with self.subTest(day=name):
+                failures = itchl3.check(path, market="Q")["r_a"]["a1_failures"]
+                expected = dict.fromkeys(("unknown_reference", "other_locate", "too_many_shares",
+                                          "reference_already_live"), 0)
+                for kinds in failures.values():
+                    for kind, count in kinds.items():
+                        expected[kind] += count
+                reader = itchl3.Reader(path, book=True)
+                while reader.read():
+                    pass
+                self.assertEqual(reader.refused, expected)
 
     def test_read_stops_exactly_after_n_messages(self):
         path = self.paths["synth"]
