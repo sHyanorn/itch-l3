@@ -2,6 +2,8 @@
 // that of a synthetic file (SPEC.md section 11).
 #include <gtest/gtest.h>
 
+#include <array>
+#include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -440,6 +442,33 @@ TEST(Inflate, DropOStopsOnATruncatedStream) {
   const AppContext ctx{kUntagged, {1, std::nullopt}, out + ".log", kSmall};
   EXPECT_EQ(run_app({"inflate", f.path(), "--out", out, "--drop", "O"}, ctx), 1);
   std::filesystem::remove(out);
+}
+
+// inflate decompresses, so a file that is not gzip is refused with its first bytes before any
+// output is written, and so is a gzip file whose first byte is damaged.
+TEST(Inflate, RefusesAFileThatIsNotGzip) {
+  const Bytes plain = Stream::session(Stream{}).bytes;
+  Bytes damaged = gzip(plain);
+  damaged[0] = 0x1e;
+  const TempDir dir;
+  const std::string out = dir.path() + "/raw";
+  const AppContext ctx{kUntagged, {1, std::nullopt}, dir.path() + "/runs.jsonl", kSmall};
+  for (const Bytes& input : {plain, damaged}) {
+    const std::string f = dir.file("day.gz", input);
+    std::array<char, 6> first{};
+    std::snprintf(first.data(), first.size(), "%02x %02x", input[0], input[1]);
+    for (const bool drop_o : {false, true}) {
+      std::vector<std::string> args{"inflate", f, "--out", out};
+      if (drop_o) args.insert(args.end(), {"--drop", "O"});
+      testing::internal::CaptureStderr();
+      EXPECT_EQ(run_app(args, ctx), 1);
+      const std::string err = testing::internal::GetCapturedStderr();
+      EXPECT_NE(err.find(std::string("is not gzip: it starts with ") + first.data()),
+                std::string::npos)
+          << err;
+      EXPECT_FALSE(std::filesystem::exists(out));
+    }
+  }
 }
 
 // Nasdaq's name form SMMDDYY-v50.txt.gz gives market Q: the report equals that of --market Q and

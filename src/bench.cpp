@@ -130,6 +130,7 @@ std::vector<std::uint32_t> pinned_vcpus() {
 
 void time_inflate(BenchResult& r, const std::string& path) {
   GzipReader gz(path);
+  gz.expect_gzip();  // it times decompression (D040)
   std::vector<std::uint8_t> buf(std::size_t{1} << 20);
   const std::uint64_t t0 = read_tsc();
   for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) r.stream_bytes += n;

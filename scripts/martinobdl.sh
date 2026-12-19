@@ -2,8 +2,8 @@
 # Runs martinobdl/ITCH once per symbol on the decompressed copy written by `itchl3 inflate`
 # (PROTOCOL.md 5.1): `BookConstructor DIR/raw.itch DIR/ DIR/ 5 SYMBOL`. Its wrapper script is not
 # used. Usage: scripts/martinobdl.sh [--drop-o] ITCHL3 BOOKCONSTRUCTOR SOURCE.gz DIR SYMBOL...
-# The script writes the copy itself, so the copy always comes from SOURCE.gz through the guard of
-# `itchl3`. With --drop-o the copy lacks the frames of type O, at which BookConstructor stops
+# The script writes the copy itself with `itchl3 inflate`, which applies its guard and refuses a
+# SOURCE that is not gzip, so no decompressed day reaches BookConstructor. With --drop-o the copy lacks the frames of type O, at which BookConstructor stops
 # (`itchl3 inflate --drop O`, PROTOCOL.md version 3, section 5.1), and the count of frames left
 # out goes to DIR/inflate-drop.json. Each run's exit status, wall time and the count BookConstructor
 # prints at its end (`processed`: one more than the messages it read, and it exits with status 0
