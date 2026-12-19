@@ -11,14 +11,14 @@ Version 1 used two files of one trading day, 2019-12-30, from the sample directo
 | Development | [`20191230.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz) | 390,561,039 | `20191230.BX_ITCH_50.gz.md5sum`, 70 bytes | Nasdaq BX |
 | Final | [`12302019.NASDAQ_ITCH50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/12302019.NASDAQ_ITCH50.gz) | 3,524,013,057 | `12302019.NASDAQ_ITCH50.gz.md5sum`, 72 bytes | The Nasdaq Stock Market |
 
-Version 2 of PROTOCOL.md holds out two files of a later day, 2020-01-30, from the same directory. They are downloaded and hashed, and never decompressed or decoded before the tag `protocol-v2`; `itchl3` refuses them otherwise (PROTOCOL.md version 2, sections 1.3 and 1.4). From version 2 on, both files of 2019-12-30 are development files.
+Version 2 of PROTOCOL.md holds out two files of a later day, 2020-01-30, from the same directory. They are downloaded and hashed, and were never decompressed or decoded before the tag `protocol-v2` (PROTOCOL.md version 2, sections 1.3 and 1.4). Only a clean build of `itchl3` that contains the tag writes runs on them to the run log; any other build reads them off the record (D045). From version 2 on, both files of 2019-12-30 are development files.
 
 | Role | File | Bytes | Checksum file | Market |
 |---|---|---|---|---|
 | Held out | [`20200130.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20200130.BX_ITCH_50.gz) | 721,906,618 | `20200130.BX_ITCH_50.gz.md5sum`, not served | Nasdaq BX |
 | Held out | [`01302020.NASDAQ_ITCH50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/01302020.NASDAQ_ITCH50.gz) | 5,597,158,940 | `01302020.NASDAQ_ITCH50.gz.md5sum`, not served | The Nasdaq Stock Market |
 
-Version 3 of PROTOCOL.md holds out one file of 2025-11-28 from the same directory. It is not downloaded before the tag `protocol-v3`, and `itchl3` refuses it, by its name or its size, from a build without that tag (PROTOCOL.md version 3, sections 1.3 and 1.4). From version 3 on, the files of 2020-01-30 are development files too.
+Version 3 of PROTOCOL.md holds out one file of 2025-11-28 from the same directory. It was not downloaded before the tag `protocol-v3` (PROTOCOL.md version 3, sections 1.3 and 1.4). `itchl3` knows it by its name or its size; only a clean build that contains that tag writes runs on it to the run log, and any other build reads it off the record (D045). From version 3 on, the files of 2020-01-30 are development files too.
 
 | Role | File | Bytes | Checksum file | Market |
 |---|---|---|---|---|
@@ -30,7 +30,7 @@ Each file is gzip-compressed, as its name says. The framing inside is expected t
 
 The messages follow Nasdaq TotalView-ITCH 5.0 and BX TotalView-ITCH 5.0. The BX specification gives the same field offsets for the messages it defines; the revision read here, archived on 2017-09-15, defines two fewer, with no IPO Quoting Period Update and no Operational Halt message. The decoder accepts all types of the Nasdaq specification on both files. The specifications are read from the copies the Internet Archive holds: [TotalView-ITCH 5.0, revision of May 3, 2018](https://web.archive.org/web/20190713085337id_/https://www.nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/NQTVITCHspecification.pdf), the revision in force on 2019-12-30, and [BX TotalView-ITCH 5.0](https://web.archive.org/web/20170915195426id_/http://nasdaqtrader.com/content/technicalsupport/specifications/dataproducts/BXTVITCHSpecification.pdf).
 
-In version 1 the BX file is the development file: code, checks, exception classes and R2 mechanisms are worked out on it. The Nasdaq file is decompressed and decoded only after the tag `protocol-freeze` is pushed, and `itchl3` refuses it otherwise (PROTOCOL.md sections 1.3 and 1.4).
+In version 1 the BX file is the development file: code, checks, exception classes and R2 mechanisms are worked out on it. The Nasdaq file was decompressed and decoded only after the tag `protocol-freeze` was pushed (PROTOCOL.md sections 1.3 and 1.4); only a clean build of `itchl3` that contains the tag writes runs on it to the run log, and any other build reads it off the record (D045).
 
 ## Getting the files
 
