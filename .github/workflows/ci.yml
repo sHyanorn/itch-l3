@@ -46,7 +46,7 @@ jobs:
       - run: cmake --preset portable -DITCHL3_WERROR=OFF
       - name: clang-tidy over every source of compile_commands.json
         run: |
-          git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' ':!comparison' ':!python' |
+          git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' ':!comparison' ':!python' ':!src/windows.cpp' |
             xargs -P 4 -n 1 clang-tidy-18 -p build/portable --quiet
 
   package:
@@ -148,11 +148,16 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: cmake --preset portable -DITCHL3_WERROR=OFF
-      - run: cmake --build --preset portable --config Release
-      - run: ctest --preset portable -C Release
+      - run: cmake --preset portable
+      - run: cmake --build --preset portable
+      - run: ctest --preset portable
+      - name: T1 to T6 against the itchl3 program
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/Scripts/pip" install numpy .
+          ITCHL3_CLI=build/portable/Release/itchl3.exe "$RUNNER_TEMP/venv/Scripts/python" -m unittest discover -s python/tests
 
-  # The four wheels of the Python package, each tested under CPython 3.12 to 3.15, and its sdist.
+  # The five wheels of the Python package, each tested under CPython 3.12 to 3.15, and its sdist.
   wheels:
     uses: ./.github/workflows/wheels.yml
 

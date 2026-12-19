@@ -63,7 +63,7 @@ class InterruptsAndThreads(unittest.TestCase):
                 during()
             if not finished.is_set():
                 sent.append(time.monotonic())
-                os.kill(os.getpid(), signal.SIGINT)
+                signal.raise_signal(signal.SIGINT)  # os.kill would end the process on Windows
 
         thread = threading.Thread(target=interrupt)
         thread.start()
