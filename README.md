@@ -103,6 +103,8 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. It needs CPython 3.12 or newer on Linux or macOS; [docs/API.md](docs/API.md#python) describes the whole interface.
 
+`itchl3.top_levels(path, symbols, depth=5, market="B")` gives the rows of `itchl3 dump` as numpy arrays, a batch at a time: each chosen symbol's top levels after each of its order messages, with no Python loop over the messages.
+
 ## Reproduce
 
 `itchl3` reads a held-out or evaluation day only when built from a clean tree of a full `git clone`, which has the protocol tags; a clone made with `--depth 1` or a source archive has none, so its build refuses these days.
