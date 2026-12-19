@@ -3,7 +3,11 @@
 // Memory fixed at start (D012): the arena that holds the price levels, and the error raised when a
 // fixed capacity is exceeded (D007: exceeding a capacity stops the run).
 
+#ifdef _WIN32
+#include <malloc.h>  // _aligned_malloc
+#else
 #include <sys/mman.h>
+#endif
 
 #include <array>
 #include <bit>
@@ -27,7 +31,8 @@ class CapacityError : public std::runtime_error {
 
 // Zeroed memory mapped once, its start aligned to 2 MiB, with transparent huge pages asked for
 // where the system defines MADV_HUGEPAGE (Linux): where the kernel grants them, one TLB entry
-// covers 2 MiB. Nothing is touched here; objects() starts an array at the start of the memory and
+// covers 2 MiB. On Windows it is allocated with _aligned_malloc and holds no zeros until objects()
+// writes them. Nothing is touched here; objects() starts an array at the start of the memory and
 // touches every page it covers.
 class HugeMemory {
  public:
@@ -35,6 +40,12 @@ class HugeMemory {
 
   // what names the memory in the error raised if it cannot be mapped.
   HugeMemory(const char* what, std::size_t bytes) : size_((bytes + kAlign - 1) / kAlign * kAlign) {
+#ifdef _WIN32
+    data_ = static_cast<std::byte*>(::_aligned_malloc(size_, kAlign));
+    if (data_ == nullptr) {
+      throw CapacityError("cannot allocate " + std::to_string(size_) + " bytes for the " + what);
+    }
+#else
     void* p =
         ::mmap(nullptr, size_ + kAlign, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (p == MAP_FAILED) {
@@ -49,6 +60,7 @@ class HugeMemory {
 #ifdef MADV_HUGEPAGE
     ::madvise(data_, size_, MADV_HUGEPAGE);  // advice: refused, the memory works on 4 KiB pages
 #endif
+#endif
   }
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}
@@ -56,7 +68,11 @@ class HugeMemory {
   HugeMemory& operator=(const HugeMemory&) = delete;
   HugeMemory& operator=(HugeMemory&&) = delete;
   ~HugeMemory() {
+#ifdef _WIN32
+    ::_aligned_free(data_);
+#else
     if (data_ != nullptr) ::munmap(data_, size_);
+#endif
   }
 
   std::byte* data() const noexcept { return data_; }

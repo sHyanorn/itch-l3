@@ -10,8 +10,15 @@ set(BUILD_SHARED_LIBS OFF)
 # Tests, benchmarks and -Werror only when itchl3 is the top-level project, not when another project
 # adds it with add_subdirectory or FetchContent.
 option(ITCHL3_BUILD_TESTS "Build the unit tests" ${PROJECT_IS_TOP_LEVEL})
-option(ITCHL3_BUILD_BENCHMARKS "Build the microbenchmarks" ${PROJECT_IS_TOP_LEVEL})
-option(ITCHL3_WERROR "Treat compiler warnings as errors" ${PROJECT_IS_TOP_LEVEL})
+# On Windows, MSVC's warnings are not kept at zero and the benchmarks, which time with Linux's
+# counters (PROTOCOL.md section 6), do not build: both are off there by default.
+if(PROJECT_IS_TOP_LEVEL AND NOT WIN32)
+  set(ITCHL3_TOP_LEVEL_NOT_WINDOWS ON)
+else()
+  set(ITCHL3_TOP_LEVEL_NOT_WINDOWS OFF)
+endif()
+option(ITCHL3_BUILD_BENCHMARKS "Build the microbenchmarks" ${ITCHL3_TOP_LEVEL_NOT_WINDOWS})
+option(ITCHL3_WERROR "Treat compiler warnings as errors" ${ITCHL3_TOP_LEVEL_NOT_WINDOWS})
 option(ITCHL3_INSTALL "Install the book and study libraries and the CMake package (D024)"
        ${PROJECT_IS_TOP_LEVEL})
 option(ITCHL3_DECODE_PACKED "Read fields through packed structs instead of memcpy (D005)" OFF)
@@ -20,10 +27,14 @@ option(ITCHL3_LIBFUZZER "Build the fuzz target with libFuzzer (Clang only)" OFF)
 include(cmake/Dependencies.cmake)
 
 add_library(itchl3_warnings INTERFACE)
-target_compile_options(itchl3_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
-                                                 -Wsign-conversion -Wold-style-cast
-                                                 -Wnull-dereference
-                                                 $<$<BOOL:${ITCHL3_WERROR}>:-Werror>)
+if(MSVC)
+  target_compile_options(itchl3_warnings INTERFACE /W4 $<$<BOOL:${ITCHL3_WERROR}>:/WX>)
+else()
+  target_compile_options(itchl3_warnings INTERFACE -Wall -Wextra -Wpedantic -Wshadow -Wconversion
+                                                   -Wsign-conversion -Wold-style-cast
+                                                   -Wnull-dereference
+                                                   $<$<BOOL:${ITCHL3_WERROR}>:-Werror>)
+endif()
 
 # The commit, a clean tree and the tags protocol-freeze and protocol-v2, recorded at every build
 # for the guard.

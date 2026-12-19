@@ -25,10 +25,10 @@ FetchContent_MakeAvailable(nanobind)
 nanobind_add_module(_core STABLE_ABI NB_STATIC NOMINSIZE NB_SUPPRESS_WARNINGS src/module.cpp)
 target_link_libraries(_core PRIVATE itchl3::study itchl3_warnings)
 # The module exports PyInit__core alone, so zlib-ng's zlib-named symbols stay inside it, apart from
-# the interpreter's zlib.
+# the interpreter's zlib. A Windows DLL exports only what is marked dllexport, which is that alone.
 if(APPLE)
   target_link_options(_core PRIVATE LINKER:-exported_symbol,_PyInit__core)
-else()
+elseif(NOT WIN32)
   file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/_core.map "{ global: PyInit__core; local: *; };\n")
   target_link_options(_core PRIVATE LINKER:--version-script=${CMAKE_CURRENT_BINARY_DIR}/_core.map)
 endif()
