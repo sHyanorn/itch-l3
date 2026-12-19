@@ -99,6 +99,8 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS. A build from main is `pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"`, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names; that section also describes the whole interface.
 
+`itchl3.top_levels(path, symbols, depth=5, market="B")` gives the rows of `itchl3 dump` as numpy arrays, a batch at a time: each chosen symbol's top levels after each of its order messages, with no Python loop over the messages.
+
 ## Reproduce
 
 ```bash
