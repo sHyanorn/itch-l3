@@ -25,10 +25,6 @@ bool DumpResult::completed() const noexcept {
 
 namespace {
 
-struct FileCloser {
-  void operator()(std::FILE* f) const noexcept { std::fclose(f); }
-};
-
 Symbol padded(const std::string& name) {
   if (name.empty() || name.size() > Symbol{}.size()) {
     throw std::invalid_argument("symbol '" + name + "' must have 1 to 8 characters");
@@ -39,23 +35,58 @@ Symbol padded(const std::string& name) {
   return s;
 }
 
-// Everything is allocated in the constructor, the row buffer included.
+}  // namespace
+
+TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
+    : depth_(depth), slot_(kLocates, -1) {
+  if (depth_ < 1 || depth_ > kMaxDepth) {
+    throw std::invalid_argument("depth must be 1 to " + std::to_string(kMaxDepth) + ", not " +
+                                std::to_string(depth_));
+  }
+  for (const std::string& name : symbols) {
+    const Symbol s = padded(name);
+    for (const Symbol& seen : wanted_) {
+      if (seen == s) throw std::invalid_argument("symbol " + name + " given twice");
+    }
+    wanted_.push_back(s);
+    names_.push_back(name);
+  }
+  locates_.assign(names_.size(), 0);
+  last_crossed_.assign(names_.size(), 0);
+}
+
+void TopRows::resolve(const Symbol& symbol, std::uint16_t locate) {
+  slot_[locate] = -1;  // a code announced again for another symbol stops the rows of the old one
+  for (std::size_t i = 0; i < wanted_.size(); ++i) {
+    if (wanted_[i] != symbol) continue;
+    if (locates_[i] != 0 && locates_[i] != locate) {
+      throw DataError("symbol " + names_[i] + " is announced under stock locate codes " +
+                      std::to_string(locates_[i]) + " and " + std::to_string(locate));
+    }
+    locates_[i] = locate;
+    slot_[locate] = static_cast<std::int32_t>(i);
+    return;
+  }
+}
+
+namespace {
+
+struct FileCloser {
+  void operator()(std::FILE* f) const noexcept { std::fclose(f); }
+};
+
+// Writes the rows of TopRows as text. Everything is allocated in the constructor, the row buffer
+// included.
 class RowWriter {
  public:
   RowWriter(const DumpOptions& o, std::vector<DumpedSymbol>& out)
-      : depth_(o.depth), out_(out), slot_(kLocates, -1) {
+      : rows_(o.symbols, o.depth), out_(out) {
     row_.reserve(kRow);
-    if (depth_ < 1 || depth_ > kMaxDepth) throw std::invalid_argument("depth must be 1 to 16");
     std::filesystem::create_directories(o.out_dir);
-    for (const std::string& name : o.symbols) {
-      const Symbol s = padded(name);
-      for (const Symbol& seen : wanted_) {
-        if (seen == s) throw std::invalid_argument("symbol " + name + " given twice");
-      }
-      wanted_.push_back(s);
+    for (std::size_t i = 0; i < rows_.size(); ++i) {
       DumpedSymbol d;
-      d.symbol = name;
-      d.path = (std::filesystem::path(o.out_dir) / (name + ".csv")).string();
+      d.symbol = rows_.symbol(i);
+      d.path = (std::filesystem::path(o.out_dir) / (d.symbol + ".csv")).string();
       out_.push_back(d);
       files_.emplace_back(std::fopen(d.path.c_str(), "wb"));
       if (!files_.back()) {
@@ -63,22 +94,18 @@ class RowWriter {
       }
       buffers_.emplace_back(std::make_unique<char[]>(kBuffer));
       std::setvbuf(files_.back().get(), buffers_.back().get(), _IOFBF, kBuffer);
-      last_crossed_.push_back(0);
-      write_header(files_.size() - 1);
+      write_header(i);
     }
   }
 
   template <class H, class M>
   void operator()(const H& h, const Completeness&, const M& m) {
-    if constexpr (std::is_same_v<M, StockDirectory>) {
-      resolve(m.stock, m.h.locate);
-    } else if constexpr (is_book_message(M::kType)) {
-      row(h, m);
-    }
+    rows_(h, m, [this](std::size_t i, const TopRow& r) { row(i, r); });
   }
 
   void close() {
     for (std::size_t i = 0; i < files_.size(); ++i) {
+      out_[i].locate = rows_.locate(i);
       if (std::fclose(files_[i].release()) != 0) {
         throw std::runtime_error("cannot write " + out_[i].path);
       }
@@ -86,43 +113,7 @@ class RowWriter {
   }
 
  private:
-  // One row for a book message of a dumped symbol, after the book has applied the message.
-  template <class H, class M>
-  void row(const H& h, const M& m) {
-    constexpr char type = M::kType;
-    // The A1 counters are counted over all symbols, so the last ones are kept before the symbol
-    // is known; the counter that moved gives the kind, 1 to 4 in Refusal's order.
-    constexpr std::size_t t = kTypeIndex[static_cast<unsigned char>(type)];
-    char a1 = '0';
-    for (std::size_t k = 0; k < last_a1_[t].size(); ++k) {
-      if (h.counts().a1[t][k] != last_a1_[t][k]) a1 = static_cast<char>('1' + k);
-    }
-    last_a1_[t] = h.counts().a1[t];
-    const Header& head = m.h;
-    const std::int32_t s = slot_[head.locate];
-    if (s < 0) return;
-    const auto i = static_cast<std::size_t>(s);
-    // An E that failed A2 on a crossed or locked book raised the symbol's counter.
-    const std::uint64_t crossed = h.counts().ra[head.locate].crossed;
-    const bool a2_crossed = type == 'E' && crossed != last_crossed_[i];
-    last_crossed_[i] = crossed;
-    std::uint64_t ref = 0;  // for U the new reference
-    if constexpr (std::is_same_v<M, OrderReplace>) {
-      ref = m.new_ref;
-    } else {
-      ref = m.ref;
-    }
-    const auto& book = h.book().sides(head.locate);
-    std::array<const Level*, kMaxDepth> bids{}, asks{};
-    std::size_t nb = 0, na = 0;
-    book.bids.for_each([&](const Level& l) {
-      bids[nb++] = &l;
-      return nb < depth_;
-    });
-    book.asks.for_each([&](const Level& l) {
-      asks[na++] = &l;
-      return na < depth_;
-    });
+  void row(std::size_t i, const TopRow& r) {
     std::string& row = row_;  // reserved in the constructor; a row never outgrows it
     row.clear();
     const auto num = [&](std::uint64_t v) {
@@ -130,17 +121,17 @@ class RowWriter {
       row.append(digits, std::to_chars(digits, digits + sizeof digits, v).ptr);
     };
     const auto put = [&](char ch) { row += ch; };
-    num(head.timestamp);
+    num(r.timestamp);
     put(',');
-    put(type);
+    put(r.type);
     put(',');
-    num(ref);
+    num(r.ref);
     put(',');
-    put(a2_crossed ? '1' : '0');
+    put(r.a2_crossed ? '1' : '0');
     put(',');
-    put(a1);
-    for (std::size_t k = 0; k < depth_; ++k) {
-      for (const Level* l : {k < nb ? bids[k] : nullptr, k < na ? asks[k] : nullptr}) {
+    put(static_cast<char>('0' + r.a1));
+    for (std::size_t k = 0; k < rows_.depth(); ++k) {
+      for (const Level* l : {k < r.bids ? r.bid[k] : nullptr, k < r.asks ? r.ask[k] : nullptr}) {
         put(',');
         if (l != nullptr) num(l->price);
         put(',');
@@ -157,23 +148,9 @@ class RowWriter {
   // 20 digits each, with their commas.
   static constexpr std::size_t kRow = 64 + kMaxDepth * 4 * 21 + 2;
 
-  void resolve(const Symbol& symbol, std::uint16_t locate) {
-    slot_[locate] = -1;  // a code announced again for another symbol stops writing to the old file
-    for (std::size_t i = 0; i < wanted_.size(); ++i) {
-      if (wanted_[i] != symbol) continue;
-      if (out_[i].locate != 0 && out_[i].locate != locate) {
-        throw DataError("symbol " + out_[i].symbol + " is announced under stock locate codes " +
-                        std::to_string(out_[i].locate) + " and " + std::to_string(locate));
-      }
-      out_[i].locate = locate;
-      slot_[locate] = static_cast<std::int32_t>(i);
-      return;
-    }
-  }
-
   void write_header(std::size_t i) {
     std::string h = "timestamp,type,ref,a2_crossed,a1";
-    for (std::size_t k = 1; k <= depth_; ++k) {
+    for (std::size_t k = 1; k <= rows_.depth(); ++k) {
       const std::string n = std::to_string(k);
       for (const char* field : {"_bid_price", "_bid_shares", "_ask_price", "_ask_shares"}) {
         h += ',';
@@ -191,14 +168,10 @@ class RowWriter {
     }
   }
 
-  std::size_t depth_;
+  TopRows rows_;
   std::vector<DumpedSymbol>& out_;
-  std::vector<Symbol> wanted_;
   std::vector<std::unique_ptr<std::FILE, FileCloser>> files_;
   std::vector<std::unique_ptr<char[]>> buffers_;
-  std::vector<std::uint64_t> last_crossed_;
-  std::array<std::array<std::uint64_t, 4>, kMessageTypes.size()> last_a1_{};  // a1 at the last row
-  std::vector<std::int32_t> slot_;  // by locate: index into out_, -1 if not dumped
   std::string row_;
 };
 
