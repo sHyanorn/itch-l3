@@ -86,11 +86,13 @@ std::optional<itchl3::LevelView> bid = book->best(locate, 'B');  // price, share
 
 ## Python
 
-The package `itchl3` reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked, and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS. On Linux x86-64:
+The package `itchl3` reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked, and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS:
 
 ```bash
-pip install "itchl3 @ https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/itchl3-2.1.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl"
+pip install itchl3
 ```
+
+A build from main is `pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"`, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names.
 
 ```python
 import itchl3
