@@ -38,7 +38,7 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 
 ## 4. Input
 
-A file holds the stream gzip-compressed or plain (section 3); C2 checks the gzip members of a gzip file and is not applicable to a plain one, whose completeness rests on C1, C3 and C5 (PROTOCOL.md, note of 2026-12-19). The stream is a sequence of frames: a two-byte big-endian payload length, then the payload. A payload of length zero ends the session (BinaryFILE 1.00). Each other payload is one ITCH message whose first byte is its type. All integers are big-endian and unsigned; Price (4) fields are integers with four implied decimals and at most 200,000.0000; timestamps are nanoseconds since midnight (TotalView-ITCH 5.0, section 3) and take six bytes in every message (the tables of section 4 of the specification).
+A file holds the stream gzip-compressed or plain (section 3). C2 checks the gzip members of a gzip file. A plain file has none: its C2 is "not applicable" when it ends at the end of a frame, and its completeness then rests on C1, C3 and C5; a plain file cut inside a frame reports C2 not met (PROTOCOL.md, note of 2026-12-19). The stream is a sequence of frames: a two-byte big-endian payload length, then the payload. A payload of length zero ends the session (BinaryFILE 1.00). Each other payload is one ITCH message whose first byte is its type. All integers are big-endian and unsigned; Price (4) fields are integers with four implied decimals and at most 200,000.0000; timestamps are nanoseconds since midnight (TotalView-ITCH 5.0, section 3) and take six bytes in every message (the tables of section 4 of the specification).
 
 | Type | Message | Bytes | Effect here |
 |---|---|---|---|
