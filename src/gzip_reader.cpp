@@ -2,6 +2,7 @@
 
 #include <zlib.h>
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 
@@ -23,6 +24,17 @@ GzipReader::GzipReader(const std::string& path)
     std::fclose(file_);
     throw std::runtime_error("inflateInit2 failed");
   }
+  // The first two bytes tell gzip from plain; they stay in input_ to be read first either way.
+  const std::size_t n = std::fread(input_.data(), 1, 2, file_);
+  compressed_bytes_ = n;
+  if (std::ferror(file_)) pending_error_ = "read error on the input";
+  gzip_ = n == 2 && input_[0] == 0x1f && input_[1] == 0x8b;
+  if (gzip_) {
+    stream_->z.next_in = input_.data();
+    stream_->z.avail_in = static_cast<uInt>(n);
+  } else {
+    head_ = n;
+  }
 }
 
 GzipReader::~GzipReader() {
@@ -32,6 +44,8 @@ GzipReader::~GzipReader() {
 
 std::size_t GzipReader::read(std::uint8_t* out, std::size_t cap) {
   if (!pending_error_.empty()) throw GzipError(pending_error_);
+  if (compressed_bytes_ == 0) throw GzipError("the input is empty");
+  if (!gzip_) return read_plain(out, cap);
   z_stream& z = stream_->z;
   z.next_out = out;
   z.avail_out = static_cast<uInt>(cap);
@@ -44,6 +58,27 @@ std::size_t GzipReader::read(std::uint8_t* out, std::size_t cap) {
     pending_error_ = e.what();
   }
   return cap - z.avail_out;
+}
+
+std::size_t GzipReader::read_plain(std::uint8_t* out, std::size_t cap) {
+  std::size_t n = std::min(cap, head_);
+  std::memcpy(out, input_.data(), n);
+  std::memmove(input_.data(), input_.data() + n, head_ - n);
+  head_ -= n;
+  while (n < cap && !eof_) {
+    const std::size_t got = std::fread(out + n, 1, cap - n, file_);
+    compressed_bytes_ += got;
+    n += got;
+    if (n < cap) {
+      eof_ = true;
+      if (std::ferror(file_)) {
+        // As for gzip input: the bytes before the error first, the error at the next call.
+        if (n == 0) throw GzipError("read error on the input");
+        pending_error_ = "read error on the input";
+      }
+    }
+  }
+  return n;
 }
 
 void GzipReader::fill() {

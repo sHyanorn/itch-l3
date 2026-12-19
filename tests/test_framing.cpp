@@ -193,11 +193,41 @@ TEST(GzipReader, RejectsBytesAfterTheLastMember) {
   EXPECT_THROW(read_all(gz, 64), GzipError);
 }
 
-TEST(GzipReader, ReadsAnEmptyFileAsAnEmptyStream) {
+TEST(GzipReader, RejectsAnEmptyFile) {
   TempFile f(Bytes{});
   GzipReader gz(f.path());
-  EXPECT_TRUE(read_all(gz, 64).empty());
-  EXPECT_EQ(gz.members(), 0u);
+  EXPECT_THROW(read_all(gz, 64), GzipError);
+}
+
+// A file that does not start with the gzip magic bytes 1f 8b is read as the stream itself.
+TEST(GzipReader, ReadsAPlainFileAsTheStreamItHolds) {
+  const Bytes plain = sample_stream().bytes;
+  ASSERT_NE(plain[0], 0x1f);
+  TempFile f(plain);
+  for (const std::size_t block : {1u, 37u, 4096u, 1u << 20}) {
+    GzipReader gz(f.path());
+    EXPECT_EQ(read_all(gz, block), reference_frames(plain)) << "block " << block;
+    EXPECT_EQ(gz.members(), 0u);
+    EXPECT_EQ(gz.compressed_bytes(), plain.size());
+  }
+}
+
+// A plain file cut inside a frame stops with the error and offset of the gzip file of its bytes.
+TEST(GzipReader, APlainFileCutInsideAFrameStopsAsItsGzipFileDoes) {
+  Bytes cut = sample_stream().bytes;
+  cut.resize(cut.size() - 5);
+  const auto stop = [](const Bytes& file) -> std::string {
+    TempFile f(file);
+    GzipReader gz(f.path());
+    try {
+      read_all(gz, 64);
+    } catch (const TruncatedStream& e) {
+      return e.what();
+    }
+    return "no error";
+  };
+  EXPECT_EQ(stop(cut), stop(gzip(cut)));
+  EXPECT_NE(stop(cut).find("stream ends inside the frame"), std::string::npos);
 }
 
 }  // namespace

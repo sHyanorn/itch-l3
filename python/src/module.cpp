@@ -438,7 +438,6 @@ class Reader {
     while (done < n) {
       check_signals();  // once a block
       if (!frames_.next_block(on_frame)) {
-        if (gz_.members() == 0) throw GzipError("no gzip member in the input");
         break;
       }
     }

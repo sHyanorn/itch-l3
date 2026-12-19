@@ -9,7 +9,7 @@
 
 namespace itchl3 {
 
-// The compressed input is damaged or ends inside a gzip member (check C2).
+// The compressed input is damaged or ends inside a gzip member, or the input is empty (check C2).
 class GzipError : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
@@ -17,7 +17,8 @@ class GzipError : public std::runtime_error {
 
 // Streams the decompressed bytes of a gzip file through zlib's API (D006). A file may hold several
 // gzip members (RFC 1952, section 2.2); when one ends and input remains, the next one is started.
-// zlib checks each member's CRC-32 and length field and reports a mismatch as an error.
+// zlib checks each member's CRC-32 and length field and reports a mismatch as an error. A file that
+// does not start with the gzip magic bytes 1f 8b is plain: its bytes are the stream (D040).
 class GzipReader {
  public:
   static constexpr std::size_t kInputBlock = 1 << 20;
@@ -31,18 +32,23 @@ class GzipReader {
 
   // Writes up to cap bytes to out and returns how many. Fewer than cap only at the end of the
   // input, after the last member's trailer was checked, or when damaged input follows: then the
-  // bytes before the damage are returned and the next call throws GzipError.
+  // bytes before the damage are returned and the next call throws GzipError. An empty file throws
+  // GzipError at the first call.
   std::size_t read(std::uint8_t* out, std::size_t cap);
 
-  std::uint64_t members() const noexcept { return members_; }
-  std::uint64_t compressed_bytes() const noexcept { return compressed_bytes_; }
+  bool gzip() const noexcept { return gzip_; }
+  std::uint64_t members() const noexcept { return members_; }  // 0 for a plain file
+  std::uint64_t compressed_bytes() const noexcept { return compressed_bytes_; }  // the file's bytes
 
  private:
   void fill();  // decompresses into the stream's output window until it is full or input ends
+  std::size_t read_plain(std::uint8_t* out, std::size_t cap);
   struct Stream;
   std::FILE* file_;
   std::unique_ptr<Stream> stream_;
   std::vector<std::uint8_t> input_;
+  bool gzip_ = false;
+  std::size_t head_ = 0;  // a plain file's first bytes, read to tell it from gzip, still in input_
   bool eof_ = false;
   bool in_member_ = false;
   std::string pending_error_;

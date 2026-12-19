@@ -4,8 +4,14 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
+
 ### Changed
 
+- PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
+- An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
 - README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
 
 ## [2.1.0] - DATE

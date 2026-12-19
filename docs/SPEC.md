@@ -19,7 +19,7 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 
 ### Does
 
-- Reads a gzip-compressed BinaryFILE of ITCH 5.0 messages as a stream, without decompressing it to disk, across any number of gzip members.
+- Reads a BinaryFILE of ITCH 5.0 messages as a stream: gzip-compressed, without decompressing it to disk, across any number of gzip members, or plain, when the file does not start with the gzip magic bytes `1f 8b` (D040).
 - Decodes all 23 message types of the TotalView-ITCH 5.0 revision of April 28, 2023 (section 4).
 - Stops the run at a type outside section 4, with its offset (C1); it skips no frame by its length.
 - Keeps every displayed order of every symbol: reference number, side, price, shares, and its place in the queue of its price level.
@@ -38,7 +38,7 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 
 ## 4. Input
 
-A file is a sequence of frames: a two-byte big-endian payload length, then the payload. A payload of length zero ends the session (BinaryFILE 1.00). Each other payload is one ITCH message whose first byte is its type. All integers are big-endian and unsigned; Price (4) fields are integers with four implied decimals and at most 200,000.0000; timestamps are nanoseconds since midnight (TotalView-ITCH 5.0, section 3) and take six bytes in every message (the tables of section 4 of the specification).
+A file holds the stream gzip-compressed or plain (section 3); C2 checks the gzip members of a gzip file and is not applicable to a plain one, whose completeness rests on C1, C3 and C5 (PROTOCOL.md, note of 2026-12-19). The stream is a sequence of frames: a two-byte big-endian payload length, then the payload. A payload of length zero ends the session (BinaryFILE 1.00). Each other payload is one ITCH message whose first byte is its type. All integers are big-endian and unsigned; Price (4) fields are integers with four implied decimals and at most 200,000.0000; timestamps are nanoseconds since midnight (TotalView-ITCH 5.0, section 3) and take six bytes in every message (the tables of section 4 of the specification).
 
 | Type | Message | Bytes | Effect here |
 |---|---|---|---|
