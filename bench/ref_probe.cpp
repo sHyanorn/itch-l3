@@ -149,7 +149,6 @@ int run(const std::string& path, const std::string& out) {
       }
     })) {
     }
-    if (gz.members() == 0) throw GzipError("no gzip member in the input");
     std::FILE* f = std::fopen(out.c_str(), "wb");
     if (f == nullptr) throw std::runtime_error("cannot write " + out);
     const std::string json = report(path, messages, book->pool().peak(), spread);

@@ -17,7 +17,8 @@
 
 namespace itchl3 {
 
-enum class Status { kMet, kNotMet, kNotRun };
+// kNotApplicable is C2's status on a plain file, which has no gzip member to check (D040).
+enum class Status { kMet, kNotMet, kNotRun, kNotApplicable };
 const char* to_string(Status s) noexcept;
 
 struct Ranked {
@@ -117,9 +118,8 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
     while (frames.next_block(
         [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); })) {
     }
-    if (gz.members() == 0) throw GzipError("no gzip member in the input");
     r.c1 = Status::kMet;
-    r.c2 = Status::kMet;
+    r.c2 = gz.gzip() ? Status::kMet : Status::kNotApplicable;
     r.c3 = r.completeness.c3_met() ? Status::kMet : Status::kNotMet;
     r.c5 = r.completeness.c5_met() ? Status::kMet : Status::kNotMet;
   } catch (...) {

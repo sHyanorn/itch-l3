@@ -149,7 +149,7 @@ class Errors(unittest.TestCase):
         for _ in range(2):
             with self.assertRaises(itchl3.GzipError) as caught:
                 reader.read()
-            self.assertEqual(str(caught.exception), "no gzip member in the input")
+            self.assertEqual(str(caught.exception), "the input is empty")
 
     def test_the_end_of_the_file_is_an_empty_batch(self):
         reader = itchl3.Reader(self.file(EVENT * 3 + frame(b"")))

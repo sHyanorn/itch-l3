@@ -73,7 +73,6 @@ int run(const std::string& path, const std::string& out) {
     });
   })) {
   }
-  if (gz.members() == 0) throw GzipError("no gzip member in the input");
   const std::string json = report(path, gz, frames, completeness, counts);
   std::ofstream f(out, std::ios::binary);
   f << json;

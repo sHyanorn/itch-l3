@@ -15,6 +15,8 @@ const char* to_string(Status s) noexcept {
       return "not met";
     case Status::kNotRun:
       return "not run";
+    case Status::kNotApplicable:
+      return "not applicable";
   }
   return "not run";
 }
@@ -59,8 +61,9 @@ Ranking rank_symbols(const std::vector<std::uint64_t>& book_messages) {
   return r;
 }
 
+// A plain file has no C2 to meet (D040); its completeness rests on C1, C3 and C5.
 Status CheckResult::overall() const noexcept {
-  const Status all[] = {c1, c2, c3, c5};
+  const Status all[] = {c1, c2 == Status::kNotApplicable ? Status::kMet : c2, c3, c5};
   if (std::all_of(std::begin(all), std::end(all), [](Status s) { return s == Status::kMet; })) {
     return Status::kMet;
   }

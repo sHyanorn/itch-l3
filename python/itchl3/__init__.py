@@ -36,7 +36,7 @@ __all__ = [
 
 
 class Reader(_Reader):
-    """Reads a gzip file of BinaryFILE frames, one batch of messages at a time.
+    """Reads a file of BinaryFILE frames, gzip or plain, one batch of messages at a time.
 
     Reader(path, book=True) also applies every message to the books of all symbols, which
     best, depth, locate and symbol read, and counts in refused the messages the book leaves

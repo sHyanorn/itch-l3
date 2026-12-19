@@ -9,7 +9,7 @@ find_package(itchl3 2.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 ```
 
-- `itchl3::book`: messages, framing, gzip input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
+- `itchl3::book`: messages, framing, gzip and plain input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
 - `itchl3::study`: `itchl3::book` plus `Study`, `run_check`, `run_dump`, `Completeness` and `Json`.
 - `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 2.x up to the one installed, and no other major version.
 - A project may instead add the source tree with `add_subdirectory` and link the same targets.
@@ -23,7 +23,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 ## Input and framing (`gzip_reader.hpp`, `frame_reader.hpp`)
 
-- `GzipReader(path)` streams the decompressed bytes of a gzip file through zlib's API; a file of several members is read whole, and each member's CRC-32 and length are checked. `read(out, cap)` returns fewer than `cap` bytes only at the end, or before damaged input, which the next call reports as `GzipError`. Neither copied nor moved.
+- `GzipReader(path)` streams the decompressed bytes of a gzip file through zlib's API; a file of several members is read whole, and each member's CRC-32 and length are checked. A file that does not start with the gzip magic bytes `1f 8b` is plain, and its bytes are the stream; `gzip()` tells which, and `members()` is 0 for a plain file (D040). `read(out, cap)` returns fewer than `cap` bytes only at the end, or before damaged input, which the next call reports as `GzipError`; an empty file is a `GzipError` at the first call. Neither copied nor moved.
 - `FrameReader<Source>(source, block = 1 MiB)` splits a source with `std::size_t read(std::uint8_t*, std::size_t)` into BinaryFILE frames. `next_block(on_frame)` reads one block and calls `on_frame(offset, payload)` for each complete frame, the end frame as an empty payload; it returns false once the source is exhausted. `fill()` and `parse(on_frame)` do the same in two steps.
 - `FrameParser` takes bytes in pieces of any size, as from a network: `feed(bytes, on_frame)` gives the frames those bytes complete, `finish()` checks that no frame is left open.
 - `MemorySource(data, size)` is a source over bytes in memory.
@@ -59,7 +59,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 |---|---|---|
 | `FrameError` | `std::runtime_error` | a payload breaks SPEC.md section 4 (C1); holds `offset`, `type`, `expected` and `actual` |
 | `TruncatedStream` | `std::runtime_error` | the stream ends inside a frame (C2); holds `offset` |
-| `GzipError` | `std::runtime_error` | the gzip input is damaged or ends inside a member (C2) |
+| `GzipError` | `std::runtime_error` | the gzip input is damaged or ends inside a member, or the input is empty (C2) |
 | `DataError` | `std::runtime_error` | a field the book depends on holds a value the specification does not allow |
 | `CapacityError` | `std::runtime_error` | the pool, the index or the level arena is full, a reference is at or above the paged index's cap, or its memory cannot be mapped |
 | `InvariantError` | `std::logic_error` | `check_invariants` or a digest finds the book inconsistent |
@@ -90,7 +90,7 @@ pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 
 The same files are at `https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/FILE`. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, or Apple clang, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
 
-- `Reader(path, *, book=False)` reads a gzip file of BinaryFILE frames; `path` is a `str` or a path-like object.
+- `Reader(path, *, book=False)` reads a file of BinaryFILE frames, gzip or plain as `GzipReader` tells them apart; `path` is a `str` or a path-like object.
 - `read(n=1_048_576)` decodes the next `n` messages, fewer only at the end of the file or before an error, and returns `{type: {column: array}}` for each message type among them, or `{}` at the end. A type's columns are `index` (`uint64`, the message's number in the file from 0), `locate` and `tracking` (`uint16`), `timestamp` (`uint64`), then the fields of its struct under the same names: integers at their widths, text as bytes of its width (`S1` for a character, `S8` for a symbol padded with spaces, `S4` for an MPID). The arrays are handed over without a copy (D035). Iterating over a `Reader` gives `read()`'s batches.
 - `advance(n)` reads `n` messages as `read` does without returning them, and returns how many it read. `messages` is the number read so far.
 - With `book=True` every message read is also applied to the book of its symbol, and the book takes 512 MiB at start. `best(locate, side)` gives `(price, shares, orders)` or `None` for an empty side; `depth(locate, side, n)` gives up to `n` levels, best first; `locate(symbol)` gives the stock locate under which the symbol was last announced, and `symbol(locate)` the symbol last announced under it, each `None` if there is none. `side` is `'B'` or `'S'`. `refused` counts the messages the book left unapplied so far (PROTOCOL.md 4.2, A1) as a dict by reason, under the names of `a1_failures` in the report of `check`: `unknown_reference`, `other_locate`, `too_many_shares` and `reference_already_live`. Without a book these raise `RuntimeError`.
