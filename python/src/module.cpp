@@ -1,6 +1,7 @@
-// The module itchl3._core: Reader, check and the six exceptions. It adds no decoding or book
-// logic: decoding is dispatch, the book is Book<SortedLevels> with BookConfig{}, and check is
-// read_file followed by check_report. The glue copies decoded fields into numpy columns, stops a
+// The module itchl3._core: Reader, TopLevels, check and the six exceptions. It adds no decoding or
+// book logic: decoding is dispatch, the Reader's book is Book<SortedLevels> with BookConfig{},
+// TopLevels is the TopRows of `itchl3 dump` over Study<SortedLevels>, and check is read_file
+// followed by check_report. The glue copies decoded fields and rows into numpy columns, stops a
 // read exactly after n messages, counts the messages the book refuses, releases the GIL and checks
 // for Ctrl-C.
 #include <nanobind/nanobind.h>
@@ -30,6 +31,7 @@
 #include "itchl3/arena.hpp"
 #include "itchl3/book.hpp"
 #include "itchl3/check.hpp"
+#include "itchl3/dump.hpp"
 #include "itchl3/endian.hpp"
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/gzip_reader.hpp"
@@ -327,29 +329,155 @@ char side_of(const std::string& side) {
   return side[0];
 }
 
-class Reader {
- public:
-  Reader(const std::filesystem::path& path, bool book)
-      : gz_(path.string()),
-        frames_(gz_),
-        book_(book ? std::make_unique<ReaderBook>(BookConfig{}) : nullptr) {}
-
-  nb::dict read(std::size_t n) {
-    Batch batch;
-    run(n, true, [&batch]<class M>(std::uint64_t index, const M& m) {
-      std::get<Columns<M>>(batch).push(index, m);
-    });
-    return to_python(batch);
-  }
-
-  std::size_t advance(std::size_t n) {
-    return run(n, false, [](std::uint64_t, const auto&) {});
-  }
+// A file's messages in steps of n, for Reader and TopLevels; one thread at a time, and an error
+// that stopped a step is kept and raised again by every later step.
+class Stream {
+ protected:
+  explicit Stream(const std::filesystem::path& path) : gz_(path.string()), frames_(gz_) {}
 
   std::uint64_t messages() const {
     idle();
     return messages_;
   }
+
+  // step without the GIL; returns how many messages it took. With defer, an error after some
+  // messages is kept and raised by the next call, so that this call returns them.
+  template <class Take, class AtEnd>
+  std::size_t run(std::size_t n, bool defer, Take&& take, AtEnd&& at_end) {
+    enter();
+    const std::uint64_t start = messages_;
+    try {
+      const nb::gil_scoped_release release;
+      step(n, take, at_end);
+    } catch (...) {
+      fail(defer && messages_ > start);
+    }
+    busy_ = false;
+    return messages_ - start;
+  }
+
+  // Under the GIL: refuses a second thread, and raises again the error that stopped a read, which
+  // may have left the book halfway through a message.
+  void stopped() const {
+    idle();
+    if (error_) std::rethrow_exception(error_);
+    if (python_error_.is_valid()) {
+      PyErr_SetString(python_error_.ptr(), python_error_text_.c_str());
+      throw nb::python_error();
+    }
+  }
+
+ private:
+  // Decodes up to n messages and passes each to take(offset, index, message); fewer than n only
+  // at the end of the input, where it calls at_end(), or before an error. Frames of the last block
+  // after the n-th message are kept for the next call, since the frame reader moves its buffer
+  // once its callback returns.
+  template <class Take, class AtEnd>
+  void step(std::size_t n, Take& take, AtEnd& at_end) {
+    std::size_t done = 0;
+    const auto on_frame = [&](std::uint64_t offset, Payload p) {
+      if (done == n) return keep(offset, p);
+      if (p.empty()) return;  // the end frame carries no message
+      dispatch(p, offset, [&](const auto& m) { take(offset, messages_, m); });
+      ++messages_;
+      ++done;
+    };
+    while (done < n && kept_pos_ < kept_.size()) {
+      const std::size_t len = load_be<std::uint16_t>(kept_.data() + kept_pos_);
+      const std::uint64_t offset = kept_offset_ + kept_pos_;
+      kept_pos_ += 2 + len;
+      on_frame(offset, Payload(kept_.data() + kept_pos_ - len, len));
+    }
+    if (kept_pos_ == kept_.size()) {
+      kept_.clear();
+      kept_pos_ = 0;
+    }
+    while (done < n) {
+      check_signals();  // once a block
+      if (!frames_.next_block(on_frame)) {
+        at_end();
+        break;
+      }
+    }
+  }
+
+  // Appends a frame, its length field and payload, to the frames kept for the next call.
+  void keep(std::uint64_t offset, Payload p) {
+    if (kept_.empty()) kept_offset_ = offset;
+    kept_.push_back(static_cast<std::uint8_t>(p.size() >> 8));
+    kept_.push_back(static_cast<std::uint8_t>(p.size() & 0xFF));
+    kept_.insert(kept_.end(), p.begin(), p.end());
+  }
+
+  void enter() {
+    stopped();
+    busy_ = true;
+  }
+
+  void idle() const {
+    if (busy_) throw std::runtime_error("this Reader is in use by another thread");
+  }
+
+  // In a catch handler, with the GIL: keeps the error for every later call, and rethrows it unless
+  // the call returns the messages it took before it. An interrupt, and memory that ran out while a
+  // message was copied into the columns, are rethrown at once.
+  void fail(bool keep) {
+    busy_ = false;
+    try {
+      throw;
+    } catch (const nb::python_error& e) {
+      // Its type and text only: its traceback refers to frames that hold this Reader.
+      python_error_ = nb::borrow(e.type());
+      python_error_text_ = nb::str(e.value()).c_str();
+      throw;
+    } catch (const std::bad_alloc&) {
+      error_ = std::current_exception();
+      throw;
+    } catch (...) {
+      error_ = std::current_exception();
+      if (!keep) throw;
+    }
+  }
+
+  GzipReader gz_;
+  FrameReader<GzipReader> frames_;
+  std::uint64_t messages_ = 0;
+  std::vector<std::uint8_t> kept_;
+  std::size_t kept_pos_ = 0;
+  std::uint64_t kept_offset_ = 0;
+  bool busy_ = false;
+  std::exception_ptr error_;
+  nb::object python_error_;  // the type of what a signal handler raised
+  std::string python_error_text_;
+};
+
+class Reader : public Stream {
+ public:
+  Reader(const std::filesystem::path& path, bool book)
+      : Stream(path), book_(book ? std::make_unique<ReaderBook>(BookConfig{}) : nullptr) {}
+
+  nb::dict read(std::size_t n) {
+    Batch batch;
+    run(
+        n, true,
+        [&]<class M>(std::uint64_t offset, std::uint64_t index, const M& m) {
+          if (book_) book_->apply(offset, m);
+          std::get<Columns<M>>(batch).push(index, m);
+        },
+        [] {});
+    return to_python(batch);
+  }
+
+  std::size_t advance(std::size_t n) {
+    return run(
+        n, false,
+        [&](std::uint64_t offset, std::uint64_t, const auto& m) {
+          if (book_) book_->apply(offset, m);
+        },
+        [] {});
+  }
+
+  std::uint64_t messages() const { return Stream::messages(); }
 
   std::optional<LevelTuple> best(std::uint16_t locate, const std::string& side) const {
     const std::optional<LevelView> l = book().best(locate, side_of(side));
@@ -392,133 +520,143 @@ class Reader {
   }
 
  private:
-  // step without the GIL; returns how many messages it took. With defer, an error after some
-  // messages is kept and raised by the next call, so that this call returns them.
-  template <class Take>
-  std::size_t run(std::size_t n, bool defer, Take&& take) {
-    enter();
-    const std::uint64_t start = messages_;
-    try {
-      const nb::gil_scoped_release release;
-      step(n, take);
-    } catch (...) {
-      fail(defer && messages_ > start);
-    }
-    busy_ = false;
-    return messages_ - start;
-  }
-
-  // Decodes up to n messages, applies each to the book if there is one and passes it to take
-  // with its index; fewer than n only at the end of the input or before an error. Frames of the
-  // last block after the n-th message are kept for the next call, since the frame reader moves
-  // its buffer once its callback returns.
-  template <class Take>
-  void step(std::size_t n, Take&& take) {
-    std::size_t done = 0;
-    const auto on_frame = [&](std::uint64_t offset, Payload p) {
-      if (done == n) return keep(offset, p);
-      if (p.empty()) return;  // the end frame carries no message
-      dispatch(p, offset, [&](const auto& m) {
-        if (book_) book_->apply(offset, m);
-        take(messages_, m);
-      });
-      ++messages_;
-      ++done;
-    };
-    while (done < n && kept_pos_ < kept_.size()) {
-      const std::size_t len = load_be<std::uint16_t>(kept_.data() + kept_pos_);
-      const std::uint64_t offset = kept_offset_ + kept_pos_;
-      kept_pos_ += 2 + len;
-      on_frame(offset, Payload(kept_.data() + kept_pos_ - len, len));
-    }
-    if (kept_pos_ == kept_.size()) {
-      kept_.clear();
-      kept_pos_ = 0;
-    }
-    while (done < n) {
-      check_signals();  // once a block
-      if (!frames_.next_block(on_frame)) {
-        break;
-      }
-    }
-  }
-
-  // Appends a frame, its length field and payload, to the frames kept for the next call.
-  void keep(std::uint64_t offset, Payload p) {
-    if (kept_.empty()) kept_offset_ = offset;
-    kept_.push_back(static_cast<std::uint8_t>(p.size() >> 8));
-    kept_.push_back(static_cast<std::uint8_t>(p.size() & 0xFF));
-    kept_.insert(kept_.end(), p.begin(), p.end());
-  }
-
-  // Under the GIL: refuses a second thread, and raises again the error that stopped a read, which
-  // may have left the book halfway through a message.
-  void stopped() const {
-    idle();
-    if (error_) std::rethrow_exception(error_);
-    if (python_error_.is_valid()) {
-      PyErr_SetString(python_error_.ptr(), python_error_text_.c_str());
-      throw nb::python_error();
-    }
-  }
-
-  void enter() {
-    stopped();
-    busy_ = true;
-  }
-
-  void idle() const {
-    if (busy_) throw std::runtime_error("this Reader is in use by another thread");
-  }
-
-  // In a catch handler, with the GIL: keeps the error for every later call, and rethrows it unless
-  // the call returns the messages it took before it. An interrupt, and memory that ran out while a
-  // message was copied into the columns, are rethrown at once.
-  void fail(bool keep) {
-    busy_ = false;
-    try {
-      throw;
-    } catch (const nb::python_error& e) {
-      // Its type and text only: its traceback refers to frames that hold this Reader.
-      python_error_ = nb::borrow(e.type());
-      python_error_text_ = nb::str(e.value()).c_str();
-      throw;
-    } catch (const std::bad_alloc&) {
-      error_ = std::current_exception();
-      throw;
-    } catch (...) {
-      error_ = std::current_exception();
-      if (!keep) throw;
-    }
-  }
-
   const ReaderBook& book() const {
     stopped();
     if (!book_) throw std::runtime_error("this Reader has no book; open it with book=True");
     return *book_;
   }
 
-  GzipReader gz_;
-  FrameReader<GzipReader> frames_;
   std::unique_ptr<ReaderBook> book_;
-  std::uint64_t messages_ = 0;
-  std::vector<std::uint8_t> kept_;
-  std::size_t kept_pos_ = 0;
-  std::uint64_t kept_offset_ = 0;
-  bool busy_ = false;
-  std::exception_ptr error_;
-  nb::object python_error_;  // the type of what a signal handler raised
-  std::string python_error_text_;
+};
+
+char market_of(const std::string& market) {
+  if (market != "Q" && market != "B") {
+    throw std::invalid_argument("market must be 'Q' or 'B', not '" + market + "'");
+  }
+  return market[0];
+}
+
+// One symbol's rows of a batch, a vector per column; the levels row by row, depth values a row.
+struct TopColumns {
+  std::vector<std::uint64_t> timestamp;
+  std::vector<std::uint8_t> type;
+  std::vector<std::uint64_t> ref;
+  std::vector<std::uint8_t> a2_crossed;
+  std::vector<std::uint8_t> a1;
+  std::vector<std::uint8_t> bid_levels;
+  std::vector<std::uint32_t> bid_price;
+  std::vector<std::uint64_t> bid_shares;
+  std::vector<std::uint8_t> ask_levels;
+  std::vector<std::uint32_t> ask_price;
+  std::vector<std::uint64_t> ask_shares;
+
+  void push(const TopRow& r, std::size_t depth) {
+    timestamp.push_back(r.timestamp);
+    type.push_back(static_cast<std::uint8_t>(r.type));
+    ref.push_back(r.ref);
+    a2_crossed.push_back(r.a2_crossed ? 1 : 0);
+    a1.push_back(r.a1);
+    side(r.bid, r.bids, depth, bid_levels, bid_price, bid_shares);
+    side(r.ask, r.asks, depth, ask_levels, ask_price, ask_shares);
+  }
+
+  // The levels present, then price 0 and shares 0 up to the depth.
+  static void side(const std::array<const Level*, kMaxDepth>& levels, std::size_t present,
+                   std::size_t depth, std::vector<std::uint8_t>& count,
+                   std::vector<std::uint32_t>& price, std::vector<std::uint64_t>& shares) {
+    count.push_back(static_cast<std::uint8_t>(present));
+    for (std::size_t k = 0; k < depth; ++k) {
+      price.push_back(k < present ? levels[k]->price : 0);
+      shares.push_back(k < present ? levels[k]->total : 0);
+    }
+  }
+};
+
+// A numpy array of shape (rows, depth) that owns the vector's memory, without a copy.
+template <class T>
+nb::object array(std::vector<T>& column, std::size_t depth) {
+  auto owned = std::make_unique<std::vector<T>>(std::move(column));
+  const nb::capsule owner(owned.get(),
+                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
+  std::vector<T>& v = *owned.release();
+  return nb::ndarray<nb::numpy, T, nb::ndim<2>>(v.data(), {v.size() / depth, depth}, owner).cast();
+}
+
+std::size_t depth_of(std::int64_t depth) {
+  if (depth < 1 || depth > static_cast<std::int64_t>(kMaxDepth)) {
+    throw std::invalid_argument("depth must be 1 to " + std::to_string(kMaxDepth) + ", not " +
+                                std::to_string(depth));
+  }
+  return static_cast<std::size_t>(depth);
+}
+
+// The rows of `itchl3 dump` for chosen symbols, a batch of messages at a time: TopRows over the
+// study that `itchl3 dump` runs, Study<SortedLevels> with StudyConfig{} and the file's market.
+class TopLevels : public Stream {
+ public:
+  TopLevels(const std::filesystem::path& path, const std::vector<std::string>& symbols,
+            std::int64_t depth, const std::string& market)
+      : Stream(path), rows_(symbols, depth_of(depth)), study_(make_study(market_of(market))) {}
+
+  // {symbol: {column: array}} for the symbols with rows among the next n messages, or None at the
+  // end of the file. A symbol never announced in the file raises ValueError at its end.
+  std::optional<nb::dict> read(std::size_t n) {
+    std::vector<TopColumns> columns(rows_.size());
+    const std::size_t taken = run(
+        n, true,
+        [&](std::uint64_t offset, std::uint64_t, const auto& m) {
+          study_->apply(offset, m);
+          rows_(*study_, m,
+                [&](std::size_t i, const TopRow& r) { columns[i].push(r, rows_.depth()); });
+        },
+        [this] {
+          for (std::size_t i = 0; i < rows_.size(); ++i) {
+            if (rows_.locate(i) == 0) {
+              throw std::invalid_argument("symbol " + rows_.symbol(i) + " was never announced");
+            }
+          }
+        });
+    if (taken == 0) return std::nullopt;
+    nb::dict out;
+    const std::size_t depth = rows_.depth();
+    for (std::size_t i = 0; i < columns.size(); ++i) {
+      TopColumns& c = columns[i];
+      if (c.timestamp.empty()) continue;
+      nb::dict d;
+      d["timestamp"] = array(c.timestamp);
+      d["type"] = array(c.type);
+      d["ref"] = array(c.ref);
+      d["a2_crossed"] = array(c.a2_crossed);
+      d["a1"] = array(c.a1);
+      d["bid_levels"] = array(c.bid_levels);
+      d["bid_price"] = array(c.bid_price, depth);
+      d["bid_shares"] = array(c.bid_shares, depth);
+      d["ask_levels"] = array(c.ask_levels);
+      d["ask_price"] = array(c.ask_price, depth);
+      d["ask_shares"] = array(c.ask_shares, depth);
+      out[rows_.symbol(i).c_str()] = d;
+    }
+    return out;
+  }
+
+ private:
+  using TopStudy = Study<SortedLevels>;
+
+  static std::unique_ptr<TopStudy> make_study(char market) {
+    StudyConfig config;
+    config.market = market;
+    return std::make_unique<TopStudy>(config);
+  }
+
+  TopRows rows_;
+  std::unique_ptr<TopStudy> study_;
 };
 
 // The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
 // what they raise passes out through current_stop, which rethrows exceptions it does not know.
 std::string check(const std::filesystem::path& path, const std::string& market) {
-  if (market != "Q" && market != "B") {
-    throw std::invalid_argument("market must be 'Q' or 'B', not '" + market + "'");
-  }
   CheckOptions options;
-  options.study.market = market[0];
+  options.study.market = market_of(market);
   const std::string file = path.string();
   CheckResult r;
   const nb::gil_scoped_release release;
@@ -562,6 +700,14 @@ NB_MODULE(_core, m) {
            "The stock locate under which the symbol was last announced, or None.")
       .def("symbol", &Reader::symbol, "locate"_a,
            "The symbol the last Stock Directory message for this locate named, or None.");
+  nb::class_<TopLevels>(m, "TopLevels",
+                        "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator.")
+      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&, std::int64_t,
+                    const std::string&>(),
+           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a)
+      .def("read", &TopLevels::read, "n"_a,
+           "{symbol: {column: array}} for the symbols with rows among the next n messages, or "
+           "None at the end of the file.");
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
         "The report of `itchl3 check` on the file, as JSON.");
   m.attr("text_columns") = text_columns();
