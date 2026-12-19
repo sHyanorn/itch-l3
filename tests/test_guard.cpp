@@ -523,6 +523,88 @@ TEST(Guard, ADayReadOfRecordIsReadOffTheRecordByAnyOtherBuild) {
   EXPECT_FALSE(std::filesystem::exists(dir.path() + "/c.json"));
 }
 
+// check on a FIFO fed with gz by another thread; a refused run leaves the FIFO to be drained, so
+// the writer can finish.
+int check_pipe(const std::string& pipe, const Bytes& gz, const std::string& out,
+               const AppContext& ctx) {
+  std::thread writer([&] {
+    std::ofstream f(pipe, std::ios::binary);
+    f.write(reinterpret_cast<const char*>(gz.data()), static_cast<std::streamsize>(gz.size()));
+  });
+  const int status = run_app({"check", pipe, "--out", out, "--market", "Q"}, ctx);
+  if (!std::filesystem::exists(out)) {
+    std::ifstream drain(pipe, std::ios::binary);
+    std::array<char, 4096> buf{};
+    while (drain.read(buf.data(), buf.size()) || drain.gcount() > 0) {
+    }
+  }
+  writer.join();
+  return status;
+}
+
+// A pipe is never read off the record, whatever its name: a build that may not read every guarded
+// day refuses it (D041, D045).
+TEST(Guard, APipeIsRefusedByADirtyBuildWhateverItsName) {
+  const TempDir dir;
+  const Bytes gz = gzip(Stream::session(Stream{}).bytes);
+  AppContext ctx{kV4Dirty, {1, std::nullopt}, dir.path() + "/final/runs.jsonl", kSmall};
+  ctx.held_out_run_log = dir.path() + "/held-out/runs.jsonl";
+  ctx.held_out_v3_run_log = dir.path() + "/held-out-v3/runs.jsonl";
+  for (const std::string name : {"day.itch", "S112825-v50.txt.gz", "01302020.NASDAQ_ITCH50.gz",
+                                 "20200130.BX_ITCH_50", "S112825-v50.txt"}) {
+    const std::string pipe = dir.path() + "/" + name;
+    ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+    const std::string out = dir.path() + "/check.json";
+    std::filesystem::remove(out);
+    EXPECT_EQ(check_pipe(pipe, gz, out, ctx), 3) << name;
+    EXPECT_FALSE(std::filesystem::exists(out)) << name;
+  }
+}
+
+// Off the record only if every guarded day the path matches is in the list: a day not in it is
+// refused under the name of one that is, through a symlink, and as a pipe.
+TEST(Guard, AnUnlistedDayIsRefusedUnderTheNameOfAListedOne) {
+  const TempDir dir;
+  const Bytes gz = gzip(Stream::session(Stream{}).bytes);
+  const std::string named = dir.file("S112825-v50.txt.gz", gz);
+  const std::vector<HeldOutFile> v2_by_size{
+      {"20200130.BX_ITCH_50.gz", {std::filesystem::file_size(named), std::nullopt}}};
+  AppContext ctx{kUntagged, {1, std::nullopt}, dir.path() + "/final/runs.jsonl", kSmall,
+                 {},        v2_by_size};
+  ctx.read_of_record = {"S112825-v50.txt.gz"};
+  const std::string out = dir.path() + "/c.json";
+  EXPECT_EQ(run_app({"check", named, "--market", "Q", "--out", out}, ctx), 3);
+  const std::string link_dir = dir.path() + "/link";
+  std::filesystem::create_directories(link_dir);
+  std::filesystem::create_symlink(named, link_dir + "/S112825-v50.txt.gz");
+  EXPECT_EQ(
+      run_app({"check", link_dir + "/S112825-v50.txt.gz", "--market", "Q", "--out", out}, ctx), 3);
+  const std::string pipe_dir = dir.path() + "/pipe";
+  std::filesystem::create_directories(pipe_dir);
+  const std::string pipe = pipe_dir + "/S112825-v50.txt.gz";
+  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  EXPECT_EQ(check_pipe(pipe, gz, out, ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(out));
+}
+
+// handler-memory runs on the development files only (PROTOCOL.md 6.3), in every build: a build not
+// of record refuses it on a guarded day as a clean one does.
+TEST(Guard, HandlerMemoryIsRefusedOnAGuardedDayByEveryBuild) {
+  const TempDir dir;
+  const std::string bx = dir.file("20200130.BX_ITCH_50.gz", gzip(Stream::session(Stream{}).bytes));
+  AppContext ctx{kV4Dirty, {1, std::nullopt}, dir.path() + "/final/runs.jsonl", kSmall};
+  ctx.held_out_run_log = dir.path() + "/held-out/runs.jsonl";
+  for (const BuildInfo& build : {kV4Dirty, kUntagged, kV4}) {
+    ctx.build = build;
+    EXPECT_EQ(run_app({"bench", bx, "--mode", "handler-memory", "--peak", "100", "--out",
+                       dir.path() + "/bench.json"},
+                      ctx),
+              2);
+  }
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/bench.json"));
+  EXPECT_FALSE(std::filesystem::exists(ctx.held_out_run_log));
+}
+
 TEST(Inflate, WritesTheDecompressedStream) {
   const Bytes plain = Stream::session(Stream{}).bytes;
   TempFile f(gzip(plain, 2));
