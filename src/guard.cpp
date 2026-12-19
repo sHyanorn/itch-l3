@@ -12,6 +12,8 @@
 namespace itchl3 {
 
 bool matches_fingerprint(const std::string& path, const FileFingerprint& fp) {
+  // A pipe has no size and would lose the bytes hashed; enforce_guard decides on it.
+  if (!std::filesystem::is_regular_file(path)) return false;
   // Either one is enough: a truncated or extended copy keeps the first MiB but not the size.
   if (std::filesystem::file_size(path) == fp.size) return true;
   return fp.first_mib_sha256 && sha256_file(path, std::uint64_t{1} << 20) == *fp.first_mib_sha256;
@@ -34,6 +36,19 @@ bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files)
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
                    const BuildInfo& build, const std::vector<HeldOutFile>& held_out,
                    const std::vector<HeldOutFile>& held_out_v3) {
+  const std::filesystem::file_type type = std::filesystem::status(path).type();
+  if (type != std::filesystem::file_type::regular &&
+      type != std::filesystem::file_type::not_found) {
+    if (build.clean && build.frozen && build.v2_frozen && build.v3_frozen && build.v4_frozen) {
+      return false;
+    }
+    throw GuardRefusal(path +
+                       " is not a regular file, and a pipe cannot be checked against the guarded "
+                       "days; this build (commit " +
+                       build.commit +
+                       (build.clean ? ", clean tree, lacks a protocol tag" : ", dirty tree") +
+                       ") may not read one; pass the file itself (PROTOCOL.md 1.4)");
+  }
   if (is_held_out(path, held_out_v3) && !(build.v3_frozen && build.clean)) {
     throw GuardRefusal(path + " is the held-out file of 2025-11-28; this build (commit " +
                        build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
