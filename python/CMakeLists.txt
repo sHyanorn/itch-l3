@@ -38,8 +38,3 @@ nanobind_add_stub(_core_stub MODULE _core OUTPUT _core.pyi MARKER_FILE py.typed
 install(TARGETS _core LIBRARY DESTINATION itchl3)
 install(FILES ${CMAKE_CURRENT_BINARY_DIR}/_core.pyi ${CMAKE_CURRENT_BINARY_DIR}/py.typed
   DESTINATION itchl3)
-# The licences of the code the module holds besides this repository's: nanobind and the robin-map
-# it bundles. zlib-ng's licence asks for no notice in a binary.
-install(FILES ${nanobind_SOURCE_DIR}/LICENSE DESTINATION ${SKBUILD_METADATA_DIR}/licenses/nanobind)
-install(FILES ${nanobind_SOURCE_DIR}/ext/robin_map/LICENSE
-  DESTINATION ${SKBUILD_METADATA_DIR}/licenses/robin-map)
