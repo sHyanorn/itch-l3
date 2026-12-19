@@ -74,10 +74,10 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 The package `itchl3`, of the same version, binds `itchl3::study` with nanobind (D034). Decoding is `dispatch`, the book is `Book<SortedLevels>` with `BookConfig{}` and a listener that counts the messages it refuses, and `check` is `read_file` followed by `check_report`: the binding adds no logic of its own, and, like the installed libraries, has no guard and writes no run log. It needs CPython 3.12 or newer and numpy 2.0 or newer.
 
-Each release carries one wheel per system, for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). `pip install itchl3` takes the file for your system:
+Each release carries one wheel per system, for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). The package is not on PyPI yet, so this builds main, which needs the compiler, git and network access named below the table:
 
 ```bash
-pip install itchl3
+pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 ```
 
 | System | FILE |
@@ -88,7 +88,7 @@ pip install itchl3
 | macOS 11 or newer, x86-64 | `itchl3-2.1.0-cp312-abi3-macosx_11_0_x86_64.whl` |
 | Any other Linux or macOS, built from source | `itchl3-2.1.0.tar.gz` |
 
-The same files are at `https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/FILE`, and `pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"` builds main. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, or Apple clang, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
+The same files are at `https://github.com/sHyanorn/itch-l3/releases/download/v2.1.0/FILE`. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, or Apple clang, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
 
 - `Reader(path, *, book=False)` reads a gzip file of BinaryFILE frames; `path` is a `str` or a path-like object.
 - `read(n=1_048_576)` decodes the next `n` messages, fewer only at the end of the file or before an error, and returns `{type: {column: array}}` for each message type among them, or `{}` at the end. A type's columns are `index` (`uint64`, the message's number in the file from 0), `locate` and `tracking` (`uint16`), `timestamp` (`uint64`), then the fields of its struct under the same names: integers at their widths, text as bytes of its width (`S1` for a character, `S8` for a symbol padded with spaces, `S4` for an MPID). The arrays are handed over without a copy (D035). Iterating over a `Reader` gives `read()`'s batches.
