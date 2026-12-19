@@ -111,8 +111,8 @@ TEST(Dump, MarksTheA1KindOfEachRow) {
 TEST(Dump, WritesExactlyDepthLevelsOfEachSideWhenTheBookHasMore) {
   Stream b;
   for (std::uint32_t k = 1; k <= 17; ++k) {
-    b.add(1, 2 * k, 'B', k, 1'000'000 - 100 * k, 10);
-    b.add(1, 2 * k + 1, 'S', k, 1'000'000 + 100 * k, 10);
+    b.add(1, std::uint64_t{2} * k, 'B', k, 1'000'000 - 100 * k, 10);
+    b.add(1, std::uint64_t{2} * k + 1, 'S', k, 1'000'000 + 100 * k, 10);
   }
   for (const std::size_t depth : {std::size_t{1}, std::size_t{5}, kMaxDepth}) {
     std::string want = "10,A,35,0,0";
