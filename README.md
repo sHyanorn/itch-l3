@@ -3,15 +3,21 @@
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
 ```bash
-pip install itchl3
+pip install itchl3  # CPython 3.12 or newer, on Linux or macOS
+curl -L --create-dirs -o examples/sample.itch.gz https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz
 ```
 
 ```python
 import itchl3
-day = "examples/sample.itch.gz"  # a synthetic day in this repository
+day = "examples/sample.itch.gz"  # a synthetic day of this repository, fetched above
 print(itchl3.check(day, market="Q")["completeness"])  # the report of `itchl3 check`; "B" for BX
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
 print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
+```
+
+```text
+met
+shares executed: 49710
 ```
 
 `examples/sample.itch.gz` is a synthetic day of 2,018 messages, written by `comparison/diff/synth_day.py --messages 2000`; to read a real day, give its path instead, such as that of Nasdaq BX's sample day [`20191230.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz) (391 MB, `market="B"`), which the C++ examples take as their first argument.
@@ -60,12 +66,15 @@ The main limits: the checks rest on agreement, so an error that every implementa
 Requirements: CMake 3.28 or newer and GCC 13.3, Clang 18 or Apple clang. The two libraries and their package build on Linux and macOS; the `itchl3` program needs Linux on x86-64.
 
 ```bash
+git clone https://github.com/sHyanorn/itch-l3 && cd itch-l3
 cmake --preset native && cmake --build --preset native && ctest --preset native
 cmake --install build/native --prefix "$HOME/.local"
 ```
 
+On macOS or Linux aarch64, build and install the two libraries alone: `cmake --preset portable && cmake --build --preset portable --target itchl3_book itchl3_study && cmake --install build/portable --prefix "$HOME/.local"`.
+
 ```cmake
-find_package(itchl3 2.0 CONFIG REQUIRED)
+find_package(itchl3 2.2 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # itchl3::study adds the checks
 ```
 
@@ -111,7 +120,7 @@ The package reads a day into numpy arrays, one for each field of each message ty
 
 ## Reproduce
 
-A build of `itchl3` from a clean tree of a full `git clone`, which has the protocol tags, appends each run on a held-out or evaluation day to that day's run log; any other build, such as one from a clone made with `--depth 1` or a source archive, reads these days, marks its report `"of_record": false` and logs nothing.
+A build of `itchl3` from a clean tree of a full `git clone`, which has the protocol tags, appends each run on a held-out or evaluation day to that day's run log; any other build, such as one from a clone made with `--depth 1` or a source archive, reads these days, starts the report of `check`, `dump` or `bench` with `"of_record": false` and logs nothing; it refuses a pipe.
 
 ```bash
 export ITCH_DATA=$HOME/itch-data ITCH_HELD_OUT=$HOME/itch-held-out

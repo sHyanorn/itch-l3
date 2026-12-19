@@ -14,9 +14,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class Readme(unittest.TestCase):
     def test_the_python_examples_run_on_the_sample_day(self):
-        blocks = re.findall(r"^```python\n(.*?)^```$", (ROOT / "README.md").read_text(),
-                            re.MULTILINE | re.DOTALL)
+        readme = (ROOT / "README.md").read_text()
+        blocks = re.findall(r"^```python\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
         self.assertTrue(blocks)
+        self.assertIn("-o examples/sample.itch.gz https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz", readme)
         run = subprocess.run([sys.executable, "-c", "\n".join(blocks)], cwd=ROOT,
                              capture_output=True, text=True, check=False)
         self.assertEqual(run.stderr, "")
