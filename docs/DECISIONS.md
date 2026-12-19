@@ -243,6 +243,6 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 ## D038 The release's files on PyPI through Trusted Publishing
 - Date: 2026-12-19
-- Decision: After release.yml creates the release page, its job `pypi`, in the environment `pypi` with `id-token: write` alone, downloads the same artifacts, runs `scripts/check_assets.sh` on them again and uploads them with pypa/gh-action-pypi-publish 1.14.3. PyPI trusts this workflow and environment as the project's publisher, so no token is stored in the repository. The release page and PyPI carry the same five files.
+- Decision: After release.yml creates the release page, its job `pypi`, in the environment `pypi` with only `contents: read` and `id-token: write`, downloads the same artifacts, runs `scripts/check_assets.sh` on them again and uploads them with pypa/gh-action-pypi-publish 1.14.3. PyPI trusts this workflow and environment as the project's publisher, so no token is stored in the repository. The release page and PyPI carry the same five files.
 - Rationale: A release URL ties the install line to one version and one system, so `pip install itchl3` could not pick the wheel or a later version. With Trusted Publishing each upload uses a token that lives for the job alone, and a job that never sees `contents: write` cannot change the release.
 - Alternatives: a PyPI API token stored as a secret; uploading from the job `release`, which holds `contents: write`; a separate workflow run on the release's publication
