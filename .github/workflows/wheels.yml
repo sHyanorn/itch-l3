@@ -1,8 +1,8 @@
 name: wheels
 
 # The files of a release of the Python package (pyproject.toml): one cp312-abi3 wheel each for
-# manylinux_2_28 x86_64 and aarch64 and macOS arm64 and x86_64, checked by abi3audit and tested under
-# CPython 3.12 to 3.15, and the sdist. ci.yml calls it on every push, release.yml on a tag.
+# manylinux_2_28 x86_64 and aarch64, macOS arm64 and x86_64 and Windows x86-64, checked by abi3audit
+# and tested under CPython 3.12 to 3.15, and the sdist. ci.yml calls it on every push, release.yml on a tag.
 on:
   workflow_call:
 
@@ -16,11 +16,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, module: _core.abi3.so, nm: nm -gD --defined-only, name: "{ print $3 }", init: PyInit__core }
-          - { os: ubuntu-24.04-arm, module: _core.abi3.so, nm: nm -gD --defined-only, name: "{ print $3 }", init: PyInit__core }
-          - { os: macos-15, module: _core.abi3.so, nm: nm -gU, name: "{ print $3 }", init: _PyInit__core }
-          - { os: macos-15-intel, module: _core.abi3.so, nm: nm -gU, name: "{ print $3 }", init: _PyInit__core }
-          - { os: windows-2025, module: _core.pyd, nm: llvm-readobj --coff-exports, name: "/^ *Name: / { print $2 }", init: PyInit__core }
+          - { os: ubuntu-24.04, module: _core.abi3.so, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
+          - { os: ubuntu-24.04-arm, module: _core.abi3.so, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
+          - { os: macos-15, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
+          - { os: macos-15-intel, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
+          - { os: windows-2025, module: _core.pyd, nm: llvm-readobj --coff-exports, field: "/^ *Name: / { print $2 }", init: PyInit__core }
     defaults:
       run:
         shell: bash
@@ -30,7 +30,7 @@ jobs:
       - name: the module exports PyInit__core alone
         run: |
           unzip -q wheelhouse/*.whl -d "$RUNNER_TEMP/wheel"
-          ${{ matrix.nm }} "$RUNNER_TEMP/wheel/itchl3/${{ matrix.module }}" | awk '${{ matrix.name }}' > exported.txt
+          ${{ matrix.nm }} "$RUNNER_TEMP/wheel/itchl3/${{ matrix.module }}" | awk '${{ matrix.field }}' > exported.txt
           echo ${{ matrix.init }} | diff - exported.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
