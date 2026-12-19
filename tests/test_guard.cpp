@@ -213,6 +213,45 @@ TEST(EvaluationV4, EitherDayIsRefusedBeforeTheTagProtocolV4) {
   EXPECT_FALSE(enforce_v4_guard(other, kV4Dirty));
 }
 
+// A decompressed copy of a guarded day is refused as its gzip file is: by the stream's size, here
+// on sparse files under other names, or by the gzip file's name without ".gz".
+TEST(DecompressedDays, ACopyIsRefusedAsItsGzipFileIs) {
+  const TempDir dir;
+  const auto sized = [&](const std::string& name, std::uintmax_t size) {
+    const std::string p = dir.file(name, {});
+    std::filesystem::resize_file(p, size);
+    return p;
+  };
+  const FileFingerprint no_final{1, std::nullopt};
+
+  const std::string final_copy = sized("a.itch", 8'251'407'909u);
+  EXPECT_THROW(enforce_guard(final_copy, kFinalFile, kUntagged), GuardRefusal);
+  EXPECT_THROW(enforce_guard(final_copy, kFinalFile, kDirty), GuardRefusal);
+  EXPECT_TRUE(enforce_guard(final_copy, kFinalFile, kTagged));
+  const AppContext ctx{kUntagged, kFinalFile, dir.path() + "/runs.jsonl", kSmall};
+  EXPECT_EQ(
+      run_app({"check", final_copy, "--out", dir.path() + "/check.json", "--market", "Q"}, ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/check.json"));
+
+  for (const std::string& v2_copy :
+       {sized("b.itch", 12'952'050'754u), sized("c.itch", 1'580'822'891u),
+        dir.file("01302020.NASDAQ_ITCH50", {}), dir.file("20200130.BX_ITCH_50", {})}) {
+    EXPECT_THROW(enforce_guard(v2_copy, no_final, kTagged), GuardRefusal) << v2_copy;
+    EXPECT_FALSE(enforce_guard(v2_copy, no_final, kV2)) << v2_copy;
+  }
+  for (const std::string& v3_copy :
+       {sized("d.itch", 11'269'366'583u), dir.file("S112825-v50.txt", {})}) {
+    EXPECT_THROW(enforce_guard(v3_copy, no_final, kV2), GuardRefusal) << v3_copy;
+    EXPECT_FALSE(enforce_guard(v3_copy, no_final, kV3)) << v3_copy;
+  }
+  for (const std::string& v4_copy :
+       {final_copy, dir.path() + "/d.itch", dir.file("12302019.NASDAQ_ITCH50", {}),
+        dir.path() + "/S112825-v50.txt"}) {
+    EXPECT_THROW(enforce_v4_guard(v4_copy, kV3), GuardRefusal) << v4_copy;
+    EXPECT_TRUE(enforce_v4_guard(v4_copy, kV4)) << v4_copy;
+  }
+}
+
 TEST(HeldOutV3, NamesTheFileOf20251128) {
   ASSERT_EQ(kHeldOutV3Files.size(), 1u);
   EXPECT_EQ(kHeldOutV3Files[0].name, "S112825-v50.txt.gz");

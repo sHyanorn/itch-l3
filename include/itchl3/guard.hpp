@@ -62,6 +62,25 @@ inline const std::vector<HeldOutFile> kEvaluationV4Files{
     {"S112825-v50.txt.gz", {4'735'308'661, std::nullopt}}};
 // clang-format on
 
+// The decompressed stream of each gzip file above, which itchl3 also reads as a plain file (D040),
+// so that a decompressed copy is guarded as its gzip file is. Each is listed under its gzip file's
+// name, with the stream's size from the reports of `itchl3 check` and the SHA-256 of its first MiB,
+// computed on 2026-12-19 from the first 4 MiB of the gzip file at its address in DATA.md, whose own
+// first MiB had the SHA-256 that DATA.md gives. The initialisers stay on one line each, as above.
+// clang-format off
+inline const std::vector<HeldOutFile> kDecompressedDays{
+    {"12302019.NASDAQ_ITCH50.gz", {8'251'407'909, "511b73ff4474e2289184fd5d5e7b5a2226f308dd907b51a612a3bffe16c356a3"}},
+    {"01302020.NASDAQ_ITCH50.gz", {12'952'050'754, "1a13ebacbcb8f316f9a433f831cde0bb702019455d4cd798097a81330b767ae6"}},
+    {"20200130.BX_ITCH_50.gz", {1'580'822'891, "e46ee8a6fa87834da2a6ae77e43a415eb77f53904ad39cb200462a2b3be078a0"}},
+    {"S112825-v50.txt.gz", {11'269'366'583, "d6653bb7c84fdf7a6133954ae61d1489e3ee172931e1929aa60bdb361f3fbc0a"}}};
+// clang-format on
+
+// Whether path is a decompressed copy of the gzip file named gz_name: its fingerprint in
+// kDecompressedDays matches.
+bool is_decompressed_copy(const std::string& path, const std::string& gz_name);
+
+// Whether path is one of files: its name or its fingerprint matches, or it is a decompressed copy
+// of one, known by the gzip file's name without ".gz" or by is_decompressed_copy.
 bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files);
 
 class GuardRefusal : public std::runtime_error {
@@ -69,11 +88,11 @@ class GuardRefusal : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// Returns whether path is the final file. Throws GuardRefusal, before any of the file is
-// decompressed, if it is and the build lacks the tag protocol-freeze or came from a dirty tree, or
-// if it is a held-out file of v2 and the build lacks the tag protocol-v2 or came from a dirty tree,
-// or if it is a held-out file of v3 and the build lacks the tag protocol-v3 or came from a dirty
-// tree.
+// Returns whether path is the final file or a decompressed copy of it. Throws GuardRefusal, before
+// any of the file is decompressed or decoded, if it is and the build lacks the tag protocol-freeze
+// or came from a dirty tree, or if it is a held-out file of v2 and the build lacks the tag
+// protocol-v2 or came from a dirty tree, or if it is a held-out file of v3 and the build lacks the
+// tag protocol-v3 or came from a dirty tree.
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
                    const BuildInfo& build, const std::vector<HeldOutFile>& held_out = kHeldOutFiles,
                    const std::vector<HeldOutFile>& held_out_v3 = kHeldOutV3Files);
