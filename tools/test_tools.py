@@ -3,6 +3,7 @@
 Run: python3 -m unittest discover -s tools
 """
 
+import io
 import json
 import os
 import re
@@ -18,6 +19,12 @@ import compare
 import meatpy_dump
 
 EMPTY = [""] * 20
+# The decompressed streams' sizes, as kDecompressedDays in include/itchl3/guard.hpp gives them, and
+# the refusal of each.
+STREAMS = {"12302019.NASDAQ_ITCH50": (8_251_407_909, "is the final file"),
+           "01302020.NASDAQ_ITCH50": (12_952_050_754, "is a held-out file of 2020-01-30"),
+           "20200130.BX_ITCH_50": (1_580_822_891, "is a held-out file of 2020-01-30"),
+           "S112825-v50.txt": (11_269_366_583, "is the held-out file of 2025-11-28")}
 
 
 def levels(bid=None, ask=None):
@@ -548,6 +555,73 @@ class MeatpyDump(unittest.TestCase):
                 meatpy_dump.build_state = old_state
             finally:
                 meatpy_dump.FINAL_SIZE, meatpy_dump.FINAL_FIRST_MIB_SHA256 = saved
+
+    def run_main(self, d, copy, tagged):
+        """main() on a development file with --copy, from a tree that contains every tag and is
+        clean, or from one that lacks them; returns the exit status, stderr and the runs."""
+        dev = os.path.join(d, "20191230.BX_ITCH_50.gz")
+        with open(dev, "wb") as f:
+            f.write(b"\x1f\x8b" + bytes(100))
+        runs = []
+        logs = {name: os.path.join(d, name, "runs.jsonl") for name in ("final", "held-out", "v3")}
+        argv = ["meatpy_dump.py", dev, "--symbols", "S1", "--out", os.path.join(d, "out"),
+                "--copy", copy]
+        with mock.patch.object(sys, "argv", argv), \
+                mock.patch.object(meatpy_dump, "run", lambda *a: runs.append(a)), \
+                mock.patch.object(meatpy_dump, "build_state", lambda *apart: ("abc", tagged, tagged)), \
+                mock.patch.object(meatpy_dump, "v2_tagged", lambda: tagged), \
+                mock.patch.object(meatpy_dump, "v3_tagged", lambda: tagged), \
+                mock.patch.object(meatpy_dump, "RUN_LOG", logs["final"]), \
+                mock.patch.object(meatpy_dump, "HELD_OUT_RUN_LOG", logs["held-out"]), \
+                mock.patch.object(meatpy_dump, "HELD_OUT_V3_RUN_LOG", logs["v3"]), \
+                mock.patch("sys.stderr", new_callable=io.StringIO) as err:
+            status = meatpy_dump.main()
+        return status, err.getvalue(), runs, [k for k, v in logs.items() if os.path.exists(v)]
+
+    def test_the_copy_is_guarded_as_the_file_is_by_the_size_of_each_decompressed_day(self):
+        for name, (size, refusal) in STREAMS.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                copy = os.path.join(d, "copy.itch")
+                with open(copy, "wb") as f:
+                    f.truncate(size)  # sparse: only the size is the stream's
+                status, err, runs, _ = self.run_main(d, copy, tagged=False)
+                self.assertEqual(status, 3)
+                self.assertIn(copy + " " + refusal, err)
+                self.assertEqual(runs, [])
+
+    def test_the_copy_is_guarded_by_the_gzip_files_name_without_gz(self):
+        for name in ("01302020.NASDAQ_ITCH50", "20200130.BX_ITCH_50", "S112825-v50.txt"):
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                copy = os.path.join(d, name)
+                with open(copy, "wb") as f:
+                    f.write(bytes(100))
+                status, err, runs, _ = self.run_main(d, copy, tagged=False)
+                self.assertEqual((status, runs), (3, []))
+                self.assertIn(copy + " " + STREAMS[name][1], err)
+
+    def test_a_guarded_copy_from_a_tagged_clean_tree_is_read_and_logged_as_its_day(self):
+        expected = {"12302019.NASDAQ_ITCH50": ["final"], "01302020.NASDAQ_ITCH50": ["held-out"],
+                    "S112825-v50.txt": ["v3"]}
+        for name, logs in expected.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as d:
+                copy = os.path.join(d, "copy.itch")
+                with open(copy, "wb") as f:
+                    f.truncate(STREAMS[name][0])
+                status, _, runs, written = self.run_main(d, copy, tagged=True)
+                self.assertEqual((status, len(runs), written), (0, 1, logs))
+
+    def test_the_decompressed_days_are_read_from_the_guard(self):
+        self.assertEqual(
+            {name: size for name, (size, _) in meatpy_dump.DECOMPRESSED.items()},
+            {name + ".gz": size for name, (size, _) in STREAMS.items()})
+        with tempfile.TemporaryDirectory() as d:
+            copy = os.path.join(d, "x.itch")
+            with open(copy, "wb") as f:
+                f.write(bytes(100))
+            self.assertFalse(meatpy_dump.is_held_out(copy))
+            digest = meatpy_dump.sha256_file(copy)
+            with mock.patch.dict(meatpy_dump.DECOMPRESSED, {"20200130.BX_ITCH_50.gz": (1, digest)}):
+                self.assertTrue(meatpy_dump.is_held_out(copy))  # by the first MiB alone
 
 
 if __name__ == "__main__":
