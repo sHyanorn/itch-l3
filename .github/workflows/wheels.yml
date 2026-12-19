@@ -29,7 +29,9 @@ jobs:
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
       - name: the module exports PyInit__core alone
         run: |
-          unzip -q wheelhouse/*.whl -d "$RUNNER_TEMP/wheel"
+          mkdir "$RUNNER_TEMP/wheel"
+          wheel=$(ls "$PWD"/wheelhouse/*.whl)
+          (cd "$RUNNER_TEMP/wheel" && cmake -E tar xf "$wheel")
           ${{ matrix.nm }} "$RUNNER_TEMP/wheel/itchl3/${{ matrix.module }}" | awk '${{ matrix.field }}' > exported.txt
           echo ${{ matrix.init }} | diff - exported.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
