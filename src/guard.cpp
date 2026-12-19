@@ -11,6 +11,17 @@
 
 namespace itchl3 {
 
+namespace {
+
+// Every refusal ends by saying how to get a build that may read the file.
+GuardRefusal refusal(const std::string& why) {
+  return GuardRefusal(why +
+                      ". To read it, build from a clean tree of a full git clone, which has the "
+                      "protocol tags; a clone made with --depth 1 or a source archive has none");
+}
+
+}  // namespace
+
 bool matches_fingerprint(const std::string& path, const FileFingerprint& fp) {
   // A pipe has no size and would lose the bytes hashed; enforce_guard decides on it.
   if (!std::filesystem::is_regular_file(path)) return false;
@@ -42,34 +53,34 @@ bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
     if (build.clean && build.frozen && build.v2_frozen && build.v3_frozen && build.v4_frozen) {
       return false;
     }
-    throw GuardRefusal(path +
-                       " is not a regular file, and a pipe cannot be checked against the guarded "
-                       "days; this build (commit " +
-                       build.commit +
-                       (build.clean ? ", clean tree, lacks a protocol tag" : ", dirty tree") +
-                       ") may not read one; pass the file itself (PROTOCOL.md 1.4)");
+    throw refusal(path +
+                  " is not a regular file, and a pipe cannot be checked against the guarded "
+                  "days; this build (commit " +
+                  build.commit +
+                  (build.clean ? ", clean tree, lacks a protocol tag" : ", dirty tree") +
+                  ") may not read one; pass the file itself (PROTOCOL.md 1.4)");
   }
   if (is_held_out(path, held_out_v3) && !(build.v3_frozen && build.clean)) {
-    throw GuardRefusal(path + " is the held-out file of 2025-11-28; this build (commit " +
-                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
-                       (build.v3_frozen ? "contains" : "lacks") +
-                       " the tag protocol-v3) may not read it (PROTOCOL.md version 3, 1.4)");
+    throw refusal(path + " is the held-out file of 2025-11-28; this build (commit " + build.commit +
+                  ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                  (build.v3_frozen ? "contains" : "lacks") +
+                  " the tag protocol-v3) may not read it (PROTOCOL.md version 3, 1.4)");
   }
   if (is_held_out(path, held_out) && !(build.v2_frozen && build.clean)) {
-    throw GuardRefusal(path + " is a held-out file of 2020-01-30; this build (commit " +
-                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
-                       (build.v2_frozen ? "contains" : "lacks") +
-                       " the tag protocol-v2) may not read it (PROTOCOL.md version 2, 1.4)");
+    throw refusal(path + " is a held-out file of 2020-01-30; this build (commit " + build.commit +
+                  ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                  (build.v2_frozen ? "contains" : "lacks") +
+                  " the tag protocol-v2) may not read it (PROTOCOL.md version 2, 1.4)");
   }
   if (!matches_fingerprint(path, final_file) &&
       !is_decompressed_copy(path, "12302019.NASDAQ_ITCH50.gz")) {
     return false;
   }
   if (!build.frozen || !build.clean) {
-    throw GuardRefusal(path + " is the final file; this build (commit " + build.commit + ", " +
-                       (build.clean ? "clean" : "dirty") + " tree, " +
-                       (build.frozen ? "contains" : "lacks") +
-                       " the tag protocol-freeze) may not read it (PROTOCOL.md 1.4)");
+    throw refusal(path + " is the final file; this build (commit " + build.commit + ", " +
+                  (build.clean ? "clean" : "dirty") + " tree, " +
+                  (build.frozen ? "contains" : "lacks") +
+                  " the tag protocol-freeze) may not read it (PROTOCOL.md 1.4)");
   }
   return true;
 }
@@ -78,10 +89,10 @@ bool enforce_v4_guard(const std::string& path, const BuildInfo& build,
                       const std::vector<HeldOutFile>& days) {
   if (!is_held_out(path, days)) return false;
   if (!build.v4_frozen || !build.clean) {
-    throw GuardRefusal(path + " is an evaluation day of version 4; this build (commit " +
-                       build.commit + ", " + (build.clean ? "clean" : "dirty") + " tree, " +
-                       (build.v4_frozen ? "contains" : "lacks") +
-                       " the tag protocol-v4) may not read it (PROTOCOL.md version 4, 1.2)");
+    throw refusal(path + " is an evaluation day of version 4; this build (commit " + build.commit +
+                  ", " + (build.clean ? "clean" : "dirty") + " tree, " +
+                  (build.v4_frozen ? "contains" : "lacks") +
+                  " the tag protocol-v4) may not read it (PROTOCOL.md version 4, 1.2)");
   }
   return true;
 }

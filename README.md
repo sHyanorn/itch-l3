@@ -101,6 +101,8 @@ The package reads a day into numpy arrays, one for each field of each message ty
 
 ## Reproduce
 
+`itchl3` reads a held-out or evaluation day only when built from a clean tree of a full `git clone`, which has the protocol tags; a clone made with `--depth 1` or a source archive has none, so its build refuses these days.
+
 ```bash
 export ITCH_DATA=$HOME/itch-data ITCH_HELD_OUT=$HOME/itch-held-out
 scripts/fetch.sh development && scripts/fetch.sh held-out-bx

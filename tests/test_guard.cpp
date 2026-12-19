@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <sstream>
 #include <thread>
 
@@ -291,6 +292,33 @@ TEST(Guard, APipeIsReadOnlyByABuildThatMayReadEveryGuardedDay) {
   writer.join();
   EXPECT_NE(read_bytes(out).size(), 0u);
   EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
+}
+
+// Every refusal says how to get a build that may read the file.
+TEST(Guard, ARefusalSaysHowToGetABuildThatMayReadTheFile) {
+  const TempDir dir;
+  const std::string final_copy = dir.file("a.itch", {});
+  std::filesystem::resize_file(final_copy, 8'251'407'909u);
+  const std::string pipe = dir.path() + "/b.itch";
+  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  const std::vector<std::function<void()>> refused{
+      [&] { enforce_guard(final_copy, kFinalFile, kUntagged); },
+      [&] { enforce_guard(dir.file("01302020.NASDAQ_ITCH50.gz", {}), kFinalFile, kTagged); },
+      [&] { enforce_guard(dir.file("S112825-v50.txt.gz", {}), kFinalFile, kV2); },
+      [&] { enforce_v4_guard(final_copy, kV3Dirty); },
+      [&] { enforce_guard(pipe, kFinalFile, kV3); }};
+  for (const auto& guard : refused) {
+    try {
+      guard();
+      ADD_FAILURE() << "not refused";
+    } catch (const GuardRefusal& e) {
+      EXPECT_NE(std::string(e.what()).find(
+                    "build from a clean tree of a full git clone, which has the protocol tags; a "
+                    "clone made with --depth 1 or a source archive has none"),
+                std::string::npos)
+          << e.what();
+    }
+  }
 }
 
 TEST(HeldOutV3, NamesTheFileOf20251128) {

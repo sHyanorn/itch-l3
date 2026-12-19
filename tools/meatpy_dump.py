@@ -66,7 +66,10 @@ BOOK_TYPES = frozenset(b"AFECXDU")
 
 
 class GuardRefusal(Exception):
-    pass
+    def __init__(self, why):
+        # Every refusal ends by saying how to get a tree that may read the file.
+        super().__init__(why + ". To read it, run from a clean tree of a full git clone, which has "
+                         "the protocol tags; a clone made with --depth 1 or a source archive has none")
 
 
 def first_mib_sha256(path):
