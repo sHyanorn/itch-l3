@@ -99,24 +99,39 @@ def top_levels(
 
     Yields {symbol: {column: array}} for the symbols with rows among each n messages: one row after
     each Add, Execute, Cancel, Delete or Replace message of the symbol, once the book has applied
-    it. Columns: timestamp, type (S1), ref (for U the new reference), a2_crossed (bool), a1 (0, or
-    the kind of A1 failure 1 to 4), then per side bid_levels or ask_levels, the number of levels
-    present, and the price and shares of levels 1 to depth as arrays of shape (rows, depth); a
-    level past the count is price 0 and shares 0. market is as for check. A depth outside 1 to 16
-    or a symbol of no 1 to 8 characters raises ValueError at once, and a symbol the file never
-    announces raises it at the end of the file. Errors come as Reader.read gives them.
+    it or, for a message the book refuses (a1 1 to 4), left it unchanged. Columns: timestamp, type
+    (S1), ref (for U the new reference), a2_crossed (bool), a1 (0, or the kind of A1 failure 1 to
+    4), then per side bid_levels or ask_levels, the number of levels present, and the price and
+    shares of levels 1 to depth as arrays of shape (rows, depth); a level past the count is price 0
+    and shares 0. market is as for check. ValueError is raised at once for n below 1, a depth
+    outside 1 to 16, a symbol of no 1 to 8 characters, a symbol given twice or a market other than
+    'Q' or 'B', and at the end of the file for a symbol the file never announces. Errors come as
+    Reader.read gives them: after the rows before them, and again at every later batch.
     """
+    if n < 1:
+        raise ValueError(f"n must be at least 1, not {n}")
     _open(path)
-    rows = _TopLevels(path, symbols, depth=depth, market=market)
-    return _top_batches(rows, n)
+    return _TopBatches(_TopLevels(path, symbols, depth=depth, market=market), n)
 
 
-def _top_batches(rows: _TopLevels, n: int) -> Iterator[dict[str, dict[str, ndarray]]]:
-    while (batch := rows.read(n)) is not None:
+class _TopBatches:
+    """The batches of top_levels; an error that stopped one is raised again by every later one."""
+
+    def __init__(self, rows: _TopLevels, n: int) -> None:
+        self._rows = rows
+        self._n = n
+
+    def __iter__(self) -> "_TopBatches":
+        return self
+
+    def __next__(self) -> dict[str, dict[str, ndarray]]:
+        batch = self._rows.read(self._n)
+        if batch is None:
+            raise StopIteration
         for columns in batch.values():
             columns["type"] = columns["type"].view("S1")
             columns["a2_crossed"] = columns["a2_crossed"].view(bool)
-        yield batch
+        return batch
 
 
 def _open(path: str | PathLike[str]) -> None:
