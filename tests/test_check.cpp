@@ -2,9 +2,14 @@
 
 #include <array>
 #include <filesystem>
+#include <memory>
+#include <string>
 
 #include "itchl3/app.hpp"
+#include "itchl3/book.hpp"
 #include "itchl3/check.hpp"
+#include "itchl3/frame_reader.hpp"
+#include "itchl3/gzip_reader.hpp"
 #include "synth.hpp"
 
 namespace {
@@ -334,6 +339,49 @@ TEST(ReadFrame, DecodesEachFrameOnceForChecksStudyAndCaller) {
   EXPECT_EQ(checks.messages, 3u);
   EXPECT_EQ(study.applied, 3u);
   EXPECT_EQ(checks.frames_after_end, 1u);
+}
+
+// The counts of a Book with the listener RefusalCounts, fed a file frame by frame as in README.md.
+std::array<std::uint64_t, kAccepted> refusals(const std::string& path) {
+  auto book = std::make_unique<Book<SortedLevels, RefusalCounts>>(
+      BookConfig{.orders = 1 << 16, .index_slots = 1 << 17, .arena_bytes = 16 << 20});
+  GzipReader gz(path);
+  FrameReader<GzipReader> frames(gz);
+  while (frames.next_block([&](std::uint64_t offset, Payload p) {
+    if (!p.empty()) book->on_payload(offset, p);
+  })) {
+  }
+  return book->listener().counts;
+}
+
+TEST(RefusalCounts, CountsADeleteOfAnUnknownOrder) {
+  Stream b;
+  b.add(1, 1, 'B', 100, 1'000'000, 10).del(1, 9, 11);
+  TempFile f(gzip(Stream::session(b).bytes));
+  const std::array<std::uint64_t, kAccepted> want{1, 0, 0, 0};
+  EXPECT_EQ(refusals(f.path()), want);
+  EXPECT_STREQ(RefusalCounts::kNames[kUnknownRef], "unknown_reference");
+}
+
+TEST(RefusalCounts, EqualTheA1FailuresOfCheck) {
+  Stream b;
+  b.add(1, 1, 'B', 100, 1'000'000, 10)
+      .add(2, 2, 'S', 50, 2'000'000, 11)
+      .executed(1, 9, 10, 12)              // unknown reference
+      .executed(1, 2, 10, 13)              // another locate's order
+      .cancel(1, 1, 101, 14)               // too many shares
+      .replace(1, 1, 2, 5, 1'000'000, 15)  // the new reference is live
+      .del(2, 9, 16)
+      .add(1, 1, 'S', 5, 990'000, 17);  // the reference is live
+  TempFile f(gzip(Stream::session(b, 2).bytes));
+  const CheckResult r = run_check(f.path(), kOptions);
+  ASSERT_TRUE(r.completed());
+  std::array<std::uint64_t, kAccepted> want{};
+  for (const auto& by_kind : r.book.a1) {
+    for (std::size_t k = 0; k < want.size(); ++k) want[k] += by_kind[k];
+  }
+  EXPECT_EQ(want, (std::array<std::uint64_t, kAccepted>{2, 1, 1, 2}));
+  EXPECT_EQ(refusals(f.path()), want);
 }
 
 }  // namespace
