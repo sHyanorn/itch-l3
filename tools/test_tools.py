@@ -587,6 +587,8 @@ class MeatpyDump(unittest.TestCase):
                 status, err, runs, _ = self.run_main(d, copy, tagged=False)
                 self.assertEqual(status, 3)
                 self.assertIn(copy + " " + refusal, err)
+                self.assertIn("run from a clean tree of a full git clone, which has the protocol "
+                              "tags; a clone made with --depth 1 or a source archive has none", err)
                 self.assertEqual(runs, [])
 
     def test_the_copy_is_guarded_by_the_gzip_files_name_without_gz(self):
