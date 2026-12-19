@@ -134,7 +134,6 @@ void time_inflate(BenchResult& r, const std::string& path) {
   const std::uint64_t t0 = read_tsc();
   for (std::size_t n = 0; (n = gz.read(buf.data(), buf.size())) > 0;) r.stream_bytes += n;
   r.cycles = read_tsc() - t0;
-  if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.input_bytes = gz.compressed_bytes();
 }
 
@@ -152,7 +151,6 @@ void time_decode(BenchResult& r, const std::string& path) {
     });
     r.cycles += read_tsc() - t0;
   }
-  if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.messages = std::accumulate(r.by_type.begin(), r.by_type.end(), std::uint64_t{0});
   r.stream_bytes = frames.stream_bytes();
   r.input_bytes = gz.compressed_bytes();
@@ -248,7 +246,6 @@ void time_reader(BenchResult& r, Reader& reader, const std::string& path, const 
     }
   }
   r.wall_ns = monotonic_ns() - open_ns;
-  if (gz.members() == 0) throw GzipError("no gzip member in the input");
   r.input_bytes = gz.compressed_bytes();
   r.digests.assign(reader.digests.begin(),
                    reader.digests.begin() + static_cast<std::ptrdiff_t>(reader.digest_count));

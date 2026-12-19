@@ -14,6 +14,8 @@ Version 1, 2026-12-03. This document fixes what the results on the final file ar
 
 **Note, 2026-12-16.** C5 counts each Stock Directory message as the announcement of the stock locate code it carries, so that message itself is no violation. `src/completeness.cpp` and the test `C5NeedsADirectoryMessageBeforeALocate` in `tests/test_check.cpp` have applied this reading since 3e86981, before the tag `protocol-freeze`. This paragraph is not an entry of section 8 of any version.
 
+**Note, 2026-12-19.** `itchl3` reads a file that does not start with the gzip magic bytes `1f 8b` as the plain stream (D040). Such a file has no gzip member, so C2 is reported for it as "not applicable", a fourth status beside those of section 2, and never as met; a plain stream that ends inside a frame still stops the run with C2 not met. Completeness of a plain file is met if C1, C3 and C5 are met. The guards of every version refuse a decompressed copy of a file they guard as they refuse the file: by the copy's size or the SHA-256 of its first MiB (`kDecompressedDays` in `include/itchl3/guard.hpp`) or, for a file the guard knows by name, by that name without `.gz`. Every result of versions 1 to 4 was read from a gzip file, so none of them changes. This paragraph is not an entry of section 5 of version 4 or of section 8 of an earlier version.
+
 Terms used throughout:
 
 - **This book**: the book that `itchbook` builds.

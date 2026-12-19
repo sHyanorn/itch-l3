@@ -159,6 +159,47 @@ TEST(Check, C2FailsOnAStreamEndingInsideAFrame) {
   EXPECT_EQ(r.overall(), Status::kNotMet);
 }
 
+// C2 is about the gzip members, so a plain file never meets it: the report says "not applicable",
+// and completeness and every other field but the file's own bytes are those of its gzip file.
+TEST(Check, C2IsNotApplicableToAPlainFile) {
+  const Bytes plain = Stream::session(body()).bytes;
+  TempFile f(plain);
+  const CheckResult p = run_check(f.path(), kOptions);
+  const CheckResult g = check_bytes(plain);
+  EXPECT_TRUE(p.completed());
+  EXPECT_EQ(g.c2, Status::kMet);
+  EXPECT_EQ(p.gzip_members, 0u);
+  EXPECT_EQ(p.input_bytes, plain.size());
+  EXPECT_EQ(p.stream_bytes, g.stream_bytes);
+  std::string report = check_report(p, "x");
+  const std::string c2 = "\"C2\":{\"status\":\"not applicable\"}";
+  const auto at = report.find(c2);
+  ASSERT_NE(at, std::string::npos) << report;
+  report.replace(at, c2.size(), "\"C2\":{\"status\":\"met\"}");
+  std::string of_gzip = check_report(g, "x");
+  const auto members = of_gzip.find("\"gzip_members\":1");
+  ASSERT_NE(members, std::string::npos);
+  of_gzip.replace(members, 16, "\"gzip_members\":0");
+  const auto bytes = [](std::string& j, std::uint64_t n) {
+    const std::string key = "\"input_bytes\":" + std::to_string(n);
+    j.replace(j.find(key), key.size(), "\"input_bytes\":N");
+  };
+  bytes(report, p.input_bytes);
+  bytes(of_gzip, g.input_bytes);
+  EXPECT_EQ(report, of_gzip);
+  EXPECT_NE(report.find("\"completeness\":\"met\""), std::string::npos);
+}
+
+// A plain file cut inside a frame fails C2, as a gzip file of the same bytes does.
+TEST(Check, C2FailsOnAPlainFileEndingInsideAFrame) {
+  Bytes plain = Stream::session(body()).bytes;
+  plain.resize(plain.size() - 5);
+  TempFile f(plain);
+  const CheckResult r = run_check(f.path(), kOptions);
+  EXPECT_EQ(r.c2, Status::kNotMet);
+  EXPECT_EQ(r.stop_reason, check_bytes(plain).stop_reason);
+}
+
 TEST(Check, C2FailsOnAnEmptyFile) {
   TempFile f(Bytes{});
   const CheckResult r = run_check(f.path(), kOptions);
