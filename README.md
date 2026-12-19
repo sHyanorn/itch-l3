@@ -32,7 +32,7 @@ The C++ `Book` and the Python `Reader(day, book=True)` also keep the book of eve
 
 ## Results
 
-Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and version 4, which added no day, was tagged before its two new references' books were compared; `itchl3` refuses a held-out file unless built from a clean tree that contains its tag. [docs/RESULTS.md](docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
+Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and version 4, which added no day, was tagged before its two new references' books were compared; `itchl3` records a run on a held-out file only when built from a clean tree that contains its tag. [docs/RESULTS.md](docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
 
 | File (criteria version) | Messages | Completeness | R-a: Order Executed messages at the best price | R-b: ten symbols; rows agreeing | R-c: every symbol; rows agreeing |
 |---|---|---|---|---|---|
@@ -113,7 +113,7 @@ The package reads a day into numpy arrays, one for each field of each message ty
 
 ## Reproduce
 
-`itchl3` reads a held-out or evaluation day only when built from a clean tree of a full `git clone`, which has the protocol tags; a clone made with `--depth 1` or a source archive has none, so its build refuses these days.
+A build of `itchl3` from a clean tree of a full `git clone`, which has the protocol tags, appends each run on a held-out or evaluation day to that day's run log; any other build, such as one from a clone made with `--depth 1` or a source archive, reads these days, marks its report `"of_record": false` and logs nothing.
 
 ```bash
 export ITCH_DATA=$HOME/itch-data ITCH_HELD_OUT=$HOME/itch-held-out

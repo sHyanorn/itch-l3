@@ -385,7 +385,8 @@ TEST(BenchUsage, RejectsBadArguments) {
 TEST_F(Bench, TheGuardRefusesTheFinalFile) {
   const std::string out = file_->path() + ".json";
   const FileFingerprint fp{std::filesystem::file_size(file_->path()), std::nullopt};
-  const AppContext untagged{{"abc123", true, false}, fp, out + ".log", kSmall, settings()};
+  AppContext untagged{{"abc123", true, false}, fp, out + ".log", kSmall, settings()};
+  untagged.read_of_record = {};  // as for a day not yet read of record
   EXPECT_EQ(run_app({"bench", file_->path(), "--mode", "decode", "--out", out}, untagged), 3);
   EXPECT_FALSE(std::filesystem::exists(out));
   // After the tag, handler-memory still refuses it: it runs on the development file only.

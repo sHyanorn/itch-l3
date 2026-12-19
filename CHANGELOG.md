@@ -13,6 +13,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Changed
 
+- `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. A clean build with the day's tag records the run as before, and a day not yet read of record is still refused (this release; D045)
 - PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
 - An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
 - README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)

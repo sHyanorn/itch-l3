@@ -75,6 +75,14 @@ inline const std::vector<HeldOutFile> kDecompressedDays{
     {"S112825-v50.txt.gz", {11'269'366'583, "d6653bb7c84fdf7a6133954ae61d1489e3ee172931e1929aa60bdb361f3fbc0a"}}};
 // clang-format on
 
+// The guarded days above that have been read of record, by a clean build that contains the tag
+// guarding each, with every run in that day's run log: all of them. itchl3 reads such a day from
+// any other build too, marks the report "of_record": false and logs nothing (D045); it still
+// refuses a day not listed here.
+inline const std::vector<std::string> kReadOfRecord{"12302019.NASDAQ_ITCH50.gz",
+                                                    "01302020.NASDAQ_ITCH50.gz",
+                                                    "20200130.BX_ITCH_50.gz", "S112825-v50.txt.gz"};
+
 // Whether path is a decompressed copy of the gzip file named gz_name: its fingerprint in
 // kDecompressedDays matches.
 bool is_decompressed_copy(const std::string& path, const std::string& gz_name);
