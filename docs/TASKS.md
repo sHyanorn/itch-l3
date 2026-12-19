@@ -108,6 +108,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] README examples on the synthetic `examples/sample.itch.gz`, run by a test and by CI's package job (D043)
 - [x] `RefusalCounts` in `book.hpp`, printed by the README book example (D044)
 - [x] `itchl3` reads the guarded days from any build, off the record (D045)
+- [x] Windows x86-64 with MSVC: the libraries, the program and its tests, CI job `windows`, and a fifth wheel (D046)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
