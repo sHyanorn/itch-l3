@@ -74,6 +74,12 @@ class AgainstTheProgram(unittest.TestCase):
                 rows[symbol] = [",".join(line if flags else line[:3] + line[5:]) for line in lines]
         return rows
 
+    def test_the_report_on_standard_output_is_the_file_report(self):
+        path = next(iter(self.paths.values()))
+        done = subprocess.run([CLI, "check", str(path), "--market", "Q"], check=False,
+                              capture_output=True)
+        self.assertEqual(done.stdout, (self.work / f"{path.stem}.json").read_bytes())
+
     def test_check_gives_the_program_report(self):
         for name, path in self.paths.items():
             with self.subTest(day=name):

@@ -4,12 +4,12 @@
 // the offsets of SPEC.md section 4; the golden tests in test_messages.cpp check the decoder against
 // literal bytes independently of this file.
 
-#include <unistd.h>
 #include <zlib.h>
 
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <random>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -174,8 +174,9 @@ class TempFile {
  public:
   explicit TempFile(const Bytes& content, const std::string& name = "itchl3-test") {
     static int counter = 0;
+    static const unsigned process = std::random_device{}();  // apart from other test processes
     path_ = (std::filesystem::temp_directory_path() /
-             (name + "-" + std::to_string(::getpid()) + "-" + std::to_string(counter++)))
+             (name + "-" + std::to_string(process) + "-" + std::to_string(counter++)))
                 .string();
     std::ofstream f(path_, std::ios::binary);
     f.write(reinterpret_cast<const char*>(content.data()),

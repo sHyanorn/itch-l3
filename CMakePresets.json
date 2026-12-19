@@ -53,8 +53,8 @@
   "buildPresets": [
     { "name": "debug-asan", "configurePreset": "debug-asan", "jobs": 2 },
     { "name": "fuzz", "configurePreset": "fuzz", "jobs": 2 },
-    { "name": "portable", "configurePreset": "portable", "jobs": 2 },
-    { "name": "native", "configurePreset": "native", "jobs": 2 }
+    { "name": "portable", "configurePreset": "portable", "configuration": "Release", "jobs": 2 },
+    { "name": "native", "configurePreset": "native", "configuration": "Release", "jobs": 2 }
   ],
   "testPresets": [
     {
@@ -63,7 +63,17 @@
       "output": { "outputOnFailure": true },
       "environment": { "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1" }
     },
-    { "name": "portable", "configurePreset": "portable", "output": { "outputOnFailure": true } },
-    { "name": "native", "configurePreset": "native", "output": { "outputOnFailure": true } }
+    {
+      "name": "portable",
+      "configurePreset": "portable",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "native",
+      "configurePreset": "native",
+      "configuration": "Release",
+      "output": { "outputOnFailure": true }
+    }
   ]
 }

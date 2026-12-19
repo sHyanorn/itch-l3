@@ -15,6 +15,13 @@
 #include "itchl3/guard.hpp"
 #include "synth.hpp"
 
+// A FIFO at path; Windows has none, and a test that needs one is skipped there.
+#ifdef _WIN32
+#define MAKE_FIFO(path) GTEST_SKIP() << "Windows has no FIFO"
+#else
+#define MAKE_FIFO(path) ASSERT_EQ(mkfifo((path).c_str(), 0600), 0)
+#endif
+
 namespace {
 
 using namespace itchl3;
@@ -271,7 +278,7 @@ TEST(DecompressedDays, ACopyIsRefusedAsItsGzipFileIs) {
 TEST(Guard, APipeIsReadOnlyByABuildThatMayReadEveryGuardedDay) {
   const TempDir dir;
   const std::string pipe = dir.path() + "/day.itch";
-  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  MAKE_FIFO(pipe);
   const FileFingerprint no_final{1, std::nullopt};
   for (const BuildInfo& build : {kUntagged, kTagged, kV2, kV3, kV4Dirty}) {
     try {
@@ -309,7 +316,7 @@ TEST(Guard, ARefusalSaysHowToGetABuildThatMayReadTheFile) {
   const std::string final_copy = dir.file("a.itch", {});
   std::filesystem::resize_file(final_copy, 8'251'407'909u);
   const std::string pipe = dir.path() + "/b.itch";
-  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  MAKE_FIFO(pipe);
   const std::vector<std::function<void()>> refused{
       [&] { enforce_guard(final_copy, kFinalFile, kUntagged); },
       [&] { enforce_guard(dir.file("01302020.NASDAQ_ITCH50.gz", {}), kFinalFile, kTagged); },
@@ -553,7 +560,7 @@ TEST(Guard, APipeIsRefusedByADirtyBuildWhateverItsName) {
   for (const std::string name : {"day.itch", "S112825-v50.txt.gz", "01302020.NASDAQ_ITCH50.gz",
                                  "20200130.BX_ITCH_50", "S112825-v50.txt"}) {
     const std::string pipe = dir.path() + "/" + name;
-    ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+    MAKE_FIFO(pipe);
     const std::string out = dir.path() + "/check.json";
     std::filesystem::remove(out);
     EXPECT_EQ(check_pipe(pipe, gz, out, ctx), 3) << name;
@@ -582,7 +589,7 @@ TEST(Guard, AnUnlistedDayIsRefusedUnderTheNameOfAListedOne) {
   const std::string pipe_dir = dir.path() + "/pipe";
   std::filesystem::create_directories(pipe_dir);
   const std::string pipe = pipe_dir + "/S112825-v50.txt.gz";
-  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  MAKE_FIFO(pipe);
   EXPECT_EQ(check_pipe(pipe, gz, out, ctx), 3);
   EXPECT_FALSE(std::filesystem::exists(out));
 }
