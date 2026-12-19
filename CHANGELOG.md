@@ -6,7 +6,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Added
 
-- `top_levels` in the Python package: the rows of `itchl3 dump` for chosen symbols, each book's top levels after each of its order messages with the flags `a2_crossed` and `a1`, as numpy columns a batch of messages at a time; on the BX development day 146,960 rows per second for ten symbols and 766,315 for all of them, where a stepped `Reader` gives 6,528 (`bench-results/python/top_levels.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042)
+- `top_levels` in the Python package: the rows of `itchl3 dump` for chosen symbols, each book's top levels after each of its order messages with the flags `a2_crossed` and `a1`, as numpy columns a batch of messages at a time; over the whole BX development day 146,960 rows per second for ten symbols and 766,315 for all of them, where a stepped `Reader` gives 6,528 on the day's first 1,048,576 messages, all with a 1-minute load average of 30 to 35 (`bench-results/python/top_levels.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042)
 - Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
 
 ### Changed
