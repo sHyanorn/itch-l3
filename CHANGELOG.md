@@ -6,13 +6,18 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Added
 
-- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
+- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
 
 ### Changed
 
 - PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
 - An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
 - README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
+- `itchl3 inflate` and `bench --mode inflate`, which decompress, refuse a file that is not gzip with exit status 1 and "the input is not gzip: it starts with" its first two bytes, before writing any output (this release; D040)
+
+### Fixed
+
+- A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)
 
 ## [2.1.0] - 2026-12-19
 
