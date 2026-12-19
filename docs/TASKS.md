@@ -104,6 +104,9 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `Reader.refused`; `read` returns the messages before an error, and a stopped book is not read (D037)
 - [ ] tag `v2.1.0`; a wheel installed from the release and run
 
+## 2.2.0
+- [x] README examples on the synthetic `examples/sample.itch.gz`, run by a test and by CI's package job (D043)
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)

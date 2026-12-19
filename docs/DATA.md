@@ -1,6 +1,6 @@
 # Data
 
-This repository holds no market data and no row-level data derived from it. It holds code, synthetic test messages, counts, timings, agreement rates and the hashes of the input files.
+This repository holds no market data and no row-level data derived from it. It holds code, synthetic test messages, counts, timings, agreement rates and the hashes of the input files. The one gzip file it holds, `examples/sample.itch.gz`, is the synthetic day of 2,018 messages that the README examples read, written by `comparison/diff/synth_day.py --messages 2000`.
 
 ## Files
 
@@ -48,7 +48,7 @@ No MD5 here was checked against a published value: the host answered 404 for the
 
 The file of 2025-11-28 was fetched by the first pod H (6xeb8o4qw4zti0, EUR-IS-1) on 2026-12-14 from 03:11:15Z to 03:17:36Z, after the tag `protocol-v3`. Its size matched the listing. The host answered 404 for `S112825-v50.txt.done`, which the directory had listed at 66 bytes, and for `S112825-v50.txt.gz.md5sum`, so its MD5 was checked against no published value either (`bench-results/held-out-v3/fetch/`). Messages and uncompressed bytes are those of the correctness run's report. The timing pods use the file only if its SHA-256 is the one above (PROTOCOL.md version 3, section 3).
 
-The files are kept outside the repository: the development file in the directory named by `ITCH_DATA`, the final file in its own directory named by `ITCH_FINAL`, the held-out files of version 2 in theirs, named by `ITCH_HELD_OUT`, and the held-out file of version 3 in its own, named by `ITCH_HELD_OUT_V3`, or by `ITCH_HELD_OUT_V4` when version 4 fetches it (PROTOCOL.md version 4, section 1.3). `.gitignore` excludes `*.gz`, `*.csv` and `data/`.
+The files are kept outside the repository: the development file in the directory named by `ITCH_DATA`, the final file in its own directory named by `ITCH_FINAL`, the held-out files of version 2 in theirs, named by `ITCH_HELD_OUT`, and the held-out file of version 3 in its own, named by `ITCH_HELD_OUT_V3`, or by `ITCH_HELD_OUT_V4` when version 4 fetches it (PROTOCOL.md version 4, section 1.3). `.gitignore` excludes `*.gz`, apart from `examples/sample.itch.gz`, `*.csv` and `data/`.
 
 ## Terms
 

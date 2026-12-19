@@ -46,7 +46,7 @@ scripts/check_assets.sh DIR   # DIR holds exactly the release's four wheels and 
 
 ## Hard rules
 
-- Never commit data: no `.gz` files, no decoded messages, no rows from `itchl3 dump` or from the reference implementations. `.gitignore` covers `*.gz`, `*.csv` and `data/`
+- Never commit data: no `.gz` files but the synthetic `examples/sample.itch.gz`, no decoded messages, no rows from `itchl3 dump` or from the reference implementations. `.gitignore` covers `*.gz`, `*.csv` and `data/`
 - The final file `12302019.NASDAQ_ITCH50.gz` stays in `ITCH_FINAL` and is never decompressed or decoded before the annotated tag `protocol-freeze` is pushed. Do not weaken or bypass the guard in `itchl3` and `tools/meatpy_dump.py` that enforces this
 - While a protocol is frozen, its frozen set (for v1, PROTOCOL.md section 1.2: PROTOCOL.md, SPEC.md sections 4 and 7, `src/`, `include/`, `tools/`, `scripts/`, CMake files) changes only to fix a defect, entered in its PROTOCOL.md amendments section (section 8; section 5 in version 4). Every run on the final file is appended to `bench-results/final/runs.jsonl` and committed
 - Prices are integers with four implied decimals and shares are integers; the C++ code uses no floating point. The exceptions are in the scripts: `tools/compare.py` formats this book's prices with `%g` as martinobdl/ITCH prints them and reads martinobdl/ITCH's printed best bid and best ask as floating-point numbers for K3, and `tools/meatpy_dump.py` and `scripts/martinobdl.sh` record wall times in seconds with fractions (PROTOCOL.md sections 4.3 and 5.5)

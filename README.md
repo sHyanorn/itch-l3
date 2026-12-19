@@ -10,19 +10,19 @@ pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 
 ```python
 import itchl3
-day = "20191230.BX_ITCH_50.gz"  # Nasdaq BX's sample day, linked below
-print(itchl3.check(day, market="B")["completeness"])  # the report of `itchl3 check`; "Q" for Nasdaq
+day = "examples/sample.itch.gz"  # a synthetic day in this repository
+print(itchl3.check(day, market="Q")["completeness"])  # the report of `itchl3 check`; "B" for BX
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
 print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
 ```
 
-The sample day is [`20191230.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz), 391 MB.
+`examples/sample.itch.gz` is a synthetic day of 2,018 messages, written by `comparison/diff/synth_day.py --messages 2000`; to read a real day, give its path instead, such as that of Nasdaq BX's sample day [`20191230.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz) (391 MB, `market="B"`), which the C++ examples take as their first argument.
 
 ```cpp
 #include <cstdio>
 #include "itchl3/check.hpp"  // target itchl3::study, installed as in Build and use
 
-int main(int, char** argv) {  // the report of `itchl3 check` on a Nasdaq day
+int main(int, char** argv) {  // DAY: the report of `itchl3 check` on a Nasdaq day
   const itchl3::CheckResult r = itchl3::run_check(argv[1], {});  // {.study = {.market = 'B'}} for BX
   std::puts(itchl3::check_report(r, argv[1]).c_str());
 }

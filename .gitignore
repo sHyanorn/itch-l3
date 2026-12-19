@@ -1,5 +1,7 @@
 # Market data and rows derived from it never enter the repository (DATA.md).
 *.gz
+# The synthetic day of the README examples, written by comparison/diff/synth_day.py.
+!examples/sample.itch.gz
 *.csv
 data/
 build/
