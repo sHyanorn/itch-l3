@@ -75,3 +75,27 @@ def stepped_rows(path):
                 fields += [str(side[k][0]), str(side[k][1])] if k < len(side) else ["", ""]
         rows.setdefault(symbol, []).append(",".join(fields))
     return rows
+
+
+def top_rows(path, symbols, depth=DEPTH, n=1 << 20):
+    """The rows of `itchl3 dump --depth DEPTH` as top_levels gives them, a2_crossed and a1
+    included: {symbol: [row, ...]} for the symbols with rows. A level past bid_levels or
+    ask_levels must hold price 0 and shares 0, and is written as two empty fields.
+    """
+    rows = {}
+    for batch in itchl3.top_levels(path, symbols, depth=depth, market="Q", n=n):
+        for symbol, c in batch.items():
+            c = {name: column.tolist() for name, column in c.items()}
+            for i, timestamp in enumerate(c["timestamp"]):
+                fields = [str(timestamp), c["type"][i].decode(), str(c["ref"][i]),
+                          str(int(c["a2_crossed"][i])), str(c["a1"][i])]
+                for k in range(depth):
+                    for side in ("bid", "ask"):
+                        level = [c[f"{side}_price"][i][k], c[f"{side}_shares"][i][k]]
+                        if k < c[f"{side}_levels"][i]:
+                            fields += map(str, level)
+                        else:
+                            assert level == [0, 0], (symbol, i, side, k, level)
+                            fields += ["", ""]
+                rows.setdefault(symbol, []).append(",".join(fields))
+    return rows

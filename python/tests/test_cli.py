@@ -1,6 +1,6 @@
 """T5: on the synthetic days of T3, check() gives the report of `itchl3 check`, the rows of a
-stepped Reader are those of `itchl3 dump --depth 5` for every symbol, and the constants of T3 are
-the program's.
+stepped Reader are those of `itchl3 dump --depth 5` for every symbol, top_levels gives every column
+of `itchl3 dump` at depths 1, 5 and 16, and the constants of T3 are the program's.
 
 Run: ITCHL3_CLI=build/portable/itchl3 python3 -m unittest discover -s python/tests
 """
@@ -14,7 +14,16 @@ import unittest
 from pathlib import Path
 
 import itchl3
-from days import DAYS, DEPTH, report_sha, rows_sha, sha256, stepped_rows, write
+from days import (
+    DAYS,
+    DEPTH,
+    report_sha,
+    rows_sha,
+    sha256,
+    stepped_rows,
+    top_rows,
+    write,
+)
 from expected import EXPECTED
 
 CLI = os.environ.get("ITCHL3_CLI")
@@ -47,18 +56,22 @@ class AgainstTheProgram(unittest.TestCase):
         cls.run_cli("check", path, "--market", "Q", "--out", out)
         return json.loads(out.read_text())
 
-    def program_rows(self, name):
-        """The program's dump of every announced symbol, without the columns a2_crossed and a1."""
-        out = self.work / f"{name}.dump"
-        symbols = [s["symbol"] for s in self.reports[name]["symbols"] if "symbol" in s]
+    def symbols(self, name):
+        return [s["symbol"] for s in self.reports[name]["symbols"] if "symbol" in s]
+
+    def program_rows(self, name, depth=DEPTH, flags=False):
+        """The program's dump of every announced symbol with rows; without the columns a2_crossed
+        and a1 unless flags."""
+        out = self.work / f"{name}-{depth}.dump"
+        symbols = self.symbols(name)
         self.run_cli("dump", self.paths[name], "--symbols", ",".join(symbols), "--out", out,
-                     "--depth", DEPTH, "--market", "Q")
+                     "--depth", depth, "--market", "Q")
         rows = {}
         for symbol in symbols:
             with open(out / f"{symbol}.csv", newline="") as f:
                 lines = list(csv.reader(f))[1:]
             if lines:
-                rows[symbol] = [",".join(line[:3] + line[5:]) for line in lines]
+                rows[symbol] = [",".join(line if flags else line[:3] + line[5:]) for line in lines]
         return rows
 
     def test_check_gives_the_program_report(self):
@@ -70,6 +83,19 @@ class AgainstTheProgram(unittest.TestCase):
         for name, path in self.paths.items():
             with self.subTest(day=name):
                 self.assertEqual(stepped_rows(path), self.program_rows(name))
+
+    def test_top_levels_are_the_program_rows(self):
+        crossed = failed = 0  # rows with a2_crossed, and with an A1 failure
+        for name, path in self.paths.items():
+            for depth in (1, DEPTH, 16):
+                with self.subTest(day=name, depth=depth):
+                    rows = top_rows(path, self.symbols(name), depth)
+                    self.assertEqual(rows, self.program_rows(name, depth, flags=True))
+                    flags = [row.split(",")[3:5] for each in rows.values() for row in each]
+                    crossed += sum(a2 == "1" for a2, _ in flags)
+                    failed += sum(a1 != "0" for _, a1 in flags)
+        self.assertGreater(crossed, 0)
+        self.assertGreater(failed, 0)
 
     def test_the_constants_of_t3_are_the_program_hashes(self):
         for name, path in self.paths.items():
