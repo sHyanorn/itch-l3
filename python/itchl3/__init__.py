@@ -39,9 +39,11 @@ class Reader(_Reader):
     """Reads a gzip file of BinaryFILE frames, one batch of messages at a time.
 
     Reader(path, book=True) also applies every message to the books of all symbols, which
-    best, depth, locate and symbol read. Iterating gives read()'s batches until the end of the
-    file. After an error or an interrupt, every later read or advance raises it again. A file
-    that cannot be opened raises the OSError of open(), such as FileNotFoundError.
+    best, depth, locate and symbol read, and counts in refused the messages the book leaves
+    unapplied. Iterating gives read()'s batches until the end of the file. A read or advance that
+    meets an error returns the messages before it, and every later call raises it; an interrupt
+    is raised at once and again by every later call. A file that cannot be opened raises the
+    OSError of open(), such as FileNotFoundError.
     """
 
     def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:
@@ -49,7 +51,7 @@ class Reader(_Reader):
         super().__init__(path, book=book)
 
     def read(self, n: int = 1_048_576) -> dict[str, dict[str, ndarray]]:
-        """Decodes the next n messages, fewer only at the end of the file.
+        """Decodes the next n messages, fewer only at the end of the file or before an error.
 
         Returns {type: {column: array}} for each type present: index (the message's number in
         the file, from 0), locate, tracking, timestamp, then the fields of the type, characters
