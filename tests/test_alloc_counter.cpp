@@ -12,7 +12,8 @@ namespace {
 using itchl3::test::allocation_count;
 
 // Escapes a pointer so the compiler cannot elide the allocation that produced it.
-void escape(void* p) { asm volatile("" : : "g"(p) : "memory"); }
+void* volatile g_escaped = nullptr;  // NOLINT(cppcoreguidelines-avoid-non-const-global-variables)
+void escape(void* p) { g_escaped = p; }
 
 struct alignas(64) Wide {
   char bytes[64];
@@ -47,6 +48,7 @@ TEST(AllocationCounter, CountsEveryFormOfNew) {
   delete[] h;
 }
 
+#ifndef _WIN32  // MSVC's linker cannot wrap them (tests/alloc_counter.cpp)
 TEST(AllocationCounter, CountsTheCAllocationFunctions) {
   const auto before = allocation_count();
   void* m = std::malloc(16);
@@ -68,6 +70,7 @@ TEST(AllocationCounter, CountsTheCAllocationFunctions) {
   std::free(a);
   std::free(p);
 }
+#endif
 
 TEST(AllocationCounter, CountsContainerGrowth) {
   const auto before = allocation_count();

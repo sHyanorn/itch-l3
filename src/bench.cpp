@@ -21,24 +21,6 @@
 
 namespace itchl3 {
 
-const char* to_string(BenchMode m) noexcept {
-  switch (m) {
-    case BenchMode::kInflate:
-      return "inflate";
-    case BenchMode::kDecode:
-      return "decode";
-    case BenchMode::kHandler:
-      return "handler";
-    case BenchMode::kLatency:
-      return "latency";
-    case BenchMode::kHandlerMemory:
-      return "handler-memory";
-    case BenchMode::kBook:
-      return "book";
-  }
-  return "handler";
-}
-
 std::uint64_t cycles_to_ns(std::uint64_t cycles, std::uint64_t hz) noexcept {
   __extension__ using u128 = unsigned __int128;
   return hz == 0 ? 0 : static_cast<std::uint64_t>(u128{cycles} * 1'000'000'000u / hz);

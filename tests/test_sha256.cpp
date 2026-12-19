@@ -43,6 +43,7 @@ TEST(Sha256, FailsLoudly) {
   EXPECT_THROW(sha256_file(dir, 3), std::runtime_error);
 }
 
+#ifndef _WIN32  // where no program is started (src/windows.cpp)
 TEST(Sha256, IgnoresToolsEarlierOnPath) {
   const TempFile f = file_of("abc");
   const char* old = std::getenv("PATH");
@@ -52,5 +53,6 @@ TEST(Sha256, IgnoresToolsEarlierOnPath) {
   EXPECT_EQ(sha256_file(f.path(), 3), kAbc);
   setenv("PATH", saved.c_str(), 1);
 }
+#endif
 
 }  // namespace

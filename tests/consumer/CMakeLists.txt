@@ -16,3 +16,7 @@ target_link_libraries(consumer PRIVATE itchl3::book)
 add_executable(run_log_check run_log_check.cpp)
 target_link_libraries(run_log_check PRIVATE itchl3_tool)
 target_compile_definitions(run_log_check PRIVATE ITCHL3_DIR="${ITCHL3_DIR}")
+
+enable_testing()
+add_test(NAME consumer COMMAND consumer)
+add_test(NAME run_log_check COMMAND run_log_check)

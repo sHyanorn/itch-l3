@@ -74,17 +74,24 @@ add_library(itchl3_study
 add_library(itchl3::study ALIAS itchl3_study)
 target_link_libraries(itchl3_study PUBLIC itchl3_book PRIVATE $<BUILD_INTERFACE:itchl3_warnings>)
 
-# What the itchl3 executable adds: the command line, the benchmark, the guard and the run log.
+# What the itchl3 executable adds: the command line, the benchmark, the guard and the run log. On
+# Windows, src/windows.cpp hashes with the system's CNG and refuses the bench (D046).
+if(WIN32)
+  set(ITCHL3_TOOL_SYSTEM src/windows.cpp)
+else()
+  set(ITCHL3_TOOL_SYSTEM src/bench.cpp src/sha256.cpp src/timer.cpp)
+endif()
 add_library(itchl3_tool
   src/app.cpp
-  src/bench.cpp
   src/guard.cpp
-  src/sha256.cpp
-  src/timer.cpp
+  ${ITCHL3_TOOL_SYSTEM}
   ${ITCHL3_BUILD_INFO}
 )
 add_dependencies(itchl3_tool itchl3_build_info)
 target_link_libraries(itchl3_tool PUBLIC itchl3_study PRIVATE itchl3_warnings)
+if(WIN32)
+  target_link_libraries(itchl3_tool PRIVATE bcrypt)
+endif()
 target_compile_definitions(itchl3_tool
   PRIVATE ITCHL3_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/final/runs.jsonl"
           ITCHL3_HELD_OUT_RUN_LOG="${PROJECT_SOURCE_DIR}/bench-results/held-out/runs.jsonl"
@@ -120,7 +127,6 @@ if(ITCHL3_BUILD_TESTS)
   add_executable(itchl3_tests
     tests/alloc_counter.cpp
     tests/test_alloc_counter.cpp
-    tests/test_bench.cpp
     tests/test_book.cpp
     tests/test_check.cpp
     tests/test_distance.cpp
@@ -137,9 +143,13 @@ if(ITCHL3_BUILD_TESTS)
   )
   target_link_libraries(itchl3_tests PRIVATE itchl3_tool itchl3_warnings GTest::gtest_main)
   target_compile_definitions(itchl3_tests PRIVATE ITCHL3_FUZZ_DICT="${PROJECT_SOURCE_DIR}/fuzz/itch.dict")
-  # Count calls to the C allocation functions as well (tests/alloc_counter.cpp).
-  target_link_options(itchl3_tests PRIVATE
-    -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign)
+  if(NOT WIN32)
+    target_sources(itchl3_tests PRIVATE tests/test_bench.cpp)
+    # Count calls to the C allocation functions as well (tests/alloc_counter.cpp); MSVC's linker
+    # cannot.
+    target_link_options(itchl3_tests PRIVATE
+      -Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign)
+  endif()
   include(GoogleTest)
   gtest_discover_tests(itchl3_tests DISCOVERY_MODE PRE_TEST)
   if(NOT ITCHL3_LIBFUZZER)
@@ -150,7 +160,7 @@ if(ITCHL3_BUILD_TESTS)
   # Another project adds this one with add_subdirectory, links itchl3::book and runs; the
   # dependency sources already fetched here are reused, so the test downloads nothing.
   add_test(NAME consumer_add_subdirectory
-    COMMAND ${CMAKE_CTEST_COMMAND}
+    COMMAND ${CMAKE_CTEST_COMMAND} -C $<CONFIG>
       --build-and-test ${PROJECT_SOURCE_DIR}/tests/consumer ${PROJECT_BINARY_DIR}/consumer
       --build-generator ${CMAKE_GENERATOR}
       --build-options -DITCHL3_DIR=${PROJECT_SOURCE_DIR}
@@ -158,7 +168,7 @@ if(ITCHL3_BUILD_TESTS)
                       -DCMAKE_BUILD_TYPE=Release -DITCHL3_INFLATE_LIB=${ITCHL3_INFLATE_LIB}
                       -DFETCHCONTENT_SOURCE_DIR_ZLIB-NG=${zlib-ng_SOURCE_DIR}
                       -DFETCHCONTENT_SOURCE_DIR_ZLIB=${zlib_SOURCE_DIR}
-      --test-command sh -c "./consumer && ./run_log_check")
+      --test-command ${CMAKE_CTEST_COMMAND} -C $<CONFIG> --output-on-failure)
   set_tests_properties(consumer_add_subdirectory PROPERTIES
     ENVIRONMENT CMAKE_BUILD_PARALLEL_LEVEL=2 TIMEOUT 900)
 endif()
