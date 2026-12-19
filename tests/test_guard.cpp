@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <regex>
 #include <sstream>
 #include <thread>
 
@@ -428,6 +429,11 @@ TEST(Guard, CheckOnTheFinalFileNeedsAnOutputFile) {
   const AppContext ctx{kTagged, fingerprint_of(f.path()), dir + "/runs.jsonl", kSmall};
   EXPECT_EQ(run_app({"check", f.path(), "--market", "Q"}, ctx), 2);
   EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
+}
+
+TEST(RunLog, TimesAreUtcToTheSecond) {
+  EXPECT_TRUE(std::regex_match(utc_now(), std::regex(R"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)")))
+      << utc_now();
 }
 
 TEST(RunLog, ARunOnTheFinalFileWritesStartAndEndLines) {
