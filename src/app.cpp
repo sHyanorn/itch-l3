@@ -66,18 +66,24 @@ std::string marked(const Args& a, const std::string& report) {
   return a.off_record ? "{\"of_record\":false," + report.substr(1) : report;
 }
 
-// The name of the guarded day that path is, or "" if it is none.
-std::string guarded_day(const std::string& path, const AppContext& ctx) {
+// Whether path may be read off the record: a regular file that is a guarded day, and every
+// guarded day it matches has been read of record (D045). A pipe never is (D041).
+bool off_record_allowed(const std::string& path, const AppContext& ctx) {
+  if (!std::filesystem::is_regular_file(path)) return false;
+  std::vector<std::string> days;
   if (matches_fingerprint(path, ctx.final_file) ||
       is_decompressed_copy(path, "12302019.NASDAQ_ITCH50.gz")) {
-    return "12302019.NASDAQ_ITCH50.gz";
+    days.emplace_back("12302019.NASDAQ_ITCH50.gz");
   }
   for (const auto* files : {&ctx.held_out_v3, &ctx.held_out}) {
     for (const HeldOutFile& f : *files) {
-      if (is_held_out(path, {f})) return f.name;
+      if (is_held_out(path, {f})) days.push_back(f.name);
     }
   }
-  return "";
+  return !days.empty() && std::all_of(days.begin(), days.end(), [&](const std::string& d) {
+    return std::find(ctx.read_of_record.begin(), ctx.read_of_record.end(), d) !=
+           ctx.read_of_record.end();
+  });
 }
 
 // Peaks up to 2^30, so that the pool and the index, twice its size, fit 32 bits.
@@ -406,11 +412,7 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     try {
       final_file = enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out, ctx.held_out_v3);
     } catch (const GuardRefusal&) {
-      const std::string day = guarded_day(a->file, ctx);
-      if (std::find(ctx.read_of_record.begin(), ctx.read_of_record.end(), day) ==
-          ctx.read_of_record.end()) {
-        throw;
-      }
+      if (!off_record_allowed(a->file, ctx)) throw;
       a->off_record = true;
     }
     // A held-out file is logged only from a clean build that contains its tag, protocol-v2 or
@@ -422,7 +424,7 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
       std::fputs("itchl3: on the final file or a held-out file, check needs --out PATH\n", stderr);
       return 2;
     }
-    if ((final_file || held_out) && a->mode == BenchMode::kHandlerMemory) {
+    if ((final_file || held_out || a->off_record) && a->mode == BenchMode::kHandlerMemory) {
       std::fputs("itchl3: handler-memory runs only on the development files (PROTOCOL.md 6.3)\n",
                  stderr);
       return 2;
