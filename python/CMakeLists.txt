@@ -25,7 +25,8 @@ FetchContent_MakeAvailable(nanobind)
 nanobind_add_module(_core STABLE_ABI NB_STATIC NOMINSIZE NB_SUPPRESS_WARNINGS src/module.cpp)
 target_link_libraries(_core PRIVATE itchl3::study itchl3_warnings)
 # The module exports PyInit__core alone, so zlib-ng's zlib-named symbols stay inside it, apart from
-# the interpreter's zlib. A Windows DLL exports only what is marked dllexport, which is that alone.
+# the interpreter's zlib. A Windows DLL exports only what is marked dllexport, PyInit__core and
+# nanobind's two exception classes, and binds each import to the DLL it names.
 if(APPLE)
   target_link_options(_core PRIVATE LINKER:-exported_symbol,_PyInit__core)
 elseif(NOT WIN32)

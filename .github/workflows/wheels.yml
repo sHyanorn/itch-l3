@@ -20,13 +20,15 @@ jobs:
           - { os: ubuntu-24.04-arm, module: _core.abi3.so, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
           - { os: macos-15, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
           - { os: macos-15-intel, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
-          - { os: windows-2025, module: _core.pyd, nm: llvm-readobj --coff-exports, field: "/^ *Name: / { print $2 }", init: PyInit__core }
+          - { os: windows-2025, module: _core.pyd, nm: llvm-readobj --coff-exports, field: "/^ *Name: / && !/@nanobind@@/ { print $2 }", init: PyInit__core }
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+      # On Windows nanobind also exports its two exception classes, which every platform but this
+      # one hides.
       - name: the module exports PyInit__core alone
         run: |
           mkdir "$RUNNER_TEMP/wheel"
