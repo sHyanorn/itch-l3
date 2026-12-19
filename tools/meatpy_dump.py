@@ -6,8 +6,9 @@ Usage: meatpy_dump.py FILE.gz --symbols S1,S2 --out DIR [--copy COPY]
 Pass 1: MeatPy's ITCH50MessageReader reads the .gz and ITCH50Writer keeps the messages of the
 symbols in DIR/intermediate.itch. With --copy it reads COPY in place of the .gz: the decompressed
 copy that `itchl3 inflate FILE.gz --drop O` wrote, without the frames of type O, at which MeatPy
-0.5.0 stops (PROTOCOL.md version 3, section 5.1). FILE.gz is still given, for the guard and the
-run log. Pass 2: one ITCH50MarketProcessor per symbol runs over that
+0.5.0 stops (PROTOCOL.md version 3, section 5.1). FILE.gz is still given, for the run log; the
+guard checks COPY as it checks FILE.gz, and against the decompressed stream of each guarded day
+too (kDecompressedDays in include/itchl3/guard.hpp). Pass 2: one ITCH50MarketProcessor per symbol runs over that
 file. Per symbol it writes DIR/SYMBOL.csv in the row format of `itchl3 dump` without the
 a2_crossed and a1 columns, DIR/SYMBOL.exceptions.jsonl, and a line of DIR/meatpy-runs.jsonl with the row
 count, the exceptions by class and the wall time. The intermediate file, the rows and the
@@ -24,6 +25,7 @@ import gzip
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -44,6 +46,18 @@ HELD_OUT_FIRST_MIB_SHA256 = {
 # its download. tools/test_tools.py checks it against include/itchl3/guard.hpp.
 HELD_OUT_V3 = {"S112825-v50.txt.gz": 4_735_308_661}
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def decompressed_days():
+    """kDecompressedDays of include/itchl3/guard.hpp: the decompressed stream of each guarded gzip
+    file, by that file's name, as (size, SHA-256 of the first MiB)."""
+    with open(os.path.join(REPO, "include", "itchl3", "guard.hpp")) as f:
+        block = re.search(r"kDecompressedDays\{(.*?)\};", f.read(), re.DOTALL).group(1)
+    return {name: (int(size.replace("'", "")), digest)
+            for name, size, digest in re.findall(r'\{"([^"]+)", \{([0-9\']+), "([0-9a-f]{64})"\}\}', block)}
+
+
+DECOMPRESSED = decompressed_days()
 RUN_LOG = os.path.join(REPO, "bench-results", "final", "runs.jsonl")
 HELD_OUT_RUN_LOG = os.path.join(REPO, "bench-results", "held-out", "runs.jsonl")
 HELD_OUT_V3_RUN_LOG = os.path.join(REPO, "bench-results", "held-out-v3", "runs.jsonl")
@@ -55,14 +69,27 @@ class GuardRefusal(Exception):
     pass
 
 
+def first_mib_sha256(path):
+    with open(path, "rb") as f:
+        return hashlib.sha256(f.read(1 << 20)).hexdigest()
+
+
+def is_decompressed_copy(path, names):
+    """Whether path is the decompressed stream of one of the gzip files names, by its size or the
+    first MiB's hash."""
+    days = [fingerprint for name, fingerprint in DECOMPRESSED.items() if name in names]
+    return (os.path.getsize(path) in [size for size, _ in days]
+            or first_mib_sha256(path) in [digest for _, digest in days])
+
+
 def is_final_file(path):
-    """Either the size or the first MiB's hash is enough (PROTOCOL.md 1.4)."""
+    """Either the size or the first MiB's hash is enough (PROTOCOL.md 1.4), of the file or of its
+    decompressed stream."""
     if os.path.getsize(path) == FINAL_SIZE:
         return True
-    if FINAL_FIRST_MIB_SHA256 is None:
-        return False
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read(1 << 20)).hexdigest() == FINAL_FIRST_MIB_SHA256
+    if FINAL_FIRST_MIB_SHA256 is not None and first_mib_sha256(path) == FINAL_FIRST_MIB_SHA256:
+        return True
+    return is_decompressed_copy(path, ["12302019.NASDAQ_ITCH50.gz"])
 
 
 def git(*args):
@@ -85,16 +112,21 @@ def build_state(apart_from=None):
 
 
 def is_held_out(path):
-    """By its name, its size or the first MiB's hash; reads at most the first MiB."""
-    if os.path.basename(path) in HELD_OUT or os.path.getsize(path) in HELD_OUT.values():
-        return True
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read(1 << 20)).hexdigest() in HELD_OUT_FIRST_MIB_SHA256.values()
+    """By its name, its size or the first MiB's hash, or as a decompressed copy, by the name
+    without .gz, its size or its first MiB's hash; reads at most the first MiB."""
+    name = os.path.basename(path)
+    return (name in HELD_OUT or name + ".gz" in HELD_OUT
+            or os.path.getsize(path) in HELD_OUT.values()
+            or first_mib_sha256(path) in HELD_OUT_FIRST_MIB_SHA256.values()
+            or is_decompressed_copy(path, HELD_OUT))
 
 
 def is_held_out_v3(path):
-    """By its name or its size."""
-    return os.path.basename(path) in HELD_OUT_V3 or os.path.getsize(path) in HELD_OUT_V3.values()
+    """By its name or its size, or as a decompressed copy, by the name without .gz, its size or
+    its first MiB's hash."""
+    name = os.path.basename(path)
+    return (name in HELD_OUT_V3 or name + ".gz" in HELD_OUT_V3
+            or os.path.getsize(path) in HELD_OUT_V3.values() or is_decompressed_copy(path, HELD_OUT_V3))
 
 
 def v2_tagged():
@@ -321,18 +353,19 @@ def main():
     ap.add_argument("--copy", help="the copy `itchl3 inflate FILE --drop O` wrote, read in place of FILE")
     args = ap.parse_args()
     symbols = args.symbols.split(",")
+    inputs = [args.file, *([args.copy] if args.copy else [])]
     try:
-        final = enforce_guard(args.file)
+        final = [enforce_guard(path) for path in inputs]
     except GuardRefusal as e:
         print(f"meatpy_dump: {e}", file=sys.stderr)
         return 3
     # A held-out file gets here only from a clean tree that contains its tag.
     log_path = None
-    if final:
+    if any(final):
         log_path = RUN_LOG
-    elif is_held_out_v3(args.file):
+    elif any(is_held_out_v3(path) for path in inputs):
         log_path = HELD_OUT_V3_RUN_LOG
-    elif is_held_out(args.file):
+    elif any(is_held_out(path) for path in inputs):
         log_path = HELD_OUT_RUN_LOG
     command = ["tools/meatpy_dump.py", *sys.argv[1:]]
     log = RunLog(command, log_path) if log_path else None
