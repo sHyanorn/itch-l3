@@ -3,7 +3,7 @@
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
 ```bash
-pip install itchl3  # CPython 3.12 or newer, on Linux or macOS
+pip install itchl3  # CPython 3.12 or newer, on Linux, macOS or Windows
 curl -L --create-dirs -o examples/sample.itch.gz https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz
 ```
 
@@ -63,7 +63,7 @@ The main limits: the checks rest on agreement, so an error that every implementa
 
 ## Build and use
 
-Requirements: CMake 3.28 or newer and GCC 13.3, Clang 18 or Apple clang. The two libraries and their package build on Linux and macOS; the `itchl3` program needs Linux on x86-64.
+Requirements: CMake 3.28 or newer and GCC 13.3, Clang 18, Apple clang or MSVC 19.52 (Visual Studio 2026). The two libraries and their package build on Linux, macOS and Windows; the `itchl3` program builds on Linux and Windows on x86-64, and its `bench` runs on Linux only (D046).
 
 ```bash
 git clone https://github.com/sHyanorn/itch-l3 && cd itch-l3
@@ -71,7 +71,7 @@ cmake --preset native && cmake --build --preset native && ctest --preset native
 cmake --install build/native --prefix "$HOME/.local"
 ```
 
-On macOS or Linux aarch64, build and install the two libraries alone: `cmake --preset portable && cmake --build --preset portable --target itchl3_book itchl3_study && cmake --install build/portable --prefix "$HOME/.local"`.
+On macOS or Linux aarch64, build and install the two libraries alone: `cmake --preset portable && cmake --build --preset portable --target itchl3_book itchl3_study && cmake --install build/portable --prefix "$HOME/.local"`. On Windows x86-64 the `portable` preset builds the libraries, the program and the tests with Visual Studio: `cmake --preset portable; cmake --build --preset portable; ctest --preset portable`.
 
 ```cmake
 find_package(itchl3 2.2 CONFIG REQUIRED)
@@ -114,7 +114,7 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 ## Python
 
-The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS. A build from main is `pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"`, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names; that section also describes the whole interface.
+The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. Its wheels serve CPython 3.12 and newer on Linux x86-64 and aarch64, on macOS and on Windows x86-64. A build from main is `pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"`, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names; that section also describes the whole interface.
 
 `itchl3.top_levels(path, symbols, depth=5, market="B")` gives the rows of `itchl3 dump` as numpy arrays, a batch at a time: each chosen symbol's top levels after each of its order messages, with no Python loop over the messages.
 
