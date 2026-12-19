@@ -600,6 +600,18 @@ TEST(Guard, AnUnlistedDayIsRefusedUnderTheNameOfAListedOne) {
   EXPECT_FALSE(std::filesystem::exists(out));
 }
 
+#ifdef _WIN32
+// The bench times with the time stamp counter and reads Linux's /proc (src/windows.cpp).
+TEST(Bench, ExitsWithStatus3OnWindows) {
+  const TempDir dir;
+  const std::string day = dir.file("day.gz", gzip(Stream::session(Stream{}).bytes));
+  const AppContext ctx{kV4, {1, std::nullopt}, dir.path() + "/runs.jsonl", kSmall};
+  EXPECT_EQ(run_app({"bench", day, "--mode", "decode", "--out", dir.path() + "/bench.json"}, ctx),
+            3);
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/bench.json"));
+}
+#endif
+
 // handler-memory runs on the development files only (PROTOCOL.md 6.3), in every build: a build not
 // of record refuses it on a guarded day as a clean one does.
 TEST(Guard, HandlerMemoryIsRefusedOnAGuardedDayByEveryBuild) {
