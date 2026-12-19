@@ -17,10 +17,17 @@ bool matches_fingerprint(const std::string& path, const FileFingerprint& fp) {
   return fp.first_mib_sha256 && sha256_file(path, std::uint64_t{1} << 20) == *fp.first_mib_sha256;
 }
 
+bool is_decompressed_copy(const std::string& path, const std::string& gz_name) {
+  return std::any_of(kDecompressedDays.begin(), kDecompressedDays.end(), [&](const HeldOutFile& f) {
+    return f.name == gz_name && matches_fingerprint(path, f.fingerprint);
+  });
+}
+
 bool is_held_out(const std::string& path, const std::vector<HeldOutFile>& files) {
   const std::string name = std::filesystem::path(path).filename().string();
   return std::any_of(files.begin(), files.end(), [&](const HeldOutFile& f) {
-    return name == f.name || matches_fingerprint(path, f.fingerprint);
+    return name == f.name || name + ".gz" == f.name || matches_fingerprint(path, f.fingerprint) ||
+           is_decompressed_copy(path, f.name);
   });
 }
 
@@ -39,7 +46,10 @@ bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
                        (build.v2_frozen ? "contains" : "lacks") +
                        " the tag protocol-v2) may not read it (PROTOCOL.md version 2, 1.4)");
   }
-  if (!matches_fingerprint(path, final_file)) return false;
+  if (!matches_fingerprint(path, final_file) &&
+      !is_decompressed_copy(path, "12302019.NASDAQ_ITCH50.gz")) {
+    return false;
+  }
   if (!build.frozen || !build.clean) {
     throw GuardRefusal(path + " is the final file; this build (commit " + build.commit + ", " +
                        (build.clean ? "clean" : "dirty") + " tree, " +
