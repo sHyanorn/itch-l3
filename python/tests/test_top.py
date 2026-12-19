@@ -168,6 +168,13 @@ class TopLevels(unittest.TestCase):
                   self.assertRaisesRegex(ValueError, f"depth must be 1 to 16, not {depth}$")):
                 itchl3.top_levels(path, ["S1"], depth=depth, market="Q")
 
+    def test_a_batch_of_fewer_than_one_message(self):
+        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10)))
+        for n in (0, -1):
+            with (self.subTest(n=n),
+                  self.assertRaisesRegex(ValueError, f"n must be at least 1, not {n}$")):
+                itchl3.top_levels(path, ["S1"], market="Q", n=n)
+
     def test_a_symbol_it_cannot_give(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10)))
         with self.assertRaisesRegex(ValueError, "symbol 'TOOLONGSYM' must have 1 to 8 characters"):
@@ -190,6 +197,15 @@ class TopLevels(unittest.TestCase):
         self.assertEqual(next(batches)["S1"]["ref"].tolist(), [1])
         with self.assertRaises(itchl3.TruncatedStream):
             next(batches)
+
+    def test_an_error_is_raised_again_by_every_later_batch(self):
+        bad = add(1, 2, b"Z", 100, 1_000_000, 11)  # side Z: DataError
+        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + bad))
+        batches = itchl3.top_levels(path, ["S1"], market="Q")
+        self.assertEqual(next(batches)["S1"]["ref"].tolist(), [1])
+        for _ in range(3):
+            with self.assertRaisesRegex(itchl3.DataError, "Buy/Sell Indicator byte 90"):
+                next(batches)
 
 
 if __name__ == "__main__":
