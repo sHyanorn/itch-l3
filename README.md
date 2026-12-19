@@ -8,11 +8,13 @@ pip install itchl3
 
 ```python
 import itchl3
-day = "20191230.BX_ITCH_50.gz"  # Nasdaq BX's sample day: scripts/fetch.sh development
+day = "20191230.BX_ITCH_50.gz"  # Nasdaq BX's sample day, linked below
 print(itchl3.check(day, market="B")["completeness"])  # the report of `itchl3 check`; "Q" for Nasdaq
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
 print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
 ```
+
+The sample day is [`20191230.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz), 391 MB.
 
 ```cpp
 #include <cstdio>
@@ -28,7 +30,7 @@ The C++ `Book` and the Python `Reader(day, book=True)` also keep the book of eve
 
 ## Results
 
-Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and `itchl3` refuses a held-out file unless built from a clean tree that contains its tag. [docs/RESULTS.md](docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
+Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and version 4, which added no day, was tagged before its two new references' books were compared; `itchl3` refuses a held-out file unless built from a clean tree that contains its tag. [docs/RESULTS.md](docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
 
 | File (criteria version) | Messages | Completeness | R-a: Order Executed messages at the best price | R-b: ten symbols; rows agreeing | R-c: every symbol; rows agreeing |
 |---|---|---|---|---|---|
