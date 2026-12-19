@@ -1,5 +1,9 @@
 #pragma once
 
+#ifdef _MSC_VER
+#include <stdlib.h>  // _byteswap_*
+#endif
+
 #include <bit>
 #include <concepts>
 #include <cstdint>
@@ -30,6 +34,16 @@ inline T load_be(const std::uint8_t* p) noexcept {
 #endif
   if constexpr (sizeof(T) == 1) {
     return v;
+#ifdef _MSC_VER
+  } else if constexpr (sizeof(T) == 2) {
+    return _byteswap_ushort(v);
+  } else if constexpr (sizeof(T) == 4) {
+    return static_cast<T>(_byteswap_ulong(v));
+  } else {
+    static_assert(sizeof(T) == 8);
+    return _byteswap_uint64(v);
+  }
+#else
   } else if constexpr (sizeof(T) == 2) {
     return __builtin_bswap16(v);
   } else if constexpr (sizeof(T) == 4) {
@@ -38,6 +52,7 @@ inline T load_be(const std::uint8_t* p) noexcept {
     static_assert(sizeof(T) == 8);
     return __builtin_bswap64(v);
   }
+#endif
 }
 
 // ITCH timestamps are 6-byte big-endian integers.

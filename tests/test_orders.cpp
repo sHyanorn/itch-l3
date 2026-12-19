@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
+#ifndef _WIN32
 #include <sys/mman.h>
 #include <sys/resource.h>
+#endif
 
 #include <algorithm>
 #include <map>
@@ -159,6 +161,9 @@ TEST(HugeMemory, IsAlignedWholeAndZero) {
   words[n - 1] = 1;  // every byte is writable
 }
 
+// Page faults and residency are read through POSIX; the memory is allocated otherwise on Windows
+// (arena.hpp), where IsAlignedWholeAndZero alone checks it.
+#ifndef _WIN32
 long minor_faults() {
   rusage u{};
   getrusage(RUSAGE_SELF, &u);
@@ -207,6 +212,7 @@ TEST(Arena, TouchesWhatItIsAskedTo) {
   EXPECT_EQ(std::count_if(resident.begin(), resident.begin() + half, in), half);
   EXPECT_EQ(std::count_if(resident.begin() + half, resident.end(), in), 0);
 }
+#endif
 
 TEST(Arena, ReusesBlocksBySizeAndStopsWhenFull) {
   Arena arena(256);
