@@ -10,6 +10,7 @@
 
 #include "itchl3/app.hpp"
 #include "itchl3/bench.hpp"
+#include "itchl3/gzip_reader.hpp"
 #include "synth.hpp"
 
 namespace {
@@ -98,6 +99,22 @@ TEST_F(Bench, InflateReadsEveryByte) {
   EXPECT_GT(r.hz_before, 0u);
   EXPECT_GT(r.hz_after, 0u);
   EXPECT_EQ(r.empty.count(), 1000u);
+}
+
+// inflate times decompression, so a file that is not gzip is refused; decode reads it as plain.
+TEST_F(Bench, InflateRefusesAFileThatIsNotGzip) {
+  const Bytes plain = Stream::session(Stream{}).bytes;
+  TempFile f(plain);
+  const auto options = [](BenchMode mode) {
+    return BenchOptions{mode, LevelKind::kSorted, kSmall, settings()};
+  };
+  try {
+    run_bench(f.path(), options(BenchMode::kInflate));
+    ADD_FAILURE() << "bench --mode inflate read a plain file";
+  } catch (const GzipError& e) {
+    EXPECT_NE(std::string(e.what()).find("is not gzip"), std::string::npos) << e.what();
+  }
+  EXPECT_EQ(run_bench(f.path(), options(BenchMode::kDecode)).stream_bytes, plain.size());
 }
 
 TEST_F(Bench, DecodeCountsEveryTypeAsCheckDoes) {

@@ -306,6 +306,12 @@ void inflate_without_o(GzipReader& gz, std::FILE* f, const std::string& out) {
 
 int inflate(const Args& a) {
   GzipReader gz(a.file);
+  try {
+    gz.expect_gzip();  // its job is to decompress (D040)
+  } catch (const GzipError& e) {
+    std::fprintf(stderr, "itchl3: %s\n", e.what());
+    return 1;
+  }
   File f = open_out(*a.out);
   std::vector<std::uint8_t> buf(std::size_t{1} << 20);
   try {

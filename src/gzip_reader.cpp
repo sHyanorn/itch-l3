@@ -3,7 +3,9 @@
 #include <zlib.h>
 
 #include <algorithm>
+#include <array>
 #include <cerrno>
+#include <cstdio>
 #include <cstring>
 
 namespace itchl3 {
@@ -58,6 +60,18 @@ std::size_t GzipReader::read(std::uint8_t* out, std::size_t cap) {
     pending_error_ = e.what();
   }
   return cap - z.avail_out;
+}
+
+void GzipReader::expect_gzip() const {
+  if (gzip_) return;
+  if (head_ == 0) throw GzipError("the input is empty");
+  std::string first;
+  for (std::size_t i = 0; i < head_; ++i) {
+    std::array<char, 4> hex{};
+    std::snprintf(hex.data(), hex.size(), i == 0 ? "%02x" : " %02x", input_[i]);
+    first += hex.data();
+  }
+  throw GzipError("the input is not gzip: it starts with " + first + ", not 1f 8b");
 }
 
 std::size_t GzipReader::read_plain(std::uint8_t* out, std::size_t cap) {

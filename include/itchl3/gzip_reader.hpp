@@ -36,6 +36,10 @@ class GzipReader {
   // GzipError at the first call.
   std::size_t read(std::uint8_t* out, std::size_t cap);
 
+  // Throws GzipError, before the first read, unless the input is gzip: for an input that has to be
+  // decompressed, such as that of `itchl3 inflate`. The message names the input's first bytes.
+  void expect_gzip() const;
+
   bool gzip() const noexcept { return gzip_; }
   std::uint64_t members() const noexcept { return members_; }  // 0 for a plain file
   std::uint64_t compressed_bytes() const noexcept { return compressed_bytes_; }  // the file's bytes
