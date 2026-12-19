@@ -5,6 +5,7 @@ nanoseconds since midnight. Decoding, the book and the checks are the C++ librar
 """
 
 import json
+from collections.abc import Iterator, Sequence
 from importlib.metadata import version
 from os import PathLike
 
@@ -19,6 +20,7 @@ from ._core import (
     TruncatedStream,
 )
 from ._core import Reader as _Reader
+from ._core import TopLevels as _TopLevels
 from ._core import check as _check
 from ._core import text_columns as _text_columns
 
@@ -32,6 +34,7 @@ __all__ = [
     "Reader",
     "TruncatedStream",
     "check",
+    "top_levels",
 ]
 
 
@@ -82,6 +85,38 @@ def check(path: str | PathLike[str], *, market: str) -> dict:
     """
     _open(path)
     return json.loads(_check(path, market=market))
+
+
+def top_levels(
+    path: str | PathLike[str],
+    symbols: Sequence[str],
+    *,
+    depth: int = 5,
+    market: str,
+    n: int = 1_048_576,
+) -> Iterator[dict[str, dict[str, ndarray]]]:
+    """The rows of `itchl3 dump` for the symbols, as numpy columns, n messages of the file at a time.
+
+    Yields {symbol: {column: array}} for the symbols with rows among each n messages: one row after
+    each Add, Execute, Cancel, Delete or Replace message of the symbol, once the book has applied
+    it. Columns: timestamp, type (S1), ref (for U the new reference), a2_crossed (bool), a1 (0, or
+    the kind of A1 failure 1 to 4), then per side bid_levels or ask_levels, the number of levels
+    present, and the price and shares of levels 1 to depth as arrays of shape (rows, depth); a
+    level past the count is price 0 and shares 0. market is as for check. A depth outside 1 to 16
+    or a symbol of no 1 to 8 characters raises ValueError at once, and a symbol the file never
+    announces raises it at the end of the file. Errors come as Reader.read gives them.
+    """
+    _open(path)
+    rows = _TopLevels(path, symbols, depth=depth, market=market)
+    return _top_batches(rows, n)
+
+
+def _top_batches(rows: _TopLevels, n: int) -> Iterator[dict[str, dict[str, ndarray]]]:
+    while (batch := rows.read(n)) is not None:
+        for columns in batch.values():
+            columns["type"] = columns["type"].view("S1")
+            columns["a2_crossed"] = columns["a2_crossed"].view(bool)
+        yield batch
 
 
 def _open(path: str | PathLike[str]) -> None:
