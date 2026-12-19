@@ -236,12 +236,14 @@ TEST(Check, C2FailsOnADamagedMember) {
 
 // A read error on the compressed input is a C2 failure with a report, as damage is: here the
 // input is a directory, which opens but cannot be read.
+#ifndef _WIN32  // Windows does not open a directory as a file
 TEST(Check, C2FailsOnAReadError) {
   const CheckResult r = run_check(std::filesystem::temp_directory_path().string(), kOptions);
   EXPECT_EQ(r.c2, Status::kNotMet);
   EXPECT_EQ(r.stop_status, 1);
   EXPECT_NE(r.stop_reason.find("read error"), std::string::npos) << r.stop_reason;
 }
+#endif
 
 // The exit status of `itchl3 check` tells a whole day from one that fails completeness, so that a
 // batch job can stop on it: 0 when completeness is met, 4 when the run read the file and C3 fails.

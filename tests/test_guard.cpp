@@ -16,6 +16,14 @@
 #include "itchl3/guard.hpp"
 #include "synth.hpp"
 
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+// windows.h first: winioctl.h needs its types.
+#include <winioctl.h>
+#endif
+
 // A FIFO at path; Windows has none, and a test that needs one is skipped there.
 #ifdef _WIN32
 #define MAKE_FIFO(path) GTEST_SKIP() << "Windows has no FIFO"
@@ -76,6 +84,21 @@ std::string read_text(const std::string& path) {
 Bytes read_bytes(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   return Bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+}
+
+// Extends the file to size without taking disk space: the new bytes are a hole, which Windows
+// leaves only in a file marked sparse.
+void resize_sparse(const std::string& path, std::uintmax_t size) {
+#ifdef _WIN32
+  const HANDLE h = CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, OPEN_EXISTING,
+                               FILE_ATTRIBUTE_NORMAL, nullptr);
+  DWORD bytes = 0;
+  const bool sparse = h != INVALID_HANDLE_VALUE &&
+                      DeviceIoControl(h, FSCTL_SET_SPARSE, nullptr, 0, nullptr, 0, &bytes, nullptr);
+  if (h != INVALID_HANDLE_VALUE) CloseHandle(h);
+  if (!sparse) throw std::runtime_error("cannot mark " + path + " sparse");
+#endif
+  std::filesystem::resize_file(path, size);
 }
 
 // A directory in the temporary directory, removed with everything in it when the object goes.
@@ -220,9 +243,9 @@ TEST(EvaluationV4, NamesTheTwoDays) {
 TEST(EvaluationV4, EitherDayIsRefusedBeforeTheTagProtocolV4) {
   const TempDir dir;
   const std::string final_sized = dir.file("a.gz", {});
-  std::filesystem::resize_file(final_sized, kFinalFile.size);
+  resize_sparse(final_sized, kFinalFile.size);
   const std::string v3_sized = dir.file("b.gz", {});
-  std::filesystem::resize_file(v3_sized, 4'735'308'661u);
+  resize_sparse(v3_sized, 4'735'308'661u);
   const std::string other = dir.file("20191230.BX_ITCH_50.gz", {1, 2, 3});
   for (const std::string& day : {final_sized, v3_sized, dir.file("12302019.NASDAQ_ITCH50.gz", {}),
                                  dir.file("S112825-v50.txt.gz", {})}) {
@@ -240,7 +263,7 @@ TEST(DecompressedDays, ACopyIsRefusedAsItsGzipFileIs) {
   const TempDir dir;
   const auto sized = [&](const std::string& name, std::uintmax_t size) {
     const std::string p = dir.file(name, {});
-    std::filesystem::resize_file(p, size);
+    resize_sparse(p, size);
     return p;
   };
   const FileFingerprint no_final{1, std::nullopt};
@@ -315,7 +338,7 @@ TEST(Guard, APipeIsReadOnlyByABuildThatMayReadEveryGuardedDay) {
 TEST(Guard, ARefusalSaysHowToGetABuildThatMayReadTheFile) {
   const TempDir dir;
   const std::string final_copy = dir.file("a.itch", {});
-  std::filesystem::resize_file(final_copy, 8'251'407'909u);
+  resize_sparse(final_copy, 8'251'407'909u);
   const std::string pipe = dir.path() + "/b.itch";
   MAKE_FIFO(pipe);
   const std::vector<std::function<void()>> refused{
@@ -351,7 +374,7 @@ TEST(HeldOutV3, NamesTheFileOf20251128) {
 TEST(HeldOutV3, AFileOfItsSizeIsRefusedBeforeTheTagProtocolV3) {
   const TempDir dir;
   const std::string sized = dir.file("other-name.gz", {});
-  std::filesystem::resize_file(sized, 4'735'308'661u);
+  resize_sparse(sized, 4'735'308'661u);
   const FileFingerprint no_final{1, std::nullopt};
   EXPECT_THROW(enforce_guard(sized, no_final, kV2), GuardRefusal);
   EXPECT_THROW(enforce_guard(sized, no_final, kV3Dirty), GuardRefusal);
@@ -513,10 +536,12 @@ TEST(Guard, ADayReadOfRecordIsReadOffTheRecordByAnyOtherBuild) {
                   ctx),
           0);
       EXPECT_EQ(read_text(dir.path() + "/rows/dump.json").rfind("{\"of_record\":false,", 0), 0u);
+#ifndef _WIN32  // where the bench exits with status 3 (src/windows.cpp)
       ASSERT_EQ(
           run_app({"bench", file, "--mode", "decode", "--out", dir.path() + "/bench.json"}, ctx),
           0);
       EXPECT_EQ(read_text(dir.path() + "/bench.json").rfind("{\"of_record\":false,", 0), 0u);
+#endif
     }
   }
   EXPECT_FALSE(std::filesystem::exists(dir.path() + "/final"));
@@ -636,9 +661,7 @@ TEST(Inflate, WritesTheDecompressedStream) {
   const std::string out = f.path() + ".raw";
   const AppContext ctx{kUntagged, {1, std::nullopt}, out + ".log", kSmall};
   ASSERT_EQ(run_app({"inflate", f.path(), "--out", out}, ctx), 0);
-  std::ifstream in(out, std::ios::binary);
-  const Bytes got((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-  EXPECT_EQ(got, plain);
+  EXPECT_EQ(read_bytes(out), plain);
   std::filesystem::remove(out);
 }
 
