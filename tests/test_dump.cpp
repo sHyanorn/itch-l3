@@ -25,13 +25,13 @@ struct Dumped {
   std::vector<std::string> rows;  // S1's file, header first
 };
 
-Dumped dump_s1(const Stream& body, std::uint16_t locates = 2) {
+Dumped dump_s1(const Stream& body, std::uint16_t locates = 2, std::size_t depth = 2) {
   TempFile f(gzip(Stream::session(body, locates).bytes));
   const std::string dir = f.path() + ".d";
   DumpOptions o{
       CheckOptions{StudyConfig{1 << 16, 1 << 17, 16 << 20, 256, 'Q', true}, LevelKind::kSorted},
       {"S1"},
-      2,
+      depth,
       dir};
   Dumped d{run_dump(f.path(), o), {}};
   d.rows = read_lines(dir + "/S1.csv");
@@ -106,6 +106,24 @@ TEST(Dump, MarksTheA1KindOfEachRow) {
   }
   const std::vector<std::string> want = {"10:0", "12:1", "13:2", "14:3", "15:4", "17:0", "18:0"};
   EXPECT_EQ(kinds, want);
+}
+
+TEST(Dump, WritesExactlyDepthLevelsOfEachSideWhenTheBookHasMore) {
+  Stream b;
+  for (std::uint32_t k = 1; k <= 17; ++k) {
+    b.add(1, 2 * k, 'B', k, 1'000'000 - 100 * k, 10);
+    b.add(1, 2 * k + 1, 'S', k, 1'000'000 + 100 * k, 10);
+  }
+  for (const std::size_t depth : {std::size_t{1}, std::size_t{5}, kMaxDepth}) {
+    std::string want = "10,A,35,0,0";
+    for (std::size_t k = 1; k <= depth; ++k) {
+      want += "," + std::to_string(1'000'000 - 100 * k) + "," + std::to_string(k) + "," +
+              std::to_string(1'000'000 + 100 * k) + "," + std::to_string(k);
+    }
+    const Dumped d = dump_s1(b, 1, depth);
+    ASSERT_TRUE(d.result.completed());
+    EXPECT_EQ(d.rows.back(), want) << "depth " << depth;
+  }
 }
 
 TEST(Dump, StopsWritingALocateAnnouncedAgainForAnotherSymbol) {

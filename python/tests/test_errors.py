@@ -82,6 +82,17 @@ class Errors(unittest.TestCase):
                     reader.read()
                 self.assertIn("frame at offset 4662014 with 10 bytes", str(caught.exception))
 
+    def test_a_batch_of_one_message_before_an_error_is_returned(self):
+        reader = itchl3.Reader(self.file(EVENT + EVENT[:10]))
+        self.assertEqual(reader.read()["S"]["index"].tolist(), [0])
+        with self.assertRaises(itchl3.TruncatedStream):
+            reader.read()
+        reader = itchl3.Reader(self.file(EVENT * 3 + EVENT[:10]))
+        self.assertEqual(reader.read(2)["S"]["index"].tolist(), [0, 1])
+        self.assertEqual(reader.read(2)["S"]["index"].tolist(), [2])
+        with self.assertRaises(itchl3.TruncatedStream):
+            reader.read(2)
+
     def test_advance_raises_at_once(self):
         path = self.file(EVENT * 333_001 + EVENT[:10])
         reader = itchl3.Reader(path)
