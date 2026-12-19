@@ -326,6 +326,16 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
   }
 }
 
+// A book makes two level structures for each of 65,536 locates before any order arrives.
+TYPED_TEST(LevelsTest, TakeNothingFromTheArenaUntilTheFirstInsert) {
+  using Levels = typename TypeParam::Levels;
+  Arena arena(1 << 16);
+  Levels levels = make<Levels>(arena);
+  EXPECT_EQ(arena.used(), 0u);
+  levels.insert(10'000);
+  EXPECT_GT(arena.used(), 0u);
+}
+
 TYPED_TEST(LevelsTest, ForEachStopsWhenAsked) {
   using Levels = typename TypeParam::Levels;
   Arena arena(1 << 16);

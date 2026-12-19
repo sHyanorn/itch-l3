@@ -16,6 +16,7 @@
 #include <cstring>
 #include <functional>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -47,38 +48,47 @@ struct LevelsConfig {
   std::uint32_t window = 256;  // ArrayLevels: the width of the window in ticks
 };
 
+// The map is made by the first insert and destroyed by clear: MSVC's std::map takes a node from
+// the arena when it is made, and a book holds two level structures for each of 65,536 locates and
+// resets the arena after clearing them.
 template <class Side>
 class MapLevels {
  public:
-  explicit MapLevels(Arena& arena, const LevelsConfig& = {}) : map_(Better{}, Alloc(arena)) {}
+  explicit MapLevels(Arena& arena, const LevelsConfig& = {}) noexcept : arena_(&arena) {}
 
   Level* find(std::uint32_t price) noexcept {
-    const auto it = map_.find(price);
-    return it == map_.end() ? nullptr : &it->second;
+    if (!map_) return nullptr;
+    const auto it = map_->find(price);
+    return it == map_->end() ? nullptr : &it->second;
   }
   Level& insert(std::uint32_t price) {
-    return map_.emplace(price, empty_level(price)).first->second;
+    if (!map_) map_.emplace(Better{}, Alloc(*arena_));
+    return map_->emplace(price, empty_level(price)).first->second;
   }
   void erase(const Level& level) {
     const std::uint32_t price = level.price;  // a copy: erase frees the node that holds the key
-    map_.erase(price);
+    map_->erase(price);
   }
-  const Level* best() const noexcept { return map_.empty() ? nullptr : &map_.begin()->second; }
+  const Level* best() const noexcept {
+    return !map_ || map_->empty() ? nullptr : &map_->begin()->second;
+  }
   template <class F>
   void for_each(F&& f) const {
-    for (const auto& [price, level] : map_) {
+    if (!map_) return;
+    for (const auto& [price, level] : *map_) {
       if (!f(level)) return;
     }
   }
-  std::size_t size() const noexcept { return map_.size(); }
-  void clear() noexcept { map_.clear(); }
+  std::size_t size() const noexcept { return map_ ? map_->size() : 0; }
+  void clear() noexcept { map_.reset(); }
 
  private:
   struct Better {
     bool operator()(std::uint32_t a, std::uint32_t b) const noexcept { return Side::better(a, b); }
   };
   using Alloc = ArenaAllocator<std::pair<const std::uint32_t, Level>>;
-  std::map<std::uint32_t, Level, Better, Alloc> map_;
+  Arena* arena_;
+  std::optional<std::map<std::uint32_t, Level, Better, Alloc>> map_;
 };
 
 template <class Side>
