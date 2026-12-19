@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
+## [Unreleased]
+
+### Changed
+
+- README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
+
 ## [2.1.0] - DATE
 
 Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.1.0 adds after it the builds on macOS and Linux aarch64, the Python package and the version number. On Linux x86-64 the object files of every target are those of fba89c5, whose sources are those of 1e83b24, `build_info` aside (D033); the version number changes no compile or link command.
