@@ -58,7 +58,27 @@ struct Args {
   std::optional<BenchMode> mode;
   std::optional<std::uint32_t> peak;
   std::optional<std::size_t> arena_touch_mib;
+  bool off_record = false;  // a guarded day read by a build that may not read it of record (D045)
 };
+
+// The report of a run off the record, which says so first.
+std::string marked(const Args& a, const std::string& report) {
+  return a.off_record ? "{\"of_record\":false," + report.substr(1) : report;
+}
+
+// The name of the guarded day that path is, or "" if it is none.
+std::string guarded_day(const std::string& path, const AppContext& ctx) {
+  if (matches_fingerprint(path, ctx.final_file) ||
+      is_decompressed_copy(path, "12302019.NASDAQ_ITCH50.gz")) {
+    return "12302019.NASDAQ_ITCH50.gz";
+  }
+  for (const auto* files : {&ctx.held_out_v3, &ctx.held_out}) {
+    for (const HeldOutFile& f : *files) {
+      if (is_held_out(path, {f})) return f.name;
+    }
+  }
+  return "";
+}
 
 // Peaks up to 2^30, so that the pool and the index, twice its size, fit 32 bits.
 constexpr std::uint32_t kMaxPeak = std::uint32_t{1} << 30;
@@ -236,7 +256,7 @@ int check(const Args& a, const AppContext& ctx) {
   options.study.market = *market_of(a);  // run_app checked that there is one
   if (a.index_pages) options.study.index_pages = *a.index_pages;
   const CheckResult r = run_check(a.file, options);
-  const std::string report = check_report(r, a.file) + "\n";
+  const std::string report = marked(a, check_report(r, a.file)) + "\n";
   if (a.out) {
     File f = open_out(*a.out);
     write_all(f.get(), report.data(), report.size(), *a.out);
@@ -266,7 +286,7 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
   const std::string report_path = (std::filesystem::path(*a.out) / "dump.json").string();
   outputs.push_back(report_path);
   const DumpResult r = run_dump(a.file, options);
-  const std::string report = dump_report(r, a.file) + "\n";
+  const std::string report = marked(a, dump_report(r, a.file)) + "\n";
   File f = open_out(report_path);
   write_all(f.get(), report.data(), report.size(), report_path);
   if (std::fclose(f.release()) != 0) throw std::runtime_error("cannot write " + report_path);
@@ -350,7 +370,7 @@ int bench(const Args& a, const AppContext& ctx) {
     std::fprintf(stderr, "itchl3: %s\n", s.reason.c_str());
     return s.status;
   }
-  const std::string report = bench_report(r, a.file) + "\n";
+  const std::string report = marked(a, bench_report(r, a.file)) + "\n";
   File f = open_out(*a.out);
   write_all(f.get(), report.data(), report.size(), *a.out);
   if (std::fclose(f.release()) != 0) throw std::runtime_error("cannot write " + *a.out);
@@ -372,7 +392,7 @@ AppContext default_context() {
 }
 
 int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
-  const auto a = parse(args);
+  auto a = parse(args);
   if (!a) {
     std::fputs(kUsage, stderr);
     return 2;
@@ -382,12 +402,21 @@ int run_app(const std::vector<std::string>& args, const AppContext& ctx) {
     return 2;
   }
   try {
-    const bool final_file =
-        enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out, ctx.held_out_v3);
-    // A held-out file gets here only from a clean build that contains its tag, protocol-v2 or
+    bool final_file = false;
+    try {
+      final_file = enforce_guard(a->file, ctx.final_file, ctx.build, ctx.held_out, ctx.held_out_v3);
+    } catch (const GuardRefusal&) {
+      const std::string day = guarded_day(a->file, ctx);
+      if (std::find(ctx.read_of_record.begin(), ctx.read_of_record.end(), day) ==
+          ctx.read_of_record.end()) {
+        throw;
+      }
+      a->off_record = true;
+    }
+    // A held-out file is logged only from a clean build that contains its tag, protocol-v2 or
     // protocol-v3.
-    const bool held_out_v3 = is_held_out(a->file, ctx.held_out_v3);
-    const bool held_out = held_out_v3 || is_held_out(a->file, ctx.held_out);
+    const bool held_out_v3 = !a->off_record && is_held_out(a->file, ctx.held_out_v3);
+    const bool held_out = held_out_v3 || (!a->off_record && is_held_out(a->file, ctx.held_out));
     if ((final_file || held_out) && !a->out) {
       // The run log records the SHA-256 of every output, so the report must go to a file.
       std::fputs("itchl3: on the final file or a held-out file, check needs --out PATH\n", stderr);

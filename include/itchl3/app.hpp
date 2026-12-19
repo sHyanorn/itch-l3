@@ -21,6 +21,7 @@ struct AppContext {
   std::string held_out_run_log{};  // bench-results/held-out/runs.jsonl of the source tree
   std::vector<HeldOutFile> held_out_v3 = kHeldOutV3Files;
   std::string held_out_v3_run_log{};  // bench-results/held-out-v3/runs.jsonl of the source tree
+  std::vector<std::string> read_of_record = kReadOfRecord;  // by the gzip file's name
 };
 
 AppContext default_context();

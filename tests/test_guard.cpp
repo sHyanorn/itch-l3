@@ -58,6 +58,13 @@ std::vector<std::string> lines(const std::string& path) {
   return out;
 }
 
+std::string read_text(const std::string& path) {
+  std::ifstream f(path);
+  std::stringstream s;
+  s << f.rdbuf();
+  return s.str();
+}
+
 Bytes read_bytes(const std::string& path) {
   std::ifstream in(path, std::ios::binary);
   return Bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
@@ -136,7 +143,8 @@ TEST(Guard, CommandsRefuseBeforeWritingAnything) {
   TempFile f(big_session());
   const std::string dir = f.path() + ".d";
   std::filesystem::create_directories(dir);
-  const AppContext ctx{kUntagged, fingerprint_of(f.path()), dir + "/runs.jsonl", kSmall};
+  AppContext ctx{kUntagged, fingerprint_of(f.path()), dir + "/runs.jsonl", kSmall};
+  ctx.read_of_record = {};  // as for a day not yet read of record
   EXPECT_EQ(run_app({"inflate", f.path(), "--out", dir + "/raw"}, ctx), 3);
   EXPECT_EQ(run_app({"check", f.path(), "--out", dir + "/check.json", "--market", "Q"}, ctx), 3);
   EXPECT_EQ(
@@ -233,7 +241,8 @@ TEST(DecompressedDays, ACopyIsRefusedAsItsGzipFileIs) {
   EXPECT_THROW(enforce_guard(final_copy, kFinalFile, kUntagged), GuardRefusal);
   EXPECT_THROW(enforce_guard(final_copy, kFinalFile, kDirty), GuardRefusal);
   EXPECT_TRUE(enforce_guard(final_copy, kFinalFile, kTagged));
-  const AppContext ctx{kUntagged, kFinalFile, dir.path() + "/runs.jsonl", kSmall};
+  AppContext ctx{kUntagged, kFinalFile, dir.path() + "/runs.jsonl", kSmall};
+  ctx.read_of_record = {};  // as for a day not yet read of record
   EXPECT_EQ(
       run_app({"check", final_copy, "--out", dir.path() + "/check.json", "--market", "Q"}, ctx), 3);
   EXPECT_FALSE(std::filesystem::exists(dir.path() + "/check.json"));
@@ -340,7 +349,8 @@ TEST(HeldOutV3, AFileOfItsSizeIsRefusedBeforeTheTagProtocolV3) {
   EXPECT_THROW(enforce_guard(sized, no_final, kV3Dirty), GuardRefusal);
   EXPECT_FALSE(enforce_guard(sized, no_final, kV3));
 
-  const AppContext ctx{kV2, no_final, dir.path() + "/runs.jsonl", kSmall};
+  AppContext ctx{kV2, no_final, dir.path() + "/runs.jsonl", kSmall};
+  ctx.read_of_record = {};  // as for a day not yet read of record
   EXPECT_EQ(run_app({"inflate", sized, "--out", dir.path() + "/raw"}, ctx), 3);
   EXPECT_EQ(run_app({"check", sized, "--out", dir.path() + "/check.json", "--market", "Q"}, ctx),
             3);
@@ -363,6 +373,7 @@ TEST(HeldOutV3, AFileOfItsNameIsRefusedThenLoggedInItsOwnRunLog) {
   AppContext ctx{kV2, no_final, dir.path() + "/final/runs.jsonl", kSmall};
   ctx.held_out_run_log = dir.path() + "/held-out/runs.jsonl";
   ctx.held_out_v3_run_log = dir.path() + "/held-out-v3/runs.jsonl";
+  ctx.read_of_record = {};  // as for a day not yet read of record
   EXPECT_EQ(run_app({"check", named, "--out", dir.path() + "/check.json"}, ctx), 3);
   EXPECT_FALSE(std::filesystem::exists(dir.path() + "/check.json"));
   ctx.build = kV3;
@@ -459,6 +470,57 @@ TEST(RunLog, OtherFilesAreNotLogged) {
   ASSERT_EQ(run_app({"check", other.path(), "--out", dir + ".json", "--market", "Q"}, ctx), 0);
   EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
   std::filesystem::remove(dir + ".json");
+}
+
+// Every guarded day has been read of record, so a build that may not read one of record reads it
+// all the same: its report says "of_record": false, it needs no --out and no run log holds it
+// (D045). A clean build with the day's tag still records the run.
+TEST(Guard, ADayReadOfRecordIsReadOffTheRecordByAnyOtherBuild) {
+  const TempDir dir;
+  const Bytes day = gzip(Stream::session(Stream{}).bytes);
+  const std::string bx = dir.file("20200130.BX_ITCH_50.gz", day);
+  const std::string v3 = dir.file("S112825-v50.txt.gz", day);
+  Stream one;
+  one.add(1, 1, 'B', 100, 1'000'000);
+  const std::string final_copy = dir.file("final.gz", gzip(Stream::session(one).bytes));
+  AppContext ctx{kUntagged, fingerprint_of(final_copy), dir.path() + "/final/runs.jsonl", kSmall};
+  ctx.bench.calibration_ns = 1'000'000;
+  ctx.bench.empty_regions = 1000;
+  ctx.held_out_run_log = dir.path() + "/held-out/runs.jsonl";
+  ctx.held_out_v3_run_log = dir.path() + "/held-out-v3/runs.jsonl";
+  for (const BuildInfo& build : {kUntagged, kV4Dirty}) {
+    ctx.build = build;
+    for (const std::string& file : {bx, v3, final_copy}) {
+      const std::string out = dir.path() + "/check.json";
+      ASSERT_EQ(run_app({"check", file, "--market", "Q", "--out", out}, ctx), 0) << file;
+      EXPECT_EQ(read_text(out).rfind("{\"of_record\":false,\"file\":", 0), 0u) << file;
+      EXPECT_EQ(run_app({"check", file, "--market", "Q"}, ctx), 0) << file;
+      ASSERT_EQ(
+          run_app({"dump", file, "--symbols", "S1", "--out", dir.path() + "/rows", "--market", "Q"},
+                  ctx),
+          0);
+      EXPECT_EQ(read_text(dir.path() + "/rows/dump.json").rfind("{\"of_record\":false,", 0), 0u);
+      ASSERT_EQ(
+          run_app({"bench", file, "--mode", "decode", "--out", dir.path() + "/bench.json"}, ctx),
+          0);
+      EXPECT_EQ(read_text(dir.path() + "/bench.json").rfind("{\"of_record\":false,", 0), 0u);
+    }
+  }
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/final"));
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/held-out"));
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/held-out-v3"));
+
+  ctx.build = kV4;
+  ASSERT_EQ(run_app({"check", bx, "--out", dir.path() + "/check.json"}, ctx), 0);
+  EXPECT_EQ(read_text(dir.path() + "/check.json").find("of_record"), std::string::npos);
+  EXPECT_EQ(lines(ctx.held_out_run_log).size(), 2u);
+  // A day not yet read of record is refused as before.
+  ctx.build = kUntagged;
+  ctx.read_of_record = {};
+  for (const std::string& file : {bx, v3, final_copy}) {
+    EXPECT_EQ(run_app({"check", file, "--market", "Q", "--out", dir.path() + "/c.json"}, ctx), 3);
+  }
+  EXPECT_FALSE(std::filesystem::exists(dir.path() + "/c.json"));
 }
 
 TEST(Inflate, WritesTheDecompressedStream) {
