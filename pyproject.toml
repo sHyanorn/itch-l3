@@ -7,7 +7,10 @@ name = "itchl3"
 dynamic = ["version"]
 description = "Nasdaq TotalView-ITCH 5.0 messages as numpy columns, and the order book of every symbol"
 readme = "README.md"
-license = "MIT"
+# This repository's code and robin-map (MIT), nanobind (BSD-3-Clause) and zlib-ng (Zlib), which the
+# module compiles in; python/licenses/ holds their licences at the commits pinned.
+license = "MIT AND BSD-3-Clause AND Zlib"
+license-files = ["LICENSE", "python/licenses/*/*"]
 requires-python = ">=3.12"
 dependencies = ["numpy>=2.0"]
 

@@ -166,12 +166,12 @@ jobs:
           unzip -q dist/*.whl -d "$RUNNER_TEMP/wheel"
           nm -gD --defined-only "$RUNNER_TEMP/wheel/itchl3/_core.abi3.so" | awk '{ print $3 }' > exported.txt
           echo PyInit__core | diff - exported.txt
-      - name: exactly the package, its stub, its metadata and the three licences
+      - name: exactly the package, its stub, its metadata and the four licences
         run: |
           unzip -Z1 dist/*.whl | sort > in-wheel.txt
           info=itchl3-$(sed -n 's/^project(itchl3 VERSION \([0-9.]*\) .*/\1/p' CMakeLists.txt).dist-info
           printf '%s\n' itchl3/__init__.py itchl3/_core.abi3.so itchl3/_core.pyi itchl3/py.typed \
-            "$info"/{METADATA,WHEEL,RECORD} "$info"/licenses/{LICENSE,nanobind/LICENSE,robin-map/LICENSE} |
+            "$info"/{METADATA,WHEEL,RECORD} "$info"/licenses/{LICENSE,python/licenses/{nanobind/LICENSE,robin-map/LICENSE,zlib-ng/LICENSE.md}} |
             sort > expected.txt
           diff expected.txt in-wheel.txt
       - name: T1 to T6 with numpy 2.0.2
