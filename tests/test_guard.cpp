@@ -1,12 +1,14 @@
 // The guard and the run log (PROTOCOL.md 1.4, 1.5), with the final file's fingerprint replaced by
 // that of a synthetic file (SPEC.md section 11).
 #include <gtest/gtest.h>
+#include <sys/stat.h>
 
 #include <array>
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
+#include <thread>
 
 #include "itchl3/app.hpp"
 #include "itchl3/guard.hpp"
@@ -252,6 +254,43 @@ TEST(DecompressedDays, ACopyIsRefusedAsItsGzipFileIs) {
     EXPECT_THROW(enforce_v4_guard(v4_copy, kV3), GuardRefusal) << v4_copy;
     EXPECT_TRUE(enforce_v4_guard(v4_copy, kV4)) << v4_copy;
   }
+}
+
+// A pipe cannot be measured or hashed without consuming it, so only a build that may read every
+// guarded day reads one; any other build refuses it, without opening it, and asks for the file.
+TEST(Guard, APipeIsReadOnlyByABuildThatMayReadEveryGuardedDay) {
+  const TempDir dir;
+  const std::string pipe = dir.path() + "/day.itch";
+  ASSERT_EQ(mkfifo(pipe.c_str(), 0600), 0);
+  const FileFingerprint no_final{1, std::nullopt};
+  for (const BuildInfo& build : {kUntagged, kTagged, kV2, kV3, kV4Dirty}) {
+    try {
+      enforce_guard(pipe, kFinalFile, build);
+      ADD_FAILURE() << "a build without every tag or from a dirty tree read a pipe";
+    } catch (const GuardRefusal& e) {
+      const std::string what = e.what();
+      EXPECT_NE(what.find("a pipe cannot be checked against the guarded days"), std::string::npos)
+          << what;
+      EXPECT_NE(what.find("pass the file itself"), std::string::npos) << what;
+    }
+  }
+  EXPECT_FALSE(enforce_guard(pipe, kFinalFile, kV4));
+  EXPECT_FALSE(enforce_v4_guard(pipe, kV4));
+
+  const Bytes gz = gzip(Stream::session(Stream{}).bytes);
+  AppContext ctx{kV3, no_final, dir.path() + "/runs.jsonl", kSmall};
+  const std::string out = dir.path() + "/check.json";
+  EXPECT_EQ(run_app({"check", pipe, "--out", out, "--market", "Q"}, ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(out));
+  ctx.build = kV4;
+  std::thread writer([&] {
+    std::ofstream f(pipe, std::ios::binary);
+    f.write(reinterpret_cast<const char*>(gz.data()), static_cast<std::streamsize>(gz.size()));
+  });
+  EXPECT_EQ(run_app({"check", pipe, "--out", out, "--market", "Q"}, ctx), 0);
+  writer.join();
+  EXPECT_NE(read_bytes(out).size(), 0u);
+  EXPECT_FALSE(std::filesystem::exists(ctx.run_log));
 }
 
 TEST(HeldOutV3, NamesTheFileOf20251128) {

@@ -92,7 +92,9 @@ class GuardRefusal : public std::runtime_error {
 // any of the file is decompressed or decoded, if it is and the build lacks the tag protocol-freeze
 // or came from a dirty tree, or if it is a held-out file of v2 and the build lacks the tag
 // protocol-v2 or came from a dirty tree, or if it is a held-out file of v3 and the build lacks the
-// tag protocol-v3 or came from a dirty tree.
+// tag protocol-v3 or came from a dirty tree. A path that is not a regular file, such as a pipe,
+// cannot be checked without being read: it returns false for a clean build that contains every
+// protocol tag, freeze and v2 to v4, and throws GuardRefusal for any other build (D041).
 bool enforce_guard(const std::string& path, const FileFingerprint& final_file,
                    const BuildInfo& build, const std::vector<HeldOutFile>& held_out = kHeldOutFiles,
                    const std::vector<HeldOutFile>& held_out_v3 = kHeldOutV3Files);
