@@ -2,10 +2,11 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
-## [Unreleased]
+## [2.2.0] - Unreleased
 
 ### Added
 
+- `RefusalCounts` in `book.hpp`: a listener that counts the messages a `Book` leaves unapplied, by reason, under the names of `a1_failures` in the report of `check`; the Python `Reader` uses it for `refused`, and README.md's C++ book example prints its counts. This adds to the public C++ API, so the release is 2.2.0 (this release; D044)
 - `examples/sample.itch.gz`, a synthetic day of 2,018 messages that README.md's Python and C++ examples read, so they run without a download; a test runs the Python examples and CI builds and runs the C++ ones against the installed package (this release; D043)
 - `top_levels` in the Python package: the rows of `itchl3 dump` for chosen symbols, each book's top levels after each of its order messages with the flags `a2_crossed` and `a1`, as numpy columns a batch of messages at a time; over the whole BX development day 146,960 rows per second for ten symbols and 766,315 for all of them, where a stepped `Reader` gives 6,528 on the day's first 1,048,576 messages, all with a 1-minute load average of 30 to 35 (`bench-results/python/top_levels.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042)
 - Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)

@@ -83,7 +83,8 @@ The book alone, fed frame by frame:
 #include "itchl3/gzip_reader.hpp"
 
 int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the end of the day
-  auto book = std::make_unique<itchl3::Book<itchl3::SortedLevels>>(itchl3::BookConfig{});
+  using Book = itchl3::Book<itchl3::SortedLevels, itchl3::RefusalCounts>;  // counts what it refused
+  auto book = std::make_unique<Book>(itchl3::BookConfig{});
   itchl3::GzipReader gz(argv[1]);
   itchl3::FrameReader<itchl3::GzipReader> frames(gz);
   while (frames.next_block([&](std::uint64_t offset, itchl3::Payload p) {
@@ -93,6 +94,11 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
   const auto locate = static_cast<std::uint16_t>(std::atoi(argv[2]));
   if (const auto bid = book->best(locate, 'B')) {  // price, shares, orders
     std::printf("%u x %llu\n", bid->price, static_cast<unsigned long long>(bid->shares));
+  }
+  const auto& refused = book->listener().counts;  // nonzero where the file has gaps
+  for (std::size_t k = 0; k < refused.size(); ++k) {
+    std::printf("%s %llu\n", itchl3::RefusalCounts::kNames[k],
+                static_cast<unsigned long long>(refused[k]));
   }
 }
 ```

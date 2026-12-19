@@ -109,8 +109,6 @@ void write_book(Json& j, const CheckResult& r) {
   const BookResult& b = r.book;
   const Completeness& c = r.completeness;
   j.begin_object("r_a").value("levels", to_string(b.levels)).value("index", to_string(b.index));
-  static constexpr const char* kKinds[] = {"unknown_reference", "other_locate", "too_many_shares",
-                                           "reference_already_live"};
   std::uint64_t a1_total = 0;
   j.begin_object("a1_failures");
   for (std::size_t t = 0; t < kMessageTypes.size(); ++t) {
@@ -118,7 +116,7 @@ void write_book(Json& j, const CheckResult& r) {
     if (std::accumulate(kinds.begin(), kinds.end(), std::uint64_t{0}) == 0) continue;
     j.begin_object(type_name(kMessageTypes[t]));
     for (std::size_t k = 0; k < kinds.size(); ++k) {
-      if (kinds[k] > 0) j.value(kKinds[k], kinds[k]);
+      if (kinds[k] > 0) j.value(RefusalCounts::kNames[k], kinds[k]);
       a1_total += kinds[k];
     }
     j.end_object();

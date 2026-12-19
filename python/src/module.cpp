@@ -309,17 +309,6 @@ void check_signals() {
 
 using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
 
-// The messages the book left unapplied, by reason, named as in the report of check.
-struct RefusalCounts : NoListener {
-  static constexpr std::array<const char*, kAccepted> kNames = {
-      "unknown_reference", "other_locate", "too_many_shares", "reference_already_live"};
-  std::array<std::uint64_t, kAccepted> counts{};
-
-  template <class B>
-  void refused(const B&, char, Refusal why) noexcept {
-    ++counts[why];
-  }
-};
 using ReaderBook = Book<SortedLevels, RefusalCounts>;
 
 char side_of(const std::string& side) {

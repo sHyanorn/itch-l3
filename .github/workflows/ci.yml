@@ -88,7 +88,8 @@ jobs:
         run: |
           report=$(build/installed/readme_1 examples/sample.itch.gz)
           [[ $report == *'"completeness":"met"'* ]]
-          test "$(build/installed/readme_2 examples/sample.itch.gz 1)" = "99900 x 215"
+          printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
+            'reference_already_live 0' | diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
 
   # The package job's steps on the other platforms of the wheels: Linux aarch64 with GCC, macOS
   # arm64 and x86-64 with Apple clang. Warnings fail the library build only with GCC.
@@ -136,7 +137,8 @@ jobs:
         run: |
           report=$(build/installed/readme_1 examples/sample.itch.gz)
           [[ $report == *'"completeness":"met"'* ]]
-          test "$(build/installed/readme_2 examples/sample.itch.gz 1)" = "99900 x 215"
+          printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
+            'reference_already_live 0' | diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
 
   # The four wheels of the Python package, each tested under CPython 3.12 to 3.15, and its sdist.
   wheels:

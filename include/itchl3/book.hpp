@@ -4,6 +4,7 @@
 // constructor (D012). A listener, a template parameter called inline, sees every change; the
 // default listener does nothing, so a program that needs no events pays for none.
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -108,6 +109,20 @@ struct NoListener {
   // The last order of the level at this price left it, and the level is gone.
   template <class B>
   void level_removed(const B&, std::uint16_t, char, std::uint32_t) noexcept {}
+};
+
+// A listener that counts the messages the book left unapplied, by reason: counts[kUnknownRef] and
+// so on, named in kNames as in `a1_failures` of the report of check. A book built from a file with
+// gaps shows them here; `Book<SortedLevels, RefusalCounts>`, then `book.listener().counts`.
+struct RefusalCounts : NoListener {
+  static constexpr std::array<const char*, kAccepted> kNames = {
+      "unknown_reference", "other_locate", "too_many_shares", "reference_already_live"};
+  std::array<std::uint64_t, kAccepted> counts{};
+
+  template <class B>
+  void refused(const B&, char, Refusal why) noexcept {
+    ++counts[why];
+  }
 };
 
 // The order index: OrderIndex, open addressing, or PagedOrderIndex, direct and paged (D026).
