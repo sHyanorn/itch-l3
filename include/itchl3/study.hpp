@@ -200,10 +200,11 @@ struct StudyConfig {
 
   std::uint64_t max_ref = BookConfig{}.max_ref;  // PagedOrderIndex only
   std::uint32_t index_pages = BookConfig{}.index_pages;
+  bool prefault = BookConfig{}.prefault;
 
   BookConfig book() const noexcept {
     return {orders,  index_slots, arena_bytes, LevelsConfig{window}, arena_touch_bytes,
-            max_ref, index_pages};
+            max_ref, index_pages, prefault};
   }
 };
 

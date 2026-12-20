@@ -43,6 +43,10 @@ struct BookConfig {
   // a live order at once (D026: 1 GiB, about twice the peak of the main file of 2019-12-30).
   std::uint64_t max_ref = std::uint64_t{1} << 32;
   std::uint32_t index_pages = 524'288;
+  // Pool and index written whole in the constructor and huge pages asked for, so that no message
+  // takes a page fault there (the benchmarks); false takes each page at its first use, so memory
+  // follows the file (Python and `itchl3 check`, D047).
+  bool prefault = true;
 };
 
 // One level of a side as a reader sees it.
@@ -129,9 +133,9 @@ struct RefusalCounts : NoListener {
 template <class Index>
 Index make_index(const BookConfig& config) {
   if constexpr (std::is_same_v<Index, PagedOrderIndex>) {
-    return Index(config.max_ref, config.index_pages);
+    return Index(config.max_ref, config.index_pages, config.prefault);
   } else {
-    return Index(config.index_slots);
+    return Index(config.index_slots, config.prefault);
   }
 }
 
@@ -284,8 +288,8 @@ template <template <class> class L, class Listener, class Index>
   requires PriceLevelsFamily<L>
 Book<L, Listener, Index>::Book(const BookConfig& config, Listener listener)
     : listener_(std::move(listener)),
-      arena_(config.arena_bytes, config.arena_touch_bytes),
-      pool_(config.orders),
+      arena_(config.arena_bytes, config.arena_touch_bytes, config.prefault),
+      pool_(config.orders, config.prefault),
       index_(make_index<Index>(config)),
       seen_flag_(kLocates),
       symbols_(kLocates),

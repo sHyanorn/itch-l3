@@ -1,9 +1,9 @@
 // The module itchl3._core: Reader, TopLevels, check and the six exceptions. It adds no decoding or
 // book logic: decoding is dispatch, the Reader's book is Book<SortedLevels> with BookConfig{},
 // TopLevels is the TopRows of `itchl3 dump` over Study<SortedLevels>, and check is read_file
-// followed by check_report. The glue copies decoded fields and rows into numpy columns, stops a
-// read exactly after n messages, counts the messages the book refuses, releases the GIL and checks
-// for Ctrl-C.
+// followed by check_report, each with prefault off, as `itchl3 check` (D047). The glue copies
+// decoded fields and rows into numpy columns, stops a read exactly after n messages, counts the
+// messages the book refuses, releases the GIL and checks for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -450,7 +450,8 @@ class Stream {
 class Reader : public Stream {
  public:
   Reader(const std::filesystem::path& path, bool book)
-      : Stream(path), book_(book ? std::make_unique<ReaderBook>(BookConfig{}) : nullptr) {}
+      : Stream(path),
+        book_(book ? std::make_unique<ReaderBook>(BookConfig{.prefault = false}) : nullptr) {}
 
   nb::dict read(std::size_t n) {
     Batch batch;
@@ -587,7 +588,8 @@ std::size_t depth_of(std::int64_t depth) {
 }
 
 // The rows of `itchl3 dump` for chosen symbols, a batch of messages at a time: TopRows over the
-// study that `itchl3 dump` runs, Study<SortedLevels> with StudyConfig{} and the file's market.
+// study that `itchl3 dump` runs, Study<SortedLevels> with StudyConfig{} and the file's market, with
+// prefault off.
 class TopLevels : public Stream {
  public:
   TopLevels(const std::filesystem::path& path, const std::vector<std::string>& symbols,
@@ -641,6 +643,7 @@ class TopLevels : public Stream {
   static std::unique_ptr<TopStudy> make_study(char market) {
     StudyConfig config;
     config.market = market;
+    config.prefault = false;
     return std::make_unique<TopStudy>(config);
   }
 
@@ -653,6 +656,7 @@ class TopLevels : public Stream {
 std::string check(const std::filesystem::path& path, const std::string& market) {
   CheckOptions options;
   options.study.market = market_of(market);
+  options.study.prefault = false;
   const std::string file = utf8(path);
   CheckResult r;
   const nb::gil_scoped_release release;
