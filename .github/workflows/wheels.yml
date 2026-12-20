@@ -1,8 +1,9 @@
 name: wheels
 
-# The files of a release of the Python package (pyproject.toml): one cp312-abi3 wheel each for
-# manylinux_2_28 x86_64 and aarch64, macOS arm64 and x86_64 and Windows x86-64, checked by abi3audit
-# and tested under CPython 3.12 to 3.15, and the sdist. ci.yml calls it on every push, release.yml on a tag.
+# The files of a release of the Python package (pyproject.toml): for each of manylinux_2_28 x86_64
+# and aarch64, macOS arm64 and x86_64 and Windows x86-64 a cp310 and a cp311 wheel, each tested
+# under its own CPython, and a cp312-abi3 wheel, checked by abi3audit and tested under CPython 3.12
+# to 3.15; and the sdist. ci.yml calls it on every push, release.yml on a tag.
 on:
   workflow_call:
 
@@ -16,39 +17,49 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-24.04, module: _core.abi3.so, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
-          - { os: ubuntu-24.04-arm, module: _core.abi3.so, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
-          - { os: macos-15, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
-          - { os: macos-15-intel, module: _core.abi3.so, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
-          - { os: windows-2025, module: _core.pyd, nm: llvm-readobj --coff-exports, field: "/^ *Name: / && !/@nanobind@@/ { print $2 }", init: PyInit__core }
+          - { os: ubuntu-24.04, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
+          - { os: ubuntu-24.04-arm, nm: nm -gD --defined-only, field: "{ print $3 }", init: PyInit__core }
+          - { os: macos-15, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
+          - { os: macos-15-intel, nm: nm -gU, field: "{ print $3 }", init: _PyInit__core }
+          - { os: windows-2025, nm: llvm-readobj --coff-exports, field: "/^ *Name: / && !/@nanobind@@/ { print $2 }", init: PyInit__core }
     defaults:
       run:
         shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
-      - name: the files of the wheel
+      - name: the files of each wheel
         run: |
-          mkdir "$RUNNER_TEMP/wheel"
-          wheel=$(ls "$PWD"/wheelhouse/*.whl)
-          (cd "$RUNNER_TEMP/wheel" && cmake -E tar xf "$wheel" && find . -type f | sort)
-      # No shared library besides the module: on Windows it carries its own C++ runtime
+          for wheel in "$PWD"/wheelhouse/*.whl; do
+            mkdir -p "$RUNNER_TEMP/wheel/${wheel##*/}"
+            (cd "$RUNNER_TEMP/wheel/${wheel##*/}" && cmake -E tar xf "$wheel" && find . -type f | sort)
+          done
+      # No shared library besides the modules: on Windows each carries its own C++ runtime
       # (python/CMakeLists.txt), so no runtime DLL is bundled.
-      - name: the wheel bundles no shared library
+      - name: the wheels bundle no shared library
         run: |
           find "$RUNNER_TEMP/wheel" -type f \( -name '*.dll' -o -name '*.so*' -o -name '*.dylib' \) \
-            ! -name '${{ matrix.module }}' > bundled.txt
+            ! -path '*/itchl3/_core.*' > bundled.txt
           diff /dev/null bundled.txt
-      - name: the DLLs the module imports
+      - name: one module in each wheel
+        run: |
+          find "$RUNNER_TEMP/wheel" -path '*/itchl3/_core.*' ! -name '*.pyi' | sort > modules.txt
+          cat modules.txt
+          test "$(wc -l < modules.txt)" -eq "$(ls wheelhouse/*.whl | wc -l)"
+      - name: the DLLs each module imports
         if: runner.os == 'Windows'
         run: |
-          llvm-readobj --coff-imports "$RUNNER_TEMP/wheel/itchl3/_core.pyd" | grep '^ *Name: '
+          while read -r module; do
+            llvm-readobj --coff-imports "$module" | grep '^ *Name: '
+          done < modules.txt
       # On Windows nanobind also exports its two exception classes, which every platform but this
       # one hides.
-      - name: the module exports PyInit__core alone
+      - name: each module exports PyInit__core alone
         run: |
-          ${{ matrix.nm }} "$RUNNER_TEMP/wheel/itchl3/${{ matrix.module }}" | awk '${{ matrix.field }}' > exported.txt
-          echo ${{ matrix.init }} | diff - exported.txt
+          while read -r module; do
+            ${{ matrix.nm }} "$module" | awk '${{ matrix.field }}' > exported.txt
+            echo ${{ matrix.init }} | diff - exported.txt
+          done < modules.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wheel-${{ matrix.os }}

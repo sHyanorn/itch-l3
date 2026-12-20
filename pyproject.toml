@@ -11,7 +11,7 @@ readme = "README.md"
 # module compiles in; python/licenses/ holds their licences at the commits pinned.
 license = "MIT AND BSD-3-Clause AND Zlib"
 license-files = ["LICENSE", "python/licenses/*/*"]
-requires-python = ">=3.12"
+requires-python = ">=3.10"
 dependencies = ["numpy>=2.0"]
 
 [project.urls]
@@ -20,6 +20,8 @@ Repository = "https://github.com/sHyanorn/itch-l3"
 [tool.scikit-build]
 minimum-version = "build-system.requires"
 cmake.source-dir = "python"
+# The stable ABI from CPython 3.12, the first that nanobind builds it for; 3.10 and 3.11 get a
+# wheel each.
 wheel.py-api = "cp312"
 wheel.packages = ["python/itchl3"]
 sdist.exclude = ["bench-results"]
@@ -35,10 +37,10 @@ field = "version"
 input = "CMakeLists.txt"
 regex = 'project\(itchl3 VERSION (?P<value>[0-9.]+)'
 
-# One cp312-abi3 wheel on each runner of wheels.yml, checked by abi3audit and tested with T1 to T4
-# under CPython 3.12 to 3.15.
+# On each runner of wheels.yml a cp310 and a cp311 wheel, each tested with T1 to T8 under its own
+# version, and one cp312-abi3 wheel, checked by abi3audit and tested under CPython 3.12 to 3.15.
 [tool.cibuildwheel]
-build = "cp312-* cp313-* cp314-* cp315-*"
+build = "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
 skip = "*-musllinux_*"
 archs = ["native"]
 test-command = "python -m unittest discover -s {project}/python/tests"

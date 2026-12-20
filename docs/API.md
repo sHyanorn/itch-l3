@@ -72,22 +72,23 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 ## Python
 
-The package `itchl3`, of the same version, binds `itchl3::study` with nanobind (D034). Decoding is `dispatch`, the `Reader`'s book is `Book<SortedLevels, RefusalCounts>` with `BookConfig{}`, `top_levels` is `TopRows` over `Study<SortedLevels>` with `StudyConfig{}`, the study of `itchl3 dump`, and `check` is `read_file` followed by `check_report`, each with `prefault` false, as in `itchl3 check`: the binding adds no logic of its own, and, like the installed libraries, has no guard and writes no run log. It needs CPython 3.12 or newer and numpy 2.0 or newer.
+The package `itchl3`, of the same version, binds `itchl3::study` with nanobind (D034). Decoding is `dispatch`, the `Reader`'s book is `Book<SortedLevels, RefusalCounts>` with `BookConfig{}`, `top_levels` is `TopRows` over `Study<SortedLevels>` with `StudyConfig{}`, the study of `itchl3 dump`, and `check` is `read_file` followed by `check_report`, each with `prefault` false, as in `itchl3 check`: the binding adds no logic of its own, and, like the installed libraries, has no guard and writes no run log. It needs CPython 3.10 or newer and numpy 2.0 or newer.
 
-Each release carries one wheel per system, for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). The package is not on PyPI yet, so this builds main, which needs the compiler, git and network access named below the table:
+Each release carries, for each system, a wheel for CPython 3.10, one for 3.11 and one for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). The package is not on PyPI yet, so this builds main, which needs the compiler, git and network access named below the table:
 
 ```bash
 pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 ```
 
-| System | FILE |
+| System | SYSTEM |
 |---|---|
-| Linux x86-64, glibc 2.27 or newer | `itchl3-2.2.0-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl` |
-| Linux aarch64, glibc 2.26 or newer | `itchl3-2.2.0-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl` |
-| macOS 11 or newer, arm64 | `itchl3-2.2.0-cp312-abi3-macosx_11_0_arm64.whl` |
-| macOS 11 or newer, x86-64 | `itchl3-2.2.0-cp312-abi3-macosx_11_0_x86_64.whl` |
-| Windows x86-64 | `itchl3-2.2.0-cp312-abi3-win_amd64.whl` |
-| Any other system, built from source | `itchl3-2.2.0.tar.gz` |
+| Linux x86-64, glibc 2.27 or newer | `manylinux_2_27_x86_64.manylinux_2_28_x86_64` |
+| Linux aarch64, glibc 2.26 or newer | `manylinux_2_26_aarch64.manylinux_2_28_aarch64` |
+| macOS 11 or newer, arm64 | `macosx_11_0_arm64` |
+| macOS 11 or newer, x86-64 | `macosx_11_0_x86_64` |
+| Windows x86-64 | `win_amd64` |
+
+A wheel's FILE is `itchl3-2.2.0-PYTHON-SYSTEM.whl`, where PYTHON is `cp310-cp310` for CPython 3.10, `cp311-cp311` for 3.11 and `cp312-abi3` for 3.12 and every later version; any other system builds from the sdist, `itchl3-2.2.0.tar.gz`.
 
 The same files are at `https://github.com/sHyanorn/itch-l3/releases/download/v2.2.0/FILE`. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, Apple clang or MSVC 19.52 or newer, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
 

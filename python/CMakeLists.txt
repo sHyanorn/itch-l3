@@ -3,7 +3,7 @@
 cmake_minimum_required(VERSION 3.28)
 project(itchl3_python LANGUAGES C CXX)
 
-find_package(Python 3.12 REQUIRED
+find_package(Python 3.10 REQUIRED
   COMPONENTS Interpreter Development.Module ${SKBUILD_SABI_COMPONENT})
 
 # The repository below is not the top-level project here, so its tests, benchmarks, -Werror and
@@ -23,8 +23,9 @@ FetchContent_Declare(nanobind
   EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(nanobind)
 
-# One module for CPython 3.12 and later. NOMINSIZE keeps -O2 on the loop that decodes, fills the
-# columns and applies the book, which nanobind would otherwise compile for size.
+# One module for CPython 3.12 and later on the stable ABI, and one for each of 3.10 and 3.11, where
+# nanobind ignores STABLE_ABI. NOMINSIZE keeps -O2 on the loop that decodes, fills the columns and
+# applies the book, which nanobind would otherwise compile for size.
 nanobind_add_module(_core STABLE_ABI NB_STATIC NOMINSIZE NB_SUPPRESS_WARNINGS src/module.cpp)
 target_link_libraries(_core PRIVATE itchl3::study itchl3_warnings)
 # The module exports PyInit__core alone, so zlib-ng's zlib-named symbols stay inside it, apart from

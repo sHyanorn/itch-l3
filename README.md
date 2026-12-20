@@ -2,7 +2,7 @@
 
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
-Install the package, for CPython 3.12 or newer on Linux, macOS or Windows, and fetch the sample day; both lines run in bash, cmd and PowerShell. The package is not on PyPI yet, so the first line builds main, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day; both lines run in bash, cmd and PowerShell. The package is not on PyPI yet, so the first line builds main, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names:
 
 ```shell
 pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
@@ -116,7 +116,7 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 ## Python
 
-The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. It needs CPython 3.12 or newer on Linux, macOS or Windows; [docs/API.md](docs/API.md#python) describes the whole interface.
+The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. It needs CPython 3.10 or newer on Linux, macOS or Windows; [docs/API.md](docs/API.md#python) describes the whole interface.
 
 `itchl3.top_levels(path, symbols, depth=5, market="B")` gives the rows of `itchl3 dump` as numpy arrays, a batch at a time: each chosen symbol's top levels after each of its order messages, with no Python loop over the messages.
 

@@ -6,6 +6,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Added
 
+- Wheels for CPython 3.10 and 3.11: a `cp310` and a `cp311` wheel for each of the five systems beside its `cp312-abi3` wheel, each tested under its own version on every push, so the package needs CPython 3.10 or newer and a release carries fifteen wheels and the sdist (this release; D034, D036)
 - Windows x86-64: a `cp312-abi3-win_amd64` wheel, built and tested under CPython 3.12 to 3.15 with the four others on every push and carried by each release; the libraries, the `itchl3` program and the tests build with MSVC, and CI runs ctest and the Python tests against the program there. On Windows the program hashes with the system's CNG, and `bench`, which times with Linux's counters, exits with status 3; there the library takes paths in UTF-8, and the wheel carries its own C++ runtime (this release; D046)
 - `RefusalCounts` in `book.hpp`: a listener that counts the messages a `Book` leaves unapplied, by reason, under the names of `a1_failures` in the report of `check`; the Python `Reader` uses it for `refused`, and README.md's C++ book example prints its counts. This adds to the public C++ API, so the release is 2.2.0 (this release; D044)
 - `examples/sample.itch.gz`, a synthetic day of 2,018 messages that README.md's Python and C++ examples read, so they run without a download; a test runs the Python examples and CI builds and runs the C++ ones against the installed package (this release; D043)
