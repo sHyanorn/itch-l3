@@ -599,30 +599,52 @@ TEST(Guard, APipeIsRefusedByADirtyBuildWhateverItsName) {
   }
 }
 
+// A guarded day that is not in the list of an untagged build, under the name of one that is.
+struct UnlistedDay {
+  UnlistedDay() {
+    ctx.held_out = {{"20200130.BX_ITCH_50.gz", {std::filesystem::file_size(named), std::nullopt}}};
+    ctx.read_of_record = {"S112825-v50.txt.gz"};
+  }
+  TempDir dir;
+  Bytes gz = gzip(Stream::session(Stream{}).bytes);
+  std::string named = dir.file("S112825-v50.txt.gz", gz);
+  AppContext ctx{kUntagged, {1, std::nullopt}, dir.path() + "/final/runs.jsonl", kSmall};
+  std::string out = dir.path() + "/c.json";
+};
+
 // Off the record only if every guarded day the path matches is in the list: a day not in it is
-// refused under the name of one that is, through a symlink, and as a pipe.
+// refused under the name of one that is, and as a pipe.
 TEST(Guard, AnUnlistedDayIsRefusedUnderTheNameOfAListedOne) {
-  const TempDir dir;
-  const Bytes gz = gzip(Stream::session(Stream{}).bytes);
-  const std::string named = dir.file("S112825-v50.txt.gz", gz);
-  const std::vector<HeldOutFile> v2_by_size{
-      {"20200130.BX_ITCH_50.gz", {std::filesystem::file_size(named), std::nullopt}}};
-  AppContext ctx{kUntagged, {1, std::nullopt}, dir.path() + "/final/runs.jsonl", kSmall,
-                 {},        v2_by_size};
-  ctx.read_of_record = {"S112825-v50.txt.gz"};
-  const std::string out = dir.path() + "/c.json";
-  EXPECT_EQ(run_app({"check", named, "--market", "Q", "--out", out}, ctx), 3);
-  const std::string link_dir = dir.path() + "/link";
-  std::filesystem::create_directories(link_dir);
-  std::filesystem::create_symlink(named, link_dir + "/S112825-v50.txt.gz");
-  EXPECT_EQ(
-      run_app({"check", link_dir + "/S112825-v50.txt.gz", "--market", "Q", "--out", out}, ctx), 3);
-  const std::string pipe_dir = dir.path() + "/pipe";
+  const UnlistedDay d;
+  EXPECT_EQ(run_app({"check", d.named, "--market", "Q", "--out", d.out}, d.ctx), 3);
+  const std::string pipe_dir = d.dir.path() + "/pipe";
   std::filesystem::create_directories(pipe_dir);
   const std::string pipe = pipe_dir + "/S112825-v50.txt.gz";
   MAKE_FIFO(pipe);
-  EXPECT_EQ(check_pipe(pipe, gz, out, ctx), 3);
-  EXPECT_FALSE(std::filesystem::exists(out));
+  EXPECT_EQ(check_pipe(pipe, d.gz, d.out, d.ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(d.out));
+}
+
+// And through a symbolic link of the listed name. Windows makes one only for an elevated process
+// or in Developer Mode, and refuses it otherwise with ERROR_PRIVILEGE_NOT_HELD; a POSIX file
+// system without links refuses it with EPERM. The step is skipped where the link is refused.
+TEST(Guard, AnUnlistedDayIsRefusedThroughASymbolicLink) {
+  const UnlistedDay d;
+  const std::string link_dir = d.dir.path() + "/link";
+  std::filesystem::create_directories(link_dir);
+  const std::string link = link_dir + "/S112825-v50.txt.gz";
+  try {
+    std::filesystem::create_symlink(d.named, link);
+  } catch (const std::filesystem::filesystem_error& e) {
+#ifdef _WIN32
+    if (e.code() != std::error_code(ERROR_PRIVILEGE_NOT_HELD, std::system_category())) throw;
+#else
+    if (e.code() != std::errc::operation_not_permitted) throw;
+#endif
+    GTEST_SKIP() << "cannot make a symbolic link: " << e.what();
+  }
+  EXPECT_EQ(run_app({"check", link, "--market", "Q", "--out", d.out}, d.ctx), 3);
+  EXPECT_FALSE(std::filesystem::exists(d.out));
 }
 
 #ifdef _WIN32
