@@ -14,8 +14,10 @@
 #include <unordered_map>
 #include <vector>
 
+#include "itchl3/book.hpp"
 #include "itchl3/levels.hpp"
 #include "itchl3/orders.hpp"
+#include "itchl3/study.hpp"
 
 namespace {
 
@@ -166,6 +168,13 @@ TEST(HugeMemory, IsAlignedWholeAndZero) {
   EXPECT_EQ(words[0], 0u);
   EXPECT_EQ(words[n - 1], 0u);
   words[n - 1] = 1;  // every byte is writable
+}
+
+// The defaults that `dump`, `bench` and the benchmarks take are prefaulted, so that no timed
+// message takes a page fault in the pool or the index (D012, D047).
+TEST(HugeMemory, BookAndStudyArePrefaultedByDefault) {
+  EXPECT_TRUE(BookConfig{}.prefault);
+  EXPECT_TRUE(StudyConfig{}.prefault);
 }
 
 // Page faults and residency are read through POSIX; the memory is allocated otherwise on Windows
