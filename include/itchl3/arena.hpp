@@ -4,7 +4,13 @@
 // fixed capacity is exceeded (D007: exceeding a capacity stops the run).
 
 #ifdef _WIN32
-#include <malloc.h>  // _aligned_malloc
+#ifndef NOMINMAX
+#define NOMINMAX  // std::min and std::max stay usable after windows.h
+#endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>  // VirtualAlloc
 #else
 #include <sys/mman.h>
 #endif
@@ -29,11 +35,11 @@ class CapacityError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// Zeroed memory mapped once, its start aligned to 2 MiB. Prefaulted, as by default, it asks for
-// transparent huge pages where the system defines MADV_HUGEPAGE (Linux): where the kernel grants
-// them, one TLB entry covers 2 MiB. Otherwise it asks for none, and objects() writes nothing
-// (D047). On Windows it is allocated with _aligned_malloc and holds no zeros until objects() writes
-// them, which it does either way. Nothing is touched here.
+// Zeroed memory mapped once, its start aligned to 2 MiB, or to 64 KiB on Windows, where
+// VirtualAlloc commits it and each page is taken at its first access. Prefaulted, as by default, it
+// asks for transparent huge pages where the system defines MADV_HUGEPAGE (Linux): where the kernel
+// grants them, one TLB entry covers 2 MiB. Otherwise it asks for none, and objects() writes nothing
+// (D047). Nothing is touched here.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
@@ -42,7 +48,8 @@ class HugeMemory {
   HugeMemory(const char* what, std::size_t bytes, bool prefault = true)
       : size_((bytes + kAlign - 1) / kAlign * kAlign), prefault_(prefault) {
 #ifdef _WIN32
-    data_ = static_cast<std::byte*>(::_aligned_malloc(size_, kAlign));
+    data_ = static_cast<std::byte*>(
+        ::VirtualAlloc(nullptr, size_, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
     if (data_ == nullptr) {
       throw CapacityError("cannot allocate " + std::to_string(size_) + " bytes for the " + what);
     }
@@ -73,7 +80,7 @@ class HugeMemory {
   HugeMemory& operator=(HugeMemory&&) = delete;
   ~HugeMemory() {
 #ifdef _WIN32
-    ::_aligned_free(data_);
+    if (data_ != nullptr) ::VirtualFree(data_, 0, MEM_RELEASE);
 #else
     if (data_ != nullptr) ::munmap(data_, size_);
 #endif
@@ -99,9 +106,7 @@ class HugeMemory {
   T* objects(std::size_t n) {
     static_assert(std::is_trivial_v<T>);
     auto* first = reinterpret_cast<T*>(data_);
-#ifndef _WIN32
     if (!prefault_) return first;
-#endif
     std::uninitialized_value_construct_n(first, n);
     return std::launder(first);
   }
