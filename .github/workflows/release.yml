@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 jobs:
-  # The five wheels and the sdist, built and tested as on every push.
+  # The fifteen wheels and the sdist, built and tested as on every push.
   wheels:
     uses: ./.github/workflows/wheels.yml
 
@@ -32,7 +32,7 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: The five wheels and the sdist, each of the tag's version
+      - name: The fifteen wheels and the sdist, each of the tag's version
         run: scripts/check_assets.sh dist
       - name: Create the release page with the wheels and the sdist
         run: |
@@ -57,6 +57,6 @@ jobs:
         with:
           path: dist
           merge-multiple: true
-      - name: The five wheels and the sdist, each of the tag's version
+      - name: The fifteen wheels and the sdist, each of the tag's version
         run: scripts/check_assets.sh dist
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3

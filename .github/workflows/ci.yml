@@ -188,7 +188,8 @@ jobs:
           "$RUNNER_TEMP/venv/Scripts/pip" install numpy .
           ITCHL3_CLI=build/portable/Release/itchl3.exe "$RUNNER_TEMP/venv/Scripts/python" -m unittest discover -s python/tests
 
-  # The five wheels of the Python package, each tested under CPython 3.12 to 3.15, and its sdist.
+  # The fifteen wheels of the Python package, a cp310, a cp311 and a cp312-abi3 wheel for each of five
+  # systems, tested under CPython 3.10, 3.11 and 3.12 to 3.15, and its sdist.
   wheels:
     uses: ./.github/workflows/wheels.yml
 

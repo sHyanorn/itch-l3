@@ -222,6 +222,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: nanobind's stable ABI gives one wheel per platform for CPython 3.12 and later, where pybind11 3.1.0 needs one per Python version. The root CMakeLists.txt is unchanged, and the tool library, which is Linux and x86-64 only, is never built. The library's market defaults to `'Q'`, which on a BX file would leave BX's own Operational Halts out of K1 and K2 with nothing in the report to show it, and the program's guess from the file name has no place in a library. The single export keeps the zlib-named symbols of the static zlib-ng inside the module, apart from the interpreter's zlib.
 - Alternatives: pybind11 (structured dtypes, no stable ABI); meson-python (a second build system); ctypes over a C layer
 - Update 2026-12-20: the book and the study take their pages at first use, `prefault` false (D047)
+- Update 2026-12-20: CPython 3.10 and 3.11 get a module each without the stable ABI, which nanobind's linked mode builds only from 3.12 (D036). Its split mode reaches the stable ABI of 3.10, but loads the separate `nanobind-backend` package at run time, whose Windows build needs MSVC's shared runtime, which D046 avoids
 
 ## D035 Messages cross into Python as numpy columns, a batch at a time
 - Date: 2026-12-18
@@ -236,6 +237,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Alternatives: one wheel per Python version (16 builds); the macOS x86_64 wheel cross-built on arm64 and tested under Rosetta; installing from the git tag only (every user compiles, with network access for the dependencies)
 - Update 2026-12-19: PyPI carries the same files (D038)
 - Update 2026-12-19: a fifth wheel for Windows x86-64 (D046)
+- Update 2026-12-20: each runner also builds a `cp310` and a `cp311` wheel and tests each with T1 to T8 under its own version, so a release carries fifteen wheels and the sdist, which `scripts/check_assets.sh` requires, and `requires-python` is `>=3.10`. On CPython 3.10 and 3.11 `pip install itchl3` found no wheel, while numpy 2.0 and later serve both
 
 ## D037 The Python Reader counts refused messages and returns the rows before an error
 - Date: 2026-12-19

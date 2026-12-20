@@ -31,7 +31,7 @@ comparison/diff/build.sh "$EXT" build/native && "$EXT/bin/diff-test"
 python3 comparison/diff/run.py run FILE --check CHECK.json --bin "$EXT/bin" --out OUT
 python3 -m pip install . && ITCHL3_CLI=build/native/itchl3 python3 -m unittest discover -s python/tests
 pipx run --spec build==1.6.1 pyproject-build   # the sdist, then the wheel from it, in dist/
-scripts/check_assets.sh DIR   # DIR holds exactly the release's four wheels and sdist
+scripts/check_assets.sh DIR   # DIR holds exactly the release's fifteen wheels and sdist
 ```
 
 ## Versions
