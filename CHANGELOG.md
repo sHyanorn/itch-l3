@@ -4,33 +4,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ## [2.2.0] - Unreleased
 
-### Added
-
-- Wheels for CPython 3.10 and 3.11: a `cp310` and a `cp311` wheel for each of the five systems beside its `cp312-abi3` wheel, each tested under its own version on every push, so the package needs CPython 3.10 or newer and a release carries fifteen wheels and the sdist (this release; D034, D036)
-- Windows x86-64: a `cp312-abi3-win_amd64` wheel, built and tested under CPython 3.12 to 3.15 with the four others on every push and carried by each release; the libraries, the `itchl3` program and the tests build with MSVC, and CI runs ctest and the Python tests against the program there. On Windows the program hashes with the system's CNG, and `bench`, which times with Linux's counters, exits with status 3; there the library takes paths in UTF-8, and the wheel carries its own C++ runtime (this release; D046)
-- `RefusalCounts` in `book.hpp`: a listener that counts the messages a `Book` leaves unapplied, by reason, under the names of `a1_failures` in the report of `check`; the Python `Reader` uses it for `refused`, and README.md's C++ book example prints its counts. This adds to the public C++ API, so the release is 2.2.0 (this release; D044)
-- `examples/sample.itch.gz`, a synthetic day of 2,018 messages that README.md's Python and C++ examples read, so they run without a download; a test runs the Python examples and CI builds and runs the C++ ones against the installed package (this release; D043)
-- `top_levels` in the Python package: the rows of `itchl3 dump` for chosen symbols, each book's top levels after each of its order messages with the flags `a2_crossed` and `a1`, as numpy columns a batch of messages at a time; over the whole BX development day 146,960 rows per second for ten symbols and 766,315 for all of them, where a stepped `Reader` gives 6,528 on the day's first 1,048,576 messages, all with a 1-minute load average of 30 to 35 (`bench-results/python/top_levels.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042)
-- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
-
-### Changed
-
-- The Python package and `itchl3 check` take the book's memory as the file needs it: `BookConfig` and `StudyConfig` gain `prefault`, true by default and in `dump` and `bench`, and false there, so nothing is written ahead and the kernel is asked for no huge pages, even where it gives them to every mapping. `check` on the sample day peaks at 55 MiB from Python and 30 MiB from the program, where it took 564 and 536 MiB; on a 6,002,006-message synthetic day `itchl3 check` takes 2.24 s where it took 1.94 s (`bench-results/python/memory.json`). On Windows, where the memory now comes from `VirtualAlloc`, the working set follows the file too, while the whole size, about 1 GiB a book, is still committed at construction (this release; D047)
-- `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. `bench --mode handler-memory` stays refused on these days, a pipe is refused whatever its name, a clean build with the day's tag records the run as before, and a file that also matches a day not yet read of record is still refused (this release; D045)
-- PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
-- An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
-- README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
-- `itchl3 inflate` and `bench --mode inflate`, which decompress, refuse a file that is not gzip with exit status 1 and "the input is not gzip: it starts with" its first two bytes, before writing any output (this release; D040)
-
-### Fixed
-
-- The installed headers compile after a user's own `windows.h` included without `NOMINMAX`, where `std::min` and `std::max` met its `min` and `max` macros; a test builds such a program on Windows (this release; D046)
-- README.md's download line used `curl -L`, which fails in Windows PowerShell 5.1, where `curl` is `Invoke-WebRequest`; a line of Python fetches the sample day in bash, cmd and PowerShell, and a test runs it with the Python example and compares the example's output with README.md (this release; D043)
-- A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)
-
-## [2.1.0] - 2026-12-19
-
-Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.1.0 adds after it the builds on macOS and Linux aarch64, the Python package and the version number. On Linux x86-64 the object files of every target are those of fba89c5, whose sources are those of 1e83b24, `build_info` aside (D033); the version number changes no compile or link command.
+Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.2.0 adds after it the builds on macOS, Linux aarch64 and Windows, the Python package and the other changes below.
 
 ### Added
 
@@ -45,13 +19,31 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 - PROTOCOL.md version 4, frozen by the tag `protocol-v4` on 2026-12-18: R-c on every symbol of both evaluation days, the K3 reading, and both days read in the container of a cloud session (cc99dcf, 681f063, 7bca668, 956c1a1; D032)
 - `bench-results/v4-dev/`: R-c on the two BX development files (a950315, 5c284f1, 21d3543)
 - `bench-results/v4/`: the tag's record, then the runs, records and results of R-c and the K3 reading on both evaluation days, with the build's and tests' records, and the results in README.md and BENCHMARKS.md (4ec838d, 734a27f to fba89c5)
+- Wheels for CPython 3.10 and 3.11: a `cp310` and a `cp311` wheel for each of the five systems beside its `cp312-abi3` wheel, each tested under its own version on every push, so the package needs CPython 3.10 or newer and a release carries fifteen wheels and the sdist (this release; D034, D036)
+- Windows x86-64: a `cp312-abi3-win_amd64` wheel, built and tested under CPython 3.12 to 3.15 with the four others on every push and carried by each release; the libraries, the `itchl3` program and the tests build with MSVC, and CI runs ctest and the Python tests against the program there. On Windows the program hashes with the system's CNG, and `bench`, which times with Linux's counters, exits with status 3; there the library takes paths in UTF-8, and the wheel carries its own C++ runtime (this release; D046)
+- `RefusalCounts` in `book.hpp`: a listener that counts the messages a `Book` leaves unapplied, by reason, under the names of `a1_failures` in the report of `check`; the Python `Reader` uses it for `refused`, and README.md's C++ book example prints its counts. This adds to the public C++ API, so the release is 2.2.0 (this release; D044)
+- `examples/sample.itch.gz`, a synthetic day of 2,018 messages that README.md's Python and C++ examples read, so they run without a download; a test runs the Python examples and CI builds and runs the C++ ones against the installed package (this release; D043)
+- `top_levels` in the Python package: the rows of `itchl3 dump` for chosen symbols, each book's top levels after each of its order messages with the flags `a2_crossed` and `a1`, as numpy columns a batch of messages at a time; over the whole BX development day 146,960 rows per second for ten symbols and 766,315 for all of them, where a stepped `Reader` gives 6,528 on the day's first 1,048,576 messages, all with a 1-minute load average of 30 to 35 (`bench-results/python/top_levels.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042)
+- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
 
 ### Changed
 
 - CI runs on a push to any branch, so a branch is checked before it lands on main (2eda7df)
 - README.md and API.md give the requirements: the two libraries and their package build on Linux and macOS, the `itchl3` program needs Linux on x86-64, and the Python package needs CPython 3.12 and numpy 2.0 or newer (96fb4e5, b5a8940)
 - A `read` of the Python package that meets an error returns the messages decoded before it and the next call raises the error; before, the error was raised at once and the batch was lost. After an error, the book's queries and `refused` raise it too (this release; D037)
-- The package's version is 2.1.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
+- The package's version is 2.2.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
+- The Python package and `itchl3 check` take the book's memory as the file needs it: `BookConfig` and `StudyConfig` gain `prefault`, true by default and in `dump` and `bench`, and false there, so nothing is written ahead and the kernel is asked for no huge pages, even where it gives them to every mapping. `check` on the sample day peaks at 55 MiB from Python and 30 MiB from the program, where it took 564 and 536 MiB; on a 6,002,006-message synthetic day `itchl3 check` takes 2.24 s where it took 1.94 s (`bench-results/python/memory.json`). On Windows, where the memory now comes from `VirtualAlloc`, the working set follows the file too, while the whole size, about 1 GiB a book, is still committed at construction (this release; D047)
+- `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. `bench --mode handler-memory` stays refused on these days, a pipe is refused whatever its name, a clean build with the day's tag records the run as before, and a file that also matches a day not yet read of record is still refused (this release; D045)
+- PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
+- An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
+- README.md opens with what the project is, `pip install itchl3`, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
+- `itchl3 inflate` and `bench --mode inflate`, which decompress, refuse a file that is not gzip with exit status 1 and "the input is not gzip: it starts with" its first two bytes, before writing any output (this release; D040)
+
+### Fixed
+
+- The installed headers compile after a user's own `windows.h` included without `NOMINMAX`, where `std::min` and `std::max` met its `min` and `max` macros; a test builds such a program on Windows (this release; D046)
+- README.md's download line used `curl -L`, which fails in Windows PowerShell 5.1, where `curl` is `Invoke-WebRequest`; a line of Python fetches the sample day in bash, cmd and PowerShell, and a test runs it with the Python example and compares the example's output with README.md (this release; D043)
+- A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)
 
 ## [2.0.0] - 2026-12-18
 

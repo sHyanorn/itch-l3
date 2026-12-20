@@ -95,14 +95,13 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] R-c and the K3 reading on `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz`
 - [x] results in README.md and BENCHMARKS.md
 
-## Python package and release 2.1.0
+## Python package
 - [x] the libraries on Linux aarch64 and macOS: `#ifdef MADV_HUGEPAGE`, CI job `other-platforms` (D033)
 - [x] the package `itchl3`: `Reader`, `check`, the six exceptions; tests T1 to T5 (D034, D035)
 - [x] four wheels tested under CPython 3.12 to 3.15 on every push; CI job `python`: the wheel from the sdist, its exports and contents, the tests with numpy 2.0.2 (D036)
 - [x] release.yml attaches the wheels and the sdist after `scripts/check_assets.sh`, which CI runs on every push
 - [x] README.md, API.md, CHANGELOG.md
 - [x] `Reader.refused`; `read` returns the messages before an error, and a stopped book is not read (D037)
-- [ ] tag `v2.1.0`; a wheel installed from the release and run
 
 ## 2.2.0
 - [x] README examples on the synthetic `examples/sample.itch.gz`, run by a test and by CI's package job (D043)
@@ -112,6 +111,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] README's download line in Python, run with the Python example by a test in each shell (D043)
 - [x] `prefault` in `BookConfig` and `StudyConfig`, false in the Python package and `itchl3 check` (D047)
 - [x] `cp310` and `cp311` wheels for each system, tested under their own versions; `check_assets.sh` requires fifteen wheels (D036)
+- [ ] tag `v2.2.0`; a wheel installed from the release and run
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
