@@ -41,7 +41,8 @@ jobs:
           diff /dev/null bundled.txt
       - name: the DLLs the module imports
         if: runner.os == 'Windows'
-        run: llvm-readobj --coff-imports "$RUNNER_TEMP/wheel/itchl3/_core.pyd" | grep '^ *Name: '
+        run: |
+          llvm-readobj --coff-imports "$RUNNER_TEMP/wheel/itchl3/_core.pyd" | grep '^ *Name: '
       # On Windows nanobind also exports its two exception classes, which every platform but this
       # one hides.
       - name: the module exports PyInit__core alone
