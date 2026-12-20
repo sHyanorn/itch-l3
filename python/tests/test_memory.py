@@ -1,6 +1,7 @@
 """T8: check holds the memory the file needs and no more: under 150 MiB at its peak on README.md's
 sample day, in a process of its own, from Python and, where ITCHL3_CLI names it, from the itchl3
-program.
+program. The peak is the most resident memory on Linux and macOS, and the peak working set on
+Windows.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -17,12 +18,29 @@ CLI = os.environ.get("ITCHL3_CLI")
 LIMIT_MIB = 150
 
 
-# Starts the command and prints its exit status and peak resident memory, from a process that holds
-# little: on Linux a child's peak counts the memory of the process that started it.
+# Starts the command and prints its exit status and peak memory, from a process that holds little:
+# on Linux a child's peak counts the memory of the process that started it. Windows has no wait4;
+# there the exited child's handle, which Popen keeps open, still gives its counters.
 LAUNCH = """import os, subprocess, sys
 child = subprocess.Popen(sys.argv[1:], stdout=subprocess.DEVNULL)
-_, status, usage = os.wait4(child.pid, 0)
-print(os.waitstatus_to_exitcode(status), usage.ru_maxrss)"""
+if hasattr(os, "wait4"):
+    _, status, usage = os.wait4(child.pid, 0)
+    print(os.waitstatus_to_exitcode(status), usage.ru_maxrss)
+else:
+    import ctypes
+    from ctypes import wintypes
+    class Counters(ctypes.Structure):  # PROCESS_MEMORY_COUNTERS
+        _fields_ = [("cb", wintypes.DWORD), ("PageFaultCount", wintypes.DWORD)] + [
+            (name, ctypes.c_size_t) for name in ("PeakWorkingSetSize", "WorkingSetSize",
+            "QuotaPeakPagedPoolUsage", "QuotaPagedPoolUsage", "QuotaPeakNonPagedPoolUsage",
+            "QuotaNonPagedPoolUsage", "PagefileUsage", "PeakPagefileUsage")]
+    info = ctypes.WinDLL("psapi").GetProcessMemoryInfo
+    info.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
+    status = child.wait()
+    counters = Counters(cb=ctypes.sizeof(Counters))
+    if not info(int(child._handle), ctypes.byref(counters), counters.cb):
+        raise ctypes.WinError()
+    print(status, counters.PeakWorkingSetSize)"""
 
 
 def peak(command):
@@ -31,10 +49,9 @@ def peak(command):
                          check=True)
     status, maxrss = map(int, run.stdout.split())
     assert status == 0, command
-    return maxrss >> (20 if sys.platform == "darwin" else 10)  # bytes on macOS, KiB on Linux
+    return maxrss >> (10 if sys.platform == "linux" else 20)  # KiB on Linux, bytes elsewhere
 
 
-@unittest.skipUnless(hasattr(os, "wait4"), "on Windows the order pool and index are written whole")
 class Memory(unittest.TestCase):
     def test_check_from_python(self):
         code = f"import itchl3; itchl3.check({SAMPLE!r}, market='Q')"
