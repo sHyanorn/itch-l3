@@ -22,6 +22,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Fixed
 
+- README.md's download line used `curl -L`, which fails in Windows PowerShell 5.1, where `curl` is `Invoke-WebRequest`; a line of Python fetches the sample day in bash, cmd and PowerShell, and a test runs it with the Python example and compares the example's output with README.md (this release; D043)
 - A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)
 
 ## [2.1.0] - 2026-12-19

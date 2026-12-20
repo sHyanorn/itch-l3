@@ -2,14 +2,16 @@
 
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
-```bash
-pip install itchl3  # CPython 3.12 or newer, on Linux, macOS or Windows
-curl -L --create-dirs -o examples/sample.itch.gz https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz
+Install the package, for CPython 3.12 or newer on Linux, macOS or Windows, and fetch the sample day; both lines run in bash, cmd and PowerShell:
+
+```shell
+pip install itchl3
+python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz', 'sample.itch.gz')"
 ```
 
 ```python
 import itchl3
-day = "examples/sample.itch.gz"  # a synthetic day of this repository, fetched above
+day = "sample.itch.gz"  # a synthetic day of this repository, fetched above
 print(itchl3.check(day, market="Q")["completeness"])  # the report of `itchl3 check`; "B" for BX
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
 print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
