@@ -1,0 +1,112 @@
+"""T8: top_levels gives, at depths 1, 5 and 16, the rows of a book written here as plainly as possible,
+on the four synthetic days of T3 and on README.md's sample day; a2_crossed, which needs the trading
+states, is left to T5 and test_top.
+
+Run: python3 -m unittest discover -s python/tests
+"""
+
+import gzip
+import tempfile
+import unittest
+
+from days import DAYS, ROOT, top_rows, write
+
+
+def u(p, at, size):
+    return int.from_bytes(p[at:at + size], "big")
+
+
+def bruteforce_rows(path):
+    """{symbol: [(timestamp, type, ref, a1, bids, asks)]} after each order message of an announced
+    symbol, ref being the new one for U. Live orders are kept in a dict, each side's levels in a dict
+    of price to [shares, orders], and a row's levels are those sorted from the best price. A message
+    that A1 refuses changes nothing; a1 is 1 for an unknown reference, 2 for another locate's order,
+    3 for more shares than the order has, 4 for an add or a replace whose new reference is live, and
+    0 otherwise."""
+    with gzip.open(path, "rb") as f:
+        data = f.read()
+    orders, levels, symbols, rows = {}, {}, {}, {}  # orders: ref -> [locate, side, price, shares]
+
+    def change(order, shares, count):
+        """The order's level gains shares and count orders, and goes once it holds none."""
+        side = levels.setdefault(tuple(order[:2]), {})
+        level = side.setdefault(order[2], [0, 0])
+        level[0] += shares
+        level[1] += count
+        if level[1] == 0:
+            del side[order[2]]
+
+    pos = 0
+    while (n := u(data, pos, 2)) > 0:
+        p, pos = data[pos + 2:pos + 2 + n], pos + 2 + n
+        mtype, locate, timestamp, ref = chr(p[0]), u(p, 1, 2), u(p, 5, 6), u(p, 11, 8)
+        if mtype == "R":
+            symbols[locate] = p[11:19].decode().rstrip()
+        if mtype not in "AFECXDU":
+            continue
+        o, kind = orders.get(ref), 0
+        if mtype in "AF":
+            if o:
+                kind = 4
+            else:
+                orders[ref] = o = [locate, chr(p[19]), u(p, 32, 4), u(p, 20, 4)]
+                change(o, o[3], 1)
+        elif o is None:
+            kind = 1
+        elif o[0] != locate:
+            kind = 2
+        elif mtype in "ECX" and u(p, 19, 4) > o[3]:
+            kind = 3
+        elif mtype in "ECX":
+            o[3] -= u(p, 19, 4)
+            change(o, -u(p, 19, 4), 0 if o[3] else -1)
+            if not o[3]:
+                del orders[ref]
+        elif mtype == "U" and u(p, 19, 8) in orders:
+            kind = 4
+        else:  # D, or U's removal of the original before its new order
+            change(orders.pop(ref), -o[3], -1)
+            if mtype == "U":
+                orders[u(p, 19, 8)] = new = [locate, o[1], u(p, 31, 4), u(p, 27, 4)]
+                change(new, new[3], 1)
+        if locate in symbols:
+            bids, asks = (sorted(((price, level[0]) for price, level in levels.get((locate, s), {}).items()),
+                                 reverse=s == "B") for s in "BS")
+            ref = u(p, 19, 8) if mtype == "U" else ref
+            rows.setdefault(symbols[locate], []).append((timestamp, mtype, ref, kind, bids, asks))
+    return rows
+
+
+def as_dump(rows, depth):
+    """The rows in the form of days.top_rows without its a2_crossed field."""
+    def fields(bids, asks):
+        for k in range(depth):
+            for side in (bids, asks):
+                yield from map(str, side[k]) if k < len(side) else ("", "")
+    return {symbol: [",".join([str(t), mtype, str(ref), str(a1), *fields(bids, asks)])
+                     for t, mtype, ref, a1, bids, asks in r] for symbol, r in rows.items()}
+
+
+class Bruteforce(unittest.TestCase):
+    def test_top_levels_agrees_with_a_bruteforce_book(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            days = {name: write(name, tmp) for name in DAYS}
+            days["sample"] = ROOT / "examples" / "sample.itch.gz"
+            for name, path in days.items():
+                expected = bruteforce_rows(path)
+                self.assertTrue(expected)
+                for depth in (1, 5, 16):
+                    with self.subTest(day=name, depth=depth):
+                        want = as_dump(expected, depth)
+                        got = {s: [",".join(r.split(",")[:3] + r.split(",")[4:]) for r in rows]
+                               for s, rows in top_rows(path, sorted(expected), depth=depth).items()}
+                        self.assertEqual(sorted(got), sorted(want))
+                        for symbol, rows in want.items():
+                            # The first row that differs, as a whole diff of the day would take minutes.
+                            i = next((i for i, (a, b) in enumerate(zip(got[symbol], rows)) if a != b),
+                                     min(len(rows), len(got[symbol])))
+                            self.assertEqual(got[symbol][i:i + 1], rows[i:i + 1], f"{symbol}, row {i}")
+
+
+if __name__ == "__main__":
+    unittest.main()
