@@ -8,6 +8,7 @@ Run: python3 -m unittest discover -s python/tests
 import tempfile
 import unittest
 from functools import partial
+from pathlib import Path
 
 import itchl3
 import numpy as np
@@ -31,6 +32,16 @@ class SameResultsOnEveryPlatform(unittest.TestCase):
                 self.assertEqual(stream_sha(path), EXPECTED[name]["stream"])
                 self.assertEqual(report_sha(itchl3.check(path, market="Q")), EXPECTED[name]["report"])
                 self.assertEqual(rows_sha(stepped_rows(path)), EXPECTED[name]["rows"])
+
+    def test_a_path_outside_the_ansi_code_page(self):
+        # 日本 is in no Windows ANSI code page of Europe or the Americas, such as cp1252.
+        directory = Path(self.dir.name) / "日本"
+        directory.mkdir()
+        path = write("synth", directory)
+        report = itchl3.check(path, market="Q")
+        self.assertEqual(report["file"], str(path))
+        self.assertEqual(report_sha(report), EXPECTED["synth"]["report"])
+        self.assertEqual(rows_sha(stepped_rows(path)), EXPECTED["synth"]["rows"])
 
     def test_refused_counts_are_the_a1_failures_of_check(self):
         for name, path in self.paths.items():

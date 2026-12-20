@@ -80,6 +80,15 @@ class AgainstTheProgram(unittest.TestCase):
                               capture_output=True)
         self.assertEqual(done.stdout, (self.work / f"{path.stem}.json").read_bytes())
 
+    def test_a_path_outside_the_ansi_code_page(self):
+        # 日本 is in no Windows ANSI code page of Europe or the Americas, such as cp1252.
+        directory = self.work / "日本"
+        directory.mkdir()
+        path = write("synth", directory)
+        out = directory / "check.json"
+        self.run_cli("check", path, "--market", "Q", "--out", out)
+        self.assertEqual(json.loads(out.read_bytes()), itchl3.check(path, market="Q"))
+
     def test_check_gives_the_program_report(self):
         for name, path in self.paths.items():
             with self.subTest(day=name):
