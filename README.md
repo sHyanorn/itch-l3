@@ -2,7 +2,7 @@
 
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
-Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day; both lines run in bash, cmd and PowerShell:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment:
 
 ```shell
 pip install itchl3

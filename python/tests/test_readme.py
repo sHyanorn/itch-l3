@@ -1,6 +1,6 @@
 """T8: README.md's download line, run in an empty directory with the repository's sample day in place
-of its URL, fetches the day in each shell of the system, and the Python example then prints the
-text block that follows it.
+of its URL and with `python` naming this interpreter, as README.md says the line needs, fetches the
+day in each shell of the system, and the Python example then prints the text block that follows it.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -22,6 +22,10 @@ class Readme(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         (download,) = [line for line in readme.splitlines() if URL in line]
         self.assertTrue(download.startswith("python -c "), download)  # no program but Python
+        # The test gives the line its own `python`, so the sentence before the lines must say that
+        # they need `python` and `pip` on the path.
+        intro = re.search(r"^(.+)\n\n```shell\n", readme, re.MULTILINE).group(1)
+        self.assertTrue("`python`" in intro and "`pip`" in intro, intro)
         example, output = re.search(r"^```python\n(.*?)^```\n\n```text\n(.*?)^```$", readme,
                                     re.MULTILINE | re.DOTALL).groups()
         local = download.replace(URL, (ROOT / "examples" / "sample.itch.gz").as_uri())
