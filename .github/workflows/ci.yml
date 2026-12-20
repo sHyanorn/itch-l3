@@ -155,8 +155,21 @@ jobs:
       # The package job's steps: README's C++ examples write text to standard output, so with
       # Windows' line ends.
       - run: cmake --install build/portable --config Release --prefix "$RUNNER_TEMP/prefix"
-      - name: the files installed
-        run: sed "s|^$RUNNER_TEMP/prefix/||" build/portable/install_manifest.txt | sort
+      - name: exactly the libraries, their headers and the package files (D024)
+        run: |
+          sed 's|^.*/prefix/||' build/portable/install_manifest.txt | sort > installed.txt
+          {
+            for h in arena book check completeness distance dump endian frame_reader gzip_reader \
+                     histogram json levels messages orders study; do
+              echo "include/itchl3/$h.hpp"
+            done
+            for f in itchl3_book.lib itchl3_study.lib itchl3/zlibstatic.lib cmake/itchl3/itchl3Config.cmake \
+                     cmake/itchl3/itchl3ConfigVersion.cmake cmake/itchl3/itchl3Targets.cmake \
+                     cmake/itchl3/itchl3Targets-release.cmake; do
+              echo "lib/$f"
+            done
+          } | sort > expected.txt
+          diff expected.txt installed.txt
       - name: a project that finds the installed package and decodes messages through it
         run: |
           cmake -S tests/consumer/installed -B build/installed -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
