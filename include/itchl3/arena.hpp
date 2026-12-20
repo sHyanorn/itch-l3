@@ -57,7 +57,10 @@ class HugeMemory {
   // lifetimes start here, since mapped memory holds no objects, and writing their zeros touches
   // every page they cover, so no later access to them takes a first-touch fault. Otherwise the
   // mapped memory already reads as their zeros, nothing is written, and each page is taken, zeroed
-  // by the system, at its first access.
+  // by the system, at its first access. That path relies on the compiler: C++20 does not count
+  // mmap or VirtualAlloc among the operations that create objects implicitly, but both are opaque
+  // calls to the compilers CI uses, which must therefore take the objects as already present.
+  // C++23's std::start_lifetime_as_array is the exact form.
   template <class T>
   T* objects(std::size_t n) {
     static_assert(std::is_trivial_v<T>);
