@@ -10,6 +10,7 @@
 #include <map>
 #include <random>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
@@ -168,6 +169,28 @@ TEST(HugeMemory, IsAlignedWholeAndZero) {
   EXPECT_EQ(words[0], 0u);
   EXPECT_EQ(words[n - 1], 0u);
   words[n - 1] = 1;  // every byte is writable
+}
+
+// Memory that cannot be mapped raises CapacityError with the system's reason: strerror's text, or
+// on Windows GetLastError's code.
+TEST(HugeMemory, SaysWhyItCannotBeMapped) {
+  constexpr std::string_view kFor = "for the test memory: ";
+  try {
+    const HugeMemory m("test memory", std::size_t{1} << 62);
+    FAIL() << "4 EiB were mapped";
+  } catch (const CapacityError& e) {
+    const std::string_view what = e.what();
+    const std::size_t at = what.find(kFor);
+    ASSERT_NE(at, std::string_view::npos) << what;
+    const std::string_view reason = what.substr(at + kFor.size());
+#ifdef _WIN32
+    EXPECT_TRUE(reason.starts_with("error ") && reason.size() > 6 &&
+                reason.find_first_not_of("0123456789", 6) == std::string_view::npos)
+        << what;
+#else
+    EXPECT_FALSE(reason.empty()) << what;
+#endif
+  }
 }
 
 // The defaults that `dump`, `bench` and the benchmarks take are prefaulted, so that no timed
