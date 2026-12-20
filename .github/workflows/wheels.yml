@@ -27,13 +27,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pypa/cibuildwheel@c00fd09edf27d24e38c7ca523f71e198115bee93 # v4.4.0
+      - name: the files of the wheel
+        run: |
+          mkdir "$RUNNER_TEMP/wheel"
+          wheel=$(ls "$PWD"/wheelhouse/*.whl)
+          (cd "$RUNNER_TEMP/wheel" && cmake -E tar xf "$wheel" && find . -type f | sort)
+      # No shared library besides the module: on Windows it carries its own C++ runtime
+      # (python/CMakeLists.txt), so no runtime DLL is bundled.
+      - name: the wheel bundles no shared library
+        run: |
+          find "$RUNNER_TEMP/wheel" -type f \( -name '*.dll' -o -name '*.so*' -o -name '*.dylib' \) \
+            ! -name '${{ matrix.module }}' > bundled.txt
+          diff /dev/null bundled.txt
+      - name: the DLLs the module imports
+        if: runner.os == 'Windows'
+        run: llvm-readobj --coff-imports "$RUNNER_TEMP/wheel/itchl3/_core.pyd" | grep '^ *Name: '
       # On Windows nanobind also exports its two exception classes, which every platform but this
       # one hides.
       - name: the module exports PyInit__core alone
         run: |
-          mkdir "$RUNNER_TEMP/wheel"
-          wheel=$(ls "$PWD"/wheelhouse/*.whl)
-          (cd "$RUNNER_TEMP/wheel" && cmake -E tar xf "$wheel")
           ${{ matrix.nm }} "$RUNNER_TEMP/wheel/itchl3/${{ matrix.module }}" | awk '${{ matrix.field }}' > exported.txt
           echo ${{ matrix.init }} | diff - exported.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
