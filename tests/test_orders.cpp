@@ -183,8 +183,8 @@ constexpr bool kAddressSanitizer = false;
 constexpr bool kAddressSanitizer = false;
 #endif
 
-// Pool and index are written whole in their constructors, so writing every 4 KiB page of them
-// afterwards takes no page fault.
+// Prefaulted, as by default and in the benchmarks, pool and index are written whole in their
+// constructors, so writing every 4 KiB page of them afterwards takes no page fault.
 TEST(HugeMemory, PoolAndIndexTakeNoFaultAfterConstruction) {
   // Under AddressSanitizer these writes also fault in the sanitizer's shadow memory, and getrusage
   // counts those faults with the process's own (Clang's debug-asan build), so the count says
@@ -196,6 +196,20 @@ TEST(HugeMemory, PoolAndIndexTakeNoFaultAfterConstruction) {
   for (std::uint32_t s = 0; s < pool.capacity(); s += 4096 / sizeof(Order)) pool[s].shares = 1;
   index.clear();  // writes every slot
   EXPECT_EQ(minor_faults() - before, 0);
+}
+
+// Not prefaulted, objects() writes nothing: no page of the memory is resident until it is used,
+// and the objects read as zeros (residency by mincore, as below).
+TEST(HugeMemory, NotPrefaultedTakesEachPageAtFirstUse) {
+  HugeMemory m("test memory", std::size_t{4} << 20, false);
+  const std::size_t n = m.size() / sizeof(std::uint64_t);
+  const std::uint64_t* words = m.objects<std::uint64_t>(n);
+  std::vector<unsigned char> resident(m.size() / 4096);
+  ASSERT_EQ(mincore(m.data(), m.size(), resident.data()), 0);
+  EXPECT_EQ(std::count_if(resident.begin(), resident.end(), [](unsigned char r) { return r & 1; }),
+            0);
+  EXPECT_EQ(words[0], 0u);
+  EXPECT_EQ(words[n - 1], 0u);
 }
 
 // An arena's first touch_bytes are touched in its constructor: those pages are resident before

@@ -110,6 +110,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `itchl3` reads the guarded days from any build, off the record (D045)
 - [x] Windows x86-64 with MSVC: the libraries, the program and its tests, CI job `windows`, and a fifth wheel (D046)
 - [x] README's download line in Python, run with the Python example by a test in each shell (D043)
+- [x] `prefault` in `BookConfig` and `StudyConfig`, false in the Python package and `itchl3 check` (D047)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)

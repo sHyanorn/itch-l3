@@ -26,11 +26,11 @@ struct Order {
 static_assert(sizeof(Order) == 32);
 
 // A fixed array of orders with a free list; slots never move, so queues link them by slot. Its
-// memory is taken in 2 MiB pages and written in the constructor.
+// memory is taken in 2 MiB pages and, prefaulted, written in the constructor (HugeMemory).
 class OrderPool {
  public:
-  explicit OrderPool(std::uint32_t capacity)
-      : memory_("order pool", std::size_t{capacity} * sizeof(Order)),
+  explicit OrderPool(std::uint32_t capacity, bool prefault = true)
+      : memory_("order pool", std::size_t{capacity} * sizeof(Order), prefault),
         orders_(memory_.objects<Order>(capacity)),
         capacity_(capacity) {}
 
@@ -81,13 +81,13 @@ class OrderPool {
 };
 
 // Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion. Its
-// memory is taken in 2 MiB pages and written in the constructor.
+// memory is taken in 2 MiB pages and, prefaulted, written in the constructor (HugeMemory).
 class OrderIndex {
  public:
   // slots must be a power of two of at least 8; the index holds at most 7/8 of them, so every probe
   // run ends at an empty slot.
-  explicit OrderIndex(std::uint32_t slots)
-      : memory_("order index", std::size_t{checked(slots)} * sizeof(Slot)),
+  explicit OrderIndex(std::uint32_t slots, bool prefault = true)
+      : memory_("order index", std::size_t{checked(slots)} * sizeof(Slot), prefault),
         slots_(memory_.objects<Slot>(slots)),
         mask_(slots - 1),
         shift_(64 - static_cast<unsigned>(std::countr_zero(slots))),
@@ -189,8 +189,8 @@ class OrderIndex {
 // Order reference to pool slot, read directly from pages of 512 references (D026): a page table
 // for the references below a cap, pages taken from a pool fixed at start, and a count of live
 // entries per page. A page goes back to the pool when its last entry is erased, so a page taken
-// from the pool is already empty. Its memory is taken in 2 MiB pages and written in the
-// constructor.
+// from the pool is already empty. Its memory is taken in 2 MiB pages and, prefaulted, written in
+// the constructor (HugeMemory).
 class PagedOrderIndex {
  public:
   // The page size that took the fewest peak bytes on the main file of 2019-12-30
@@ -202,13 +202,16 @@ class PagedOrderIndex {
   static constexpr std::uint32_t kMaxPages = UINT32_MAX - 1;
 
   // References from 0 to max_ref - 1; at most pages pages hold a live entry at once.
-  PagedOrderIndex(std::uint64_t max_ref, std::uint32_t pages)
+  PagedOrderIndex(std::uint64_t max_ref, std::uint32_t pages, bool prefault = true)
       : max_ref_(checked(max_ref, pages)),
-        table_memory_("order index page table", table_entries(max_ref) * sizeof(std::uint32_t)),
+        table_memory_("order index page table", table_entries(max_ref) * sizeof(std::uint32_t),
+                      prefault),
         table_(table_memory_.objects<std::uint32_t>(table_entries(max_ref))),
-        page_memory_("order index pages", std::size_t{pages} * kPageRefs * sizeof(std::uint32_t)),
+        page_memory_("order index pages", std::size_t{pages} * kPageRefs * sizeof(std::uint32_t),
+                     prefault),
         entries_(page_memory_.objects<std::uint32_t>(std::size_t{pages} * kPageRefs)),
-        page_info_memory_("order index page counts", std::size_t{pages} * sizeof(PageInfo)),
+        page_info_memory_("order index page counts", std::size_t{pages} * sizeof(PageInfo),
+                          prefault),
         info_(page_info_memory_.objects<PageInfo>(pages)),
         pages_(pages) {}
 

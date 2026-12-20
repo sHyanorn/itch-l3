@@ -14,6 +14,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Changed
 
+- The Python package and `itchl3 check` take the book's memory as the file needs it: `BookConfig` and `StudyConfig` gain `prefault`, true by default and in `dump` and `bench`, and false there, so nothing is written ahead and no huge pages are asked for. `check` on the sample day peaks at 57 MiB from Python and 27 MiB from the program, where it took 566 and 537 MiB; on a 6,002,006-message synthetic day `itchl3 check` takes 4.23 s where it took 3.03 s. On Windows the pool and index are still written at start (this release; D047)
 - `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. `bench --mode handler-memory` stays refused on these days, a pipe is refused whatever its name, a clean build with the day's tag records the run as before, and a file that also matches a day not yet read of record is still refused (this release; D045)
 - PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
 - An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)

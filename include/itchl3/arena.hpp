@@ -29,17 +29,18 @@ class CapacityError : public std::runtime_error {
   using std::runtime_error::runtime_error;
 };
 
-// Zeroed memory mapped once, its start aligned to 2 MiB, with transparent huge pages asked for
-// where the system defines MADV_HUGEPAGE (Linux): where the kernel grants them, one TLB entry
-// covers 2 MiB. On Windows it is allocated with _aligned_malloc and holds no zeros until objects()
-// writes them. Nothing is touched here; objects() starts an array at the start of the memory and
-// touches every page it covers.
+// Zeroed memory mapped once, its start aligned to 2 MiB. Prefaulted, as by default, it asks for
+// transparent huge pages where the system defines MADV_HUGEPAGE (Linux): where the kernel grants
+// them, one TLB entry covers 2 MiB. Otherwise it asks for none, and objects() writes nothing
+// (D047). On Windows it is allocated with _aligned_malloc and holds no zeros until objects() writes
+// them, which it does either way. Nothing is touched here.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
   // what names the memory in the error raised if it cannot be mapped.
-  HugeMemory(const char* what, std::size_t bytes) : size_((bytes + kAlign - 1) / kAlign * kAlign) {
+  HugeMemory(const char* what, std::size_t bytes, bool prefault = true)
+      : size_((bytes + kAlign - 1) / kAlign * kAlign), prefault_(prefault) {
 #ifdef _WIN32
     data_ = static_cast<std::byte*>(::_aligned_malloc(size_, kAlign));
     if (data_ == nullptr) {
@@ -58,12 +59,15 @@ class HugeMemory {
     ::munmap(raw + lead + size_, kAlign - lead);
     data_ = raw + lead;
 #ifdef MADV_HUGEPAGE
-    ::madvise(data_, size_, MADV_HUGEPAGE);  // advice: refused, the memory works on 4 KiB pages
+    // Advice: refused, the memory works on 4 KiB pages.
+    if (prefault_) ::madvise(data_, size_, MADV_HUGEPAGE);
 #endif
 #endif
   }
   HugeMemory(HugeMemory&& o) noexcept
-      : data_(std::exchange(o.data_, nullptr)), size_(std::exchange(o.size_, 0)) {}
+      : data_(std::exchange(o.data_, nullptr)),
+        size_(std::exchange(o.size_, 0)),
+        prefault_(o.prefault_) {}
   HugeMemory(const HugeMemory&) = delete;
   HugeMemory& operator=(const HugeMemory&) = delete;
   HugeMemory& operator=(HugeMemory&&) = delete;
@@ -86,13 +90,18 @@ class HugeMemory {
     for (std::size_t i = 0; i < bytes && i < size_; i += 4096) v[i] = std::byte{0};
   }
 
-  // n value-initialised objects of the trivial type T at the start of the memory. Their lifetimes
-  // start here, since mapped memory holds no objects, and writing their zeros touches every page
-  // they cover, so no later access to them takes a first-touch fault.
+  // n value-initialised objects of the trivial type T at the start of the memory. Prefaulted, their
+  // lifetimes start here, since mapped memory holds no objects, and writing their zeros touches
+  // every page they cover, so no later access to them takes a first-touch fault. Otherwise the
+  // mapped memory already reads as their zeros, nothing is written, and each page is taken, zeroed
+  // by the system, at its first access.
   template <class T>
   T* objects(std::size_t n) {
     static_assert(std::is_trivial_v<T>);
     auto* first = reinterpret_cast<T*>(data_);
+#ifndef _WIN32
+    if (!prefault_) return first;
+#endif
     std::uninitialized_value_construct_n(first, n);
     return std::launder(first);
   }
@@ -100,16 +109,18 @@ class HugeMemory {
  private:
   std::byte* data_ = nullptr;
   std::size_t size_;
+  bool prefault_;
 };
 
 // A block of memory taken once, handed out in power-of-two sizes of at least 16 bytes. Freed blocks
 // go to a free list per size and are reused; nothing returns to the system until destruction.
 class Arena {
  public:
-  // In 2 MiB pages. The first touch_bytes are touched here; the rest take their first-touch faults
-  // when first used, 2 MiB at a time where huge pages are granted.
-  explicit Arena(std::size_t bytes, std::size_t touch_bytes = 0)
-      : memory_("level arena", bytes), capacity_(bytes) {
+  // In 2 MiB pages, prefaulted or not as HugeMemory. The first touch_bytes are touched here; the
+  // rest take their first-touch faults when first used, 2 MiB at a time where huge pages are
+  // granted.
+  explicit Arena(std::size_t bytes, std::size_t touch_bytes = 0, bool prefault = true)
+      : memory_("level arena", bytes, prefault), capacity_(bytes) {
     memory_.touch(touch_bytes);
   }
   // The level structures keep a pointer to their arena, so an arena is neither copied nor moved.

@@ -260,6 +260,7 @@ std::optional<char> market_of(const Args& a) {
 int check(const Args& a, const AppContext& ctx) {
   CheckOptions options{ctx.study, a.levels, a.index};
   options.study.market = *market_of(a);  // run_app checked that there is one
+  options.study.prefault = false;        // memory as the file needs it (D047)
   if (a.index_pages) options.study.index_pages = *a.index_pages;
   const CheckResult r = run_check(a.file, options);
   const std::string report = marked(a, check_report(r, a.file)) + "\n";
