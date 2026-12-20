@@ -23,7 +23,7 @@ class GzipReader {
  public:
   static constexpr std::size_t kInputBlock = 1 << 20;
 
-  explicit GzipReader(const std::string& path);
+  explicit GzipReader(const std::string& path);  // path in UTF-8 on Windows too
   ~GzipReader();
   GzipReader(const GzipReader&) = delete;
   GzipReader& operator=(const GzipReader&) = delete;

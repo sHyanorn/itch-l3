@@ -318,11 +318,18 @@ char side_of(const std::string& side) {
   return side[0];
 }
 
+// The path as the library takes it, in UTF-8 (D046). On Windows path.string() would give the ANSI
+// code page, which cannot hold every name.
+std::string utf8(const std::filesystem::path& path) {
+  const std::u8string s = path.u8string();
+  return {s.begin(), s.end()};
+}
+
 // A file's messages in steps of n, for Reader and TopLevels; one thread at a time, and an error
 // that stopped a step is kept and raised again by every later step.
 class Stream {
  protected:
-  explicit Stream(const std::filesystem::path& path) : gz_(path.string()), frames_(gz_) {}
+  explicit Stream(const std::filesystem::path& path) : gz_(utf8(path)), frames_(gz_) {}
 
   std::uint64_t messages() const {
     idle();
@@ -646,7 +653,7 @@ class TopLevels : public Stream {
 std::string check(const std::filesystem::path& path, const std::string& market) {
   CheckOptions options;
   options.study.market = market_of(market);
-  const std::string file = path.string();
+  const std::string file = utf8(path);
   CheckResult r;
   const nb::gil_scoped_release release;
   std::uint64_t count = 0;
