@@ -5,8 +5,11 @@
 #endif
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
 #include <map>
 #include <random>
+#include <string>
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
@@ -215,6 +218,41 @@ TEST(HugeMemory, NotPrefaultedTakesEachPageAtFirstUse) {
   EXPECT_EQ(words[0], 0u);
   EXPECT_EQ(words[n - 1], 0u);
 }
+
+#ifdef __linux__
+// The kernel's flags for the mapping that holds p, the VmFlags line of /proc/self/smaps.
+std::string vm_flags(const void* p) {
+  const auto at = reinterpret_cast<std::uintptr_t>(p);
+  std::ifstream smaps("/proc/self/smaps");
+  bool here = false;
+  for (std::string line; std::getline(smaps, line);) {
+    const std::size_t dash = line.find('-');
+    if (dash != std::string::npos && dash < line.find(' ') && line.find(':') > dash) {
+      const auto lo = std::stoull(line.substr(0, dash), nullptr, 16);
+      const auto hi = std::stoull(line.substr(dash + 1), nullptr, 16);
+      here = lo <= at && at < hi;
+    } else if (here && line.starts_with("VmFlags:")) {
+      return line + ' ';
+    }
+  }
+  return {};
+}
+
+// Prefaulted, the memory asks for transparent huge pages (VmFlags hg). Not prefaulted, it asks for
+// none (nh), since a kernel set to give them to every mapping ("always") would otherwise back each
+// 2 MiB it touches with a huge page, and the hashed index would hold most of its size (D047).
+TEST(HugeMemory, AsksForHugePagesOnlyWhenPrefaulted) {
+  if (!std::filesystem::exists("/sys/kernel/mm/transparent_hugepage")) {
+    GTEST_SKIP() << "this kernel has no transparent huge pages";
+  }
+  const HugeMemory prefaulted("test memory", std::size_t{4} << 20);
+  const HugeMemory first_use("test memory", std::size_t{4} << 20, false);
+  EXPECT_NE(vm_flags(prefaulted.data()).find(" hg "), std::string::npos)
+      << vm_flags(prefaulted.data());
+  EXPECT_NE(vm_flags(first_use.data()).find(" nh "), std::string::npos)
+      << vm_flags(first_use.data());
+}
+#endif
 
 // An arena's first touch_bytes are touched in its constructor: those pages are resident before
 // anything is allocated there, and the rest are not (residency by mincore, which a sanitizer's own
