@@ -39,7 +39,7 @@ class CycleHistogram {
   }
 
   std::uint64_t count() const noexcept { return count_; }
-  std::uint64_t max() const noexcept { return max_; }
+  std::uint64_t(max)() const noexcept { return max_; }  // parenthesised: windows.h may define max
 
   // The lower bound of the bucket that holds the value of rank ceil(count * per_million / 10^6),
   // ranks counted from 1 in ascending order; 0 if nothing was added.

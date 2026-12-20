@@ -50,6 +50,7 @@ string(STRIP "${CMAKE_CXX_FLAGS} ${CMAKE_CXX_FLAGS_${ITCHL3_BUILD_TYPE_UPPER}}" 
 
 # The book: messages, framing, gzip input, order pool and index, level structures and Book.
 add_library(itchl3_book
+  src/arena.cpp
   src/gzip_reader.cpp
   src/messages.cpp
 )
