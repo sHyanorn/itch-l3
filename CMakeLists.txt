@@ -102,6 +102,10 @@ target_compile_definitions(itchl3_tool
 
 add_executable(itchl3 src/main.cpp)
 target_link_libraries(itchl3 PRIVATE itchl3_tool itchl3_warnings)
+if(WIN32)
+  # Its manifest makes UTF-8 the program's ANSI code page, so that it takes every path (D046).
+  target_sources(itchl3 PRIVATE src/itchl3.manifest)
+endif()
 
 # Fuzz targets: fuzz_stream takes bytes as a stream, fuzz_book a valid session it generates from
 # them. libFuzzer under Clang, else replay drivers run as tests; fuzz_corpus writes the seeds.

@@ -7,6 +7,9 @@
 #include <cerrno>
 #include <cstdio>
 #include <cstring>
+#ifdef _WIN32
+#include <filesystem>
+#endif
 
 namespace itchl3 {
 
@@ -14,10 +17,22 @@ struct GzipReader::Stream {
   z_stream z{};
 };
 
+namespace {
+
+// Paths are UTF-8. Windows' fopen reads them in the ANSI code page, which cannot hold every name,
+// so there the file is opened by the path's UTF-16 form (D046).
+std::FILE* open_for_reading(const std::string& path) {
+#ifdef _WIN32
+  return ::_wfopen(std::filesystem::path(std::u8string(path.begin(), path.end())).c_str(), L"rb");
+#else
+  return std::fopen(path.c_str(), "rb");
+#endif
+}
+
+}  // namespace
+
 GzipReader::GzipReader(const std::string& path)
-    : file_(std::fopen(path.c_str(), "rb")),
-      stream_(std::make_unique<Stream>()),
-      input_(kInputBlock) {
+    : file_(open_for_reading(path)), stream_(std::make_unique<Stream>()), input_(kInputBlock) {
   if (file_ == nullptr) {
     throw std::runtime_error("cannot open " + path + ": " + std::strerror(errno));
   }
