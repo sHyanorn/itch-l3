@@ -26,11 +26,12 @@ struct Order {
 static_assert(sizeof(Order) == 32);
 
 // A fixed array of orders with a free list; slots never move, so queues link them by slot. Its
-// memory is taken in 2 MiB pages and, prefaulted, written in the constructor (HugeMemory).
+// memory is taken in 2 MiB pages and, prefaulted, written in the constructor (HugeMemory). It asks
+// for huge pages either way: slots are taken in order, so the pages used follow the orders live.
 class OrderPool {
  public:
   explicit OrderPool(std::uint32_t capacity, bool prefault = true)
-      : memory_("order pool", std::size_t{capacity} * sizeof(Order), prefault),
+      : memory_("order pool", std::size_t{capacity} * sizeof(Order), prefault, true),
         orders_(memory_.objects<Order>(capacity)),
         capacity_(capacity) {}
 
