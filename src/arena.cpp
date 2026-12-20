@@ -24,7 +24,9 @@ HugeMemory::HugeMemory(const char* what, std::size_t bytes, bool prefault)
   data_ = static_cast<std::byte*>(
       ::VirtualAlloc(nullptr, size_, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
   if (data_ == nullptr) {
-    throw CapacityError("cannot allocate " + std::to_string(size_) + " bytes for the " + what);
+    const unsigned long error = ::GetLastError();
+    throw CapacityError("cannot allocate " + std::to_string(size_) + " bytes for the " + what +
+                        ": error " + std::to_string(error));
   }
 #else
   void* p =
