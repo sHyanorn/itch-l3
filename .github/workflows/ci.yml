@@ -140,7 +140,8 @@ jobs:
           printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
             'reference_already_live 0' | diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
 
-  # The libraries, the itchl3 program and every test with MSVC on Windows x86-64.
+  # The libraries, the itchl3 program and every test with MSVC on Windows x86-64, the package
+  # job's steps, and the Python tests against the program.
   windows:
     runs-on: windows-2025
     defaults:
@@ -151,6 +152,23 @@ jobs:
       - run: cmake --preset portable
       - run: cmake --build --preset portable
       - run: ctest --preset portable
+      # The package job's steps: README's C++ examples write text to standard output, so with
+      # Windows' line ends.
+      - run: cmake --install build/portable --config Release --prefix "$RUNNER_TEMP/prefix"
+      - name: the files installed
+        run: sed "s|^$RUNNER_TEMP/prefix/||" build/portable/install_manifest.txt | sort
+      - name: a project that finds the installed package and decodes messages through it
+        run: |
+          cmake -S tests/consumer/installed -B build/installed -DCMAKE_PREFIX_PATH="$RUNNER_TEMP/prefix"
+          cmake --build build/installed --config Release
+          build/installed/Release/installed_consumer.exe build/installed/consumer.itch.gz
+      - name: the C++ examples of README.md, built by that project, on the sample day
+        run: |
+          report=$(build/installed/Release/readme_1.exe examples/sample.itch.gz)
+          [[ $report == *'"completeness":"met"'* ]]
+          printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
+            'reference_already_live 0' |
+            diff --strip-trailing-cr - <(build/installed/Release/readme_2.exe examples/sample.itch.gz 1)
       - name: T1 to T6 against the itchl3 program
         run: |
           python -m venv "$RUNNER_TEMP/venv"

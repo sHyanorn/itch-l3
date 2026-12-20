@@ -3,11 +3,18 @@
 cmake_minimum_required(VERSION 3.28)
 project(itchl3_installed_consumer LANGUAGES CXX)
 
+# MSVC's warnings are not kept at zero (D046).
+if(MSVC)
+  set(warnings /W4)
+else()
+  set(warnings -Wall -Wextra -Wpedantic -Werror)
+endif()
+
 find_package(itchl3 2.0 CONFIG REQUIRED)
 
 add_executable(installed_consumer main.cpp)
 target_link_libraries(installed_consumer PRIVATE itchl3::study)
-target_compile_options(installed_consumer PRIVATE -Wall -Wextra -Wpedantic -Werror)
+target_compile_options(installed_consumer PRIVATE ${warnings})
 
 # Every installed header, each compiled on its own against the installed targets.
 get_target_property(include_dir itchl3::book INTERFACE_INCLUDE_DIRECTORIES)
@@ -45,7 +52,7 @@ while(TRUE)
   file(WRITE ${PROJECT_BINARY_DIR}/readme/readme_${example}.cpp "${code}")
   add_executable(readme_${example} ${PROJECT_BINARY_DIR}/readme/readme_${example}.cpp)
   target_link_libraries(readme_${example} PRIVATE itchl3::study)
-  target_compile_options(readme_${example} PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  target_compile_options(readme_${example} PRIVATE ${warnings})
 endwhile()
 if(NOT example EQUAL 2)
   message(FATAL_ERROR "README.md has ${example} C++ examples, expected 2")
