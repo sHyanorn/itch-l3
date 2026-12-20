@@ -1,6 +1,6 @@
 # API
 
-The public interface of itchl3 2.2.0: the two installed libraries and their headers, and the [Python package](#python). Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC, Clang or MSVC, a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined) or Windows (`_aligned_malloc`).
+The public interface of itchl3 2.2.0: the two installed libraries and their headers, and the [Python package](#python). Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC, Clang or MSVC, a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined) or Windows (`_aligned_malloc`). On Windows a path the library takes as `std::string` is UTF-8 (D046).
 
 ## Package
 
