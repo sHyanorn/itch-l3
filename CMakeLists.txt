@@ -161,6 +161,14 @@ if(ITCHL3_BUILD_TESTS)
     add_test(NAME fuzz_book_replay COMMAND fuzz_book 1000)
   endif()
   add_test(NAME fuzz_corpus COMMAND fuzz_corpus ${PROJECT_BINARY_DIR}/fuzz-corpus)
+  if(WIN32)
+    # A user's program: windows.h before every installed header in one file, and names that
+    # windows.h makes macros after them in another (D046).
+    add_executable(windows_headers tests/windows_headers/main.cpp tests/windows_headers/first.cpp
+                                   tests/windows_headers/get_message.cpp)
+    target_link_libraries(windows_headers PRIVATE itchl3_study)
+    add_test(NAME windows_headers COMMAND windows_headers)
+  endif()
   # Another project adds this one with add_subdirectory, links itchl3::book and runs; the
   # dependency sources already fetched here are reused, so the test downloads nothing.
   add_test(NAME consumer_add_subdirectory
