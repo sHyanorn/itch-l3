@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s python/tests
 """
 
 import os
+import site
 import subprocess
 import sys
 import unittest
@@ -16,6 +17,13 @@ ROOT = Path(__file__).resolve().parents[2]
 SAMPLE = str(ROOT / "examples" / "sample.itch.gz")
 CLI = os.environ.get("ITCHL3_CLI")
 LIMIT_MIB = 150
+# On Windows a virtual environment's python.exe starts the base interpreter in a process of its own,
+# whose peak the launcher below cannot see; there the test runs the base interpreter itself, with
+# the environment's packages on its path.
+PYTHON, ENV = [sys.executable], None
+if os.name == "nt" and sys.prefix != sys.base_prefix:
+    PYTHON = [os.path.join(sys.base_exec_prefix, "python.exe")]
+    ENV = dict(os.environ, PYTHONPATH=os.pathsep.join(site.getsitepackages()))
 
 
 # Starts the command and prints its exit status and peak memory, from a process that holds little:
@@ -43,10 +51,10 @@ else:
     print(status, counters.PeakWorkingSetSize)"""
 
 
-def peak(command):
+def peak(command, env=None):
     """The peak resident memory of the command's process, in MiB."""
     run = subprocess.run([sys.executable, "-c", LAUNCH, *command], capture_output=True, text=True,
-                         check=True)
+                         check=True, env=env)
     status, maxrss = map(int, run.stdout.split())
     assert status == 0, command
     return maxrss >> (10 if sys.platform == "linux" else 20)  # KiB on Linux, bytes elsewhere
@@ -55,7 +63,7 @@ def peak(command):
 class Memory(unittest.TestCase):
     def test_check_from_python(self):
         code = f"import itchl3; itchl3.check({SAMPLE!r}, market='Q')"
-        self.assertLess(peak([sys.executable, "-c", code]), LIMIT_MIB)
+        self.assertLess(peak([*PYTHON, "-c", code], ENV), LIMIT_MIB)
 
     @unittest.skipUnless(CLI, "ITCHL3_CLI names no itchl3 program")
     def test_check_from_the_program(self):
