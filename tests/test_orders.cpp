@@ -148,11 +148,15 @@ TEST(PagedOrderIndex, RefusesAReferenceAtTheCapOrWithNoFreePage) {
   EXPECT_THROW(PagedOrderIndex(4096, 0), std::invalid_argument);
 }
 
-// Mapped memory starts at a 2 MiB boundary and spans whole 2 MiB pages; objects() starts zeroed
-// objects over all of it.
+// Mapped memory starts at a 2 MiB boundary (64 KiB on Windows) and spans whole 2 MiB pages;
+// objects() starts zeroed objects over all of it.
 TEST(HugeMemory, IsAlignedWholeAndZero) {
   HugeMemory m("test memory", (std::size_t{3} << 20) + 1);
+#ifdef _WIN32
+  EXPECT_EQ(reinterpret_cast<std::uintptr_t>(m.data()) % (std::size_t{64} << 10), 0u);
+#else
   EXPECT_EQ(reinterpret_cast<std::uintptr_t>(m.data()) % HugeMemory::kAlign, 0u);
+#endif
   EXPECT_EQ(m.size(), std::size_t{4} << 20);
   const std::size_t n = m.size() / sizeof(std::uint64_t);
   std::uint64_t* words = m.objects<std::uint64_t>(n);
