@@ -36,17 +36,16 @@ class CapacityError : public std::runtime_error {
 };
 
 // Zeroed memory mapped once, its start aligned to 2 MiB, or to 64 KiB on Windows, where
-// VirtualAlloc commits it and each page is taken at its first access. Prefaulted, as by default, or
-// with huge_pages, it asks for transparent huge pages where the system defines MADV_HUGEPAGE
-// (Linux): where the kernel grants them, one TLB entry covers 2 MiB. Not prefaulted, objects()
-// writes nothing (D047). Nothing is touched here.
+// VirtualAlloc commits it and each page is taken at its first access. Prefaulted, as by default, it
+// asks for transparent huge pages where the system defines MADV_HUGEPAGE (Linux): where the kernel
+// grants them, one TLB entry covers 2 MiB. Otherwise it asks for none, and objects() writes nothing
+// (D047). Nothing is touched here.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
   // what names the memory in the error raised if it cannot be mapped.
-  HugeMemory(const char* what, std::size_t bytes, bool prefault = true,
-             [[maybe_unused]] bool huge_pages = false)  // used where MADV_HUGEPAGE is defined
+  HugeMemory(const char* what, std::size_t bytes, bool prefault = true)
       : size_((bytes + kAlign - 1) / kAlign * kAlign), prefault_(prefault) {
 #ifdef _WIN32
     data_ = static_cast<std::byte*>(
@@ -68,7 +67,7 @@ class HugeMemory {
     data_ = raw + lead;
 #ifdef MADV_HUGEPAGE
     // Advice: refused, the memory works on 4 KiB pages.
-    if (prefault_ || huge_pages) ::madvise(data_, size_, MADV_HUGEPAGE);
+    if (prefault_) ::madvise(data_, size_, MADV_HUGEPAGE);
 #endif
 #endif
   }
