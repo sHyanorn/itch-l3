@@ -1,27 +1,49 @@
-"""T8: the Python examples of README.md run, from the repository root, on the sample day they read.
+"""T8: README.md's download line, run in an empty directory with the repository's sample day in place
+of its URL, fetches the day in each shell of the system, and the Python example then prints the
+text block that follows it.
 
 Run: python3 -m unittest discover -s python/tests
 """
 
+import os
 import re
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+URL = "https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz"
 
 
 class Readme(unittest.TestCase):
-    def test_the_python_examples_run_on_the_sample_day(self):
-        readme = (ROOT / "README.md").read_text()
-        blocks = re.findall(r"^```python\n(.*?)^```$", readme, re.MULTILINE | re.DOTALL)
-        self.assertTrue(blocks)
-        self.assertIn("-o examples/sample.itch.gz https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz", readme)
-        run = subprocess.run([sys.executable, "-c", "\n".join(blocks)], cwd=ROOT,
-                             capture_output=True, text=True, check=False)
-        self.assertEqual(run.stderr, "")
-        self.assertEqual(run.stdout, "met\nshares executed: 49710\n")
+    def test_the_download_line_and_the_python_example(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        (download,) = [line for line in readme.splitlines() if URL in line]
+        self.assertTrue(download.startswith("python -c "), download)  # no program but Python
+        example, output = re.search(r"^```python\n(.*?)^```\n\n```text\n(.*?)^```$", readme,
+                                    re.MULTILINE | re.DOTALL).groups()
+        local = download.replace(URL, (ROOT / "examples" / "sample.itch.gz").as_uri())
+        with tempfile.TemporaryDirectory() as tools:
+            # `python` is this interpreter: sh on Linux and macOS, cmd and Windows PowerShell on Windows.
+            if os.name == "nt":
+                tools = os.path.dirname(sys.executable)  # holds python.exe
+                shells = {"cmd": local,
+                          "powershell": ["powershell", "-NoProfile", "-NonInteractive", "-Command", local]}
+            else:
+                os.symlink(sys.executable, os.path.join(tools, "python"))
+                shells = {"sh": ["sh", "-c", local]}
+            env = dict(os.environ, PATH=tools + os.pathsep + os.environ.get("PATH", ""))
+            for shell, command in shells.items():
+                with self.subTest(shell=shell), tempfile.TemporaryDirectory() as work:
+                    run = subprocess.run(command, shell=shell == "cmd", cwd=work, env=env,
+                                         capture_output=True, text=True, check=False)
+                    self.assertEqual((run.returncode, run.stderr), (0, ""))
+                    run = subprocess.run([sys.executable, "-c", example], cwd=work,
+                                         capture_output=True, text=True, check=False)
+                    self.assertEqual(run.stderr, "")
+                    self.assertEqual(run.stdout, output)
 
 
 if __name__ == "__main__":
