@@ -3,24 +3,10 @@
 // Memory fixed at start (D012): the arena that holds the price levels, and the error raised when a
 // fixed capacity is exceeded (D007: exceeding a capacity stops the run).
 
-#ifdef _WIN32
-#ifndef NOMINMAX
-#define NOMINMAX  // std::min and std::max stay usable after windows.h
-#endif
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#include <windows.h>  // VirtualAlloc
-#else
-#include <sys/mman.h>
-#endif
-
 #include <array>
 #include <bit>
-#include <cerrno>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <memory>
 #include <new>
 #include <stdexcept>
@@ -44,33 +30,9 @@ class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
-  // what names the memory in the error raised if it cannot be mapped.
-  HugeMemory(const char* what, std::size_t bytes, bool prefault = true)
-      : size_((bytes + kAlign - 1) / kAlign * kAlign), prefault_(prefault) {
-#ifdef _WIN32
-    data_ = static_cast<std::byte*>(
-        ::VirtualAlloc(nullptr, size_, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE));
-    if (data_ == nullptr) {
-      throw CapacityError("cannot allocate " + std::to_string(size_) + " bytes for the " + what);
-    }
-#else
-    void* p =
-        ::mmap(nullptr, size_ + kAlign, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (p == MAP_FAILED) {
-      throw CapacityError("cannot map " + std::to_string(size_ + kAlign) + " bytes for the " +
-                          what + ": " + std::strerror(errno));
-    }
-    auto* raw = static_cast<std::byte*>(p);
-    const std::size_t lead = (kAlign - reinterpret_cast<std::uintptr_t>(raw) % kAlign) % kAlign;
-    if (lead > 0) ::munmap(raw, lead);
-    ::munmap(raw + lead + size_, kAlign - lead);
-    data_ = raw + lead;
-#ifdef MADV_HUGEPAGE
-    // Advice: refused, the memory works on the system's pages.
-    ::madvise(data_, size_, prefault_ ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
-#endif
-#endif
-  }
+  // what names the memory in the error raised if it cannot be mapped. The constructor and the
+  // destructor are in src/arena.cpp, so that no installed header includes windows.h (D046).
+  HugeMemory(const char* what, std::size_t bytes, bool prefault = true);
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)),
         size_(std::exchange(o.size_, 0)),
@@ -78,13 +40,7 @@ class HugeMemory {
   HugeMemory(const HugeMemory&) = delete;
   HugeMemory& operator=(const HugeMemory&) = delete;
   HugeMemory& operator=(HugeMemory&&) = delete;
-  ~HugeMemory() {
-#ifdef _WIN32
-    if (data_ != nullptr) ::VirtualFree(data_, 0, MEM_RELEASE);
-#else
-    if (data_ != nullptr) ::munmap(data_, size_);
-#endif
-  }
+  ~HugeMemory();
 
   std::byte* data() const noexcept { return data_; }
   std::size_t size() const noexcept { return size_; }  // a multiple of 2 MiB

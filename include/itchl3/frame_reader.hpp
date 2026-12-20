@@ -131,7 +131,7 @@ class FrameParser {
   // Copies bytes from pos into the carried frame until it holds up to `upto` bytes; returns how
   // many it copied.
   std::size_t take(Payload bytes, std::size_t pos, std::size_t upto) {
-    const std::size_t n = std::min(upto - pending_, bytes.size() - pos);
+    const std::size_t n = (std::min)(upto - pending_, bytes.size() - pos);
     if (n > 0) std::memcpy(carry_.data() + pending_, bytes.data() + pos, n);
     pending_ += n;
     return n;

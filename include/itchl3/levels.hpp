@@ -386,7 +386,7 @@ class ArrayLevels {
       }
     });
     // The slots the old and the new window share move together; memmove allows the overlap.
-    const std::uint32_t lo = std::max(base, base_), hi = std::min(base, base_) + width_;
+    const std::uint32_t lo = (std::max)(base, base_), hi = (std::min)(base, base_) + width_;
     if (lo < hi) {
       std::memmove(slots_ + (lo - base), slots_ + (lo - base_), (hi - lo) * sizeof(Level));
     }
