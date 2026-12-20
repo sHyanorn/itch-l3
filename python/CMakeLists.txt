@@ -10,6 +10,9 @@ find_package(Python 3.12 REQUIRED
 # install rules are off, and only the targets the module links are built. Its static libraries go
 # into a shared module.
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+# With MSVC the module links the C and C++ runtime statically, so that the Windows wheel bundles no
+# runtime DLL and needs none installed.
+set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 add_subdirectory(.. itchl3 EXCLUDE_FROM_ALL)
 
 # Pinned by full commit hash (D018).
