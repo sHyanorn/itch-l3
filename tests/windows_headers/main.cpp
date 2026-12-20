@@ -20,7 +20,7 @@
 #include "itchl3/study.hpp"
 
 enum class Severity { ERROR };
-float near = 0, far = 1;
+const int near = 0, far = 1;
 int GetMessage();
 int with_windows_h_first();  // first.cpp
 
