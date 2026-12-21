@@ -66,7 +66,7 @@ A file holds the stream gzip-compressed or plain (section 3). C2 checks the gzip
 | `N` | Retail Price Improvement Indicator | 20 | Counted |
 | `O` | Direct Listing with Capital Raise Price Discovery | 48 | Counted; no effect on the book |
 
-A payload whose length differs from the table for its type, or whose type is not in the table, stops the run with the file offset, the type, and the expected and actual lengths.
+A payload of a type in the table whose length differs from the table's stops the run with the file offset, the type, and the expected and actual lengths. A frame whose type is not in the table is skipped by its length and counted by type byte, and C1 is then not met (D048).
 
 `O` was added in the revision of April 28, 2023. That revision also added the NOII Imbalance Direction `P`; the revision of January 7, 2022 added the NOII Cross Type `A`; no field here checks either value, so both pass as bytes.
 
