@@ -336,6 +336,20 @@ class Stream {
     return messages_;
   }
 
+  // The frames of an unknown type skipped so far, by type byte as in the report of check (D048).
+  // The frame reader counts a block at a time, so a frame after the last message read and in its
+  // block is counted already.
+  nb::dict unknown_types() const {
+    idle();
+    nb::dict out;
+    const UnknownTypes& u = frames_.unknown_types();
+    for (std::size_t t = 0; t < u.counts.size(); ++t) {
+      if (u.counts[t] > 0)
+        out[unknown_type_name(static_cast<unsigned char>(t)).c_str()] = u.counts[t];
+    }
+    return out;
+  }
+
   // step without the GIL; returns how many messages it took. With defer, an error after some
   // messages is kept and raised by the next call, so that this call returns them.
   template <class Take, class AtEnd>
@@ -475,6 +489,7 @@ class Reader : public Stream {
   }
 
   std::uint64_t messages() const { return Stream::messages(); }
+  nb::dict unknown_types() const { return Stream::unknown_types(); }
 
   std::optional<LevelTuple> best(std::uint16_t locate, const std::string& side) const {
     const std::optional<LevelView> l = book().best(locate, side_of(side));
@@ -689,6 +704,8 @@ NB_MODULE(_core, m) {
            "Reads the next n messages as read does, applying them to the book if there is one, "
            "without returning them; returns how many, fewer than n only at the end of the file.")
       .def_prop_ro("messages", &Reader::messages, "The number of messages read so far.")
+      .def_prop_ro("unknown_types", &Reader::unknown_types,
+                   "The frames of a type outside SPEC.md section 4 skipped so far, by type byte.")
       .def_prop_ro("refused", &Reader::refused,
                    "The messages the book left unapplied so far, counted by reason.")
       .def("best", &Reader::best, "locate"_a, "side"_a,

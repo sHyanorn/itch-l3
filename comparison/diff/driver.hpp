@@ -3,7 +3,8 @@
 // The loop every driver of the all-symbol comparison shares (PROTOCOL.md version 4, section 2): it
 // streams the gzip file through itchl3::GzipReader, with no decompressed copy, hands each frame to
 // the implementation, and after each order message writes one record with the hash of the book of
-// the message's stock locate code. Usage:
+// the message's stock locate code. A frame of a type outside SPEC.md section 4 reaches no
+// implementation: it is skipped and counted in the report, as itchl3's readers do (D048). Usage:
 //
 //   DRIVER FILE --records PATH --report PATH [--no-depth] [--export WINDOWS --export-out PATH]
 //          [--market Q|B] [--k3 PATH]
@@ -38,6 +39,7 @@
 #include "itchl3/build_info.hpp"
 #include "itchl3/guard.hpp"
 #include "itchl3/gzip_reader.hpp"
+#include "itchl3/messages.hpp"
 #include "record.hpp"
 
 #ifndef DIFF_BENCH_RESULTS
@@ -222,7 +224,7 @@ int run(int argc, char** argv) {
     Impl impl(o);
     FrameSource src(o.file);
     const std::uint64_t t0 = monotonic_ns();
-    std::uint64_t frame = 0, end_frames = 0, order_messages = 0, planted = 0;
+    std::uint64_t frame = 0, end_frames = 0, order_messages = 0, planted = 0, unknown_types = 0;
     std::uint64_t plant_seen = 0;
     std::vector<unsigned char> copy(2 + 65535);
     Depth d;
@@ -234,6 +236,10 @@ int run(int argc, char** argv) {
         break;  // the end frame (BinaryFILE 1.00)
       }
       const unsigned char type = f[2];
+      if (itchl3::kMessageLength[type] == 0) {  // outside SPEC.md section 4: skipped (D048)
+        ++unknown_types;
+        continue;
+      }
       const bool order = is_order_message(type);
       const std::uint16_t locate =
           len >= 3 ? static_cast<std::uint16_t>(f[3] << 8 | f[4]) : std::uint16_t{0};
@@ -291,6 +297,7 @@ int run(int argc, char** argv) {
       << ", \"records\": " << (records ? records->count() : 0)
       << ", \"depth\": " << (o.depth ? "true" : "false") << ", \"planted\": " << planted
       << ", \"ns\": " << ns << ", \"peak_resident_bytes\": " << peak_resident_bytes();
+    if (unknown_types > 0) j << ", \"unknown_type_frames\": " << unknown_types;
     impl.counters(j);
     j << "}\n";
     std::ofstream rep(o.report);

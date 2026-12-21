@@ -32,8 +32,11 @@ std::uint64_t process(const compare::Input& in) {
   while (in.size - pos >= 2) {
     const std::size_t len = std::size_t{in.data[pos]} << 8 | in.data[pos + 1];
     if (len == 0) break;  // end frame
-    book->on_payload(pos, itchl3::Payload(in.data + pos + 2, len));
-    ++messages;
+    // A frame of a type outside SPEC.md section 4 is skipped, as the book's readers skip it (D048).
+    if (itchl3::kMessageLength[in.data[pos + 2]] != 0) {
+      book->on_payload(pos, itchl3::Payload(in.data + pos + 2, len));
+      ++messages;
+    }
     pos += 2 + len;
   }
   return messages;

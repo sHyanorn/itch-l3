@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <array>
 #include <filesystem>
 #include <memory>
@@ -112,11 +113,12 @@ TEST(Check, C6CountsDecreasingTimestamps) {
   EXPECT_EQ(check_bytes(s.bytes).completeness.c6_decreases, 2u);
 }
 
-TEST(Check, C1StopsTheRunAtTheFirstBadFrame) {
+// A known type of a wrong length is damage, not a new type: the run stops there (C1).
+TEST(Check, C1StopsTheRunAtAKnownTypeOfAWrongLength) {
   Stream s;
   s.system_event('O').directory(1, "S1");
   const std::uint64_t bad_offset = s.bytes.size();
-  s.frame(Bytes(48, 'Z'));  // a type of no revision
+  s.frame(message('A', 35, 1, 0));
   s.system_event('C').end_frame();
   const CheckResult r = check_bytes(s.bytes);
   EXPECT_FALSE(r.completed());
@@ -127,6 +129,77 @@ TEST(Check, C1StopsTheRunAtTheFirstBadFrame) {
   EXPECT_NE(r.stop_reason.find("offset " + std::to_string(bad_offset)), std::string::npos)
       << r.stop_reason;
   EXPECT_EQ(r.completeness.messages, 2u);
+}
+
+// A frame of a type outside SPEC.md section 4 is skipped by its length and counted by its type
+// byte (D048): every other message is read as in the day without it, C2 to C6 run, and C1 is not
+// met, with the counts and the offset of the first such frame in the report.
+TEST(Check, SkipsAndCountsAFrameOfAnUnknownType) {
+  const Bytes unknown = message('Z', 48, 1, 12);
+  Stream with;
+  with.add(1, 1, 'B', 100, 1'000'000, 10).executed(1, 1, 40, 11).frame(unknown);
+  with.trade(1, 12).del(1, 1, 13);
+  const Bytes bytes = Stream::session(with).bytes;
+  const auto at = static_cast<std::uint64_t>(
+      std::search(bytes.begin(), bytes.end(), unknown.begin(), unknown.end()) - bytes.begin() - 2);
+  const CheckResult r = check_bytes(bytes);
+  const CheckResult plain = check_bytes(Stream::session(body()).bytes);
+  EXPECT_TRUE(r.completed()) << r.stop_reason;
+  EXPECT_EQ(r.c1, Status::kNotMet);
+  EXPECT_EQ(r.c2, Status::kMet);
+  EXPECT_EQ(r.c3, Status::kMet);
+  EXPECT_EQ(r.c5, Status::kMet);
+  EXPECT_EQ(r.overall(), Status::kNotMet);
+  EXPECT_EQ(r.unknown_types.frames, 1u);
+  EXPECT_EQ(r.unknown_types.counts['Z'], 1u);
+  EXPECT_EQ(r.unknown_types.first_offset, at);
+  EXPECT_EQ(r.stream_bytes, plain.stream_bytes + 2 + unknown.size());
+  EXPECT_EQ(r.completeness.messages, plain.completeness.messages);
+  EXPECT_EQ(r.completeness.by_type, plain.completeness.by_type);
+  ASSERT_EQ(r.book.digests.size(), plain.book.digests.size());
+  for (std::size_t i = 0; i < r.book.digests.size(); ++i) {
+    EXPECT_EQ(r.book.digests[i].digest, plain.book.digests[i].digest) << i;
+  }
+  const std::string report = check_report(r, "x.gz");
+  const std::string of_plain = check_report(plain, "x.gz");
+  const std::string c1 =
+      "\"C1\":{\"status\":\"not met\",\"unknown_type_frames\":1,"
+      "\"first_unknown_type_offset\":" +
+      std::to_string(at) + ",\"unknown_types\":{\"0x5a\":1}}";
+  EXPECT_NE(report.find(c1), std::string::npos) << report;
+  // C3 to C6, the counts by type and symbol, R-a's counters and the digests are those of the day
+  // without the frame; R-a is not run, as for any file that fails completeness.
+  const auto from = [](const std::string& j, const std::string& key) {
+    return j.substr(j.find(key));
+  };
+  std::string rest = from(report, "\"C2\"");
+  std::string rest_plain = from(of_plain, "\"C2\"");
+  const std::string not_run =
+      "\"status\":\"not run\",\"reason\":\"completeness not met or run stopped\"";
+  const std::string met = "\"status\":\"met\"";
+  const std::size_t status = rest.find(not_run);
+  ASSERT_NE(status, std::string::npos) << rest;
+  rest.replace(status, not_run.size(), met);
+  EXPECT_EQ(rest, rest_plain);
+}
+
+// An unknown type whose length runs past the end of the stream is cut inside a frame (C2), gzip or
+// plain, as any frame is.
+TEST(Check, AnUnknownTypeCutByTheEndIsATruncatedStream) {
+  Stream s;
+  s.system_event('O').directory(1, "S1");
+  const std::uint64_t cut_at = s.bytes.size();
+  s.frame(message('Z', 48, 1, 0));
+  Bytes plain = s.bytes;
+  plain.resize(plain.size() - 10);
+  TempFile f(plain);
+  for (const CheckResult& r : {check_bytes(plain), run_check(f.path(), kOptions)}) {
+    EXPECT_FALSE(r.completed());
+    EXPECT_EQ(r.c2, Status::kNotMet);
+    EXPECT_EQ(r.c1, Status::kNotRun);
+    EXPECT_EQ(r.stop_reason, "stream ends inside the frame at offset " + std::to_string(cut_at) +
+                                 " with 40 bytes of it");
+  }
 }
 
 // A Direct Listing with Capital Raise message is counted and leaves the book as it was.
@@ -216,7 +289,7 @@ TEST(Check, C2FailsOnAnEmptyFile) {
 TEST(Check, C1IsCheckedOnTheBytesBeforeADamagedTrailer) {
   Stream s;
   s.system_event('O').directory(1, "S1");
-  s.frame(Bytes(48, 'Z'));  // breaks C1 in the same 1 MiB block as the damaged trailer
+  s.frame(message('A', 35, 1, 0));  // breaks C1 in the same 1 MiB block as the damaged trailer
   Bytes gz = gzip(s.bytes);
   gz[gz.size() - 6] ^= 0xFF;
   TempFile f(gz);

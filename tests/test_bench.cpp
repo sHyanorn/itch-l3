@@ -125,6 +125,23 @@ TEST_F(Bench, DecodeCountsEveryTypeAsCheckDoes) {
   EXPECT_GT(r.cycles, 0u);
 }
 
+// A frame of a type outside SPEC.md section 4 is skipped and counted in every mode that reads
+// frames, and is no message (D048).
+TEST_F(Bench, SkipsAndCountsAFrameOfAnUnknownType) {
+  Stream body;
+  body.add(1, 1, 'B', 100, 1'000'000).frame(message('Z', 48, 1, 0)).del(1, 1);
+  TempFile f(gzip(Stream::session(body).bytes));
+  for (const BenchMode mode : {BenchMode::kDecode, BenchMode::kHandler, BenchMode::kLatency,
+                               BenchMode::kHandlerMemory, BenchMode::kBook}) {
+    SCOPED_TRACE(to_string(mode));
+    const BenchResult r =
+        run_bench(f.path(), BenchOptions{mode, LevelKind::kSorted, kSmall, settings()});
+    EXPECT_EQ(r.messages, 9u);
+    EXPECT_EQ(r.unknown_types.frames, 1u);
+    EXPECT_NE(bench_report(r, "x.gz").find("\"unknown_type_frames\":1,"), std::string::npos);
+  }
+}
+
 TEST_F(Bench, TheModesWithABookGiveCheckDigestsOnEveryStructureAndIndex) {
   for (const auto& [levels, index] : {std::pair{LevelKind::kMap, IndexKind::kOpen},
                                       std::pair{LevelKind::kSorted, IndexKind::kOpen},

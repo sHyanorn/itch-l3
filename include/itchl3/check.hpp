@@ -76,6 +76,7 @@ Stop current_stop();
 struct CheckResult {
   Completeness completeness;
   BookResult book;
+  UnknownTypes unknown_types;  // C1 is not met if any frame was skipped (D048)
   std::uint64_t input_bytes = 0;
   std::uint64_t stream_bytes = 0;
   std::uint64_t gzip_members = 0;
@@ -93,9 +94,14 @@ std::string trimmed(const Symbol& s);  // the symbol without its padding spaces
 class Json;
 // The state digests as the array "digests" of {event, digest in 16 hex digits}.
 void write_digests(Json& j, const std::vector<EventDigest>& digests);
+// The frames skipped for an unknown type, if any: their number, the offset of the first and the
+// counts by type byte, named "0x5a" and so on; nothing if there are none.
+void write_unknown_types(Json& j, const UnknownTypes& u);
+std::string unknown_type_name(unsigned char type);  // "0x5a"
 
 // One frame through the checks and the study, decoded once: dispatch checks its length (C1) and
-// decodes it, then the message goes to the checks, the study, and after(study, checks, message).
+// decodes it, the frame reader having skipped a type outside the table, then the message goes to
+// the checks, the study, and after(study, checks, message).
 template <class S, class After>
 void read_frame(Completeness& checks, S& study, std::uint64_t offset, Payload payload,
                 After& after) {
@@ -118,19 +124,22 @@ void read_with(CheckResult& r, const std::string& path, const StudyConfig& confi
     while (frames.next_block(
         [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); })) {
     }
-    r.c1 = Status::kMet;
+    r.c1 = frames.unknown_types().frames == 0 ? Status::kMet : Status::kNotMet;
     r.c2 = gz.gzip() ? Status::kMet : Status::kNotApplicable;
     r.c3 = r.completeness.c3_met() ? Status::kMet : Status::kNotMet;
     r.c5 = r.completeness.c5_met() ? Status::kMet : Status::kNotMet;
   } catch (...) {
     Stop s = current_stop();
-    if (s.check == 1) r.c1 = Status::kNotMet;  // C1 stops the run; C2 to C6 are then not run
+    // A wrong length stops the run, C1 not met and C2 to C6 not run; a frame of an unknown type
+    // before any stop already fails C1.
+    if (s.check == 1 || frames.unknown_types().frames > 0) r.c1 = Status::kNotMet;
     if (s.check == 2) r.c2 = Status::kNotMet;
     r.stop_reason = std::move(s.reason);
     r.stop_status = s.status;
   }
   r.input_bytes = gz.compressed_bytes();
   r.stream_bytes = frames.stream_bytes();
+  r.unknown_types = frames.unknown_types();
   r.gzip_members = gz.members();
   BookResult& b = r.book;
   const RaCounts& counts = study->counts();

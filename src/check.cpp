@@ -191,6 +191,21 @@ void write_digests(Json& j, const std::vector<EventDigest>& digests) {
   j.end_array();
 }
 
+std::string unknown_type_name(unsigned char type) {
+  constexpr char kHex[] = "0123456789abcdef";
+  return {'0', 'x', kHex[type >> 4], kHex[type & 0xF]};
+}
+
+void write_unknown_types(Json& j, const UnknownTypes& u) {
+  if (u.frames == 0) return;
+  j.value("unknown_type_frames", u.frames).value("first_unknown_type_offset", u.first_offset);
+  j.begin_object("unknown_types");
+  for (std::size_t t = 0; t < u.counts.size(); ++t) {
+    if (u.counts[t] > 0) j.value(unknown_type_name(static_cast<unsigned char>(t)), u.counts[t]);
+  }
+  j.end_object();
+}
+
 std::string check_report(const CheckResult& r, const std::string& path) {
   const Completeness& c = r.completeness;
   const bool done = r.completed();
@@ -203,7 +218,9 @@ std::string check_report(const CheckResult& r, const std::string& path) {
   j.value("completeness", to_string(r.overall()));
 
   j.begin_object("checks");
-  j.begin_object("C1").value("status", to_string(r.c1)).end_object();
+  j.begin_object("C1").value("status", to_string(r.c1));
+  write_unknown_types(j, r.unknown_types);
+  j.end_object();
   j.begin_object("C2").value("status", to_string(r.c2)).end_object();
   j.begin_object("C3").value("status", to_string(r.c3));
   if (done) {

@@ -60,10 +60,6 @@ class Errors(unittest.TestCase):
             self.assertIn(text, str(caught.exception))
         self.assertEqual(reader.messages, 2)
 
-    def test_frame_error_for_an_unknown_type(self):
-        path = self.file(EVENT * 2 + frame(b"Z" + bytes(47)) + EVENT)
-        self.assert_stops(path, itchl3.FrameError, "frame at offset 28: type 0x5a 'Z' is not in")
-
     def test_frame_error_for_a_wrong_length(self):
         path = self.file(EVENT * 2 + frame(message(b"A", bytes(24))) + EVENT)
         self.assert_stops(path, itchl3.FrameError, "offset 28: type 0x41 'A' has length 35, expected 36")

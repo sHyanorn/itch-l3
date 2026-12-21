@@ -43,11 +43,12 @@ class Reader(_Reader):
 
     Reader(path, book=True) also applies every message to the books of all symbols, which
     best, depth, locate and symbol read, and counts in refused the messages the book leaves
-    unapplied. Iterating gives read()'s batches until the end of the file. A read that meets an
-    error returns the messages before it and the next call raises it; advance and an interrupt
-    raise it at once. After an error every call but messages raises it again, since the book may
-    be halfway through a message. A file that cannot be opened raises the OSError of open(), such
-    as FileNotFoundError.
+    unapplied. A frame of a type outside SPEC.md section 4 is skipped and counted in
+    unknown_types. Iterating gives read()'s batches until the end of the file. A read that meets
+    an error returns the messages before it and the next call raises it; advance and an interrupt
+    raise it at once. After an error every call but messages and unknown_types raises it again,
+    since the book may be halfway through a message. A file that cannot be opened raises the
+    OSError of open(), such as FileNotFoundError.
     """
 
     def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:

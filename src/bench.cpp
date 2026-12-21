@@ -135,6 +135,7 @@ void time_decode(BenchResult& r, const std::string& path) {
     r.cycles += read_tsc() - t0;
   }
   r.messages = std::accumulate(r.by_type.begin(), r.by_type.end(), std::uint64_t{0});
+  r.unknown_types = frames.unknown_types();
   r.stream_bytes = frames.stream_bytes();
   r.input_bytes = gz.compressed_bytes();
 }
@@ -197,6 +198,7 @@ void time_frames(BenchResult& r, Reader& reader, FrameReader<Source>& frames,
     r.cycles += read_tsc() - t0 - excluded;
   }
   r.loop_minor_faults = minor_faults() - faults;
+  r.unknown_types = frames.unknown_types();
   r.stream_bytes = frames.stream_bytes();
 }
 
@@ -374,6 +376,7 @@ std::string bench_report(const BenchResult& r, const std::string& path) {
   j.value("cycles", r.cycles).value("ns", cycles_to_ns(r.cycles, hz));
   if (r.mode != BenchMode::kInflate) {
     j.value("messages", r.messages);
+    write_unknown_types(j, r.unknown_types);
     j.value("messages_per_second", per_second(r.messages, r.cycles, hz));
   }
   if (has_book(r.mode)) j.value("wall_ns", r.wall_ns);

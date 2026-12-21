@@ -93,6 +93,7 @@ TEST(FrameParser, GivesTheFramesOfThePullReaderHoweverTheBytesArrive) {
 TEST(Framing, CarriesFramesOfTheLongestLength) {
   Bytes longest(65'535);
   for (std::size_t i = 0; i < longest.size(); ++i) longest[i] = static_cast<std::uint8_t>(i * 7);
+  longest[0] = 'A';  // a known type, so that the readers pass the frame on (D048)
   Stream s;
   s.frame(longest).system_event('O').frame(longest);
   const Bytes& b = s.bytes;
@@ -112,6 +113,52 @@ TEST(Framing, CarriesFramesOfTheLongestLength) {
     }
     parser.finish();
     EXPECT_EQ(out, expected) << "piece " << piece;
+  }
+}
+
+// A frame whose type is outside SPEC.md section 4 is skipped by its length and counted by its type
+// byte, at every block boundary and however the bytes arrive; the end frame and a known type of a
+// wrong length are passed on (D048).
+TEST(Framing, SkipsAndCountsFramesOfAnUnknownType) {
+  Stream s;
+  s.system_event('O');
+  const std::uint64_t first = s.bytes.size();
+  s.frame(message('Z', 48, 1, 0)).add(1, 10, 'B', 100, 1'000'000).frame(Bytes{0x00});
+  s.frame(message('A', 35, 1, 0)).frame(message('Z', 12, 1, 0)).end_frame();
+  const Bytes& b = s.bytes;
+  std::vector<Frame> expected;
+  for (const Frame& f : reference_frames(b)) {
+    const Bytes& p = std::get<1>(f);
+    if (p.empty() || kMessageLength[p[0]] != 0) expected.push_back(f);
+  }
+  ASSERT_EQ(expected.size(), 4u);
+  const auto counted = [&](const UnknownTypes& u) {
+    EXPECT_EQ(u.frames, 3u);
+    EXPECT_EQ(u.counts['Z'], 2u);
+    EXPECT_EQ(u.counts[0], 1u);
+    EXPECT_EQ(u.first_offset, first);
+  };
+  for (std::size_t block = 1; block <= b.size(); ++block) {
+    MemorySource src(b.data(), b.size());
+    FrameReader<MemorySource> reader(src, block);
+    std::vector<Frame> out;
+    while (reader.next_block(
+        [&](std::uint64_t off, Payload p) { out.emplace_back(off, Bytes(p.begin(), p.end())); })) {
+    }
+    EXPECT_EQ(out, expected) << "block " << block;
+    counted(reader.unknown_types());
+  }
+  for (std::size_t cut = 0; cut <= b.size(); ++cut) {
+    FrameParser parser;
+    std::vector<Frame> out;
+    const auto take = [&](std::uint64_t off, Payload p) {
+      out.emplace_back(off, Bytes(p.begin(), p.end()));
+    };
+    parser.feed(Payload(b.data(), cut), take);
+    parser.feed(Payload(b.data() + cut, b.size() - cut), take);
+    parser.finish();
+    EXPECT_EQ(out, expected) << "cut " << cut;
+    counted(parser.unknown_types());
   }
 }
 

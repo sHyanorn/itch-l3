@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
@@ -8,6 +9,7 @@
 #include <vector>
 
 #include "itchl3/endian.hpp"
+#include "itchl3/messages.hpp"
 
 namespace itchl3 {
 
@@ -21,10 +23,28 @@ class TruncatedStream : public std::runtime_error {
   std::uint64_t offset;
 };
 
+// The frames a reader skipped because their type byte is outside SPEC.md section 4, as a type
+// Nasdaq adds would be (D048): counts by type byte, their number and the offset of the first.
+struct UnknownTypes {
+  std::array<std::uint64_t, 256> counts{};
+  std::uint64_t frames = 0;
+  std::uint64_t first_offset = 0;  // of its length field in the stream; 0 while frames is 0
+
+  // Counts the frame and returns true if its type is outside the table; the end frame and a known
+  // type of any length are left to the caller.
+  bool skip(std::uint64_t offset, Payload p) noexcept {
+    if (p.empty() || kMessageLength[p[0]] != 0) return false;
+    if (frames++ == 0) first_offset = offset;
+    ++counts[p[0]];
+    return true;
+  }
+};
+
 // Splits a byte stream into BinaryFILE frames: a two-byte big-endian length, then the payload.
 // Reads the source one block at a time; a frame cut by a block boundary is carried into the next
-// block. Source needs `std::size_t read(std::uint8_t* out, std::size_t cap)` that returns fewer
-// than cap bytes only at the end of the stream.
+// block. A frame of a type outside SPEC.md section 4 is skipped by its length and counted in
+// unknown_types(). Source needs `std::size_t read(std::uint8_t* out, std::size_t cap)` that returns
+// fewer than cap bytes only at the end of the stream.
 template <class Source>
 class FrameReader {
  public:
@@ -33,10 +53,10 @@ class FrameReader {
   explicit FrameReader(Source& source, std::size_t block = std::size_t{1} << 20)
       : source_(source), block_(block), buf_(block + kMaxFrame) {}
 
-  // Reads the next block and calls on_frame(offset, payload) for every complete frame in it, the
-  // payload a span of the frame's bytes after its length field and offset that field's position
-  // in the stream. Returns false once the stream
-  // is exhausted; throws TruncatedStream if it ends inside a frame.
+  // Reads the next block and calls on_frame(offset, payload) for every complete frame in it but
+  // those of an unknown type, the payload a span of the frame's bytes after its length field and
+  // offset that field's position in the stream. Returns false once the stream is exhausted;
+  // throws TruncatedStream if it ends inside a frame.
   template <class OnFrame>
   bool next_block(OnFrame&& on_frame) {
     if (fill() == 0) return false;
@@ -54,7 +74,8 @@ class FrameReader {
     return n;
   }
 
-  // Calls on_frame for every complete frame of the block that fill read, and carries the rest.
+  // Calls on_frame for every complete frame of the block that fill read but those of an unknown
+  // type, and carries the rest.
   template <class OnFrame>
   void parse(OnFrame&& on_frame) {
     const std::size_t end = carry_ + read_;
@@ -62,7 +83,8 @@ class FrameReader {
     while (end - pos >= 2) {
       const std::size_t len = load_be<std::uint16_t>(buf_.data() + pos);
       if (end - pos - 2 < len) break;
-      on_frame(offset_ + pos, Payload(buf_.data() + pos + 2, len));
+      const Payload p(buf_.data() + pos + 2, len);
+      if (!unknown_.skip(offset_ + pos, p)) on_frame(offset_ + pos, p);
       pos += 2 + len;
     }
     carry_ = end - pos;
@@ -73,6 +95,7 @@ class FrameReader {
   }
 
   std::uint64_t stream_bytes() const noexcept { return stream_bytes_; }
+  const UnknownTypes& unknown_types() const noexcept { return unknown_; }
 
  private:
   Source& source_;
@@ -82,12 +105,13 @@ class FrameReader {
   std::size_t read_ = 0;  // bytes of the last fill not yet parsed
   std::uint64_t offset_ = 0;
   std::uint64_t stream_bytes_ = 0;
+  UnknownTypes unknown_;
 };
 
 // Splits bytes that arrive in pieces of any size, as from a network, into the frames FrameReader
-// gives for the same stream. A frame inside one piece is passed on in place; a frame cut by the end
-// of a piece is copied, at most 65,537 bytes, and completed from the next. Memory is taken in the
-// constructor only.
+// gives for the same stream, skipping and counting those of an unknown type as it does. A frame
+// inside one piece is passed on in place; a frame cut by the end of a piece is copied, at most
+// 65,537 bytes, and completed from the next. Memory is taken in the constructor only.
 class FrameParser {
  public:
   static constexpr std::size_t kMaxFrame = 2 + 0xFFFF;
@@ -106,13 +130,15 @@ class FrameParser {
       pos += take(bytes, pos, total);
       if (pending_ < total) return;
       pending_ = 0;
-      on_frame(offset_, Payload(carry_.data() + 2, total - 2));
+      const Payload p(carry_.data() + 2, total - 2);
+      if (!unknown_.skip(offset_, p)) on_frame(offset_, p);
       offset_ += total;
     }
     while (bytes.size() - pos >= 2) {
       const std::size_t len = load_be<std::uint16_t>(bytes.data() + pos);
       if (bytes.size() - pos - 2 < len) break;
-      on_frame(offset_, bytes.subspan(pos + 2, len));
+      const Payload p = bytes.subspan(pos + 2, len);
+      if (!unknown_.skip(offset_, p)) on_frame(offset_, p);
       offset_ += 2 + len;
       pos += 2 + len;
     }
@@ -126,6 +152,7 @@ class FrameParser {
   }
 
   std::uint64_t stream_bytes() const noexcept { return stream_bytes_; }
+  const UnknownTypes& unknown_types() const noexcept { return unknown_; }
 
  private:
   // Copies bytes from pos into the carried frame until it holds up to `upto` bytes; returns how
@@ -141,6 +168,7 @@ class FrameParser {
   std::size_t pending_ = 0;  // bytes of the carried frame, its length field included
   std::uint64_t offset_ = 0;
   std::uint64_t stream_bytes_ = 0;
+  UnknownTypes unknown_;
 };
 
 // A source over bytes in memory, for tests, fuzzing and the in-memory benchmark mode.

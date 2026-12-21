@@ -500,7 +500,9 @@ inline constexpr std::array<std::uint8_t, 256> kMessageLength = [] {
   return t;
 }();
 
-// A payload that breaks SPEC.md section 4 (check C1). The run stops on it.
+// A payload that breaks SPEC.md section 4 (check C1): a known type of a wrong length, or an empty
+// payload or an unknown type passed to dispatch, which the frame readers skip (D048). The run
+// stops on it.
 class FrameError : public std::runtime_error {
  public:
   FrameError(std::uint64_t offset, unsigned char type, std::size_t expected, std::size_t actual);

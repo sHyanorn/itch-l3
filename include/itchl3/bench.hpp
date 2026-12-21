@@ -73,6 +73,8 @@ struct BenchResult {
   std::vector<EventDigest> digests;     // modes with a book
   // The time of each digest, in cycles, taken right after its System Event outside the timed part.
   std::vector<std::uint64_t> digest_cycles;
+  // Every mode but inflate: the frames skipped for a type outside the table, no messages (D048).
+  UnknownTypes unknown_types;
   // Modes with a book: the bytes of the order pool and the index, the process's anonymous memory
   // in huge pages once the book is built (AnonHugePages of smaps_rollup), the minor page faults
   // taken while the messages are read, and the bytes of the level arena touched before them.

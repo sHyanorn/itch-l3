@@ -68,6 +68,23 @@ TEST(Dump, WritesOneRowAfterEachBookMessageOfTheSymbol) {
   EXPECT_EQ(d.rows, want);
 }
 
+// A frame of a type outside SPEC.md section 4 is skipped (D048): the rows are those of the day
+// without it, and the report gives its count with completeness not met.
+TEST(Dump, SkipsAFrameOfAnUnknownType) {
+  Stream with, without;
+  with.add(1, 1, 'B', 100, 1'000'000, 10).frame(message('Z', 48, 1, 11)).executed(1, 1, 40, 12);
+  without.add(1, 1, 'B', 100, 1'000'000, 10).executed(1, 1, 40, 12);
+  const Dumped d = dump_s1(with);
+  ASSERT_TRUE(d.result.completed());
+  EXPECT_EQ(d.rows, dump_s1(without).rows);
+  EXPECT_EQ(d.rows.size(), 3u);
+  const std::string report = dump_report(d.result, "x.gz");
+  EXPECT_NE(report.find("\"completeness\":\"not met\",\"unknown_type_frames\":1,"),
+            std::string::npos)
+      << report;
+  EXPECT_NE(report.find("\"unknown_types\":{\"0x5a\":1}"), std::string::npos) << report;
+}
+
 TEST(Dump, FlagsAnExecutionThatFailedA2OnACrossedBook) {
   Stream b;
   b.trading_action(1, 'T')
