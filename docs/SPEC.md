@@ -21,7 +21,7 @@ A C++20 handler for Nasdaq TotalView-ITCH 5.0. It decodes one full trading day o
 
 - Reads a BinaryFILE of ITCH 5.0 messages as a stream: gzip-compressed, without decompressing it to disk, across any number of gzip members, or plain, when the file does not start with the gzip magic bytes `1f 8b` (D040).
 - Decodes all 23 message types of the TotalView-ITCH 5.0 revision of April 28, 2023 (section 4).
-- Stops the run at a type outside section 4, with its offset (C1); it skips no frame by its length.
+- Skips a frame of a type outside section 4 by its length and counts it by type byte, which fails C1; stops the run at a known type of a wrong length, with its offset (C1; PROTOCOL.md, note of 2026-12-21).
 - Keeps every displayed order of every symbol: reference number, side, price, shares, and its place in the queue of its price level.
 - Applies Add, Executed, Executed With Price, Cancel, Delete and Replace messages to the book; tracks system events, trading states and the symbol directory.
 - Counts the checks of PROTOCOL.md and writes them as JSON.
@@ -152,7 +152,7 @@ The benchmarks set no threshold (PROTOCOL.md section 6.9): throughput and time p
 ## 11. Testing
 
 - Golden messages: one of every type in section 4, built byte by byte from the specification's offsets, decoded field by field.
-- Framing: frames cut at every byte position across a block boundary; a file of several gzip members; a damaged gzip trailer; a truncated file; a zero-length message; an unknown type; a wrong length.
+- Framing: frames cut at every byte position across a block boundary; a file of several gzip members; a damaged gzip trailer; a truncated file; a zero-length message; an unknown type, skipped and counted; a wrong length.
 - Book: table-driven scenarios for every rule in section 7; the three level structures, each with both order indexes, share one typed test suite.
 - Order indexes: random inserts and erases against a hash map, and for the paged index on rising and on scattered references against a model of its live pages; an add whose reference is at the cap, or needs a page when none is free, is refused before any change; the cap is tested while a page is free.
 - Property test: random valid message flows checked after every message against a plain model (a map of orders), with the invariants of section 8.

@@ -89,7 +89,8 @@ jobs:
           report=$(build/installed/readme_1 examples/sample.itch.gz)
           [[ $report == *'"completeness":"met"'* ]]
           printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
-            'reference_already_live 0' | diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
+            'reference_already_live 0' 'unknown_types 0' |
+            diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
 
   # The package job's steps on the other platforms of the wheels: Linux aarch64 with GCC, macOS
   # arm64 and x86-64 with Apple clang. Warnings fail the library build only with GCC.
@@ -138,7 +139,8 @@ jobs:
           report=$(build/installed/readme_1 examples/sample.itch.gz)
           [[ $report == *'"completeness":"met"'* ]]
           printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
-            'reference_already_live 0' | diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
+            'reference_already_live 0' 'unknown_types 0' |
+            diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
 
   # The libraries, the itchl3 program and every test with MSVC on Windows x86-64, the package
   # job's steps, and the Python tests against the program.
@@ -180,7 +182,7 @@ jobs:
           report=$(build/installed/Release/readme_1.exe examples/sample.itch.gz)
           [[ $report == *'"completeness":"met"'* ]]
           printf '%s\n' '99900 x 215' 'unknown_reference 0' 'other_locate 0' 'too_many_shares 0' \
-            'reference_already_live 0' |
+            'reference_already_live 0' 'unknown_types 0' |
             diff --strip-trailing-cr - <(build/installed/Release/readme_2.exe examples/sample.itch.gz 1)
       - name: T1 to T6 against the itchl3 program
         run: |

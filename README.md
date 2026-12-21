@@ -109,6 +109,8 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
     std::printf("%s %llu\n", itchl3::RefusalCounts::kNames[k],
                 static_cast<unsigned long long>(refused[k]));
   }
+  const auto& unknown = frames.unknown_types();  // frames of a type Nasdaq added since, skipped
+  std::printf("unknown_types %llu\n", static_cast<unsigned long long>(unknown.frames));
 }
 ```
 
@@ -134,7 +136,7 @@ build/native/itchl3 bench "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --mode handler
 
 `--peak` is `peak_live_orders` from `check.json`. A full slot runs `scripts/bench_slot.sh v2` (`v3` for version 3's ten configurations), a version 3 pod runs `container/run_v3.sh`, R-b's commands are in BENCHMARKS.md section 10 (with `itchl3` for `itchbook`), and the comparison runs `comparison/pod.sh` on a fresh pod (COMPARE.md section 7). R-c builds its drivers with `comparison/diff/build.sh EXT build/native` and runs `comparison/diff/run.py run` and `comparison/diff/k3.py` on a day (`bench-results/v4/RESULTS.md`).
 
-`--index open|paged` picks the order index of `check`, `dump` and `bench`; the decoder reads all 23 message types of the revision of April 28, 2023.
+`--index open|paged` picks the order index of `check`, `dump` and `bench`; the decoder reads all 23 message types of the revision of April 28, 2023. A frame of any other type is skipped by its length and counted, and `check` reports it under C1, which is then not met (D048).
 
 ## Documents
 

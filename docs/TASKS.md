@@ -111,6 +111,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] README's download line in Python, run with the Python example by a test in each shell (D043)
 - [x] `prefault` in `BookConfig` and `StudyConfig`, false in the Python package and `itchl3 check` (D047)
 - [x] `cp310` and `cp311` wheels for each system, tested under their own versions; `check_assets.sh` requires fifteen wheels (D036)
+- [x] a frame of a type outside SPEC.md section 4 skipped by its length and counted, with C1 not met (D048)
 - [ ] tag `v2.2.0`; a wheel installed from the release and run
 
 ## Later, optional
