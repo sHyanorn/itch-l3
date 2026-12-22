@@ -318,6 +318,13 @@ char side_of(const std::string& side) {
   return side[0];
 }
 
+// The messages a book refused by reason, under the names of `a1_failures` in check's report.
+nb::dict refusals(const std::array<std::uint64_t, 4>& counts) {
+  nb::dict out;
+  for (std::size_t k = 0; k < counts.size(); ++k) out[RefusalCounts::kNames[k]] = counts[k];
+  return out;
+}
+
 // The path as the library takes it, in UTF-8 (D046). On Windows path.string() would give the ANSI
 // code page, which cannot hold every name.
 std::string utf8(const std::filesystem::path& path) {
@@ -348,6 +355,10 @@ class Stream {
         out[unknown_type_name(static_cast<unsigned char>(t)).c_str()] = u.counts[t];
     }
     return out;
+  }
+
+  void idle() const {
+    if (busy_) throw std::runtime_error("this Reader is in use by another thread");
   }
 
   // step without the GIL; returns how many messages it took. With defer, an error after some
@@ -422,10 +433,6 @@ class Stream {
   void enter() {
     stopped();
     busy_ = true;
-  }
-
-  void idle() const {
-    if (busy_) throw std::runtime_error("this Reader is in use by another thread");
   }
 
   // In a catch handler, with the GIL: keeps the error for every later call, and rethrows it unless
@@ -524,12 +531,7 @@ class Reader : public Stream {
     return trimmed(*s);
   }
 
-  nb::dict refused() const {
-    const RefusalCounts& r = book().listener();
-    nb::dict out;
-    for (std::size_t k = 0; k < r.counts.size(); ++k) out[RefusalCounts::kNames[k]] = r.counts[k];
-    return out;
-  }
+  nb::dict refused() const { return refusals(book().listener().counts); }
 
  private:
   const ReaderBook& book() const {
@@ -548,50 +550,72 @@ char market_of(const std::string& market) {
   return market[0];
 }
 
-// One symbol's rows of a batch, a vector per column; the levels row by row, depth values a row.
+// The rows of a batch, a vector per column.
 struct TopColumns {
+  // One level of a side, 1 the best.
+  struct LevelColumns {
+    std::vector<std::uint32_t> price;
+    std::vector<std::uint64_t> shares;
+  };
+
+  explicit TopColumns(std::size_t depth) : bid(depth), ask(depth) {}
+
+  std::vector<std::uint64_t> index;
+  std::vector<std::uint16_t> locate;
   std::vector<std::uint64_t> timestamp;
   std::vector<std::uint8_t> type;
   std::vector<std::uint64_t> ref;
   std::vector<std::uint8_t> a2_crossed;
   std::vector<std::uint8_t> a1;
   std::vector<std::uint8_t> bid_levels;
-  std::vector<std::uint32_t> bid_price;
-  std::vector<std::uint64_t> bid_shares;
   std::vector<std::uint8_t> ask_levels;
-  std::vector<std::uint32_t> ask_price;
-  std::vector<std::uint64_t> ask_shares;
+  std::vector<LevelColumns> bid;
+  std::vector<LevelColumns> ask;
 
-  void push(const TopRow& r, std::size_t depth) {
+  void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
+    index.push_back(i);
+    locate.push_back(code);
     timestamp.push_back(r.timestamp);
     type.push_back(static_cast<std::uint8_t>(r.type));
     ref.push_back(r.ref);
     a2_crossed.push_back(r.a2_crossed ? 1 : 0);
     a1.push_back(r.a1);
-    side(r.bid, r.bids, depth, bid_levels, bid_price, bid_shares);
-    side(r.ask, r.asks, depth, ask_levels, ask_price, ask_shares);
+    bid_levels.push_back(static_cast<std::uint8_t>(r.bids));
+    ask_levels.push_back(static_cast<std::uint8_t>(r.asks));
+    side(bid, r.bid, r.bids);
+    side(ask, r.ask, r.asks);
   }
 
   // The levels present, then price 0 and shares 0 up to the depth.
-  static void side(const std::array<const Level*, kMaxDepth>& levels, std::size_t present,
-                   std::size_t depth, std::vector<std::uint8_t>& count,
-                   std::vector<std::uint32_t>& price, std::vector<std::uint64_t>& shares) {
-    count.push_back(static_cast<std::uint8_t>(present));
-    for (std::size_t k = 0; k < depth; ++k) {
-      price.push_back(k < present ? levels[k]->price : 0);
-      shares.push_back(k < present ? levels[k]->total : 0);
+  static void side(std::vector<LevelColumns>& columns,
+                   const std::array<const Level*, kMaxDepth>& levels, std::size_t present) {
+    for (std::size_t k = 0; k < columns.size(); ++k) {
+      columns[k].price.push_back(k < present ? levels[k]->price : 0);
+      columns[k].shares.push_back(k < present ? levels[k]->total : 0);
     }
   }
 };
 
-// A numpy array of shape (rows, depth) that owns the vector's memory, without a copy.
-template <class T>
-nb::object array(std::vector<T>& column, std::size_t depth) {
-  auto owned = std::make_unique<std::vector<T>>(std::move(column));
-  const nb::capsule owner(owned.get(),
-                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
-  std::vector<T>& v = *owned.release();
-  return nb::ndarray<nb::numpy, T, nb::ndim<2>>(v.data(), {v.size() / depth, depth}, owner).cast();
+// {column: array}, every column at its type also when there is no row.
+nb::dict to_python(TopColumns& c) {
+  nb::dict d;
+  d["index"] = array(c.index);
+  d["locate"] = array(c.locate);
+  d["timestamp"] = array(c.timestamp);
+  d["type"] = array(c.type);
+  d["ref"] = array(c.ref);
+  d["a2_crossed"] = array(c.a2_crossed);
+  d["a1"] = array(c.a1);
+  d["bid_levels"] = array(c.bid_levels);
+  d["ask_levels"] = array(c.ask_levels);
+  for (std::size_t k = 0; k < c.bid.size(); ++k) {
+    const std::string level = "_" + std::to_string(k + 1);
+    d[("bid_price" + level).c_str()] = array(c.bid[k].price);
+    d[("bid_shares" + level).c_str()] = array(c.bid[k].shares);
+    d[("ask_price" + level).c_str()] = array(c.ask[k].price);
+    d[("ask_shares" + level).c_str()] = array(c.ask[k].shares);
+  }
+  return d;
 }
 
 std::size_t depth_of(std::int64_t depth) {
@@ -611,16 +635,16 @@ class TopLevels : public Stream {
             std::int64_t depth, const std::string& market)
       : Stream(path), rows_(symbols, depth_of(depth)), study_(make_study(market_of(market))) {}
 
-  // {symbol: {column: array}} for the symbols with rows among the next n messages, or None at the
-  // end of the file. A symbol never announced in the file raises ValueError at its end.
+  // The rows of the next n messages as {column: array}, or None at the end of the file. A symbol
+  // never announced in the file raises ValueError at its end.
   std::optional<nb::dict> read(std::size_t n) {
-    std::vector<TopColumns> columns(rows_.size());
+    TopColumns columns(rows_.depth());
     const std::size_t taken = run(
         n, true,
-        [&](std::uint64_t offset, std::uint64_t, const auto& m) {
+        [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
           study_->apply(offset, m);
           rows_(*study_, m,
-                [&](std::size_t i, const TopRow& r) { columns[i].push(r, rows_.depth()); });
+                [&](std::size_t, const TopRow& r) { columns.push(index, m.h.locate, r); });
         },
         [this] {
           for (std::size_t i = 0; i < rows_.size(); ++i) {
@@ -630,24 +654,27 @@ class TopLevels : public Stream {
           }
         });
     if (taken == 0) return std::nullopt;
+    return to_python(columns);
+  }
+
+  nb::dict unknown_types() const { return Stream::unknown_types(); }
+
+  // Counts and names, no query of the book, so an error leaves them readable.
+  nb::dict refused() const {
+    idle();
+    std::array<std::uint64_t, 4> counts{};
+    for (const auto& of_type : study_->counts().a1) {
+      for (std::size_t k = 0; k < counts.size(); ++k) counts[k] += of_type[k];
+    }
+    return refusals(counts);
+  }
+
+  // {locate: symbol} for the chosen symbols announced so far.
+  nb::dict symbols() const {
+    idle();
     nb::dict out;
-    const std::size_t depth = rows_.depth();
-    for (std::size_t i = 0; i < columns.size(); ++i) {
-      TopColumns& c = columns[i];
-      if (c.timestamp.empty()) continue;
-      nb::dict d;
-      d["timestamp"] = array(c.timestamp);
-      d["type"] = array(c.type);
-      d["ref"] = array(c.ref);
-      d["a2_crossed"] = array(c.a2_crossed);
-      d["a1"] = array(c.a1);
-      d["bid_levels"] = array(c.bid_levels);
-      d["bid_price"] = array(c.bid_price, depth);
-      d["bid_shares"] = array(c.bid_shares, depth);
-      d["ask_levels"] = array(c.ask_levels);
-      d["ask_price"] = array(c.ask_price, depth);
-      d["ask_shares"] = array(c.ask_shares, depth);
-      out[rows_.symbol(i).c_str()] = d;
+    for (std::size_t i = 0; i < rows_.size(); ++i) {
+      if (rows_.locate(i) != 0) out[nb::int_(rows_.locate(i))] = rows_.symbol(i);
     }
     return out;
   }
@@ -723,8 +750,13 @@ NB_MODULE(_core, m) {
                     const std::string&>(),
            "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a)
       .def("read", &TopLevels::read, "n"_a,
-           "{symbol: {column: array}} for the symbols with rows among the next n messages, or "
-           "None at the end of the file.");
+           "The rows of the next n messages as {column: array}, or None at the end of the file.")
+      .def_prop_ro("refused", &TopLevels::refused,
+                   "The messages the book left unapplied so far, counted by reason.")
+      .def_prop_ro("unknown_types", &TopLevels::unknown_types,
+                   "The frames of a type outside SPEC.md section 4 skipped so far, by type byte.")
+      .def_prop_ro("symbols", &TopLevels::symbols,
+                   "{locate: symbol} for the chosen symbols announced so far.");
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
         "The report of `itchl3 check` on the file, as JSON.");
   m.attr("text_columns") = text_columns();

@@ -1,6 +1,7 @@
 """T5: on the synthetic days of T3, check() gives the report of `itchl3 check`, the rows of a
 stepped Reader are those of `itchl3 dump --depth 5` for every symbol, top_levels gives every column
-of `itchl3 dump` at depths 1, 5 and 16, and the constants of T3 are the program's.
+of `itchl3 dump` at depths 1, 5 and 16, each row under the index and locate that the Reader gives its
+message, and the constants of T3 are the program's.
 
 Run: ITCHL3_CLI=build/portable/itchl3 python3 -m unittest discover -s python/tests
 """
@@ -15,6 +16,7 @@ from pathlib import Path
 
 import itchl3
 from days import (
+    BOOK_TYPES,
     DAYS,
     DEPTH,
     report_sha,
@@ -74,6 +76,19 @@ class AgainstTheProgram(unittest.TestCase):
                 rows[symbol] = [",".join(line if flags else line[:3] + line[5:]) for line in lines]
         return rows
 
+    def positions(self, name):
+        """{symbol: ["index,locate", ...]}, those of each announced symbol's book messages as a Reader
+        numbers them, one for each row of its dump."""
+        symbol_of = {s["locate"]: s["symbol"] for s in self.reports[name]["symbols"] if "symbol" in s}
+        found = sorted(position for batch in itchl3.Reader(self.paths[name])
+                       for mtype, columns in batch.items() if mtype in BOOK_TYPES
+                       for position in zip(columns["index"].tolist(), columns["locate"].tolist()))
+        rows = {}
+        for index, locate in found:
+            if locate in symbol_of:
+                rows.setdefault(symbol_of[locate], []).append(f"{index},{locate}")
+        return rows
+
     def test_the_report_on_standard_output_is_the_file_report(self):
         path = next(iter(self.paths.values()))
         done = subprocess.run([CLI, "check", str(path), "--market", "Q"], check=False,
@@ -105,8 +120,11 @@ class AgainstTheProgram(unittest.TestCase):
             for depth in (1, DEPTH, 16):
                 with self.subTest(day=name, depth=depth):
                     rows = top_rows(path, self.symbols(name), depth)
-                    self.assertEqual(rows, self.program_rows(name, depth, flags=True))
-                    flags = [row.split(",")[3:5] for each in rows.values() for row in each]
+                    positions, dump = self.positions(name), self.program_rows(name, depth, flags=True)
+                    self.assertEqual(rows, {
+                        symbol: [f"{p},{row}" for p, row in zip(positions[symbol], lines, strict=True)]
+                        for symbol, lines in dump.items()})
+                    flags = [row.split(",")[5:7] for each in rows.values() for row in each]
                     crossed += sum(a2 == "1" for a2, _ in flags)
                     failed += sum(a1 != "0" for _, a1 in flags)
         self.assertGreater(crossed, 0)

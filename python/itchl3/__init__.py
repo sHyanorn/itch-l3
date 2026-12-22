@@ -5,7 +5,7 @@ nanoseconds since midnight. Decoding, the book and the checks are the C++ librar
 """
 
 import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from importlib.metadata import version
 from os import PathLike
 
@@ -95,19 +95,29 @@ def top_levels(
     depth: int = 5,
     market: str,
     n: int = 1_048_576,
-) -> Iterator[dict[str, dict[str, ndarray]]]:
-    """The rows of `itchl3 dump` for the symbols, as numpy columns, n messages of the file at a time.
+) -> "_TopBatches":
+    """The symbols' top levels after each of their order messages: the rows of `itchl3 dump`.
 
-    Yields {symbol: {column: array}} for the symbols with rows among each n messages: one row after
-    each Add, Execute, Cancel, Delete or Replace message of the symbol, once the book has applied
-    it or, for a message the book refuses (a1 1 to 4), left it unchanged. Columns: timestamp, type
-    (S1), ref (for U the new reference), a2_crossed (bool), a1 (0, or the kind of A1 failure 1 to
-    4), then per side bid_levels or ask_levels, the number of levels present, and the price and
-    shares of levels 1 to depth as arrays of shape (rows, depth); a level past the count is price 0
-    and shares 0. market is as for check. ValueError is raised at once for n below 1, a depth
-    outside 1 to 16, a symbol of no 1 to 8 characters, a symbol given twice or a market other than
-    'Q' or 'B', and at the end of the file for a symbol the file never announces. Errors come as
-    Reader.read gives them: after the rows before them, and again at every later batch.
+    An iterator of {column: array}, one table for each n messages of the file, which
+    pandas.DataFrame and polars.DataFrame take as it is. A row follows each Add, Execute, Cancel,
+    Delete or Replace message of a chosen symbol, once the book has applied it or, for a message
+    the book refuses (a1 1 to 4), left it unchanged; the rows of all symbols are in file order. A
+    table without rows has every column, at length 0.
+
+    Columns: index (the message's number in the file, as Reader's), locate, timestamp, type (S1),
+    ref (for U the new reference), a2_crossed (bool), a1 (0, or the kind of A1 failure 1 to 4),
+    bid_levels and ask_levels (the levels present, at most depth), then for each level from 1, the
+    best, to depth bid_price_1, bid_shares_1, ask_price_1 and ask_shares_1. A level past the count
+    is price 0 and shares 0.
+
+    The iterator's refused and unknown_types are those of Reader, and its symbols is {locate:
+    symbol} for the chosen symbols announced so far, all three as of the last table and still
+    readable after an error.
+
+    market is as for check. ValueError is raised at once for n below 1, a depth outside 1 to 16, a
+    symbol of no 1 to 8 characters, a symbol given twice or a market other than 'Q' or 'B', and at
+    the end of the file for a symbol the file never announces. Errors come as Reader.read gives
+    them: after the rows before them, and again at every later table.
     """
     if n < 1:
         raise ValueError(f"n must be at least 1, not {n}")
@@ -116,22 +126,36 @@ def top_levels(
 
 
 class _TopBatches:
-    """The batches of top_levels; an error that stopped one is raised again by every later one."""
+    """The iterator of top_levels; an error that stopped it is raised again by every later next()."""
 
     def __init__(self, rows: _TopLevels, n: int) -> None:
         self._rows = rows
         self._n = n
 
+    @property
+    def refused(self) -> dict[str, int]:
+        """The messages the book left unapplied so far, of every symbol, counted by reason."""
+        return self._rows.refused
+
+    @property
+    def unknown_types(self) -> dict[str, int]:
+        """The frames of a type outside SPEC.md section 4 skipped so far, by type byte."""
+        return self._rows.unknown_types
+
+    @property
+    def symbols(self) -> dict[int, str]:
+        """{locate: symbol} for the chosen symbols announced so far."""
+        return self._rows.symbols
+
     def __iter__(self) -> "_TopBatches":
         return self
 
-    def __next__(self) -> dict[str, dict[str, ndarray]]:
+    def __next__(self) -> dict[str, ndarray]:
         batch = self._rows.read(self._n)
         if batch is None:
             raise StopIteration
-        for columns in batch.values():
-            columns["type"] = columns["type"].view("S1")
-            columns["a2_crossed"] = columns["a2_crossed"].view(bool)
+        batch["type"] = batch["type"].view("S1")
+        batch["a2_crossed"] = batch["a2_crossed"].view(bool)
         return batch
 
 

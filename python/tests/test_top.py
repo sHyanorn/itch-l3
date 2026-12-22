@@ -1,10 +1,13 @@
-"""T8: top_levels gives the rows of `itchl3 dump` for the cases of tests/test_dump.cpp, as numpy
-columns in batches of n messages, and refuses a depth outside 1 to 16 and a symbol it cannot give.
+"""T8: top_levels gives the rows of `itchl3 dump` for the cases of tests/test_dump.cpp, as one table
+of numpy columns for each n messages, joins to the Reader's messages by index, tells what the book
+refused, and refuses a depth outside 1 to 16 and a symbol it cannot give.
 
 Run: python3 -m unittest discover -s python/tests
 """
 
 import gzip
+import importlib
+import importlib.util
 import os
 import struct
 import tempfile
@@ -12,7 +15,7 @@ import unittest
 
 import itchl3
 import numpy as np
-from days import top_rows
+from days import DAYS, top_rows, write
 
 
 def frame(payload):
@@ -68,6 +71,15 @@ def session(body, locates=1):
     return head + event(b"S") + event(b"Q") + body + event(b"M") + event(b"E") + event(b"C") + frame(b"")
 
 
+def quote_before(table, rows, index, side):
+    """The best price and shares of a side in the last of a symbol's rows below index, as the first
+    two values of Reader.best."""
+    at = np.searchsorted(table["index"][rows], index)
+    if at == 0 or table[f"{side}_levels"][rows[at - 1]] == 0:
+        return None
+    return tuple(int(table[f"{side}_{k}_1"][rows[at - 1]]) for k in ("price", "shares"))
+
+
 class TopLevels(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()
@@ -91,12 +103,12 @@ class TopLevels(unittest.TestCase):
             + trade(1, 17),  # not a book message: no row
             locates=2))
         self.assertEqual(top_rows(path, ["S1"], depth=2), {"S1": [
-            "10,A,1,0,0,1000000,100,,,,,,",
-            "12,F,3,0,0,1000000,100,1010000,30,,,,",
-            "13,E,1,0,0,1000000,60,1010000,30,,,,",
-            "14,U,4,0,0,1000000,60,1020000,20,,,,",
-            "15,A,5,0,0,1000000,60,1020000,20,990000,7,,",
-            "16,D,9,0,1,1000000,60,1020000,20,990000,7,,",
+            "5,1,10,A,1,0,0,1000000,100,,,,,,",  # O, S1, S2, S and Q are messages 0 to 4
+            "7,1,12,F,3,0,0,1000000,100,1010000,30,,,,",
+            "8,1,13,E,1,0,0,1000000,60,1010000,30,,,,",
+            "9,1,14,U,4,0,0,1000000,60,1020000,20,,,,",
+            "10,1,15,A,5,0,0,1000000,60,1020000,20,990000,7,,",
+            "11,1,16,D,9,0,1,1000000,60,1020000,20,990000,7,,",
         ]})
 
     def test_an_execution_that_failed_a2_on_a_crossed_book(self):
@@ -108,8 +120,8 @@ class TopLevels(unittest.TestCase):
             + executed(1, 2, 10, 13)  # not at the best bid: K3 if the references agree
             + executed(1, 1, 10, 14)))  # at the best bid: passes A2
         rows = top_rows(path, ["S1"], depth=2)["S1"]
-        self.assertEqual(rows[3:], ["13,E,2,1,0,1000000,100,980000,100,990000,90,,",
-                                    "14,E,1,0,0,1000000,90,980000,100,990000,90,,"])
+        self.assertEqual(rows[3:], ["8,1,13,E,2,1,0,1000000,100,980000,100,990000,90,,",
+                                    "9,1,14,E,1,0,0,1000000,90,980000,100,990000,90,,"])
 
     def test_the_a1_kind_of_each_row(self):
         path = self.file(session(
@@ -123,31 +135,41 @@ class TopLevels(unittest.TestCase):
             + add(1, 3, b"B", 5, 990_000, 17)
             + delete(1, 3, 18),
             locates=2))
-        (columns,) = itchl3.top_levels(path, ["S1"], market="Q")
-        self.assertEqual(columns["S1"]["timestamp"].tolist(), [10, 12, 13, 14, 15, 17, 18])
-        self.assertEqual(columns["S1"]["a1"].tolist(), [0, 1, 2, 3, 4, 0, 0])
+        batches = itchl3.top_levels(path, ["S1"], market="Q")
+        (batch,) = batches
+        self.assertEqual(batch["timestamp"].tolist(), [10, 12, 13, 14, 15, 17, 18])
+        self.assertEqual(batch["a1"].tolist(), [0, 1, 2, 3, 4, 0, 0])
+        # Of every symbol, S2's delete included.
+        self.assertEqual(batches.refused, {"unknown_reference": 2, "other_locate": 1,
+                                           "too_many_shares": 1, "reference_already_live": 1})
 
     def test_a_locate_announced_again_for_another_symbol_stops_the_rows(self):
         path = self.file(session(
             add(1, 1, b"B", 100, 1_000_000, 10) + directory(1, "S9", 11)
             + add(1, 2, b"B", 5, 990_000, 12)))
-        self.assertEqual(top_rows(path, ["S1"], depth=1), {"S1": ["10,A,1,0,0,1000000,100,,"]})
+        self.assertEqual(top_rows(path, ["S1"], depth=1), {"S1": ["4,1,10,A,1,0,0,1000000,100,,"]})
 
     def test_the_columns(self):
-        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + delete(1, 1, 11)))
-        (batch,) = itchl3.top_levels(path, ["S1"], depth=3, market="Q")
-        columns = batch["S1"]
-        dtypes = {"timestamp": "u8", "type": "S1", "ref": "u8", "a2_crossed": "?", "a1": "u1",
-                  "bid_levels": "u1", "bid_price": "u4", "bid_shares": "u8", "ask_levels": "u1",
-                  "ask_price": "u4", "ask_shares": "u8"}
-        self.assertEqual({k: v.dtype for k, v in columns.items()},
+        path = self.file(session(
+            add(1, 1, b"B", 100, 1_000_000, 10) + add(2, 2, b"S", 5, 1_010_000, 11)
+            + delete(1, 1, 12), locates=2))
+        (batch,) = itchl3.top_levels(path, ["S2", "S1"], depth=2, market="Q")
+        dtypes = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "ref": "u8",
+                  "a2_crossed": "?", "a1": "u1", "bid_levels": "u1", "ask_levels": "u1",
+                  "bid_price_1": "u4", "bid_shares_1": "u8", "ask_price_1": "u4", "ask_shares_1": "u8",
+                  "bid_price_2": "u4", "bid_shares_2": "u8", "ask_price_2": "u4", "ask_shares_2": "u8"}
+        self.assertEqual(list(batch), list(dtypes))
+        self.assertEqual({k: v.dtype for k, v in batch.items()},
                          {k: np.dtype(v) for k, v in dtypes.items()})
-        self.assertEqual(list(columns), list(dtypes))
-        self.assertEqual(columns["type"].tolist(), [b"A", b"D"])
-        self.assertEqual(columns["bid_levels"].tolist(), [1, 0])
-        self.assertEqual(columns["bid_price"].tolist(), [[1_000_000, 0, 0], [0, 0, 0]])
-        self.assertEqual(columns["bid_shares"].tolist(), [[100, 0, 0], [0, 0, 0]])
-        self.assertEqual(columns["ask_price"].shape, (2, 3))
+        self.assertEqual({v.shape for v in batch.values()}, {(3,)})
+        # The rows of both symbols in file order, whatever the order of the list.
+        self.assertEqual(batch["index"].tolist(), [5, 6, 7])
+        self.assertEqual(batch["locate"].tolist(), [1, 2, 1])
+        self.assertEqual(batch["type"].tolist(), [b"A", b"A", b"D"])
+        self.assertEqual(batch["bid_levels"].tolist(), [1, 0, 0])
+        self.assertEqual(batch["bid_price_1"].tolist(), [1_000_000, 0, 0])
+        self.assertEqual(batch["ask_shares_1"].tolist(), [0, 5, 0])
+        self.assertEqual(batch["ask_price_2"].tolist(), [0, 0, 0])
 
     def test_batches_of_n_messages(self):
         # 8 messages before the body, then 6 adds and 6 deletes, then 3 events and the end frame.
@@ -157,9 +179,82 @@ class TopLevels(unittest.TestCase):
         whole = top_rows(path, ["S1"])
         self.assertEqual(len(whole["S1"]), 12)
         batches = list(itchl3.top_levels(path, ["S1"], market="Q", n=4))
-        self.assertEqual([len(b["S1"]["timestamp"]) if b else 0 for b in batches],
-                         [0, 0, 4, 4, 4, 0])
+        self.assertEqual([len(b["index"]) for b in batches], [0, 0, 4, 4, 4, 0])
+        # A batch without rows has every column, at its type.
+        for batch in batches:
+            self.assertEqual({k: v.dtype for k, v in batch.items()},
+                             {k: v.dtype for k, v in batches[2].items()})
         self.assertEqual(top_rows(path, ["S1"], n=4), whole)
+
+    def test_a_batch_makes_a_dataframe(self):
+        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + delete(1, 1, 11)))
+        for name in ("pandas", "polars"):
+            with self.subTest(library=name):
+                if importlib.util.find_spec(name) is None:
+                    self.skipTest(f"{name} is not installed")
+                library = importlib.import_module(name)
+                frames = [library.DataFrame(b) for b in itchl3.top_levels(path, ["S1"], market="Q", n=4)]
+                self.assertEqual([f.shape for f in frames], [(0, 29), (2, 29), (0, 29)])
+                self.assertEqual(library.concat(frames)["bid_price_1"].to_list(), [1_000_000, 0])
+
+    def test_the_rows_join_to_the_messages_by_index(self):
+        """On T3's days, the row before each execution and trade of a symbol, found by index, is the
+        best quote of a Reader stepped to that message; the row of an execution is the one after."""
+        days = {name: write(name, self.dir.name) for name in DAYS}
+        for name, path in days.items():
+            symbols = sorted({s.decode().rstrip() for b in itchl3.Reader(path) if "R" in b
+                              for s in b["R"]["stock"]})
+            table = {}
+            for batch in itchl3.top_levels(path, symbols, depth=1, market="Q", n=1000):
+                for k, column in batch.items():
+                    table.setdefault(k, []).append(column)
+            table = {k: np.concatenate(v) for k, v in table.items()}
+            trades = sorted((i, locate, mtype) for b in itchl3.Reader(path) for mtype in "ECP" if mtype in b
+                            for i, locate in zip(b[mtype]["index"].tolist(), b[mtype]["locate"].tolist()))
+            self.assertTrue(trades)
+            rows_of = {locate: np.flatnonzero(table["locate"] == locate) for _, locate, _ in trades}
+            reader = itchl3.Reader(path, book=True)
+            for index, locate, mtype in trades:
+                for upto in (index, index + 1):  # before the message, then after it
+                    reader.advance(upto - reader.messages)
+                    for side, letter in (("bid", "B"), ("ask", "S")):
+                        best = reader.best(locate, letter)
+                        self.assertEqual(quote_before(table, rows_of[locate], upto, side), best and best[:2],
+                                         (name, index, mtype, upto, side))
+
+    def test_what_the_iterator_tells_as_of_the_last_batch(self):
+        # Messages 0 to 4 are O, S1, S2, S and Q; one frame of an unknown type is no message.
+        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + delete(1, 9, 11)
+                                 + frame(b"Z" + bytes(9)), locates=2))
+        none = dict.fromkeys(("unknown_reference", "other_locate", "too_many_shares",
+                              "reference_already_live"), 0)
+        batches = itchl3.top_levels(path, ["S2"], market="Q", n=2)
+        self.assertEqual((batches.symbols, batches.refused, batches.unknown_types), ({}, none, {}))
+        next(batches)  # O and S1
+        self.assertEqual((batches.symbols, batches.refused), ({}, none))
+        next(batches)  # S2 and S
+        self.assertEqual((batches.symbols, batches.refused), ({2: "S2"}, none))
+        for _ in batches:
+            pass
+        self.assertEqual((batches.symbols, batches.refused, batches.unknown_types),
+                         ({2: "S2"}, none | {"unknown_reference": 1}, {"0x5a": 1}))
+
+    def test_a_file_with_a_gap(self):
+        """Without 1,000 of its messages, a day's refused is that of a Reader and is not zero."""
+        with gzip.open(write("synth", self.dir.name), "rb") as f:
+            stream = f.read()
+        offsets, pos = [], 0
+        while pos < len(stream):
+            offsets.append(pos)
+            pos += 2 + struct.unpack_from(">H", stream, pos)[0]
+        path = self.file(stream[:offsets[10_000]] + stream[offsets[11_000]:])
+        reader = itchl3.Reader(path, book=True)
+        reader.advance(1 << 30)
+        batches = itchl3.top_levels(path, ["SYM1"], market="Q")
+        for _ in batches:
+            pass
+        self.assertEqual(batches.refused, reader.refused)
+        self.assertGreater(batches.refused["unknown_reference"], 0)
 
     def test_a_depth_outside_1_to_16(self):
         path = self.file(session(b""))
@@ -186,15 +281,16 @@ class TopLevels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "market"):
             itchl3.top_levels(path, ["S1"], market="X")
         batches = itchl3.top_levels(path, ["S1", "NONE"], market="Q")
-        self.assertEqual(next(batches)["S1"]["ref"].tolist(), [1])
+        self.assertEqual(next(batches)["ref"].tolist(), [1])
         with self.assertRaisesRegex(ValueError, "symbol NONE was never announced"):
             next(batches)
+        self.assertEqual(batches.symbols, {1: "S1"})  # still readable after an error
 
     def test_an_error_after_rows_comes_after_them(self):
         data = session(add(1, 1, b"B", 100, 1_000_000, 10))
         path = self.file(data[:-35])  # cut inside the System Event M
         batches = itchl3.top_levels(path, ["S1"], market="Q")
-        self.assertEqual(next(batches)["S1"]["ref"].tolist(), [1])
+        self.assertEqual(next(batches)["ref"].tolist(), [1])
         with self.assertRaises(itchl3.TruncatedStream):
             next(batches)
 
@@ -202,10 +298,12 @@ class TopLevels(unittest.TestCase):
         bad = add(1, 2, b"Z", 100, 1_000_000, 11)  # side Z: DataError
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + bad))
         batches = itchl3.top_levels(path, ["S1"], market="Q")
-        self.assertEqual(next(batches)["S1"]["ref"].tolist(), [1])
+        self.assertEqual(next(batches)["ref"].tolist(), [1])
         for _ in range(3):
             with self.assertRaisesRegex(itchl3.DataError, "Buy/Sell Indicator byte 90"):
                 next(batches)
+        self.assertEqual((batches.symbols, batches.unknown_types), ({1: "S1"}, {}))
+        self.assertEqual(sum(batches.refused.values()), 0)
 
 
 if __name__ == "__main__":

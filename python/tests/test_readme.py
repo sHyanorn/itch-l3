@@ -1,6 +1,7 @@
 """T8: README.md's download line, run in an empty directory with the repository's sample day in place
 of its URL and with `python` naming this interpreter, as README.md says the line needs, fetches the
-day in each shell of the system, and the Python example then prints the text block that follows it.
+day in each shell of the system, and each Python example then prints the text block that follows it.
+They need polars.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -18,7 +19,7 @@ URL = "https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.i
 
 
 class Readme(unittest.TestCase):
-    def test_the_download_line_and_the_python_example(self):
+    def test_the_download_line_and_the_python_examples(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         (download,) = [line for line in readme.splitlines() if URL in line]
         self.assertTrue(download.startswith("python -c "), download)  # no program but Python
@@ -26,8 +27,9 @@ class Readme(unittest.TestCase):
         # they need `python` and `pip` on the path.
         intro = re.search(r"^(.+)\n\n```shell\n", readme, re.MULTILINE).group(1)
         self.assertTrue("`python`" in intro and "`pip`" in intro, intro)
-        example, output = re.search(r"^```python\n(.*?)^```\n\n```text\n(.*?)^```$", readme,
-                                    re.MULTILINE | re.DOTALL).groups()
+        examples = re.findall(r"^```python\n(.*?)^```\n\n```text\n(.*?)^```$", readme,
+                              re.MULTILINE | re.DOTALL)
+        self.assertEqual(len(examples), readme.count("```python\n"))
         local = download.replace(URL, (ROOT / "examples" / "sample.itch.gz").as_uri())
         with tempfile.TemporaryDirectory() as tools:
             # `python` is this interpreter: sh on Linux and macOS, cmd and Windows PowerShell on Windows.
@@ -44,10 +46,11 @@ class Readme(unittest.TestCase):
                     run = subprocess.run(command, shell=shell == "cmd", cwd=work, env=env,
                                          capture_output=True, text=True, check=False)
                     self.assertEqual((run.returncode, run.stderr), (0, ""))
-                    run = subprocess.run([sys.executable, "-c", example], cwd=work,
-                                         capture_output=True, text=True, check=False)
-                    self.assertEqual(run.stderr, "")
-                    self.assertEqual(run.stdout, output)
+                    for example, output in examples:
+                        run = subprocess.run([sys.executable, "-c", example], cwd=work,
+                                             capture_output=True, text=True, check=False)
+                        self.assertEqual(run.stderr, "")
+                        self.assertEqual(run.stdout, output)
 
 
 if __name__ == "__main__":

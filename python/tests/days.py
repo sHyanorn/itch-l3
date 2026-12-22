@@ -78,24 +78,26 @@ def stepped_rows(path):
 
 
 def top_rows(path, symbols, depth=DEPTH, n=1 << 20):
-    """The rows of `itchl3 dump --depth DEPTH` as top_levels gives them, a2_crossed and a1
-    included: {symbol: [row, ...]} for the symbols with rows. A level past bid_levels or
-    ask_levels must hold price 0 and shares 0, and is written as two empty fields.
+    """The rows of `itchl3 dump --depth DEPTH` as top_levels gives them, each after its index and its
+    locate, a2_crossed and a1 included: {symbol: [row, ...]} for the symbols with rows. A level past
+    bid_levels or ask_levels must hold price 0 and shares 0, and is written as two empty fields.
     """
-    rows = {}
-    for batch in itchl3.top_levels(path, symbols, depth=depth, market="Q", n=n):
-        for symbol, c in batch.items():
-            c = {name: column.tolist() for name, column in c.items()}
-            for i, timestamp in enumerate(c["timestamp"]):
-                fields = [str(timestamp), c["type"][i].decode(), str(c["ref"][i]),
-                          str(int(c["a2_crossed"][i])), str(c["a1"][i])]
-                for k in range(depth):
-                    for side in ("bid", "ask"):
-                        level = [c[f"{side}_price"][i][k], c[f"{side}_shares"][i][k]]
-                        if k < c[f"{side}_levels"][i]:
-                            fields += map(str, level)
-                        else:
-                            assert level == [0, 0], (symbol, i, side, k, level)
-                            fields += ["", ""]
-                rows.setdefault(symbol, []).append(",".join(fields))
+    rows, last = {}, -1
+    batches = itchl3.top_levels(path, symbols, depth=depth, market="Q", n=n)
+    for batch in batches:
+        c = {name: column.tolist() for name, column in batch.items()}
+        for i, index in enumerate(c["index"]):
+            assert index > last, (index, last)  # file order over all the symbols
+            last = index
+            fields = [str(index), str(c["locate"][i]), str(c["timestamp"][i]), c["type"][i].decode(),
+                      str(c["ref"][i]), str(int(c["a2_crossed"][i])), str(c["a1"][i])]
+            for k in range(1, depth + 1):
+                for side in ("bid", "ask"):
+                    level = [c[f"{side}_price_{k}"][i], c[f"{side}_shares_{k}"][i]]
+                    if k <= c[f"{side}_levels"][i]:
+                        fields += map(str, level)
+                    else:
+                        assert level == [0, 0], (index, side, k, level)
+                        fields += ["", ""]
+            rows.setdefault(batches.symbols[c["locate"][i]], []).append(",".join(fields))
     return rows

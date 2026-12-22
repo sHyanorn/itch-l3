@@ -17,8 +17,8 @@ def u(p, at, size):
 
 
 def bruteforce_rows(path):
-    """{symbol: [(timestamp, type, ref, a1, bids, asks)]} after each order message of an announced
-    symbol, ref being the new one for U. Live orders are kept in a dict, each side's levels in a dict
+    """{symbol: [(index, locate, timestamp, type, ref, a1, bids, asks)]} after each order message of an
+    announced symbol, index being its number in the file from 0 and ref the new one for U. Live orders are kept in a dict, each side's levels in a dict
     of price to [shares, orders], and a row's levels are those sorted from the best price. A message
     that A1 refuses changes nothing; a1 is 1 for an unknown reference, 2 for another locate's order,
     3 for more shares than the order has, 4 for an add or a replace whose new reference is live, and
@@ -36,9 +36,9 @@ def bruteforce_rows(path):
         if level[1] == 0:
             del side[order[2]]
 
-    pos = 0
+    pos, index = 0, -1
     while (n := u(data, pos, 2)) > 0:
-        p, pos = data[pos + 2:pos + 2 + n], pos + 2 + n
+        p, pos, index = data[pos + 2:pos + 2 + n], pos + 2 + n, index + 1
         mtype, locate, timestamp, ref = chr(p[0]), u(p, 1, 2), u(p, 5, 6), u(p, 11, 8)
         if mtype == "R":
             symbols[locate] = p[11:19].decode().rstrip()
@@ -73,7 +73,8 @@ def bruteforce_rows(path):
             bids, asks = (sorted(((price, level[0]) for price, level in levels.get((locate, s), {}).items()),
                                  reverse=s == "B") for s in "BS")
             ref = u(p, 19, 8) if mtype == "U" else ref
-            rows.setdefault(symbols[locate], []).append((timestamp, mtype, ref, kind, bids, asks))
+            rows.setdefault(symbols[locate], []).append(
+                (index, locate, timestamp, mtype, ref, kind, bids, asks))
     return rows
 
 
@@ -83,8 +84,8 @@ def as_dump(rows, depth):
         for k in range(depth):
             for side in (bids, asks):
                 yield from map(str, side[k]) if k < len(side) else ("", "")
-    return {symbol: [",".join([str(t), mtype, str(ref), str(a1), *fields(bids, asks)])
-                     for t, mtype, ref, a1, bids, asks in r] for symbol, r in rows.items()}
+    return {symbol: [",".join([*map(str, row), *fields(bids, asks)]) for *row, bids, asks in r]
+            for symbol, r in rows.items()}
 
 
 class Bruteforce(unittest.TestCase):
@@ -98,7 +99,7 @@ class Bruteforce(unittest.TestCase):
                 for depth in (1, 5, 16):
                     with self.subTest(day=name, depth=depth):
                         want = as_dump(expected, depth)
-                        got = {s: [",".join(r.split(",")[:3] + r.split(",")[4:]) for r in rows]
+                        got = {s: [",".join(r.split(",")[:5] + r.split(",")[6:]) for r in rows]
                                for s, rows in top_rows(path, sorted(expected), depth=depth).items()}
                         self.assertEqual(sorted(got), sorted(want))
                         for symbol, rows in want.items():

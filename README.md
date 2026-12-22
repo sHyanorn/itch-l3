@@ -120,7 +120,29 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. It needs CPython 3.10 or newer on Linux, macOS or Windows; [docs/API.md](docs/API.md#python) describes the whole interface.
 
-`itchl3.top_levels(path, symbols, depth=5, market="B")` gives the rows of `itchl3 dump` as numpy arrays, a batch at a time: each chosen symbol's top levels after each of its order messages, with no Python loop over the messages.
+`itchl3.top_levels(path, symbols, depth=5, market="B")` gives the best levels of each chosen symbol after each of its order messages, a table of numpy columns at a time, which `pandas.DataFrame` and `polars.DataFrame` take as it is. Prices are integers in units of $0.0001 and timestamps are nanoseconds since midnight in New York. This saves one symbol's two best levels to Parquet in dollars, null where the level is missing, and with the time of day; the file does not hold its date, so the example gives it (`pip install polars`):
+
+```python
+import itchl3, polars as pl
+batches = itchl3.top_levels("sample.itch.gz", ["SYM1"], depth=2, market="Q")  # "B" for BX
+table = pl.concat(pl.DataFrame(batch) for batch in batches)
+midnight = pl.lit("2019-12-30").str.to_datetime(time_unit="ns", time_zone="America/New_York")
+columns = [(midnight + pl.col("timestamp").cast(pl.Duration("ns"))).alias("time")]
+for k in (1, 2):
+    for side in ("bid", "ask"):
+        dollars = (pl.col(f"{side}_price_{k}") / 10_000).round(4)
+        columns += [pl.when(pl.col(f"{side}_levels") >= k).then(dollars), f"{side}_shares_{k}"]
+table.select(columns).write_parquet("SYM1.parquet")
+print(pl.read_parquet("SYM1.parquet").head(4).write_csv(), end="")
+```
+
+```text
+time,bid_price_1,bid_shares_1,ask_price_1,ask_shares_1,bid_price_2,bid_shares_2,ask_price_2,ask_shares_2
+2019-12-30T00:00:00.000018000-0500,,0,10.13,2000,,0,,0
+2019-12-30T00:00:00.000019000-0500,,0,10.1,800,,0,10.13,2000
+2019-12-30T00:00:00.000020000-0500,9.89,100,10.1,800,,0,10.13,2000
+2019-12-30T00:00:00.000024000-0500,9.98,1000,10.1,800,9.89,100,10.13,2000
+```
 
 ## Reproduce
 
