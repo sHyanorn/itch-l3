@@ -33,6 +33,7 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 
 - A frame whose type is outside SPEC.md section 4 is skipped by its length and counted, where it stopped the run: `check`, `dump`, `bench`, the drivers, the Python `Reader` and `top_levels` read the rest of the file, and `check` reports C1 as not met with the counts, runs C2 to C6 and exits with status 4. A known type of a wrong length still stops the run (this release; D048)
 - CI runs on a push to any branch, so a branch is checked before it lands on main (2eda7df)
+- A release also starts by hand on GitHub's Actions page: on main it releases the version of this file's newest section and makes its tag, once CI is green on that commit; on another branch it builds, tests and checks the same and publishes nothing (this release; D051)
 - README.md and API.md give the requirements: the two libraries and their package build on Linux, macOS and Windows, the `itchl3` program builds on Linux and Windows on x86-64 and its `bench` runs on Linux only, and the Python package needs CPython 3.10 and numpy 2.0 or newer (96fb4e5, b5a8940, 8912fab; D046)
 - A `read` of the Python package that meets an error returns the messages decoded before it and the next call raises the error; before, the error was raised at once and the batch was lost. After an error, the book's queries and `refused` raise it too (this release; D037)
 - The package's version is 2.2.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)

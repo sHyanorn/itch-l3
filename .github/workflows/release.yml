@@ -1,31 +1,80 @@
 name: release
+# A pushed tag v* is released with its section of CHANGELOG.md, the wheels and the sdist, which then
+# go to PyPI. Run by hand on main, the workflow does the same for the version of CHANGELOG.md's
+# newest section and makes the tag with the release page, on the commit it started from. Run by hand
+# on another branch, it builds, tests and checks the same and publishes nothing (D051).
+run-name: ${{ github.event_name == 'push' && github.ref_name || github.ref == 'refs/heads/main' && 'release from main' || format('rehearsal on {0}', github.ref_name) }}
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A second tap waits for the first run and then finds its tag.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
+  version:
+    runs-on: ubuntu-24.04
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The pushed tag, or the tag that a run by hand makes
+        id: tag
+        run: |
+          stop() { echo "::error::$1"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            echo "tag=$GITHUB_REF_NAME" >> "$GITHUB_OUTPUT"
+            exit
+          fi
+          [ "$GITHUB_REF_TYPE" = branch ] || stop "Started on the tag $GITHUB_REF_NAME. Start a release on the branch main."
+          # The newest section is the first with text: an empty [Unreleased] may stand above it.
+          heading=$(awk '/^## / { h = $0; next } h && NF { print h; exit }' CHANGELOG.md)
+          version=$(sed -nE 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$/\1/p' <<< "$heading")
+          [ -n "$version" ] || stop "CHANGELOG.md's newest section is \"$heading\". A release needs \"## [X.Y.Z] - YYYY-MM-DD\"."
+          tag=v$version
+          echo "### $tag from $GITHUB_REF_NAME at ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
+          grep -qF "project(itchl3 VERSION $version " CMakeLists.txt || stop "CHANGELOG.md's newest version is $version, and CMakeLists.txt has $(grep -m1 '^project(' CMakeLists.txt)."
+          tagged=$(git ls-remote origin "refs/tags/$tag")
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[].tag_name | select(. == \"$tag\")")
+          [ -z "$tagged$released" ] || stop "$tag exists already. The next release needs a new version in CHANGELOG.md."
+          ci=$(gh run list --workflow ci.yml --branch "$GITHUB_REF_NAME" --commit "$GITHUB_SHA" --limit 1 \
+            --json status,conclusion --jq '.[] | if .status == "completed" then .conclusion else .status end')
+          [ "$ci" = success ] || stop "CI on ${GITHUB_SHA::7}: ${ci:-no run}. Start the release of $tag again when CI is green."
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # The fifteen wheels and the sdist, built and tested as on every push.
   wheels:
+    needs: version
     uses: ./.github/workflows/wheels.yml
 
   release:
-    needs: wheels
+    name: release ${{ needs.version.outputs.tag }}
+    needs: [version, wheels]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: The version in CMakeLists.txt is the tag's
-        run: grep -qF "project(itchl3 VERSION ${GITHUB_REF_NAME#v} " CMakeLists.txt
+        run: grep -qF "project(itchl3 VERSION ${TAG#v} " CMakeLists.txt
       - name: The release notes are the CHANGELOG.md section of the tag's version
         run: |
-          version=${GITHUB_REF_NAME#v}
+          version=${TAG#v}
           awk -v h="## [$version]" 'index($0, h) == 1 { f = 1; next } f && /^## \[/ { exit } f' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
           grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md" || { echo "CHANGELOG.md has no section for version $version" >&2; exit 1; }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -34,16 +83,30 @@ jobs:
           merge-multiple: true
       - name: The fifteen wheels and the sdist, each of the tag's version
         run: scripts/check_assets.sh dist
-      - name: Create the release page with the wheels and the sdist
+      # A tag made with the workflow's token starts no other run.
+      - name: Create the release page with the wheels and the sdist, and in a run by hand its tag
+        if: github.event_name == 'push' || github.ref == 'refs/heads/main'
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "${GITHUB_REPOSITORY#*/} ${GITHUB_REF_NAME#v}" --notes-file "$RUNNER_TEMP/notes.md"
+          url=$(gh release create "$TAG" dist/* "$TAG_FROM" --title "${GITHUB_REPOSITORY#*/} ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md")
+          echo "Released: $url" >> "$GITHUB_STEP_SUMMARY"
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG_FROM: ${{ github.event_name == 'push' && '--verify-tag' || format('--target={0}', github.sha) }}
+      - name: List what a run on main would publish
+        if: github.event_name != 'push' && github.ref != 'refs/heads/main'
+        run: |
+          {
+            echo "Rehearsal: nothing is published. A run on main makes the tag $TAG and its release page with these files and notes, then uploads the files to PyPI:"
+            echo
+            printf -- '- %s\n' dist/*
+            cat "$RUNNER_TEMP/notes.md"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   # The same files on PyPI through Trusted Publishing: PyPI trusts this workflow in the environment
   # `pypi`, so no token is stored.
   pypi:
     needs: release
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     environment: pypi
     permissions:

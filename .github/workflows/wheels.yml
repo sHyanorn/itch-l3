@@ -3,7 +3,7 @@ name: wheels
 # The files of a release of the Python package (pyproject.toml): for each of manylinux_2_28 x86_64
 # and aarch64, macOS arm64 and x86_64 and Windows x86-64 a cp310 and a cp311 wheel, each tested
 # under its own CPython, and a cp312-abi3 wheel, checked by abi3audit and tested under CPython 3.12
-# to 3.15; and the sdist. ci.yml calls it on every push, release.yml on a tag.
+# to 3.15; and the sdist. ci.yml calls it on every push, release.yml for a release.
 on:
   workflow_call:
 
