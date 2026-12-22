@@ -19,9 +19,10 @@ the call to the last batch, which it drops as it reads:
   trades_all  trades for every symbol; itch-book's trades table
 
 The two packages' tables differ: itch-book's depth table has a row for each message that changes the
-five levels, with the orders of each level and prices as floats, and it inflates in a thread of its
-own, so its wall time may be below its CPU time. OPENBLAS_NUM_THREADS=1 keeps the threads that numpy
-starts, unused here, out of the CPU time. peak_rss_kib is the most resident memory.
+five levels, with the orders of each level and prices as floats. It inflates in a thread of its own,
+as itchl3 does since D053, so a wall time may be below the CPU time. OPENBLAS_NUM_THREADS=1 keeps
+the threads that numpy starts, unused here, out of the CPU time. peak_rss_kib is the most resident
+memory.
 """
 
 import argparse

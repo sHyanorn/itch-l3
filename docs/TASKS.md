@@ -117,6 +117,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `trades`: each execution that counts in the day's volume with the quote before it (D050), and a README example of the effective spread
 - [x] the open index starts small and doubles in the Python package and `itchl3 check` (D051)
 - [x] release.yml by hand on GitHub's Actions page, which makes the tag on main and publishes nothing on another branch, and PyPI before the release page (D052)
+- [x] a gzip file unpacked on a thread of its own in the Python package, `itchl3 check` and `itchl3 dump`, with a CI job under ThreadSanitizer (D053)
 - [ ] tag `v3.0.0`; a wheel installed from the release and run
 
 ## Later, optional

@@ -84,7 +84,7 @@ A payload of a type in the table whose length differs from the table's stops the
 - **Book** routes each message by its stock locate code, an index from 1 that the specification provides for array lookup, to that symbol's book (D008), and updates the order index and pool (D007). It reports each change to a listener, a template parameter called inline; the default listener does nothing.
 - **Study**, built on the book: **checks** count what PROTOCOL.md defines, R-a's counters as a listener; **digests** fold the state of all books at fixed points, so that every timed run can be checked against the correctness run; **dumps** write rows for R-b.
 - Three CMake targets: `itchl3::book`, `itchl3::study` on top of it, and the `itchl3` executable with the benchmark, the guard and the run log.
-- One thread runs all of it (D011). The book and the study allocate no memory after start (D012), but for the open index with `prefault` false, which maps a larger table when it doubles (D051).
+- One thread runs all of it (D011), but that the Python package, `check` and `dump` unpack a gzip file on a second one (D053). The book and the study allocate no memory after start (D012), but for the open index with `prefault` false, which maps a larger table when it doubles (D051).
 
 ## 6. Data structures
 

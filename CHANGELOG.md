@@ -13,8 +13,8 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 - **Read a day from Python.** `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol. `check` gives the report of `itchl3 check` as a dict (D034, D035).
 - **Get the levels after each order message.** `top_levels` gives the best levels of the symbols you name as one table a batch, which pandas and polars take as it is. `index` numbers the message as the `Reader` does, so the two join on it, and `locate` tells the symbol (D049).
 - **Get each trade with the quote before it.** `trades` gives the executions that count in the day's volume, each with the best bid and ask just before it (D050).
-- **Read a whole day in little memory.** On Nasdaq BX's day of 2019-12-30, 29,156,757 messages, a `Reader` with its book took 4.7 s at a peak of 59 MiB. `top_levels` with five levels took 4.9 s at 106 MiB for ten symbols and 9.5 s at 400 MiB for all 8,906. These are medians of three rounds at commit 407b4fc on 4 vCPUs of a 2.30 GHz Xeon under Linux, with a 1-minute load average of 1.1 to 1.5 (`bench-results/python/packages-d051.json`, D051).
-- **Check a file in the memory it needs.** `itchl3 check` peaked at 30 MiB in place of 536 on the sample day. On a synthetic day of 6,002,006 messages it peaked at 292 MiB in place of 536 and took 2.24 s in place of 1.94 s (`bench-results/python/memory.json`, measured before D051). `BookConfig{.prefault = false}` does the same in your program (D047).
+- **Read a whole day in little memory.** On Nasdaq BX's day of 2019-12-30, 29,156,757 messages, a `Reader` with its book took 2.6 s at a peak of 61 MiB. `top_levels` with five levels took 3.3 s at 108 MiB for ten symbols and 7.5 s at 409 MiB for all 8,906, and `trades` for all took 2.8 s at 71 MiB. A second thread unpacks the gzip file, which took 2.2 s off each of these for 2% more CPU time. These are medians of three rounds at commit d561f0c on 4 vCPUs of a 2.10 GHz Xeon under Linux, with a 1-minute load average of 1.2 to 1.5 (`bench-results/python/packages-d053.json`, D051, D053).
+- **Check a file in the memory it needs.** `itchl3 check` peaked at 30 MiB in place of 536 on the sample day. On a synthetic day of 6,002,006 messages it peaked at 292 MiB in place of 536 and took 2.24 s in place of 1.94 s (`bench-results/python/memory.json`, measured before D051 and D053). `BookConfig{.prefault = false}` does the same in your program (D047).
 - **Read a decompressed file.** The libraries, `check`, `dump` and `bench` read a file that is not gzip as the plain stream (D040).
 
 ### Upgrade from 2.0.0
@@ -25,6 +25,7 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 4. Call `expect_gzip()` before the first read if your program needs `GzipReader` to refuse a file that is not gzip; it threw `GzipError` before. The report of `check` calls C2 "not applicable" for a plain file, and a `switch` over `Status` needs the new `kNotApplicable` (D040).
 5. If you call `ensure_room` of an order index yourself, call `insert(ref, slot)` in its place, or pass `ensure_room` the answer of `find_slot` and `insert_at` the position that it returns (D051).
 6. Include `<sys/mman.h>` where you use it; `arena.hpp` no longer does (D046).
+7. Link the system's threads if you link the libraries without their CMake package; the package finds them by itself (D053).
 
 A file that 2.0.0 read to its end gives the same report of `check`, and the same rows of `dump` but for the fix below.
 
@@ -37,6 +38,7 @@ A file that 2.0.0 read to its end gives the same report of `check`, and the same
 
 - Builds with MSVC on Windows x86-64, where the program runs all but `bench` (D046), and of the two libraries on macOS (D033).
 - Fifteen wheels, for CPython 3.10 and newer on five systems, and the sdist with each release, on its page and on PyPI as `itchl3` (D036, D038).
+- `ThreadedGzipReader`, a `GzipReader` that unpacks on a thread of its own; `run_check` and `run_dump` read through it, and `bench` and `inflate` do not (D053).
 - `RefusalCounts`, a listener that counts the messages a `Book` leaves unapplied (D044), and `TopRows` and `TradeRows`, which make the rows of `top_levels` and `trades` (D042, D050).
 - `examples/sample.itch.gz`, a synthetic day for the examples (D043), and `examples/best_quote.cpp`.
 - Version 4 of the protocol: the top five levels of every symbol agreed with two other implementations on both evaluation days (D032, `bench-results/v4/RESULTS.md`).
