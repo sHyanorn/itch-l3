@@ -57,3 +57,8 @@ endwhile()
 if(NOT example EQUAL 2)
   message(FATAL_ERROR "README.md has ${example} C++ examples, expected 2")
 endif()
+
+# The example that README.md names, whose output on the sample day CI compares with best_quote.txt.
+add_executable(best_quote ${CMAKE_CURRENT_SOURCE_DIR}/../../../examples/best_quote.cpp)
+target_link_libraries(best_quote PRIVATE itchl3::book)
+target_compile_options(best_quote PRIVATE ${warnings})

@@ -93,7 +93,7 @@ The book alone, fed frame by frame:
 
 int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the end of the day
   using Book = itchl3::Book<itchl3::SortedLevels, itchl3::RefusalCounts>;  // counts what it refused
-  auto book = std::make_unique<Book>(itchl3::BookConfig{});
+  auto book = std::make_unique<Book>(itchl3::BookConfig{.prefault = false});  // memory as needed
   itchl3::GzipReader gz(argv[1]);
   itchl3::FrameReader<itchl3::GzipReader> frames(gz);
   while (frames.next_block([&](std::uint64_t offset, itchl3::Payload p) {
@@ -114,7 +114,7 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 }
 ```
 
-[docs/API.md](docs/API.md) describes the interface; `add_subdirectory` also works.
+[examples/best_quote.cpp](examples/best_quote.cpp) follows one symbol's best quote through the day and acts on each change. [docs/API.md](docs/API.md) describes the interface; `add_subdirectory` also works.
 
 ## Python
 

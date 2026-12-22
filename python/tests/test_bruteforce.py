@@ -1,6 +1,7 @@
 """T8: top_levels gives, at depths 1, 5 and 16, the rows of a book written here as plainly as possible,
 on the four synthetic days of T3 and on README.md's sample day; a2_crossed, which needs the trading
-states, is left to T5 and test_top.
+states, is left to T5 and test_top. examples/best_quote.txt, which CI compares with what
+examples/best_quote.cpp prints for SYM1 on the sample day, holds that book's changes of the best quote.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -88,7 +89,22 @@ def as_dump(rows, depth):
             for symbol, r in rows.items()}
 
 
+def quote_lines(rows):
+    """The lines of examples/best_quote.cpp from a symbol's rows of bruteforce_rows."""
+    last = ((0, 0), (0, 0))
+    for _, _, timestamp, _, _, _, bids, asks in rows:
+        quote = tuple((side or [(0, 0)])[0] for side in (bids, asks))
+        if quote != last:
+            (bid, bid_shares), (ask, ask_shares) = last = quote
+            yield f"{timestamp} {bid} x {bid_shares}, {ask} x {ask_shares}\n"
+
+
 class Bruteforce(unittest.TestCase):
+    def test_the_expected_output_of_the_cpp_example(self):
+        rows = bruteforce_rows(ROOT / "examples" / "sample.itch.gz")["SYM1"]
+        expected = (ROOT / "examples" / "best_quote.txt").read_text()
+        self.assertEqual("".join(quote_lines(rows)), expected)
+
     def test_top_levels_agrees_with_a_bruteforce_book(self):
         with tempfile.TemporaryDirectory() as tmp:
             days = {name: write(name, tmp) for name in DAYS}

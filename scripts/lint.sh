@@ -12,7 +12,7 @@ echo "ruff: $("${RUFF:-ruff}" --version)"
 echo "clang-format: $("${CLANG_FORMAT:-clang-format}" --version)"
 git ls-files '*.cpp' '*.hpp' | xargs "${CLANG_FORMAT:-clang-format}" --dry-run --Werror || status=1
 if command -v clang-tidy-18 > /dev/null && [ -f "$build/compile_commands.json" ]; then
-  git ls-files '*.cpp' ':!tests/consumer' ':!bench-results' |
+  git ls-files '*.cpp' ':!tests/consumer' ':!examples' ':!bench-results' |
     xargs -P 4 -n 1 clang-tidy-18 -p "$build" --quiet || status=1
 else
   echo "clang-tidy: not run (no clang-tidy-18, or no $build/compile_commands.json)"
