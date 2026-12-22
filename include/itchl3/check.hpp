@@ -118,8 +118,8 @@ namespace detail {
 template <template <class> class L, class Index, class After>
 void read_with(CheckResult& r, const std::string& path, const StudyConfig& config, After& after) {
   auto study = std::make_unique<Study<L, Index>>(config);
-  GzipReader gz(path);
-  FrameReader<GzipReader> frames(gz);
+  ThreadedGzipReader gz(path);
+  FrameReader<ThreadedGzipReader> frames(gz);
   try {
     while (frames.next_block(
         [&](std::uint64_t off, Payload p) { read_frame(r.completeness, *study, off, p, after); })) {

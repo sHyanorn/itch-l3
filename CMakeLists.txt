@@ -25,6 +25,7 @@ option(ITCHL3_DECODE_PACKED "Read fields through packed structs instead of memcp
 option(ITCHL3_LIBFUZZER "Build the fuzz target with libFuzzer (Clang only)" OFF)
 
 include(cmake/Dependencies.cmake)
+find_package(Threads REQUIRED)  # ThreadedGzipReader (D052)
 
 add_library(itchl3_warnings INTERFACE)
 if(MSVC)
@@ -54,6 +55,7 @@ add_library(itchl3_book
   src/gzip_reader.cpp
   src/messages.cpp
   src/orders.cpp
+  src/threaded_gzip_reader.cpp
 )
 add_library(itchl3::book ALIAS itchl3_book)
 # The include directory and the warnings hold inside this build tree only; cmake/Install.cmake gives
@@ -61,7 +63,7 @@ add_library(itchl3::book ALIAS itchl3_book)
 target_include_directories(itchl3_book PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/include>)
 target_compile_features(itchl3_book PUBLIC cxx_std_20)
 target_link_libraries(itchl3_book
-  PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE $<BUILD_INTERFACE:itchl3_warnings>)
+  PUBLIC ${ITCHL3_ZLIB_TARGET} PRIVATE Threads::Threads $<BUILD_INTERFACE:itchl3_warnings>)
 target_compile_definitions(itchl3_book
   PUBLIC $<$<BOOL:${ITCHL3_DECODE_PACKED}>:ITCHL3_DECODE_PACKED>)
 
@@ -146,6 +148,7 @@ if(ITCHL3_BUILD_TESTS)
     tests/test_orders.cpp
     tests/test_property.cpp
     tests/test_sha256.cpp
+    tests/test_threaded_gzip.cpp
   )
   target_link_libraries(itchl3_tests PRIVATE itchl3_tool itchl3_warnings GTest::gtest_main)
   target_compile_definitions(itchl3_tests PRIVATE ITCHL3_FUZZ_DICT="${PROJECT_SOURCE_DIR}/fuzz/itch.dict")

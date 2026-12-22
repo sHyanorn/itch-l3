@@ -60,4 +60,34 @@ class GzipReader {
   std::uint64_t compressed_bytes_ = 0;
 };
 
+// A GzipReader that unpacks on a thread of its own, up to kBlocks blocks ahead of read, for callers
+// that are not timed (D052). The thread makes the calls of GzipReader::read that the caller would
+// make, so every block, error, members() and compressed_bytes() is the same. It starts at the first
+// read and ends with the input or at an error, and the destructor stops it within a block. Input
+// that is plain or not a regular file, such as a pipe, is read without it, and so is any file where
+// the process may use one CPU only or can start no thread. A process forked while the thread runs
+// opens the file again at its first read.
+class ThreadedGzipReader {
+ public:
+  static constexpr std::size_t kBlocks = 4;
+
+  explicit ThreadedGzipReader(const std::string& path);
+  ~ThreadedGzipReader();
+  ThreadedGzipReader(const ThreadedGzipReader&) = delete;
+  ThreadedGzipReader& operator=(const ThreadedGzipReader&) = delete;
+  ThreadedGzipReader(ThreadedGzipReader&&) = delete;
+  ThreadedGzipReader& operator=(ThreadedGzipReader&&) = delete;
+
+  // As GzipReader::read. Every call takes the same cap, the size of a block.
+  std::size_t read(std::uint8_t* out, std::size_t cap);
+
+  bool gzip() const noexcept;
+  std::uint64_t members() const noexcept;           // as of the last read
+  std::uint64_t compressed_bytes() const noexcept;  // as of the last read
+
+ private:
+  struct State;
+  std::unique_ptr<State> state_;
+};
+
 }  // namespace itchl3

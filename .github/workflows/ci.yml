@@ -35,6 +35,18 @@ jobs:
       - run: cmake --build --preset ${{ matrix.preset }}
       - run: ctest --preset ${{ matrix.preset }}
 
+  # The reader with a thread of its own (D052) under ThreadSanitizer.
+  tsan:
+    runs-on: ubuntu-24.04
+    env:
+      CC: gcc-13
+      CXX: g++-13
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: cmake --preset debug-tsan
+      - run: cmake --build --preset debug-tsan --target itchl3_tests
+      - run: build/debug-tsan/itchl3_tests --gtest_filter='ThreadedGzipReader.*'
+
   clang-tidy:
     runs-on: ubuntu-24.04
     env:

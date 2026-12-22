@@ -457,8 +457,8 @@ class Stream {
     }
   }
 
-  GzipReader gz_;
-  FrameReader<GzipReader> frames_;
+  ThreadedGzipReader gz_;
+  FrameReader<ThreadedGzipReader> frames_;
   std::uint64_t messages_ = 0;
   std::vector<std::uint8_t> kept_;
   std::size_t kept_pos_ = 0;
