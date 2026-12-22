@@ -17,16 +17,23 @@ def u(p, at, size):
     return int.from_bytes(p[at:at + size], "big")
 
 
-def bruteforce_rows(path):
-    """{symbol: [(index, locate, timestamp, type, ref, a1, bids, asks)]} after each order message of an
-    announced symbol, index being its number in the file from 0 and ref the new one for U. Live orders are kept in a dict, each side's levels in a dict
-    of price to [shares, orders], and a row's levels are those sorted from the best price. A message
-    that A1 refuses changes nothing; a1 is 1 for an unknown reference, 2 for another locate's order,
-    3 for more shares than the order has, 4 for an add or a replace whose new reference is live, and
-    0 otherwise."""
+def bruteforce(path):
+    """The rows and the trades of the announced symbols. Live orders are kept in a dict, each side's
+    levels in a dict of price to [shares, orders].
+
+    rows is {symbol: [(index, locate, timestamp, type, ref, a1, bids, asks)]} after each order
+    message, index being its number in the file from 0, ref the new one for U, and bids and asks the
+    levels sorted from the best price. A message that A1 refuses changes nothing; a1 is 1 for an
+    unknown reference, 2 for another locate's order, 3 for more shares than the order has, 4 for an
+    add or a replace whose new reference is live, and 0 otherwise.
+
+    trades is [(index, locate, timestamp, type, match, side, price, shares, bid price, bid shares, ask
+    price, ask shares)], the quote taken before the message, for each E, each C with Printable Y,
+    each P and each Q of some shares; an E or C that A1 refuses gives none."""
     with gzip.open(path, "rb") as f:
         data = f.read()
-    orders, levels, symbols, rows = {}, {}, {}, {}  # orders: ref -> [locate, side, price, shares]
+    orders, levels, symbols = {}, {}, {}  # orders: ref -> [locate, side, price, shares]
+    rows, trades = {}, []
 
     def change(order, shares, count):
         """The order's level gains shares and count orders, and goes once it holds none."""
@@ -37,12 +44,26 @@ def bruteforce_rows(path):
         if level[1] == 0:
             del side[order[2]]
 
+    def sides(locate):
+        """The locate's bids and asks as (price, shares), each from the best."""
+        return [sorted(((price, level[0]) for price, level in levels.get((locate, s), {}).items()),
+                       reverse=s == "B") for s in "BS"]
+
+    def trade(match, side, price, shares):
+        if locate in symbols:
+            quote = [(side or [(0, 0)])[0] for side in sides(locate)]
+            trades.append((index, locate, timestamp, mtype, match, side, price, shares, *quote[0], *quote[1]))
+
     pos, index = 0, -1
     while (n := u(data, pos, 2)) > 0:
         p, pos, index = data[pos + 2:pos + 2 + n], pos + 2 + n, index + 1
         mtype, locate, timestamp, ref = chr(p[0]), u(p, 1, 2), u(p, 5, 6), u(p, 11, 8)
         if mtype == "R":
             symbols[locate] = p[11:19].decode().rstrip()
+        elif mtype == "P":
+            trade(u(p, 36, 8), chr(p[19]), u(p, 32, 4), u(p, 20, 4))
+        elif mtype == "Q" and u(p, 11, 8) > 0:
+            trade(u(p, 31, 8), " ", u(p, 27, 4), u(p, 11, 8))
         if mtype not in "AFECXDU":
             continue
         o, kind = orders.get(ref), 0
@@ -59,6 +80,8 @@ def bruteforce_rows(path):
         elif mtype in "ECX" and u(p, 19, 4) > o[3]:
             kind = 3
         elif mtype in "ECX":
+            if mtype == "E" or (mtype == "C" and p[31:32] == b"Y"):
+                trade(u(p, 23, 8), o[1], o[2] if mtype == "E" else u(p, 32, 4), u(p, 19, 4))
             o[3] -= u(p, 19, 4)
             change(o, -u(p, 19, 4), 0 if o[3] else -1)
             if not o[3]:
@@ -71,12 +94,10 @@ def bruteforce_rows(path):
                 orders[u(p, 19, 8)] = new = [locate, o[1], u(p, 31, 4), u(p, 27, 4)]
                 change(new, new[3], 1)
         if locate in symbols:
-            bids, asks = (sorted(((price, level[0]) for price, level in levels.get((locate, s), {}).items()),
-                                 reverse=s == "B") for s in "BS")
             ref = u(p, 19, 8) if mtype == "U" else ref
             rows.setdefault(symbols[locate], []).append(
-                (index, locate, timestamp, mtype, ref, kind, bids, asks))
-    return rows
+                (index, locate, timestamp, mtype, ref, kind, *sides(locate)))
+    return rows, trades
 
 
 def as_dump(rows, depth):
@@ -90,7 +111,7 @@ def as_dump(rows, depth):
 
 
 def quote_lines(rows):
-    """The lines of examples/best_quote.cpp from a symbol's rows of bruteforce_rows."""
+    """The lines of examples/best_quote.cpp from a symbol's rows of bruteforce."""
     last = ((0, 0), (0, 0))
     for _, _, timestamp, _, _, _, bids, asks in rows:
         quote = tuple((side or [(0, 0)])[0] for side in (bids, asks))
@@ -101,16 +122,16 @@ def quote_lines(rows):
 
 class Bruteforce(unittest.TestCase):
     def test_the_expected_output_of_the_cpp_example(self):
-        rows = bruteforce_rows(ROOT / "examples" / "sample.itch.gz")["SYM1"]
+        rows, _ = bruteforce(ROOT / "examples" / "sample.itch.gz")
         expected = (ROOT / "examples" / "best_quote.txt").read_text()
-        self.assertEqual("".join(quote_lines(rows)), expected)
+        self.assertEqual("".join(quote_lines(rows["SYM1"])), expected)
 
     def test_top_levels_agrees_with_a_bruteforce_book(self):
         with tempfile.TemporaryDirectory() as tmp:
             days = {name: write(name, tmp) for name in DAYS}
             days["sample"] = ROOT / "examples" / "sample.itch.gz"
             for name, path in days.items():
-                expected = bruteforce_rows(path)
+                expected, _ = bruteforce(path)
                 self.assertTrue(expected)
                 for depth in (1, 5, 16):
                     with self.subTest(day=name, depth=depth):

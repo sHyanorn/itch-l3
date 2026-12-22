@@ -3,7 +3,10 @@
 #include <array>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <sstream>
+#include <tuple>
+#include <utility>
 
 #include "itchl3/dump.hpp"
 #include "synth.hpp"
@@ -167,6 +170,48 @@ TEST(Dump, ReportsASymbolNeverAnnounced) {
   EXPECT_EQ(r.symbols[1].locate, 0u);
   EXPECT_EQ(read_lines(dir + "/NONE.csv").size(), 1u);  // the header only
   std::filesystem::remove_all(dir);
+}
+
+// The rows of a C marked non-printable, of another symbol and of an order the book does not know
+// are left out, and each row's quote is the one before its message.
+TEST(TradeRows, GiveEachCountedExecutionWithTheQuoteBeforeIt) {
+  Stream b;
+  b.trade(1, 10)  // before any order, of price 0 and side 0 as Stream writes it
+      .add(1, 1, 'B', 100, 1'000'000, 11)
+      .add(1, 2, 'S', 30, 1'010'000, 12)
+      .add(2, 3, 'S', 30, 1'010'000, 13)
+      .executed(2, 3, 5, 14)
+      .executed(1, 9, 5, 15)
+      .executed(1, 1, 100, 16)
+      .executed_with_price(1, 2, 10, 'N', 1'005'000, 17)
+      .executed_with_price(1, 2, 10, 'Y', 1'005'000, 18);
+  const Stream s = Stream::session(b, 2);
+  const auto book = std::make_unique<Book<SortedLevels>>(BookConfig{1 << 10, 1 << 11, 8 << 20});
+  TradeRows trades({"S1"});
+  using Quote = std::pair<std::uint32_t, std::uint64_t>;  // 0 and 0 for an empty side
+  const auto quote = [](const Level* l) { return l ? Quote{l->price, l->total} : Quote{}; };
+  using Row = std::tuple<std::uint64_t, char, char, std::uint32_t, std::uint64_t, Quote, Quote>;
+  std::vector<Row> rows;
+  MemorySource source(s.bytes.data(), s.bytes.size());
+  FrameReader<MemorySource> frames(source);
+  while (frames.next_block([&](std::uint64_t offset, Payload p) {
+    if (p.empty()) return;
+    dispatch(p, offset, [&](const auto& m) {
+      trades(*book, m, [&](const TradeRow& r) {
+        rows.emplace_back(r.timestamp, r.type, r.side, r.price, r.shares, quote(r.bid),
+                          quote(r.ask));
+      });
+      book->apply(offset, m);
+    });
+  })) {
+  }
+  const std::vector<Row> want = {
+      {10, 'P', '\0', 0, 0, {}, {}},
+      {16, 'E', 'B', 1'000'000, 100, {1'000'000, 100}, {1'010'000, 30}},
+      {18, 'C', 'S', 1'005'000, 10, {}, {1'010'000, 20}},
+  };
+  EXPECT_EQ(rows, want);
+  EXPECT_EQ(trades.symbols().locate(0), 1u);
 }
 
 }  // namespace

@@ -21,6 +21,7 @@ from ._core import (
 )
 from ._core import Reader as _Reader
 from ._core import TopLevels as _TopLevels
+from ._core import Trades as _Trades
 from ._core import check as _check
 from ._core import text_columns as _text_columns
 
@@ -35,7 +36,11 @@ __all__ = [
     "TruncatedStream",
     "check",
     "top_levels",
+    "trades",
 ]
+
+# The columns of a table that the module gives as bytes.
+_TABLE_DTYPES = {"type": "S1", "side": "S1", "a2_crossed": bool}
 
 
 class Reader(_Reader):
@@ -95,7 +100,7 @@ def top_levels(
     depth: int = 5,
     market: str,
     n: int = 1_048_576,
-) -> "_TopBatches":
+) -> "_Tables":
     """The symbols' top levels after each of their order messages: the rows of `itchl3 dump`.
 
     An iterator of {column: array}, one table for each n messages of the file, which
@@ -119,16 +124,45 @@ def top_levels(
     the end of the file for a symbol the file never announces. Errors come as Reader.read gives
     them: after the rows before them, and again at every later table.
     """
-    if n < 1:
-        raise ValueError(f"n must be at least 1, not {n}")
     _open(path)
-    return _TopBatches(_TopLevels(path, symbols, depth=depth, market=market), n)
+    return _Tables(_TopLevels(path, symbols, depth=depth, market=market), n)
 
 
-class _TopBatches:
-    """The iterator of top_levels; an error that stopped it is raised again by every later next()."""
+def trades(
+    path: str | PathLike[str],
+    symbols: Sequence[str],
+    *,
+    market: str,
+    n: int = 1_048_576,
+) -> "_Tables":
+    """The symbols' trades, each with the best quote of the book just before it.
 
-    def __init__(self, rows: _TopLevels, n: int) -> None:
+    An iterator of {column: array}, one table for each n messages of the file, with the refused,
+    unknown_types and symbols of top_levels; pandas.DataFrame and polars.DataFrame take each table
+    as it is. The rows are the executions that count in the day's volume, in file order: Order
+    Executed (E), Order Executed with Price (C) unless marked non-printable, Trade (P) and Cross
+    Trade (Q) of more than 0 shares. An E or C that the book refuses has no row and is counted in
+    refused. A table without rows has every column, at length 0.
+
+    Columns: index (the message's number in the file, as Reader's), locate, timestamp, type (S1),
+    match (the match number, which a later Broken Trade message names), side (S1: the resting
+    order's for E and C, the message's own for P, which since 2014 is B whatever the resting side,
+    and a space for Q), price (for E its order's), shares, then bid_price, bid_shares, ask_price
+    and ask_shares. Shares of 0 mean that the side was empty.
+
+    The arguments and errors are those of top_levels; no column depends on market.
+    """
+    _open(path)
+    return _Tables(_Trades(path, symbols, market=market), n)
+
+
+class _Tables:
+    """The iterator of top_levels and trades; an error that stopped it is raised again by every later
+    next()."""
+
+    def __init__(self, rows: _TopLevels | _Trades, n: int) -> None:
+        if n < 1:
+            raise ValueError(f"n must be at least 1, not {n}")
         self._rows = rows
         self._n = n
 
@@ -147,15 +181,15 @@ class _TopBatches:
         """{locate: symbol} for the chosen symbols announced so far."""
         return self._rows.symbols
 
-    def __iter__(self) -> "_TopBatches":
+    def __iter__(self) -> "_Tables":
         return self
 
     def __next__(self) -> dict[str, ndarray]:
         batch = self._rows.read(self._n)
         if batch is None:
             raise StopIteration
-        batch["type"] = batch["type"].view("S1")
-        batch["a2_crossed"] = batch["a2_crossed"].view(bool)
+        for name in _TABLE_DTYPES.keys() & batch.keys():
+            batch[name] = batch[name].view(_TABLE_DTYPES[name])
         return batch
 
 

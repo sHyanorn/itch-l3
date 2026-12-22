@@ -1,9 +1,10 @@
-// The module itchl3._core: Reader, TopLevels, check and the six exceptions. It adds no decoding or
-// book logic: decoding is dispatch, the Reader's book is Book<SortedLevels> with BookConfig{},
-// TopLevels is the TopRows of `itchl3 dump` over Study<SortedLevels>, and check is read_file
-// followed by check_report, each with prefault off, as `itchl3 check` (D047). The glue copies
-// decoded fields and rows into numpy columns, stops a read exactly after n messages, counts the
-// messages the book refuses, releases the GIL and checks for Ctrl-C.
+// The module itchl3._core: Reader, TopLevels, Trades, check and the six exceptions. It adds no
+// decoding or book logic: decoding is dispatch, the book of the Reader and of Trades is
+// Book<SortedLevels> with BookConfig{}, TopLevels is the TopRows of `itchl3 dump` over
+// Study<SortedLevels>, Trades is TradeRows, and check is read_file followed by check_report, each
+// with prefault off, as `itchl3 check` (D047). The glue copies decoded fields and rows into numpy
+// columns, stops a read exactly after n messages, counts the messages the book refuses, releases
+// the GIL and checks for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -332,7 +333,7 @@ std::string utf8(const std::filesystem::path& path) {
   return {s.begin(), s.end()};
 }
 
-// A file's messages in steps of n, for Reader and TopLevels; one thread at a time, and an error
+// A file's messages in steps of n, for Reader and Table; one thread at a time, and an error
 // that stopped a step is kept and raised again by every later step.
 class Stream {
  protected:
@@ -626,57 +627,29 @@ std::size_t depth_of(std::int64_t depth) {
   return static_cast<std::size_t>(depth);
 }
 
-// The rows of `itchl3 dump` for chosen symbols, a batch of messages at a time: TopRows over the
-// study that `itchl3 dump` runs, Study<SortedLevels> with StudyConfig{} and the file's market, with
-// prefault off.
-class TopLevels : public Stream {
+// The rows of `itchl3 dump` for chosen symbols: TopRows over the study that `itchl3 dump` runs,
+// Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off.
+class TopLevels {
  public:
-  TopLevels(const std::filesystem::path& path, const std::vector<std::string>& symbols,
-            std::int64_t depth, const std::string& market)
-      : Stream(path), rows_(symbols, depth_of(depth)), study_(make_study(market_of(market))) {}
+  TopLevels(const std::vector<std::string>& symbols, std::int64_t depth, const std::string& market)
+      : rows_(symbols, depth_of(depth)), study_(make_study(market_of(market))) {}
 
-  // The rows of the next n messages as {column: array}, or None at the end of the file. A symbol
-  // never announced in the file raises ValueError at its end.
-  std::optional<nb::dict> read(std::size_t n) {
-    TopColumns columns(rows_.depth());
-    const std::size_t taken = run(
-        n, true,
-        [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
-          study_->apply(offset, m);
-          rows_(*study_, m,
-                [&](std::size_t, const TopRow& r) { columns.push(index, m.h.locate, r); });
-        },
-        [this] {
-          for (std::size_t i = 0; i < rows_.size(); ++i) {
-            if (rows_.locate(i) == 0) {
-              throw std::invalid_argument("symbol " + rows_.symbol(i) + " was never announced");
-            }
-          }
-        });
-    if (taken == 0) return std::nullopt;
-    return to_python(columns);
+  TopColumns columns() const { return TopColumns(rows_.depth()); }
+
+  template <class M>
+  void take(std::uint64_t offset, std::uint64_t index, const M& m, TopColumns& out) {
+    study_->apply(offset, m);
+    rows_(*study_, m, [&](std::size_t, const TopRow& r) { out.push(index, m.h.locate, r); });
   }
 
-  nb::dict unknown_types() const { return Stream::unknown_types(); }
+  const ChosenSymbols& symbols() const { return rows_.symbols(); }
 
-  // Counts and names, no query of the book, so an error leaves them readable.
-  nb::dict refused() const {
-    idle();
+  std::array<std::uint64_t, 4> refused() const {
     std::array<std::uint64_t, 4> counts{};
     for (const auto& of_type : study_->counts().a1) {
       for (std::size_t k = 0; k < counts.size(); ++k) counts[k] += of_type[k];
     }
-    return refusals(counts);
-  }
-
-  // {locate: symbol} for the chosen symbols announced so far.
-  nb::dict symbols() const {
-    idle();
-    nb::dict out;
-    for (std::size_t i = 0; i < rows_.size(); ++i) {
-      if (rows_.locate(i) != 0) out[nb::int_(rows_.locate(i))] = rows_.symbol(i);
-    }
-    return out;
+    return counts;
   }
 
  private:
@@ -691,6 +664,144 @@ class TopLevels : public Stream {
 
   TopRows rows_;
   std::unique_ptr<TopStudy> study_;
+};
+
+// The trades of a batch, a vector per column.
+struct TradeColumns {
+  std::vector<std::uint64_t> index;
+  std::vector<std::uint16_t> locate;
+  std::vector<std::uint64_t> timestamp;
+  std::vector<std::uint8_t> type;
+  std::vector<std::uint64_t> match;
+  std::vector<std::uint8_t> side;
+  std::vector<std::uint32_t> price;
+  std::vector<std::uint64_t> shares;
+  std::vector<std::uint32_t> bid_price;
+  std::vector<std::uint64_t> bid_shares;
+  std::vector<std::uint32_t> ask_price;
+  std::vector<std::uint64_t> ask_shares;
+
+  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
+    index.push_back(i);
+    locate.push_back(code);
+    timestamp.push_back(r.timestamp);
+    type.push_back(static_cast<std::uint8_t>(r.type));
+    match.push_back(r.match);
+    side.push_back(static_cast<std::uint8_t>(r.side));
+    price.push_back(r.price);
+    shares.push_back(r.shares);
+    bid_price.push_back(r.bid != nullptr ? r.bid->price : 0);
+    bid_shares.push_back(r.bid != nullptr ? r.bid->total : 0);
+    ask_price.push_back(r.ask != nullptr ? r.ask->price : 0);
+    ask_shares.push_back(r.ask != nullptr ? r.ask->total : 0);
+  }
+};
+
+nb::dict to_python(TradeColumns& c) {
+  nb::dict d;
+  d["index"] = array(c.index);
+  d["locate"] = array(c.locate);
+  d["timestamp"] = array(c.timestamp);
+  d["type"] = array(c.type);
+  d["match"] = array(c.match);
+  d["side"] = array(c.side);
+  d["price"] = array(c.price);
+  d["shares"] = array(c.shares);
+  d["bid_price"] = array(c.bid_price);
+  d["bid_shares"] = array(c.bid_shares);
+  d["ask_price"] = array(c.ask_price);
+  d["ask_shares"] = array(c.ask_shares);
+  return d;
+}
+
+// The trades of chosen symbols: TradeRows over the Reader's book.
+class Trades {
+ public:
+  // The market is checked as TopLevels checks it; no column depends on it.
+  Trades(const std::vector<std::string>& symbols, const std::string& market)
+      : rows_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {
+    market_of(market);
+  }
+
+  TradeColumns columns() const { return {}; }
+
+  template <class M>
+  void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
+    rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
+    book_->apply(offset, m);
+  }
+
+  const ChosenSymbols& symbols() const { return rows_.symbols(); }
+  std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
+
+ private:
+  TradeRows rows_;
+  std::unique_ptr<ReaderBook> book_;
+};
+
+// The rows that Rows, TopLevels or Trades, makes of a file's messages, a batch at a time.
+template <class Rows>
+class Table : public Stream {
+ public:
+  template <class... Args>
+  explicit Table(const std::filesystem::path& path, const Args&... args)
+      : Stream(path), rows_(args...) {}
+
+  // The rows of the next n messages as {column: array}, or None at the end of the file. A symbol
+  // never announced in the file raises ValueError at its end.
+  std::optional<nb::dict> read(std::size_t n) {
+    auto columns = rows_.columns();
+    const std::size_t taken = run(
+        n, true,
+        [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
+          rows_.take(offset, index, m, columns);
+        },
+        [this] {
+          const ChosenSymbols& symbols = rows_.symbols();
+          for (std::size_t i = 0; i < symbols.size(); ++i) {
+            if (symbols.locate(i) == 0) {
+              throw std::invalid_argument("symbol " + symbols.name(i) + " was never announced");
+            }
+          }
+        });
+    if (taken == 0) return std::nullopt;
+    return to_python(columns);
+  }
+
+  nb::dict unknown_types() const { return Stream::unknown_types(); }
+
+  // Counts and names, no query of the book, so an error leaves them readable.
+  nb::dict refused() const {
+    idle();
+    return refusals(rows_.refused());
+  }
+
+  // {locate: symbol} for the chosen symbols announced so far.
+  nb::dict symbols() const {
+    idle();
+    nb::dict out;
+    const ChosenSymbols& symbols = rows_.symbols();
+    for (std::size_t i = 0; i < symbols.size(); ++i) {
+      if (symbols.locate(i) != 0) out[nb::int_(symbols.locate(i))] = symbols.name(i);
+    }
+    return out;
+  }
+
+  // The class in Python, whose constructor the caller adds.
+  static nb::class_<Table> bind(nb::module_& m, const char* name, const char* doc) {
+    return nb::class_<Table>(m, name, doc)
+        .def("read", &Table::read, "n"_a,
+             "The rows of the next n messages as {column: array}, or None at the end of the file.")
+        .def_prop_ro("refused", &Table::refused,
+                     "The messages the book left unapplied so far, counted by reason.")
+        .def_prop_ro("unknown_types", &Table::unknown_types,
+                     "The frames of a type outside SPEC.md section 4 skipped so far, by type byte.")
+        .def_prop_ro("symbols", &Table::symbols,
+                     "{locate: symbol} for the chosen symbols announced so far.");
+  }
+
+ private:
+  Rows rows_;
 };
 
 // The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
@@ -744,19 +855,15 @@ NB_MODULE(_core, m) {
            "The stock locate under which the symbol was last announced, or None.")
       .def("symbol", &Reader::symbol, "locate"_a,
            "The symbol the last Stock Directory message for this locate named, or None.");
-  nb::class_<TopLevels>(m, "TopLevels",
-                        "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator.")
+  Table<TopLevels>::bind(m, "TopLevels",
+                         "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&, std::int64_t,
                     const std::string&>(),
-           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a)
-      .def("read", &TopLevels::read, "n"_a,
-           "The rows of the next n messages as {column: array}, or None at the end of the file.")
-      .def_prop_ro("refused", &TopLevels::refused,
-                   "The messages the book left unapplied so far, counted by reason.")
-      .def_prop_ro("unknown_types", &TopLevels::unknown_types,
-                   "The frames of a type outside SPEC.md section 4 skipped so far, by type byte.")
-      .def_prop_ro("symbols", &TopLevels::symbols,
-                   "{locate: symbol} for the chosen symbols announced so far.");
+           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a);
+  Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
+      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&,
+                    const std::string&>(),
+           "path"_a, "symbols"_a, nb::kw_only(), "market"_a);
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
         "The report of `itchl3 check` on the file, as JSON.");
   m.attr("text_columns") = text_columns();

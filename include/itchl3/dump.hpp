@@ -1,6 +1,7 @@
 #pragma once
 
-// `itchl3 dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9).
+// `itchl3 dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9); and
+// the trades of chosen symbols, each with the quote before it.
 
 #include <array>
 #include <cstdint>
@@ -14,6 +15,31 @@
 namespace itchl3 {
 
 inline constexpr std::size_t kMaxDepth = 16;
+
+// The symbols a caller chose, found by the stock locate code that announces each. Allocates only in
+// the constructor.
+class ChosenSymbols {
+ public:
+  // Throws std::invalid_argument for a symbol that is empty or longer than 8 characters, or one
+  // given twice.
+  explicit ChosenSymbols(const std::vector<std::string>& names);
+
+  // Throws DataError if a chosen symbol is announced under a second code.
+  void announce(const StockDirectory& m);
+
+  std::size_t size() const noexcept { return names_.size(); }
+  const std::string& name(std::size_t i) const noexcept { return names_[i]; }
+  // The stock locate code that announced symbol i, 0 until one did.
+  std::uint16_t locate(std::size_t i) const noexcept { return locates_[i]; }
+  // The position in the list of the symbol under this code, -1 if none.
+  std::int32_t at(std::uint16_t locate) const noexcept { return slot_[locate]; }
+
+ private:
+  std::vector<std::string> names_;
+  std::vector<Symbol> wanted_;
+  std::vector<std::uint16_t> locates_;
+  std::vector<std::int32_t> slot_;
+};
 
 // One row of run_dump before it is written; run_dump below says what each field holds. The levels
 // point into the book and are valid until it next changes.
@@ -39,17 +65,14 @@ class TopRows {
   template <class S, class M, class Sink>
   void operator()(const S& study, const M& m, Sink&& sink) {
     if constexpr (std::is_same_v<M, StockDirectory>) {
-      resolve(m.stock, m.h.locate);
+      symbols_.announce(m);
     } else if constexpr (is_book_message(M::kType)) {
       row(study, m, sink);
     }
   }
 
-  std::size_t size() const noexcept { return names_.size(); }
+  const ChosenSymbols& symbols() const noexcept { return symbols_; }
   std::size_t depth() const noexcept { return depth_; }
-  const std::string& symbol(std::size_t i) const noexcept { return names_[i]; }
-  // The stock locate code that announced symbol i, 0 until one did.
-  std::uint16_t locate(std::size_t i) const noexcept { return locates_[i]; }
 
  private:
   template <class S, class M, class Sink>
@@ -64,7 +87,7 @@ class TopRows {
     }
     last_a1_[t] = a1;
     const std::uint16_t locate = m.h.locate;
-    const std::int32_t s = slot_[locate];
+    const std::int32_t s = symbols_.at(locate);
     if (s < 0) return;
     const auto i = static_cast<std::size_t>(s);
     TopRow r;
@@ -92,15 +115,71 @@ class TopRows {
     sink(i, std::as_const(r));
   }
 
-  void resolve(const Symbol& symbol, std::uint16_t locate);
-
+  ChosenSymbols symbols_;
   std::size_t depth_;
-  std::vector<std::string> names_;
-  std::vector<Symbol> wanted_;
-  std::vector<std::uint16_t> locates_;
   std::vector<std::uint64_t> last_crossed_;
   std::array<std::array<std::uint64_t, 4>, kMessageTypes.size()> last_a1_{};  // a1 at the last row
-  std::vector<std::int32_t> slot_;  // by locate: the symbol's position, -1 if none
+};
+
+// An execution that counts in the day's volume, with the best levels of the book just before it.
+// The levels point into the book and are valid until it next changes.
+struct TradeRow {
+  std::uint64_t timestamp = 0;
+  char type = 0;            // E, C, P or Q
+  std::uint64_t match = 0;  // the number a later Broken Trade message names
+  char side = ' ';          // the resting order's for E and C, the message's own for P
+  std::uint32_t price = 0;  // for E the resting order's
+  std::uint64_t shares = 0;
+  const Level* bid = nullptr;  // nullptr for an empty side
+  const Level* ask = nullptr;
+};
+
+// The trades of chosen symbols, which the Python package's trades gives as numpy columns. Before a
+// book applies a message, operator() passes its row, if it has one, to sink(row). Without a row are
+// a C marked non-printable, whose shares a later bulk print reports again, a Q of 0 shares, which
+// says that no cross took place, and an E or C the book will refuse. Allocates only in the
+// constructor.
+class TradeRows {
+ public:
+  explicit TradeRows(const std::vector<std::string>& symbols) : symbols_(symbols) {}
+
+  template <class B, class M, class Sink>
+  void operator()(const B& book, const M& m, Sink&& sink) {
+    constexpr bool on_book = std::is_same_v<M, OrderExecuted> ||  //
+                             std::is_same_v<M, OrderExecutedWithPrice>;
+    if constexpr (std::is_same_v<M, StockDirectory>) {
+      symbols_.announce(m);
+    } else if constexpr (on_book || std::is_same_v<M, Trade> || std::is_same_v<M, CrossTrade>) {
+      if (symbols_.at(m.h.locate) < 0) return;
+      if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) {
+        if (m.printable != 'Y') return;
+      }
+      if constexpr (std::is_same_v<M, CrossTrade>) {
+        if (m.shares == 0) return;
+      }
+      TradeRow r;
+      if constexpr (on_book) {
+        const std::uint32_t slot = book.slot_of(m.ref);
+        if (check_named(book.pool(), slot, m.h.locate, &m.shares) != kAccepted) return;
+        r.side = book.pool()[slot].side;
+        r.price = book.pool()[slot].price;
+      }
+      if constexpr (std::is_same_v<M, Trade>) r.side = m.side;
+      if constexpr (!std::is_same_v<M, OrderExecuted>) r.price = m.price;
+      r.timestamp = m.h.timestamp;
+      r.type = M::kType;
+      r.match = m.match;
+      r.shares = m.shares;
+      r.bid = book.best_level(m.h.locate, 'B');
+      r.ask = book.best_level(m.h.locate, 'S');
+      sink(std::as_const(r));
+    }
+  }
+
+  const ChosenSymbols& symbols() const noexcept { return symbols_; }
+
+ private:
+  ChosenSymbols symbols_;
 };
 
 struct DumpOptions {

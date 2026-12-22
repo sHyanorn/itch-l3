@@ -37,13 +37,8 @@ Symbol padded(const std::string& name) {
 
 }  // namespace
 
-TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
-    : depth_(depth), slot_(kLocates, -1) {
-  if (depth_ < 1 || depth_ > kMaxDepth) {
-    throw std::invalid_argument("depth must be 1 to " + std::to_string(kMaxDepth) + ", not " +
-                                std::to_string(depth_));
-  }
-  for (const std::string& name : symbols) {
+ChosenSymbols::ChosenSymbols(const std::vector<std::string>& names) : slot_(kLocates, -1) {
+  for (const std::string& name : names) {
     const Symbol s = padded(name);
     for (const Symbol& seen : wanted_) {
       if (seen == s) throw std::invalid_argument("symbol " + name + " given twice");
@@ -52,13 +47,13 @@ TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
     names_.push_back(name);
   }
   locates_.assign(names_.size(), 0);
-  last_crossed_.assign(names_.size(), 0);
 }
 
-void TopRows::resolve(const Symbol& symbol, std::uint16_t locate) {
+void ChosenSymbols::announce(const StockDirectory& m) {
+  const std::uint16_t locate = m.h.locate;
   slot_[locate] = -1;  // a code announced again for another symbol stops the rows of the old one
   for (std::size_t i = 0; i < wanted_.size(); ++i) {
-    if (wanted_[i] != symbol) continue;
+    if (wanted_[i] != m.stock) continue;
     if (locates_[i] != 0 && locates_[i] != locate) {
       throw DataError("symbol " + names_[i] + " is announced under stock locate codes " +
                       std::to_string(locates_[i]) + " and " + std::to_string(locate));
@@ -66,6 +61,14 @@ void TopRows::resolve(const Symbol& symbol, std::uint16_t locate) {
     locates_[i] = locate;
     slot_[locate] = static_cast<std::int32_t>(i);
     return;
+  }
+}
+
+TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
+    : symbols_(symbols), depth_(depth), last_crossed_(symbols.size()) {
+  if (depth_ < 1 || depth_ > kMaxDepth) {
+    throw std::invalid_argument("depth must be 1 to " + std::to_string(kMaxDepth) + ", not " +
+                                std::to_string(depth_));
   }
 }
 
@@ -83,9 +86,9 @@ class RowWriter {
       : rows_(o.symbols, o.depth), out_(out) {
     row_.reserve(kRow);
     std::filesystem::create_directories(o.out_dir);
-    for (std::size_t i = 0; i < rows_.size(); ++i) {
+    for (std::size_t i = 0; i < rows_.symbols().size(); ++i) {
       DumpedSymbol d;
-      d.symbol = rows_.symbol(i);
+      d.symbol = rows_.symbols().name(i);
       d.path = (std::filesystem::path(o.out_dir) / (d.symbol + ".csv")).string();
       out_.push_back(d);
       files_.emplace_back(std::fopen(d.path.c_str(), "wb"));
@@ -105,7 +108,7 @@ class RowWriter {
 
   void close() {
     for (std::size_t i = 0; i < files_.size(); ++i) {
-      out_[i].locate = rows_.locate(i);
+      out_[i].locate = rows_.symbols().locate(i);
       if (std::fclose(files_[i].release()) != 0) {
         throw std::runtime_error("cannot write " + out_[i].path);
       }
