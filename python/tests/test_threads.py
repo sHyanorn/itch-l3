@@ -1,5 +1,5 @@
-"""T9: a gzip file is unpacked on a thread of its own (D052), and that thread ends with the reading,
-however it ends: an iterator dropped after a batch, an exception in the loop, the interpreter's exit.
+"""T9: a gzip file is unpacked on a thread of its own (D052), and that thread ends with the reading:
+at the end of the file, with a dropped iterator, an exception in the loop or the interpreter's exit.
 A process forked before, during or after a read reads on from where its Reader stood, as the parent
 does, and a pipe whose writer never ends is left without waiting for it.
 
@@ -14,6 +14,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import warnings
 
@@ -25,7 +26,13 @@ STARTS_THREADS = os.path.isdir(TASKS) and len(os.sched_getaffinity(0)) > 1
 
 
 def threads():
-    return len(os.listdir(TASKS)) if STARTS_THREADS else 0
+    """The number of the process's threads, once it has stood for 50 ms: one that has ended may be
+    listed a moment longer. 0 where no thread is started or counted."""
+    last = None
+    while STARTS_THREADS and (now := len(os.listdir(TASKS))) != last:
+        last = now
+        time.sleep(0.05)
+    return last or 0
 
 
 def retail(timestamp):

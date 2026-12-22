@@ -199,9 +199,16 @@ TEST(ThreadedGzipReader, LeavesSignalsToTheProgram) {
 #endif
 
 #ifdef __linux__
+// The number of the process's threads, once it has stood for 50 ms: one that was joined may be
+// listed a moment longer.
 std::ptrdiff_t threads() {
-  return std::distance(std::filesystem::directory_iterator("/proc/self/task"),
-                       std::filesystem::directory_iterator{});
+  for (std::ptrdiff_t last = -1;;) {
+    const std::ptrdiff_t now = std::distance(std::filesystem::directory_iterator("/proc/self/task"),
+                                             std::filesystem::directory_iterator{});
+    if (now == last) return now;
+    last = now;
+    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+  }
 }
 
 // The threads that a reader of the file adds once it has given a block.
