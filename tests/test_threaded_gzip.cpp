@@ -17,7 +17,13 @@
 #include "itchl3/gzip_reader.hpp"
 #include "synth.hpp"
 
-#ifndef _WIN32
+#ifdef _WIN32
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+// After windows.h, whose types it needs.
+#include <tlhelp32.h>
+#else
 #include <signal.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
@@ -43,6 +49,13 @@ Bytes random_bytes(std::size_t n) {
   Bytes out(n);
   for (std::uint8_t& b : out) b = static_cast<std::uint8_t>(random());
   return out;
+}
+
+// Reads blocks of out's size until the reader has started its thread, if it starts one.
+void read_past_the_start(ThreadedGzipReader& gz, Bytes& out) {
+  for (std::size_t k = 0; k <= ThreadedGzipReader::kFirst; ++k) {
+    ASSERT_EQ(gz.read(out.data(), out.size()), out.size());
+  }
 }
 
 // Each read of a file until two after the first that gave no bytes: the bytes or the error's text,
@@ -107,31 +120,31 @@ TEST(ThreadedGzipReader, GivesTheFileBytesReadAsOfEachBlock) {
   expect_same(file, std::size_t{1} << 20, "whole");
   expect_same(file, 300'000, "whole");
   file[file.size() / 3 * 2] ^= 0x10;
-  expect_same(file, std::size_t{1} << 20, "flipped");
+  expect_same(file, 300'000, "flipped");
   file.resize(file.size() / 2);
-  expect_same(file, std::size_t{1} << 20, "cut");
+  expect_same(file, 300'000, "cut");
 }
 
 TEST(ThreadedGzipReader, RefusesAnotherCapWhileTheThreadRuns) {
   const TempFile f(gzip(random_bytes(std::size_t{1} << 20)));
   ThreadedGzipReader gz(f.path());
   Bytes out(4096);
-  ASSERT_EQ(gz.read(out.data(), 1024), 1024u);
-  EXPECT_THROW(gz.read(out.data(), 1023), std::invalid_argument);
+  read_past_the_start(gz, out);
+  EXPECT_THROW(gz.read(out.data(), 4095), std::invalid_argument);
 }
 
-// Dropped before its first read, while the thread unpacks, while it waits for a free block, and
-// after the end. A thread left behind would read freed memory, and a lost wake-up would hang.
+// Dropped before the thread starts, while it unpacks, while it waits for a free block, and after
+// the end. A thread left behind would read freed memory, and a lost wake-up would hang.
 TEST(ThreadedGzipReader, StopsItsThreadWhenDropped) {
   const TempFile f(gzip(random_bytes(std::size_t{1} << 20)));
   Bytes out(4096);
   for (int i = 0; i < 200; ++i) {
     ThreadedGzipReader gz(f.path());
-    for (int k = 0; k < i % 4; ++k) gz.read(out.data(), out.size());
+    for (int k = 0; k < i % 8; ++k) gz.read(out.data(), out.size());
   }
   {
     ThreadedGzipReader gz(f.path());
-    gz.read(out.data(), out.size());
+    read_past_the_start(gz, out);
     std::this_thread::sleep_for(std::chrono::milliseconds(20));
   }
   ThreadedGzipReader gz(f.path());
@@ -145,8 +158,8 @@ TEST(ThreadedGzipReader, StopsItsThreadWhenDropped) {
 TEST(ThreadedGzipReader, IsDroppedInAForkedProcess) {
   const TempFile f(gzip(random_bytes(std::size_t{4} << 20)));
   auto gz = std::make_unique<ThreadedGzipReader>(f.path());
-  std::uint8_t out = 0;
-  ASSERT_EQ(gz->read(&out, 1), 1u);
+  Bytes out(1);
+  read_past_the_start(*gz, out);
   std::atomic<bool> stop = false;
   std::thread caller([&] {
     std::uint8_t byte = 0;
@@ -182,7 +195,7 @@ TEST(ThreadedGzipReader, LeavesSignalsToTheProgram) {
   const TempFile f(gzip(random_bytes(std::size_t{1} << 20)));
   ThreadedGzipReader gz(f.path());
   Bytes out(4096);
-  gz.read(out.data(), out.size());
+  read_past_the_start(gz, out);
   sigset_t usr1;
   sigset_t old;
   sigemptyset(&usr1);
@@ -198,24 +211,85 @@ TEST(ThreadedGzipReader, LeavesSignalsToTheProgram) {
 }
 #endif
 
+#if defined(__linux__) || defined(_WIN32)
 #ifdef __linux__
+std::ptrdiff_t threads_listed() {
+  return std::distance(std::filesystem::directory_iterator("/proc/self/task"),
+                       std::filesystem::directory_iterator{});
+}
+
+// Holds the process to the first CPU it may use, until it goes.
+class OneCpu {
+ public:
+  OneCpu() {
+    sched_getaffinity(0, sizeof all_, &all_);
+    std::size_t first = 0;
+    while (!CPU_ISSET(first, &all_)) ++first;
+    cpu_set_t one;
+    CPU_ZERO(&one);
+    CPU_SET(first, &one);
+    sched_setaffinity(0, sizeof one, &one);
+  }
+  ~OneCpu() { sched_setaffinity(0, sizeof all_, &all_); }
+  OneCpu(const OneCpu&) = delete;
+  OneCpu& operator=(const OneCpu&) = delete;
+  OneCpu(OneCpu&&) = delete;
+  OneCpu& operator=(OneCpu&&) = delete;
+  bool was_one() const { return CPU_COUNT(&all_) == 1; }
+
+ private:
+  cpu_set_t all_{};
+};
+#else
+std::ptrdiff_t threads_listed() {
+  const HANDLE all = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
+  std::ptrdiff_t n = 0;
+  THREADENTRY32 entry{};
+  entry.dwSize = sizeof entry;
+  for (BOOL more = ::Thread32First(all, &entry); more != 0; more = ::Thread32Next(all, &entry)) {
+    if (entry.th32OwnerProcessID == ::GetCurrentProcessId()) ++n;
+  }
+  ::CloseHandle(all);
+  return n;
+}
+
+class OneCpu {
+ public:
+  OneCpu() {
+    DWORD_PTR machine = 0;
+    ::GetProcessAffinityMask(::GetCurrentProcess(), &all_, &machine);
+    ::SetProcessAffinityMask(::GetCurrentProcess(), all_ & (~all_ + 1));
+  }
+  ~OneCpu() { ::SetProcessAffinityMask(::GetCurrentProcess(), all_); }
+  OneCpu(const OneCpu&) = delete;
+  OneCpu& operator=(const OneCpu&) = delete;
+  OneCpu(OneCpu&&) = delete;
+  OneCpu& operator=(OneCpu&&) = delete;
+  bool was_one() const { return (all_ & (all_ - 1)) == 0; }
+
+ private:
+  DWORD_PTR all_ = 0;
+};
+#endif
+
 // The number of the process's threads, once it has stood for 50 ms: one that was joined may be
 // listed a moment longer.
 std::ptrdiff_t threads() {
   for (std::ptrdiff_t last = -1;;) {
-    const std::ptrdiff_t now = std::distance(std::filesystem::directory_iterator("/proc/self/task"),
-                                             std::filesystem::directory_iterator{});
+    const std::ptrdiff_t now = threads_listed();
     if (now == last) return now;
     last = now;
     std::this_thread::sleep_for(std::chrono::milliseconds(50));
   }
 }
 
-// The threads that a reader of the file adds once it has given a block.
+// The threads that a reader of the file has added once it would have started one.
 std::ptrdiff_t added_threads(const std::string& path) {
   const std::ptrdiff_t before = threads();
   ThreadedGzipReader gz(path);
   Bytes out(4096);
+  for (std::size_t k = 1; k < ThreadedGzipReader::kFirst; ++k) gz.read(out.data(), out.size());
+  EXPECT_EQ(threads(), before) << "none for the first blocks";
   EXPECT_EQ(gz.read(out.data(), out.size()), out.size());
   return threads() - before;
 }
@@ -224,21 +298,15 @@ TEST(ThreadedGzipReader, StartsAThreadOnlyWhereItSavesTime) {
   const Bytes data = random_bytes(std::size_t{1} << 20);
   const TempFile file(gzip(data));
   const TempFile plain(data);
-  cpu_set_t all;
-  ASSERT_EQ(sched_getaffinity(0, sizeof all, &all), 0);
-  EXPECT_EQ(added_threads(file.path()), CPU_COUNT(&all) > 1 ? 1 : 0);
+  const std::ptrdiff_t added = added_threads(file.path());
   EXPECT_EQ(added_threads(plain.path()), 0);
-
-  std::size_t cpu = 0;
-  while (!CPU_ISSET(cpu, &all)) ++cpu;
-  cpu_set_t one;
-  CPU_ZERO(&one);
-  CPU_SET(cpu, &one);
-  ASSERT_EQ(sched_setaffinity(0, sizeof one, &one), 0);
+  const OneCpu one;
+  EXPECT_EQ(added, one.was_one() ? 0 : 1);
   EXPECT_EQ(added_threads(file.path()), 0) << "on one CPU";
-  ASSERT_EQ(sched_setaffinity(0, sizeof all, &all), 0);
 }
+#endif
 
+#ifdef __linux__
 // The writer gives what the first read takes and then nothing more. A thread that read ahead would
 // wait for it, and the destructor for the thread.
 TEST(ThreadedGzipReader, ReadsAPipeInTheCallersThread) {
