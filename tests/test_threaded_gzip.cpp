@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <csignal>
 #include <cstdint>
 #include <iterator>
 #include <memory>
@@ -201,12 +202,55 @@ TEST(ThreadedGzipReader, LeavesSignalsToTheProgram) {
   sigemptyset(&usr1);
   sigaddset(&usr1, SIGUSR1);
   ASSERT_EQ(pthread_sigmask(SIG_BLOCK, &usr1, &old), 0);
+  EXPECT_EQ(sigismember(&old, SIGUSR1), 0) << "the caller's mask is as it was";
   ASSERT_EQ(kill(getpid(), SIGUSR1), 0);
   std::this_thread::sleep_for(std::chrono::milliseconds(20));
   sigset_t pending;
   ASSERT_EQ(sigpending(&pending), 0);
   EXPECT_EQ(sigismember(&pending, SIGUSR1), 1);
   pthread_sigmask(SIG_SETMASK, &old, nullptr);  // the handler takes it now
+  sigaction(SIGUSR1, &before, nullptr);
+}
+
+pthread_t program;                 // NOLINT(*-avoid-non-const-global-variables)
+volatile std::sig_atomic_t stray;  // NOLINT(*-avoid-non-const-global-variables)
+
+// Signals come in pairs while readers start their threads, and the handler takes some time, so that
+// the second finds the program's thread busy with the first and goes to any other that takes it. A
+// reader's thread that did so for a moment would be caught by chance, so many are started; one that
+// never does cannot fail here.
+TEST(ThreadedGzipReader, TakesNoSignalAsItsThreadStarts) {
+  program = pthread_self();
+  stray = 0;
+  struct sigaction handler{};
+  struct sigaction before{};
+  handler.sa_handler = [](int) {
+    if (pthread_self() != program) stray = 1;
+    for (int i = 0; i < 5'000; ++i) static_cast<void>(stray);  // volatile, so it takes its time
+  };
+  ASSERT_EQ(sigaction(SIGUSR1, &handler, &before), 0);
+  sigset_t all;
+  sigset_t old;
+  sigfillset(&all);
+  std::atomic<bool> stop = false;
+  pthread_sigmask(SIG_SETMASK, &all, &old);  // for the sender, which inherits it
+  std::thread sender([&stop] {
+    while (!stop) {
+      kill(getpid(), SIGUSR1);
+      kill(getpid(), SIGUSR1);
+      std::this_thread::sleep_for(std::chrono::microseconds(50));
+    }
+  });
+  pthread_sigmask(SIG_SETMASK, &old, nullptr);
+  const TempFile f(gzip(random_bytes(std::size_t{1} << 17)));
+  Bytes out(4096);
+  for (int i = 0; i < 1'000 && stray == 0; ++i) {
+    ThreadedGzipReader gz(f.path());
+    read_past_the_start(gz, out);
+  }
+  stop = true;
+  sender.join();
+  EXPECT_EQ(stray, 0);
   sigaction(SIGUSR1, &before, nullptr);
 }
 #endif
@@ -338,7 +382,10 @@ TEST(ThreadedGzipReader, ReadsInTheCallersThreadWhereNoneCanBeStarted) {
   ASSERT_EQ(pthread_attr_setstacksize(&huge, std::size_t{1} << 48), 0);
   ASSERT_EQ(pthread_setattr_default_np(&huge), 0);
   EXPECT_THROW(std::thread([] {}).join(), std::system_error);
+  sigset_t mask;
   EXPECT_EQ(trace<ThreadedGzipReader>(file.path(), 4096), trace<GzipReader>(file.path(), 4096));
+  pthread_sigmask(SIG_SETMASK, nullptr, &mask);
+  EXPECT_EQ(sigismember(&mask, SIGUSR1), 0) << "the caller's mask is as it was";
   ASSERT_EQ(pthread_setattr_default_np(&usual), 0);
   pthread_attr_destroy(&usual);
   pthread_attr_destroy(&huge);
