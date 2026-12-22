@@ -2,6 +2,13 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
+## [Unreleased]
+
+### Changed
+
+- The Python package, `itchl3 check` and `itchl3 dump` unpack a gzip file on a second thread: on Nasdaq BX's day of 2019-12-30 `top_levels` takes 3.3 s for ten symbols where the same machine took 5.5 s, and `trades` 2.8 s where it took 5.0 s (`bench-results/python/packages-d053.json`). Rows, reports and errors do not change (D053)
+- `ThreadedGzipReader` in `gzip_reader.hpp` is that reader, and `run_check` and `run_dump` read through it, so the libraries link the system's threads, which the CMake package finds by itself (D053)
+
 ## [2.2.0] - Unreleased
 
 Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.2.0 adds after it the builds on macOS, Linux aarch64 and Windows, the Python package and the other changes below.
@@ -37,7 +44,6 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 - A `read` of the Python package that meets an error returns the messages decoded before it and the next call raises the error; before, the error was raised at once and the batch was lost. After an error, the book's queries and `refused` raise it too (this release; D037)
 - The package's version is 2.2.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
 - The Python package and `itchl3 check` take the book's memory as the file needs it: `BookConfig` and `StudyConfig` gain `prefault`, true by default and in `dump` and `bench`, and false there, so nothing is written ahead and the kernel is asked for no huge pages, even where it gives them to every mapping. `check` on the sample day peaks at 55 MiB from Python and 30 MiB from the program, where it took 564 and 536 MiB (`bench-results/python/memory.json`). The open index starts at 4,096 slots there and doubles when half full, up to `index_slots`: a `Reader` with its book reads the whole BX development day in 4.7 s at a peak of 59 MiB, where the index of 16,777,216 slots took 6.4 s and 309 MiB (`bench-results/python/packages-d051.json`, D051). `ensure_room` of `OrderIndex` and `PagedOrderIndex` takes `find_slot`'s answer and returns where the reference goes. On Windows, where the memory now comes from `VirtualAlloc`, the working set follows the file too, while the order pool and the level arena, 768 MiB a book, are still committed at construction (this release; D047)
-- The Python package, `itchl3 check` and `itchl3 dump` unpack a gzip file on a second thread, through the new `ThreadedGzipReader` in `gzip_reader.hpp`: on the whole BX development day the package takes 4.5 s for the five best levels of ten symbols where the same machine took 7.0 s, and 3.6 s for `trades` where it took 5.8 s (`bench-results/python/packages-d052.json`). Rows, reports and errors do not change. `run_check` and `run_dump` do the same, so the libraries now link the system's threads, which the CMake package finds by itself; `bench` stays on one thread (this release; D052)
 - `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. `bench --mode handler-memory` stays refused on these days, a pipe is refused whatever its name, a clean build with the day's tag records the run as before, and a file that also matches a day not yet read of record is still refused (this release; D045)
 - PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
 - An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)

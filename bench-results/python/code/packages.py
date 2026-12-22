@@ -20,7 +20,7 @@ the call to the last batch, which it drops as it reads:
 
 The two packages' tables differ: itch-book's depth table has a row for each message that changes the
 five levels, with the orders of each level and prices as floats. It inflates in a thread of its own,
-as itchl3 does since D052, so a wall time may be below the CPU time. OPENBLAS_NUM_THREADS=1 keeps
+as itchl3 does since D053, so a wall time may be below the CPU time. OPENBLAS_NUM_THREADS=1 keeps
 the threads that numpy starts, unused here, out of the CPU time. peak_rss_kib is the most resident
 memory.
 """

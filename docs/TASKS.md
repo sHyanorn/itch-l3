@@ -116,8 +116,10 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `examples/best_quote.cpp`, a symbol's best quote followed through a day, built and run by CI
 - [x] `trades`: each execution that counts in the day's volume with the quote before it (D050), and a README example of the effective spread
 - [x] the open index starts small and doubles in the Python package and `itchl3 check` (D051)
-- [x] a gzip file unpacked on a thread of its own in the Python package, `itchl3 check` and `itchl3 dump`, with a CI job under ThreadSanitizer (D052)
 - [ ] tag `v2.2.0`; a wheel installed from the release and run
+
+## Unreleased
+- [x] a gzip file unpacked on a thread of its own in the Python package, `itchl3 check` and `itchl3 dump`, with a CI job under ThreadSanitizer (D053)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
