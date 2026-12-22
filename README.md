@@ -2,7 +2,7 @@
 
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
-Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment. The package is not on PyPI yet, so the first line builds main, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment. The first line builds main, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names; releases from 3.0.0 on are also on PyPI as `itchl3`, with wheels that need none of these:
 
 ```shell
 pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
@@ -76,7 +76,7 @@ cmake --install build/native --prefix "$HOME/.local"
 On macOS or Linux aarch64, build and install the two libraries alone: `cmake --preset portable && cmake --build --preset portable --target itchl3_book itchl3_study && cmake --install build/portable --prefix "$HOME/.local"`. On Windows x86-64 the `portable` preset builds the libraries, the program and the tests with Visual Studio: `cmake --preset portable; cmake --build --preset portable; ctest --preset portable`.
 
 ```cmake
-find_package(itchl3 2.2 CONFIG REQUIRED)
+find_package(itchl3 3.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # itchl3::study adds the checks
 ```
 

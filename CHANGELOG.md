@@ -1,54 +1,50 @@
 # Changelog
 
-All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
+All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits or its decision.
 
-## [2.2.0] - Unreleased
+## [3.0.0] - 2026-12-23
 
-Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.2.0 adds after it the builds on macOS, Linux aarch64 and Windows, the Python package and the other changes below.
+itchl3 is now also a Python package, and its C++ libraries also build on macOS and Windows. The major version changes because a message type the library does not know no longer stops a run: its frames are skipped and counted, so a script that relied on the exit status has to read the count (D048).
 
-### Added
+A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/DECISIONS.md).
 
-- The Python package `itchl3`, of the same version: `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol through `best`, `depth`, `locate` and `symbol`; `check` gives the report of `itchl3 check` as a dict; the library's six exceptions keep their names, and a file that cannot be opened raises the `OSError` of `open()`. README.md and API.md describe it (8c6c7be, 62e7558, b5a8940; D034, D035)
-- The package's licence expression `MIT AND BSD-3-Clause AND Zlib`: this repository's code and robin-map, nanobind and zlib-ng, which the module compiles in; each wheel carries their four licences, listed in its metadata (this release)
-- `Reader.refused` in the Python package: with `book=True`, the messages the book left unapplied, as a dict of counts by reason under the names of `a1_failures` in the report of `check`, so a book built from a file with gaps shows them (this release; D037)
-- `cp312-abi3` wheels for CPython 3.12 and newer on Linux x86-64 and aarch64 and on macOS arm64 and x86-64, each tested under CPython 3.12 to 3.15 on every push, and the sdist. A release carries the wheels and the sdist once `scripts/check_assets.sh` finds exactly those files, of the release's version; CI runs the same check on every push. The release page takes its notes from the version's section of this file (1e83b24, aa8788c, 006abc6; D036)
-- The package on PyPI: a release uploads the wheels and the sdist its page carries, after the same check, through Trusted Publishing, so `pip install itchl3` installs it (this release; D038)
-- The book and study libraries and their package build on macOS: `HugeMemory` asks for transparent huge pages only where `MADV_HUGEPAGE` is defined, and CI builds, installs and runs the installed consumer on Linux aarch64 and macOS arm64 and x86-64 (b510de2, 96fb4e5; D033)
-- R-c of PROTOCOL.md version 4: drivers for this book, groovg/itch-book and bbalouki/itchcpp, at the commits of `comparison/pins.txt`, hash the top five levels a side after every order message for a comparator that reads them over pipes; `comparison/diff/run.py` runs them on a day and `comparison/diff/k3.py` reads again the Order Executed messages waiting on K3; the CI job `diff` runs the comparator's tests, planted errors and the K3 reading on synthetic days (ccd265d, cd6ad86, 956c1a1, 3590a5f; D032)
-- The guard of version 4: the drivers refuse `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz` from a build without the tag `protocol-v4` or from a dirty tree (`enforce_v4_guard`), apply the guards of `itchl3`, and append every run on an evaluation day to `bench-results/v4/runs.jsonl` and to the day's own run log; `scripts/fetch.sh held-out-v4` fetches the file of 2025-11-28 only from a clean tree with that tag, and `held-out-v3` refuses until it (d16e030, 62a5de5, 86d2413, 17729f8, 7bca668; D032)
-- PROTOCOL.md version 4, frozen by the tag `protocol-v4` on 2026-12-18: R-c on every symbol of both evaluation days, the K3 reading, and both days read in the container of a cloud session (cc99dcf, 681f063, 7bca668, 956c1a1; D032)
-- `bench-results/v4-dev/`: R-c on the two BX development files (a950315, 5c284f1, 21d3543)
-- `bench-results/v4/`: the tag's record, then the runs, records and results of R-c and the K3 reading on both evaluation days, with the build's and tests' records, and the results in README.md and BENCHMARKS.md (4ec838d, 734a27f to fba89c5)
-- Wheels for CPython 3.10 and 3.11: a `cp310` and a `cp311` wheel for each of the five systems beside its `cp312-abi3` wheel, each tested under its own version on every push, so the package needs CPython 3.10 or newer and a release carries fifteen wheels and the sdist (this release; D034, D036)
-- Windows x86-64: a `cp312-abi3-win_amd64` wheel, built and tested under CPython 3.12 to 3.15 with the four others on every push and carried by each release; the libraries, the `itchl3` program and the tests build with MSVC, and CI runs ctest and the Python tests against the program there. On Windows the program hashes with the system's CNG, and `bench`, which times with Linux's counters, exits with status 3; there the library takes paths in UTF-8, and the wheel carries its own C++ runtime (this release; D046)
-- `RefusalCounts` in `book.hpp`: a listener that counts the messages a `Book` leaves unapplied, by reason, under the names of `a1_failures` in the report of `check`; the Python `Reader` uses it for `refused`, and README.md's C++ book example prints its counts. This adds to the public C++ API. 2.1.0 was dated but never published; its changes are listed here (this release; D044)
-- `examples/sample.itch.gz`, a synthetic day of 2,018 messages that README.md's Python and C++ examples read, so they run without a download; a test runs the Python examples and CI builds and runs the C++ ones against the installed package (this release; D043)
-- `top_levels` in the Python package: the best levels of chosen symbols after each of their order messages, the rows of `itchl3 dump`, as one table of numpy columns for each batch of messages, which pandas and polars take as it is. Each row has the `index` of its message, by which it joins to the `Reader`'s columns, and the iterator tells the messages the book refused, the frames skipped and each symbol's locate. Over the whole BX development day it takes 4.9 s for ten symbols and 9.5 s for all of them, 415,000 and 2,813,000 rows per second (`bench-results/python/packages-d051.json`), where a stepped `Reader` gave 6,612 on the day's first 1,048,576 messages (`bench-results/python/top_levels-d049.json`). `TopRows` in `dump.hpp` makes these rows for `run_dump` and for it (this release; D042, D049)
-- `trades` in the Python package: the executions of chosen symbols that count in the day's volume, each with its price, side and match number and the best bid and ask of the book just before it, as tables like those of `top_levels`; README.md computes the effective spread from it. `TradeRows` in `dump.hpp` makes these rows (this release; D050)
-- `examples/best_quote.cpp`, which follows one symbol's best quote through a day; CI builds it against the installed package and compares its output on the sample day with that of a brute-force book (this release)
-- The counts of skipped frames: `unknown_types()` of `FrameReader` and `FrameParser` (`UnknownTypes`: counts by type byte, their number and the offset of the first), `unknown_types` of `CheckResult` and `BenchResult` and of the Python `Reader`, and `unknown_type_frames`, `first_unknown_type_offset` and `unknown_types` in the reports of `check`, `dump` and `bench` when a frame was skipped; README.md's C++ book example prints their number (this release; D048)
-- Plain input: a file that does not start with the gzip magic bytes `1f 8b` is read as the BinaryFILE stream it holds, by every command but those that decompress, the drivers and the Python package; its report gives C2 as "not applicable" and `gzip_members` 0. The guards refuse a decompressed copy of every guarded day by its size, the SHA-256 of its first MiB or its name without `.gz` (this release; D040)
+### What you can do now
 
-### Changed
+- **Read a day from Python.** `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol. `check` gives the report of `itchl3 check` as a dict (D034, D035).
+- **Get the levels after each order message.** `top_levels` gives the best levels of the symbols you name as one table a batch, which pandas and polars take as it is. `index` numbers the message as the `Reader` does, so the two join on it, and `locate` tells the symbol (D049).
+- **Get each trade with the quote before it.** `trades` gives the executions that count in the day's volume, each with the best bid and ask just before it (D050).
+- **Read a whole day in little memory.** On Nasdaq BX's day of 2019-12-30, 29,156,757 messages, a `Reader` with its book took 4.7 s at a peak of 59 MiB. `top_levels` with five levels took 4.9 s at 106 MiB for ten symbols and 9.5 s at 400 MiB for all 8,906. These are medians of three rounds at commit 407b4fc on 4 vCPUs of a 2.30 GHz Xeon under Linux, with a 1-minute load average of 1.1 to 1.5 (`bench-results/python/packages-d051.json`, D051).
+- **Check a file in the memory it needs.** `itchl3 check` peaked at 30 MiB in place of 536 on the sample day. On a synthetic day of 6,002,006 messages it peaked at 292 MiB in place of 536 and took 2.24 s in place of 1.94 s (`bench-results/python/memory.json`, measured before D051). `BookConfig{.prefault = false}` does the same in your program (D047).
+- **Read a decompressed file.** The libraries, `check`, `dump` and `bench` read a file that is not gzip as the plain stream (D040).
 
-- A frame whose type is outside SPEC.md section 4 is skipped by its length and counted, where it stopped the run: `check`, `dump`, `bench`, the drivers, the Python `Reader` and `top_levels` read the rest of the file, and `check` reports C1 as not met with the counts, runs C2 to C6 and exits with status 4. A known type of a wrong length still stops the run (this release; D048)
-- CI runs on a push to any branch, so a branch is checked before it lands on main (2eda7df)
-- README.md and API.md give the requirements: the two libraries and their package build on Linux, macOS and Windows, the `itchl3` program builds on Linux and Windows on x86-64 and its `bench` runs on Linux only, and the Python package needs CPython 3.10 and numpy 2.0 or newer (96fb4e5, b5a8940, 8912fab; D046)
-- A `read` of the Python package that meets an error returns the messages decoded before it and the next call raises the error; before, the error was raised at once and the batch was lost. After an error, the book's queries and `refused` raise it too (this release; D037)
-- The package's version is 2.2.0; `find_package(itchl3 2.0 CONFIG REQUIRED)` still finds it (this release)
-- The Python package and `itchl3 check` take the book's memory as the file needs it: `BookConfig` and `StudyConfig` gain `prefault`, true by default and in `dump` and `bench`, and false there, so nothing is written ahead and the kernel is asked for no huge pages, even where it gives them to every mapping. `check` on the sample day peaks at 55 MiB from Python and 30 MiB from the program, where it took 564 and 536 MiB (`bench-results/python/memory.json`). The open index starts at 4,096 slots there and doubles when half full, up to `index_slots`: a `Reader` with its book reads the whole BX development day in 4.7 s at a peak of 59 MiB, where the index of 16,777,216 slots took 6.4 s and 309 MiB (`bench-results/python/packages-d051.json`, D051). `ensure_room` of `OrderIndex` and `PagedOrderIndex` takes `find_slot`'s answer and returns where the reference goes. On Windows, where the memory now comes from `VirtualAlloc`, the working set follows the file too, while the order pool and the level arena, 768 MiB a book, are still committed at construction (this release; D047)
-- `itchl3` built without a guarded day's tag or from a dirty tree, such as from a clone made with `--depth 1` or a source archive, reads the four guarded days, each already read of record, where it exited with status 3: its report of `check`, `dump` or `bench` starts with `"of_record": false`, it needs no `--out` and appends to no run log. `bench --mode handler-memory` stays refused on these days, a pipe is refused whatever its name, a clean build with the day's tag records the run as before, and a file that also matches a day not yet read of record is still refused (this release; D045)
-- PROTOCOL.md version 4 is closed; its results, run logs and records stay as written (this release; D039)
-- An empty input fails C2 with "the input is empty" in place of "no gzip member in the input" (this release; D040)
-- README.md opens with what the project is, its install line, a Python example and a C++ example; the results follow in one table, and their method, readings and limits moved to the new docs/RESULTS.md (this release)
-- `itchl3 inflate` and `bench --mode inflate`, which decompress, refuse a file that is not gzip with exit status 1 and "the input is not gzip: it starts with" its first two bytes, before writing any output (this release; D040)
+### Upgrade from 2.0.0
+
+1. Ask CMake for `find_package(itchl3 3.0 CONFIG REQUIRED)`; a request for 2.0 does not find 3.0.0.
+2. Read `unknown_type_frames` in the reports if a script relied on the exit status to notice a new message type. `dump` and `bench` now exit with 0 on such a file and `check` with 4, C1 not met, where all three exited with 1 (D048).
+3. In C++, read `unknown_types()` of `FrameReader` or `FrameParser`, or `CheckResult::unknown_types`. The readers no longer pass such a frame to `on_frame`, so `dispatch` does not throw for it, and a handler of your own for it is no longer called (D048).
+4. Call `expect_gzip()` before the first read if your program needs `GzipReader` to refuse a file that is not gzip; it threw `GzipError` before. The report of `check` calls C2 "not applicable" for a plain file, and a `switch` over `Status` needs the new `kNotApplicable` (D040).
+5. If you call `ensure_room` of an order index yourself, call `insert(ref, slot)` in its place, or pass `ensure_room` the answer of `find_slot` and `insert_at` the position that it returns (D051).
+6. Include `<sys/mman.h>` where you use it; `arena.hpp` no longer does (D046).
+
+A file that 2.0.0 read to its end gives the same report of `check`, and the same rows of `dump` but for the fix below.
 
 ### Fixed
 
-- `itchl3 dump` wrote `a2_crossed` as 1 for the first row of a symbol, if an Order Executed message, where an execution of its stock locate had failed A2 on a crossed or locked book before the symbol's Stock Directory message (this release)
-- The installed headers compile after a user's own `windows.h` included without `NOMINMAX`, where `std::min` and `std::max` met its `min` and `max` macros; a test builds such a program on Windows (this release; D046)
-- README.md's download line used `curl -L`, which fails in Windows PowerShell 5.1, where `curl` is `Invoke-WebRequest`; a line of Python fetches the sample day in bash, cmd and PowerShell, and a test runs it with the Python example and compares the example's output with README.md (this release; D043)
-- A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)
+- `itchl3 dump` and `run_dump` could write `a2_crossed`, the mark of an execution away from the best price on a crossed or locked book, as 1 for the first row after a symbol's Stock Directory message, though that execution came before the message. Only an Order Executed row could be wrong, and only in this column; a file whose directory messages all come before its first order is not affected. If a CSV starts with an `E` whose `a2_crossed` is 1, dump that file again and repeat what you computed from the column, such as a comparison with `tools/compare.py`. No published result changes, since no symbol of R-b had such an execution (e385275).
+- A pipe is refused with the reason and what to do, in place of "Operation not supported"; a clean build with every protocol tag reads it (D041).
+
+### Added
+
+- Builds with MSVC on Windows x86-64, where the program runs all but `bench` (D046), and of the two libraries on macOS (D033).
+- Fifteen wheels, for CPython 3.10 and newer on five systems, and the sdist with each release, on its page and on PyPI as `itchl3` (D036, D038).
+- `RefusalCounts`, a listener that counts the messages a `Book` leaves unapplied (D044), and `TopRows` and `TradeRows`, which make the rows of `top_levels` and `trades` (D042, D050).
+- `examples/sample.itch.gz`, a synthetic day for the examples (D043), and `examples/best_quote.cpp`.
+- Version 4 of the protocol: the top five levels of every symbol agreed with two other implementations on both evaluation days (D032, `bench-results/v4/RESULTS.md`).
+
+### Changed
+
+- A build from a source archive, a shallow clone or a changed tree reads the four days that PROTOCOL.md guards, where it exited with 3. Its report starts with `"of_record": false`, and no run log holds the run (D045).
+- `itchl3 inflate` refuses an empty file with status 1, where it wrote an empty one (D040).
 
 ## [2.0.0] - 2026-12-18
 

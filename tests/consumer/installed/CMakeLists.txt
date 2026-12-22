@@ -10,7 +10,7 @@ else()
   set(warnings -Wall -Wextra -Wpedantic -Werror)
 endif()
 
-find_package(itchl3 2.0 CONFIG REQUIRED)
+find_package(itchl3 3.0 CONFIG REQUIRED)
 
 add_executable(installed_consumer main.cpp)
 target_link_libraries(installed_consumer PRIVATE itchl3::study)

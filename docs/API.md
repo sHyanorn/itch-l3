@@ -1,17 +1,17 @@
 # API
 
-The public interface of itchl3 2.2.0: the two installed libraries and their headers, and the [Python package](#python). Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC, Clang or MSVC, a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined) or Windows (`VirtualAlloc`). On Windows a path the library takes as `std::string` is UTF-8 (D046).
+The public interface of itchl3 3.0.0: the two installed libraries and their headers, and the [Python package](#python). Everything is in namespace `itchl3`. Prices are `std::uint32_t` with four implied decimals, shares are integers, timestamps are nanoseconds since midnight; nothing uses floating point (D004). It needs C++20, GCC, Clang or MSVC, a little-endian host and Linux or macOS (`mmap`; transparent huge pages where `MADV_HUGEPAGE` is defined) or Windows (`VirtualAlloc`). On Windows a path the library takes as `std::string` is UTF-8 (D046).
 
 ## Package
 
 ```cmake
-find_package(itchl3 2.0 CONFIG REQUIRED)
+find_package(itchl3 3.0 CONFIG REQUIRED)
 target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 ```
 
 - `itchl3::book`: messages, framing, gzip and plain input, the order pool and index, the level structures and `Book`. A static library that links zlib-ng statically, installed with it as `itchl3::ZLIB` (`itchl3::ZLIBSTATIC` when built with zlib through `ITCHL3_INFLATE_LIB=zlib`) (D006, D024).
 - `itchl3::study`: `itchl3::book` plus `Study`, `run_check`, `run_dump`, `TopRows`, `TradeRows`, `Completeness` and `Json`.
-- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 2.x up to the one installed, and no other major version.
+- `cmake --install` puts the two libraries, their 15 headers under `include/itchl3/`, zlib-ng under `lib/itchl3/` and the package files under `lib/cmake/itchl3/`; nothing else. `lib` is CMake's `CMAKE_INSTALL_LIBDIR`, which is `lib/x86_64-linux-gnu` for the prefix `/usr` on Debian and Ubuntu. The executable `itchl3` and its tool library (benchmark, guard, run log) are not installed. The version file accepts a request for any version 3.x up to the one installed, and no other major version.
 - A project may instead add the source tree with `add_subdirectory` and link the same targets.
 
 ## Messages (`messages.hpp`, `endian.hpp`)
@@ -76,7 +76,7 @@ target_link_libraries(app PRIVATE itchl3::book)  # or itchl3::study
 
 The package `itchl3`, of the same version, binds `itchl3::study` with nanobind (D034). Decoding is `dispatch`, the `Reader`'s book is `Book<SortedLevels, RefusalCounts>` with `BookConfig{}`, `top_levels` is `TopRows` over `Study<SortedLevels>` with `StudyConfig{}`, the study of `itchl3 dump`, `trades` is `TradeRows` over a book like the `Reader`'s, and `check` is `read_file` followed by `check_report`, each with `prefault` false, as in `itchl3 check`: the binding adds no logic of its own, and, like the installed libraries, has no guard and writes no run log. It needs CPython 3.10 or newer and numpy 2.0 or newer.
 
-Each release carries, for each system, a wheel for CPython 3.10, one for 3.11 and one for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). The package is not on PyPI yet, so this builds main, which needs the compiler, git and network access named below the table:
+Each release from 3.0.0 on carries, for each system, a wheel for CPython 3.10, one for 3.11 and one for every CPython from 3.12 on, and the sdist, on PyPI and on its release page (D036, D038). This builds main, which needs the compiler, git and network access named below the table:
 
 ```bash
 pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
@@ -90,9 +90,9 @@ pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 | macOS 11 or newer, x86-64 | `macosx_11_0_x86_64` |
 | Windows x86-64 | `win_amd64` |
 
-A wheel's FILE is `itchl3-2.2.0-PYTHON-SYSTEM.whl`, where PYTHON is `cp310-cp310` for CPython 3.10, `cp311-cp311` for 3.11 and `cp312-abi3` for 3.12 and every later version; any other system builds from the sdist, `itchl3-2.2.0.tar.gz`.
+A wheel's FILE is `itchl3-VERSION-PYTHON-SYSTEM.whl`, where VERSION is the release's, such as 3.0.0, and PYTHON is `cp310-cp310` for CPython 3.10, `cp311-cp311` for 3.11 and `cp312-abi3` for 3.12 and every later version; any other system builds from the sdist, `itchl3-VERSION.tar.gz`.
 
-The same files are at `https://github.com/sHyanorn/itch-l3/releases/download/v2.2.0/FILE`. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, Apple clang or MSVC 19.52 or newer, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
+A release page has the same files, at `https://github.com/sHyanorn/itch-l3/releases/download/vVERSION/FILE`. The sdist and a build from git need GCC 13.3 or newer, Clang 18 or newer, Apple clang or MSVC 19.52 or newer, with git and network access: CMake fetches zlib-ng and nanobind at pinned commits.
 
 - `Reader(path, *, book=False)` reads a file of BinaryFILE frames, gzip or plain as `GzipReader` tells them apart; `path` is a `str` or a path-like object.
 - `read(n=1_048_576)` decodes the next `n` messages, fewer only at the end of the file or before an error, and returns `{type: {column: array}}` for each message type among them, or `{}` at the end. A type's columns are `index` (`uint64`, the message's number in the file from 0), `locate` and `tracking` (`uint16`), `timestamp` (`uint64`), then the fields of its struct under the same names: integers at their widths, text as bytes of its width (`S1` for a character, `S8` for a symbol padded with spaces, `S4` for an MPID). The arrays are handed over without a copy (D035). Iterating over a `Reader` gives `read()`'s batches.
