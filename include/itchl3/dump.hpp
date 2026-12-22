@@ -66,6 +66,11 @@ class TopRows {
   void operator()(const S& study, const M& m, Sink&& sink) {
     if constexpr (std::is_same_v<M, StockDirectory>) {
       symbols_.announce(m);
+      // A failure of A2 before this message is none of the symbol's first row.
+      const std::int32_t s = symbols_.at(m.h.locate);
+      if (s >= 0) {
+        last_crossed_[static_cast<std::size_t>(s)] = study.counts().ra[m.h.locate].crossed;
+      }
     } else if constexpr (is_book_message(M::kType)) {
       row(study, m, sink);
     }

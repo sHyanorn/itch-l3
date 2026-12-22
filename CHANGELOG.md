@@ -45,6 +45,7 @@ Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24,
 
 ### Fixed
 
+- `itchl3 dump` wrote `a2_crossed` as 1 for the first row of a symbol, if an Order Executed message, where an execution of its stock locate had failed A2 on a crossed or locked book before the symbol's Stock Directory message (this release)
 - The installed headers compile after a user's own `windows.h` included without `NOMINMAX`, where `std::min` and `std::max` met its `min` and `max` macros; a test builds such a program on Windows (this release; D046)
 - README.md's download line used `curl -L`, which fails in Windows PowerShell 5.1, where `curl` is `Invoke-WebRequest`; a line of Python fetches the sample day in bash, cmd and PowerShell, and a test runs it with the Python example and compares the example's output with README.md (this release; D043)
 - A pipe, or `/dev/stdin` fed by one, was refused by every build with "Operation not supported"; a clean build that contains every protocol tag now reads it, and any other build refuses it, saying that a pipe cannot be checked against the guarded days and to pass the file itself (this release; D041)

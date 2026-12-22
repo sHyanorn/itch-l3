@@ -104,6 +104,24 @@ TEST(Dump, FlagsAnExecutionThatFailedA2OnACrossedBook) {
   EXPECT_EQ(d.rows[5], "14,E,1,0,0,1000000,90,980000,100,990000,90,,");
 }
 
+// The execution that failed A2 before the directory message is not told by the symbol's first row.
+TEST(Dump, StartsASymbolAnnouncedLateWithoutAnA2FailureOfBefore) {
+  Stream b;
+  b.trading_action(1, 'T')
+      .add(1, 1, 'B', 100, 1'000'000, 10)
+      .add(1, 2, 'B', 100, 990'000, 11)
+      .add(1, 3, 'S', 100, 980'000, 12)
+      .executed(1, 2, 10, 13)  // fails A2 on the crossed book
+      .directory(1, "S1", 14)
+      .executed(1, 1, 10, 15)   // at the best bid: passes A2
+      .executed(1, 2, 10, 16);  // fails A2
+  const Dumped d = dump_s1(b, 0, 1);
+  ASSERT_TRUE(d.result.completed());
+  ASSERT_EQ(d.rows.size(), 3u);
+  EXPECT_EQ(d.rows[1], "15,E,1,0,0,1000000,90,980000,100");
+  EXPECT_EQ(d.rows[2], "16,E,2,1,0,1000000,90,980000,100");
+}
+
 TEST(Dump, MarksTheA1KindOfEachRow) {
   Stream b;
   b.add(1, 1, 'B', 100, 1'000'000, 10)

@@ -123,6 +123,20 @@ class TopLevels(unittest.TestCase):
         self.assertEqual(rows[3:], ["8,1,13,E,2,1,0,1000000,100,980000,100,990000,90,,",
                                     "9,1,14,E,1,0,0,1000000,90,980000,100,990000,90,,"])
 
+    def test_a2_of_a_symbol_announced_late(self):
+        """An E that failed A2 before the symbol's directory message is not told by its first row."""
+        path = self.file(session(
+            trading(1, b"T")
+            + add(1, 1, b"B", 100, 1_000_000, 10)
+            + add(1, 2, b"B", 100, 990_000, 11)
+            + add(1, 3, b"S", 100, 980_000, 12)  # the book is now crossed
+            + executed(1, 2, 10, 13)  # not at the best bid, and no row yet
+            + directory(1, "S1", 14)
+            + executed(1, 1, 10, 15)  # at the best bid: passes A2
+            + executed(1, 2, 10, 16), locates=0))
+        self.assertEqual(top_rows(path, ["S1"], depth=1), {"S1": [
+            "9,1,15,E,1,0,0,1000000,90,980000,100", "10,1,16,E,2,1,0,1000000,90,980000,100"]})
+
     def test_the_a1_kind_of_each_row(self):
         path = self.file(session(
             add(1, 1, b"B", 100, 1_000_000, 10)
