@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <cstdio>
+#include <exception>
 #include <memory>
 #include <numeric>
 #include <optional>
@@ -13,7 +14,7 @@
 #include "itchl3/frame_reader.hpp"
 #include "itchl3/gzip_reader.hpp"
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
   const std::string_view name = argc == 3 ? argv[2] : "";
   if (name.empty() || name.size() > 8) {
     std::fputs("usage: best_quote DAY SYMBOL\n", stderr);
@@ -52,4 +53,11 @@ int main(int argc, char** argv) {
     std::fputs("the file has gaps: some quotes are wrong\n", stderr);
     return 1;
   }
+  if (!book->locate_of(wanted)) {
+    std::fputs("the file never announces this symbol\n", stderr);
+    return 1;
+  }
+} catch (const std::exception& e) {  // a missing, empty or cut file
+  std::fprintf(stderr, "%s\n", e.what());
+  return 1;
 }

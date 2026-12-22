@@ -92,6 +92,14 @@ jobs:
             'reference_already_live 0' 'unknown_types 0' |
             diff - <(build/installed/readme_2 examples/sample.itch.gz 1)
           build/installed/best_quote examples/sample.itch.gz SYM1 | diff examples/best_quote.txt -
+          # A cut day gives its lines up to the cut and an unknown symbol gives none, both an error.
+          gunzip -c examples/sample.itch.gz > day.itch
+          head -c 40002 day.itch > cut.itch
+          if build/installed/best_quote cut.itch SYM1 > quotes.txt 2> error.txt; then exit 1; fi
+          head -n 43 examples/best_quote.txt | diff - quotes.txt
+          grep 'stream ends inside the frame' error.txt
+          if build/installed/best_quote day.itch sym1 2> error.txt; then exit 1; fi
+          grep 'never announces this symbol' error.txt
 
   # The package job's steps on the other platforms of the wheels: Linux aarch64 with GCC, macOS
   # arm64 and x86-64 with Apple clang. Warnings fail the library build only with GCC.
