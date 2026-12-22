@@ -1,7 +1,7 @@
 #pragma once
 
-// Memory fixed at start (D012): the arena that holds the price levels, and the error raised when a
-// fixed capacity is exceeded (D007: exceeding a capacity stops the run).
+// Mapped memory: the arena that holds the price levels, fixed at start (D012), and the error raised
+// when a capacity is exceeded (D007: exceeding a capacity stops the run).
 
 #include <array>
 #include <bit>
@@ -37,9 +37,14 @@ class HugeMemory {
       : data_(std::exchange(o.data_, nullptr)),
         size_(std::exchange(o.size_, 0)),
         prefault_(o.prefault_) {}
+  HugeMemory& operator=(HugeMemory&& o) noexcept {
+    std::swap(data_, o.data_);
+    std::swap(size_, o.size_);
+    std::swap(prefault_, o.prefault_);
+    return *this;
+  }
   HugeMemory(const HugeMemory&) = delete;
   HugeMemory& operator=(const HugeMemory&) = delete;
-  HugeMemory& operator=(HugeMemory&&) = delete;
   ~HugeMemory();
 
   std::byte* data() const noexcept { return data_; }

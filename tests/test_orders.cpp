@@ -72,6 +72,96 @@ TEST(OrderIndex, StopsAtSevenEighthsFull) {
   EXPECT_NO_THROW(index.insert(99, 1));
 }
 
+// A reference whose hash starts with these 16 bits, so that its home position in an index of 2^k
+// slots is their first k: `low` tells apart references that share it.
+std::uint64_t ref_with_hash(std::uint64_t top, std::uint64_t low) {
+  std::uint64_t inverse = 1;  // of the index's odd multiplier, modulo 2^64
+  for (int i = 0; i < 6; ++i) inverse *= 2 - 0x9E3779B97F4A7C15u * inverse;
+  return ((top << 48) | low) * inverse;
+}
+
+// Every reference ever used against a hash map while the index grows from its first size to
+// 2^17 slots. A fifth of the references share a few home positions, the last two and the first
+// of every size among them, so probe runs are long and wrap around the table's end.
+void check_growth_against_a_hash_map(bool prefault) {
+  constexpr std::uint32_t kSlots = 1 << 17;
+  constexpr std::uint64_t kHomes[] = {0xFFFF, 0xFFFE, 0x0000, 0x8000, 0x7FFF};
+  OrderIndex index(kSlots, prefault);
+  ASSERT_EQ(index.slots(), prefault ? kSlots : OrderIndex::kFirstSlots);
+  std::unordered_map<std::uint64_t, std::uint32_t> model;
+  std::vector<std::uint64_t> used;
+  std::mt19937_64 rng(17);
+  const auto matches = [&] {
+    for (const std::uint64_t ref : used) {
+      const auto it = model.find(ref);
+      if (index.find(ref) != (it == model.end() ? kNil : it->second)) return false;
+    }
+    return index.size() == model.size();
+  };
+  int doublings = 0;
+  for (int step = 0; step < 300'000; ++step) {
+    const std::uint32_t slots = index.slots();
+    if (!used.empty() && rng() % 3 == 0) {
+      const std::uint64_t ref = used[rng() % used.size()];
+      if (model.erase(ref) == 1) index.erase(ref);
+    } else {
+      const std::uint64_t ref =
+          rng() % 5 == 0 && step < 10'000 ? ref_with_hash(kHomes[rng() % 5], rng() >> 16) : rng();
+      const auto value = static_cast<std::uint32_t>(step);
+      if (model.emplace(ref, value).second) {
+        index.insert(ref, value);
+        used.push_back(ref);
+      }
+    }
+    if (index.slots() != slots) {
+      ++doublings;
+      ASSERT_EQ(index.slots(), 2 * slots);
+      ASSERT_TRUE(matches()) << "after doubling to " << index.slots() << " at step " << step;
+    }
+    if (step % 10'007 == 0) {
+      ASSERT_TRUE(matches()) << "step " << step;
+    }
+    if (model.size() == kSlots / 8 * 7) break;
+  }
+  ASSERT_TRUE(matches());
+  EXPECT_EQ(index.slots(), kSlots);
+  EXPECT_EQ(doublings, prefault ? 0 : 5);
+  EXPECT_EQ(index.bytes(), std::uint64_t{kSlots} * OrderIndex::bytes_per_slot());
+}
+
+TEST(OrderIndex, MatchesAHashMapWhileItGrows) { check_growth_against_a_hash_map(false); }
+TEST(OrderIndex, MatchesAHashMapAtItsFullSize) { check_growth_against_a_hash_map(true); }
+
+// Not prefaulted, the index doubles when an insert would fill more than half of its slots, and
+// at the slots it was given it holds 7/8 of them and stops, as a prefaulted one does.
+TEST(OrderIndex, DoublesAtHalfFullUpToItsSlots) {
+  constexpr std::uint32_t kFirst = OrderIndex::kFirstSlots;
+  OrderIndex index(4 * kFirst, false);
+  std::uint64_t ref = 0;
+  const auto fill_to = [&](std::uint32_t size) {
+    while (index.size() < size) index.insert(++ref, 1);
+  };
+  EXPECT_EQ(index.slots(), kFirst);
+  fill_to(kFirst / 2);
+  EXPECT_EQ(index.slots(), kFirst);
+  fill_to(kFirst / 2 + 1);
+  EXPECT_EQ(index.slots(), 2 * kFirst);
+  fill_to(kFirst);
+  EXPECT_EQ(index.slots(), 2 * kFirst);
+  fill_to(kFirst + 1);
+  EXPECT_EQ(index.slots(), 4 * kFirst);
+  fill_to(4 * kFirst / 8 * 7);
+  EXPECT_THROW(index.insert(++ref, 1), CapacityError);
+  EXPECT_EQ(index.slots(), 4 * kFirst);
+  EXPECT_EQ(index.size(), 4 * kFirst / 8 * 7);
+  EXPECT_EQ(index.find(ref), kNil);
+  index.clear();  // keeps the slots
+  EXPECT_EQ(index.slots(), 4 * kFirst);
+  EXPECT_EQ(index.size(), 0u);
+  EXPECT_EQ(index.find(1), kNil);
+  EXPECT_EQ(OrderIndex(8, false).slots(), 8u);  // fewer slots than the first size
+}
+
 // The paged index against a hash map of references and a model of its pages: live entries per
 // range of 512 references. Two patterns: references near a rising base, as an exchange numbers
 // its orders, and references scattered over 2^20.
@@ -127,17 +217,16 @@ TEST(PagedOrderIndex, RefusesAReferenceAtTheCapOrWithNoFreePage) {
   PagedOrderIndex index(4096, 2);
   index.insert(1, 10);
   index.insert(600, 20);  // pages 0 and 1: the pool is in use
-  EXPECT_NO_THROW(index.ensure_room(511));
+  EXPECT_NO_THROW(static_cast<void>(index.ensure_room(index.find_slot(511), 511)));
   EXPECT_THROW(index.insert(1100, 30), CapacityError);
-  EXPECT_THROW(index.ensure_room(4096), CapacityError);
+  EXPECT_THROW(index.insert(4096, 50), CapacityError);
   EXPECT_EQ(index.find(4096), kNil);
   EXPECT_EQ(index.find(1100), kNil);
   EXPECT_EQ(index.size(), 2u);
   EXPECT_EQ(index.live_pages(), 2u);
   index.erase(600);
   EXPECT_EQ(index.live_pages(), 1u);
-  EXPECT_THROW(index.ensure_room(4096), CapacityError);  // a page is free: only the cap refuses it
-  EXPECT_THROW(index.insert(4096, 50), CapacityError);
+  EXPECT_THROW(index.insert(4096, 50), CapacityError);  // a page is free: only the cap refuses it
   EXPECT_EQ(index.live_pages(), 1u);
   index.insert(1100, 30);
   EXPECT_EQ(index.find(1100), 30u);
