@@ -77,22 +77,27 @@ struct ThreadedGzipReader::State {
     filled = taken;
     last.members = gz.members();
     last.compressed_bytes = gz.compressed_bytes();
+#ifndef _WIN32
+    // The thread starts with this mask, every signal blocked: the program's signals are for its own
+    // threads, and one taken in the thread could cut a read short.
+    sigset_t all;
+    sigset_t callers;
+    sigfillset(&all);
+    pthread_sigmask(SIG_SETMASK, &all, &callers);
+#endif
     try {
       bytes = std::make_unique_for_overwrite<std::uint8_t[]>(kBlocks * block);
       thread = std::thread(&State::unpack, this);
     } catch (const std::exception&) {
       bytes.reset();  // no memory or no thread to be had, so the caller reads
     }
+#ifndef _WIN32
+    pthread_sigmask(SIG_SETMASK, &callers, nullptr);
+#endif
   }
 
   // The thread: one GzipReader::read for each free block, until one gives no bytes.
   void unpack() {
-#ifndef _WIN32
-    // The program's signals are for its own threads: one taken here could cut a read short.
-    sigset_t all;
-    sigfillset(&all);
-    pthread_sigmask(SIG_SETMASK, &all, nullptr);
-#endif
     for (bool more = true; more;) {
       {
         std::unique_lock lock(mutex);

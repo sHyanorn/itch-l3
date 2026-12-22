@@ -67,8 +67,9 @@ class GzipReader {
 // caller has read kFirst full blocks, so that a small file does not pay for it, and ends with the
 // input or at an error; the destructor stops it within a block. Input that is plain or not a
 // regular file, such as a pipe, is read without it, and so is any file where the process may use
-// one CPU only or can start no thread. A process forked while the thread runs opens the file again
-// at its next read.
+// one CPU only or can start no thread. After a fork, open the file in each process: only a reader
+// whose thread ran at the fork opens it again by itself, at its next read, and any other shares its
+// place in the file with the parent's.
 class ThreadedGzipReader {
  public:
   static constexpr std::size_t kFirst = 4;   // full blocks read before the thread starts
