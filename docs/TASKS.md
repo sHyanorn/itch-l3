@@ -116,6 +116,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `examples/best_quote.cpp`, a symbol's best quote followed through a day, built and run by CI
 - [x] `trades`: each execution that counts in the day's volume with the quote before it (D050), and a README example of the effective spread
 - [x] the open index starts small and doubles in the Python package and `itchl3 check` (D051)
+- [x] release.yml by hand on GitHub's Actions page, which makes the tag on main and publishes nothing on another branch, and PyPI before the release page (D052)
 - [ ] tag `v3.0.0`; a wheel installed from the release and run
 
 ## Later, optional
