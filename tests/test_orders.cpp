@@ -121,7 +121,7 @@ void check_growth_against_a_hash_map(bool prefault) {
     if (step % 10'007 == 0) {
       ASSERT_TRUE(matches()) << "step " << step;
     }
-    if (model.size() == kSlots / 8 * 7) break;
+    if (model.size() == std::size_t{kSlots} / 8 * 7) break;
   }
   ASSERT_TRUE(matches());
   EXPECT_EQ(index.slots(), kSlots);

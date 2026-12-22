@@ -396,13 +396,15 @@ class NoMoreMemory {
   ~NoMoreMemory() { setrlimit(RLIMIT_AS, &before_); }
   NoMoreMemory(const NoMoreMemory&) = delete;
   NoMoreMemory& operator=(const NoMoreMemory&) = delete;
+  NoMoreMemory(NoMoreMemory&&) = delete;
+  NoMoreMemory& operator=(NoMoreMemory&&) = delete;
 
  private:
   rlimit before_{};
 };
 
-// An index that cannot get the memory to double stops the message with nothing changed, and the
-// book goes on: it takes the message again once there is memory.
+// An index that cannot get the memory for a larger table stops the message with nothing changed,
+// and the book goes on: it takes the message again once there is memory.
 TEST(GrowingIndex, WithoutMemoryToDoubleLeavesTheBooksWhole) {
   constexpr std::uint32_t kFirst = OrderIndex::kFirstSlots;
   StudyConfig config = small_config();

@@ -45,7 +45,7 @@ struct BookConfig {
   std::uint32_t index_pages = 524'288;
   // Pool and index written whole in the constructor and huge pages asked for, so that no message
   // takes a page fault there (the benchmarks); false takes each page at its first use and starts
-  // the open index small, to double as orders need it, up to index_slots, so memory follows the
+  // the open index small, doubling it as orders need it, up to index_slots, so memory follows the
   // file (Python and `itchl3 check`, D047, D051).
   bool prefault = true;
 };
