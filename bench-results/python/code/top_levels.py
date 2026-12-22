@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Rows per second of itchl3.top_levels on a whole day, at depth 5, with the machine and its load.
+"""Rows per second of itchl3.top_levels on a whole day, at depth 5, at several commits, with the
+machine and its load. Every round runs each case at every commit, the order of the commits turning
+from round to round.
 
-Usage: top_levels.py FILE CHECK.json OUT.json [--rounds N]
+Usage: top_levels.py FILE CHECK.json OUT.json --at NAME COMMIT DIR [--at ...] [--rounds N]
 
-CHECK.json is the report of `itchl3 check` on FILE. Each round of each case runs in a fresh Python
-process and times one pass over the whole file, from the call to the last batch:
+CHECK.json is the report of `itchl3 check` on FILE. DIR holds the commit's package, installed with
+`pip install --target DIR`, which each run imports through PYTHONPATH with the numpy of the Python
+that runs this script. Each run is a Python process of its own and times one pass over the whole
+file, from the call to the last batch:
 
   decode     Reader(FILE) reading every message, returning none: inflating and decoding
   book       Reader(FILE, book=True) the same, applying every message to its book
@@ -14,7 +18,8 @@ process and times one pass over the whole file, from the call to the last batch:
   stepped    the loop top_levels replaces, on the file's first 1,048,576 messages: Reader.read(1)
              with book=True, then Reader.depth on both sides after each book message of the ten
 
-Rows per second is rows over the wall time; a row is one book message of a chosen symbol.
+Rows per second is rows over the wall time; a row is one book message of a chosen symbol. A batch is
+one table (D049), and at the commits before D049 one for each symbol.
 """
 
 import argparse
@@ -44,7 +49,8 @@ def one(case, path, symbols, file_messages):
     elif case in ("none", "ten", "all"):
         messages = file_messages
         for batch in itchl3.top_levels(path, symbols, depth=DEPTH, market="B"):
-            rows += sum(len(columns["timestamp"]) for columns in batch.values())
+            tables = [batch] if "timestamp" in batch else batch.values()
+            rows += sum(len(table["timestamp"]) for table in tables)
     else:
         reader = itchl3.Reader(path, book=True)
         wanted = set(symbols)
@@ -81,6 +87,7 @@ def main():
     parser.add_argument("file")
     parser.add_argument("check")
     parser.add_argument("out")
+    parser.add_argument("--at", nargs=3, action="append", required=True, metavar=("NAME", "COMMIT", "DIR"))
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--one", choices=CASES, help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -92,42 +99,39 @@ def main():
                   sys.stdout)
         return
 
-    import itchl3
     import numpy
 
-    root = Path(__file__).resolve().parents[3]
-    git = ["git", "-C", str(root)]
     result = {
         "file": Path(args.file).name,
         "file_bytes": Path(args.file).stat().st_size,
         "messages_in_file": report["messages"],
         "depth": DEPTH,
-        "commit": subprocess.run([*git, "rev-parse", "HEAD"], capture_output=True, text=True,
-                                 check=True).stdout.strip(),
-        "tracked_files_clean": not subprocess.run([*git, "status", "--porcelain", "-uno"],
-                                                  capture_output=True, text=True,
-                                                  check=True).stdout,
-        "itchl3": itchl3.__version__,
+        "commits": {name: commit for name, commit, _ in args.at},
         "numpy": numpy.__version__,
         "machine": machine(),
         "symbols": {"ten": symbols["ten"], "all": len(symbols["all"])},
-        "rounds": [],
+        "rounds": args.rounds,
+        "medians": {},
+        "runs": [],
     }
     for r in range(args.rounds):
         for case in CASES:
-            load = os.getloadavg()
-            done = subprocess.run([sys.executable, __file__, args.file, args.check, args.out,
-                                   "--one", case], capture_output=True, text=True, check=True)
-            run = {"round": r, "case": case, "load_before": [round(x, 2) for x in load],
-                   **json.loads(done.stdout), "load_after": [round(x, 2) for x in os.getloadavg()]}
-            result["rounds"].append(run)
-            print(json.dumps(run), file=sys.stderr)
-    result["median"] = {}
+            for i in range(len(args.at)):
+                name, commit, directory = args.at[(r + i) % len(args.at)]
+                load = os.getloadavg()[0]
+                done = subprocess.run([sys.executable, __file__, args.file, args.check, args.out,
+                                       "--at", name, commit, directory, "--one", case],
+                                      env=dict(os.environ, PYTHONPATH=str(Path(directory).resolve())),
+                                      capture_output=True, text=True, check=True)
+                result["runs"].append({"round": r, "case": case, "at": name, "load_1min": round(load, 2),
+                                       **json.loads(done.stdout)})
+                print(json.dumps(result["runs"][-1]), file=sys.stderr)
     for case in CASES:
-        runs = [run for run in result["rounds"] if run["case"] == case]
-        result["median"][case] = {key: statistics.median(run[key] for run in runs)
-                                  for key in ("wall_s", "rows_per_s", "messages_per_s")
-                                  if key in runs[0]}
+        for name in result["commits"]:
+            runs = [run for run in result["runs"] if run["case"] == case and run["at"] == name]
+            result["medians"].setdefault(case, {})[name] = {
+                key: statistics.median(run[key] for run in runs)
+                for key in ("wall_s", "cpu_s", "rows_per_s", "messages_per_s", "peak_rss_kib") if key in runs[0]}
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
 
 

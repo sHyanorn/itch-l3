@@ -1,0 +1,577 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "file_bytes": 390561039,
+ "messages_in_file": 29156757,
+ "depth": 5,
+ "commits": {
+  "old": "2a55dee2ed8fded47f52480382c228a9e8fb8a6c",
+  "new": "738ad32c9cd4b29d27244d15cc586e83b6095d82"
+ },
+ "numpy": "2.0.2",
+ "machine": {
+  "cpus": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "system": "Linux-6.18.44-fc-v4990-x86_64-with-glibc2.39",
+  "python": "3.12.3"
+ },
+ "symbols": {
+  "ten": [
+   "SPY",
+   "QQQ",
+   "TQQQ",
+   "GDX",
+   "UVXY",
+   "IWF",
+   "USB",
+   "KR",
+   "RPAI",
+   "ZYME"
+  ],
+  "all": 8906
+ },
+ "rounds": 3,
+ "medians": {
+  "decode": {
+   "old": {
+    "wall_s": 2.938,
+    "cpu_s": 3.049,
+    "messages_per_s": 9925526,
+    "peak_rss_kib": 42268
+   },
+   "new": {
+    "wall_s": 3.1,
+    "cpu_s": 3.078,
+    "messages_per_s": 9406215,
+    "peak_rss_kib": 42180
+   }
+  },
+  "book": {
+   "old": {
+    "wall_s": 10.536,
+    "cpu_s": 10.6,
+    "messages_per_s": 2767467,
+    "peak_rss_kib": 315060
+   },
+   "new": {
+    "wall_s": 9.404,
+    "cpu_s": 9.239,
+    "messages_per_s": 3100498,
+    "peak_rss_kib": 314956
+   }
+  },
+  "none": {
+   "old": {
+    "wall_s": 11.054,
+    "cpu_s": 10.971,
+    "messages_per_s": 2637779,
+    "peak_rss_kib": 321016
+   },
+   "new": {
+    "wall_s": 11.097,
+    "cpu_s": 10.89,
+    "messages_per_s": 2627339,
+    "peak_rss_kib": 321164
+   }
+  },
+  "ten": {
+   "old": {
+    "wall_s": 12.009,
+    "cpu_s": 11.53,
+    "rows_per_s": 169011,
+    "messages_per_s": 2428002,
+    "peak_rss_kib": 352192
+   },
+   "new": {
+    "wall_s": 12.09,
+    "cpu_s": 12.183,
+    "rows_per_s": 167866,
+    "messages_per_s": 2411556,
+    "peak_rss_kib": 363544
+   }
+  },
+  "all": {
+   "old": {
+    "wall_s": 28.399,
+    "cpu_s": 28.127,
+    "rows_per_s": 941854,
+    "messages_per_s": 1026667,
+    "peak_rss_kib": 831928
+   },
+   "new": {
+    "wall_s": 20.772,
+    "cpu_s": 20.709,
+    "rows_per_s": 1287726,
+    "messages_per_s": 1403684,
+    "peak_rss_kib": 672320
+   }
+  },
+  "stepped": {
+   "old": {
+    "wall_s": 10.885,
+    "cpu_s": 10.797,
+    "rows_per_s": 6948,
+    "messages_per_s": 96336,
+    "peak_rss_kib": 316064
+   },
+   "new": {
+    "wall_s": 11.437,
+    "cpu_s": 11.476,
+    "rows_per_s": 6612,
+    "messages_per_s": 91680,
+    "peak_rss_kib": 316116
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "decode",
+   "at": "old",
+   "load_1min": 4.16,
+   "rows": 0,
+   "wall_s": 3.184,
+   "cpu_s": 3.216,
+   "peak_rss_kib": 42268,
+   "messages": 29156757,
+   "messages_per_s": 9158171
+  },
+  {
+   "round": 0,
+   "case": "decode",
+   "at": "new",
+   "load_1min": 4.16,
+   "rows": 0,
+   "wall_s": 3.1,
+   "cpu_s": 3.078,
+   "peak_rss_kib": 42192,
+   "messages": 29156757,
+   "messages_per_s": 9406215
+  },
+  {
+   "round": 0,
+   "case": "book",
+   "at": "old",
+   "load_1min": 3.99,
+   "rows": 0,
+   "wall_s": 10.902,
+   "cpu_s": 10.804,
+   "peak_rss_kib": 315060,
+   "messages": 29156757,
+   "messages_per_s": 2674559
+  },
+  {
+   "round": 0,
+   "case": "book",
+   "at": "new",
+   "load_1min": 4.17,
+   "rows": 0,
+   "wall_s": 12.807,
+   "cpu_s": 12.467,
+   "peak_rss_kib": 314816,
+   "messages": 29156757,
+   "messages_per_s": 2276596
+  },
+  {
+   "round": 0,
+   "case": "none",
+   "at": "old",
+   "load_1min": 4.78,
+   "rows": 0,
+   "wall_s": 13.959,
+   "cpu_s": 13.464,
+   "peak_rss_kib": 321016,
+   "messages": 29156757,
+   "messages_per_s": 2088718
+  },
+  {
+   "round": 0,
+   "case": "none",
+   "at": "new",
+   "load_1min": 4.9,
+   "rows": 0,
+   "wall_s": 11.097,
+   "cpu_s": 10.89,
+   "peak_rss_kib": 321184,
+   "messages": 29156757,
+   "messages_per_s": 2627339
+  },
+  {
+   "round": 0,
+   "case": "ten",
+   "at": "old",
+   "load_1min": 4.93,
+   "rows": 2029579,
+   "wall_s": 12.009,
+   "cpu_s": 11.53,
+   "peak_rss_kib": 351576,
+   "messages": 29156757,
+   "messages_per_s": 2428002,
+   "rows_per_s": 169011
+  },
+  {
+   "round": 0,
+   "case": "ten",
+   "at": "new",
+   "load_1min": 5.48,
+   "rows": 2029579,
+   "wall_s": 13.116,
+   "cpu_s": 12.945,
+   "peak_rss_kib": 363544,
+   "messages": 29156757,
+   "messages_per_s": 2223042,
+   "rows_per_s": 154744
+  },
+  {
+   "round": 0,
+   "case": "all",
+   "at": "old",
+   "load_1min": 5.26,
+   "rows": 26748132,
+   "wall_s": 28.583,
+   "cpu_s": 28.127,
+   "peak_rss_kib": 831956,
+   "messages": 29156757,
+   "messages_per_s": 1020071,
+   "rows_per_s": 935803
+  },
+  {
+   "round": 0,
+   "case": "all",
+   "at": "new",
+   "load_1min": 5.35,
+   "rows": 26748132,
+   "wall_s": 21.141,
+   "cpu_s": 20.87,
+   "peak_rss_kib": 664456,
+   "messages": 29156757,
+   "messages_per_s": 1379144,
+   "rows_per_s": 1265214
+  },
+  {
+   "round": 0,
+   "case": "stepped",
+   "at": "old",
+   "load_1min": 4.95,
+   "rows": 75626,
+   "wall_s": 10.885,
+   "cpu_s": 10.797,
+   "peak_rss_kib": 316076,
+   "messages": 1048576,
+   "messages_per_s": 96336,
+   "rows_per_s": 6948
+  },
+  {
+   "round": 0,
+   "case": "stepped",
+   "at": "new",
+   "load_1min": 4.94,
+   "rows": 75626,
+   "wall_s": 9.081,
+   "cpu_s": 9.041,
+   "peak_rss_kib": 316116,
+   "messages": 1048576,
+   "messages_per_s": 115464,
+   "rows_per_s": 8328
+  },
+  {
+   "round": 1,
+   "case": "decode",
+   "at": "new",
+   "load_1min": 4.8,
+   "rows": 0,
+   "wall_s": 3.107,
+   "cpu_s": 3.152,
+   "peak_rss_kib": 42180,
+   "messages": 29156757,
+   "messages_per_s": 9383143
+  },
+  {
+   "round": 1,
+   "case": "decode",
+   "at": "old",
+   "load_1min": 4.8,
+   "rows": 0,
+   "wall_s": 2.645,
+   "cpu_s": 2.662,
+   "peak_rss_kib": 42336,
+   "messages": 29156757,
+   "messages_per_s": 11024100
+  },
+  {
+   "round": 1,
+   "case": "book",
+   "at": "new",
+   "load_1min": 4.73,
+   "rows": 0,
+   "wall_s": 9.404,
+   "cpu_s": 9.239,
+   "peak_rss_kib": 314956,
+   "messages": 29156757,
+   "messages_per_s": 3100498
+  },
+  {
+   "round": 1,
+   "case": "book",
+   "at": "old",
+   "load_1min": 5.09,
+   "rows": 0,
+   "wall_s": 8.887,
+   "cpu_s": 8.849,
+   "peak_rss_kib": 315100,
+   "messages": 29156757,
+   "messages_per_s": 3280705
+  },
+  {
+   "round": 1,
+   "case": "none",
+   "at": "new",
+   "load_1min": 4.99,
+   "rows": 0,
+   "wall_s": 10.271,
+   "cpu_s": 10.28,
+   "peak_rss_kib": 321164,
+   "messages": 29156757,
+   "messages_per_s": 2838842
+  },
+  {
+   "round": 1,
+   "case": "none",
+   "at": "old",
+   "load_1min": 4.53,
+   "rows": 0,
+   "wall_s": 11.054,
+   "cpu_s": 10.971,
+   "peak_rss_kib": 321112,
+   "messages": 29156757,
+   "messages_per_s": 2637779
+  },
+  {
+   "round": 1,
+   "case": "ten",
+   "at": "new",
+   "load_1min": 4.06,
+   "rows": 2029579,
+   "wall_s": 10.009,
+   "cpu_s": 10.057,
+   "peak_rss_kib": 363036,
+   "messages": 29156757,
+   "messages_per_s": 2912975,
+   "rows_per_s": 202770
+  },
+  {
+   "round": 1,
+   "case": "ten",
+   "at": "old",
+   "load_1min": 3.67,
+   "rows": 2029579,
+   "wall_s": 12.022,
+   "cpu_s": 12.056,
+   "peak_rss_kib": 353252,
+   "messages": 29156757,
+   "messages_per_s": 2425291,
+   "rows_per_s": 168823
+  },
+  {
+   "round": 1,
+   "case": "all",
+   "at": "new",
+   "load_1min": 3.34,
+   "rows": 26748132,
+   "wall_s": 20.772,
+   "cpu_s": 20.709,
+   "peak_rss_kib": 672412,
+   "messages": 29156757,
+   "messages_per_s": 1403684,
+   "rows_per_s": 1287726
+  },
+  {
+   "round": 1,
+   "case": "all",
+   "at": "old",
+   "load_1min": 3.1,
+   "rows": 26748132,
+   "wall_s": 26.354,
+   "cpu_s": 26.177,
+   "peak_rss_kib": 831704,
+   "messages": 29156757,
+   "messages_per_s": 1106357,
+   "rows_per_s": 1014962
+  },
+  {
+   "round": 1,
+   "case": "stepped",
+   "at": "new",
+   "load_1min": 2.68,
+   "rows": 75626,
+   "wall_s": 11.437,
+   "cpu_s": 11.476,
+   "peak_rss_kib": 316140,
+   "messages": 1048576,
+   "messages_per_s": 91680,
+   "rows_per_s": 6612
+  },
+  {
+   "round": 1,
+   "case": "stepped",
+   "at": "old",
+   "load_1min": 2.42,
+   "rows": 75626,
+   "wall_s": 10.196,
+   "cpu_s": 10.19,
+   "peak_rss_kib": 316056,
+   "messages": 1048576,
+   "messages_per_s": 102844,
+   "rows_per_s": 7417
+  },
+  {
+   "round": 2,
+   "case": "decode",
+   "at": "old",
+   "load_1min": 2.65,
+   "rows": 0,
+   "wall_s": 2.938,
+   "cpu_s": 3.049,
+   "peak_rss_kib": 42260,
+   "messages": 29156757,
+   "messages_per_s": 9925526
+  },
+  {
+   "round": 2,
+   "case": "decode",
+   "at": "new",
+   "load_1min": 2.51,
+   "rows": 0,
+   "wall_s": 2.896,
+   "cpu_s": 3.027,
+   "peak_rss_kib": 42176,
+   "messages": 29156757,
+   "messages_per_s": 10066784
+  },
+  {
+   "round": 2,
+   "case": "book",
+   "at": "old",
+   "load_1min": 2.39,
+   "rows": 0,
+   "wall_s": 10.536,
+   "cpu_s": 10.6,
+   "peak_rss_kib": 315044,
+   "messages": 29156757,
+   "messages_per_s": 2767467
+  },
+  {
+   "round": 2,
+   "case": "book",
+   "at": "new",
+   "load_1min": 2.18,
+   "rows": 0,
+   "wall_s": 8.883,
+   "cpu_s": 8.814,
+   "peak_rss_kib": 315048,
+   "messages": 29156757,
+   "messages_per_s": 3282156
+  },
+  {
+   "round": 2,
+   "case": "none",
+   "at": "old",
+   "load_1min": 2.22,
+   "rows": 0,
+   "wall_s": 10.15,
+   "cpu_s": 10.171,
+   "peak_rss_kib": 321000,
+   "messages": 29156757,
+   "messages_per_s": 2872535
+  },
+  {
+   "round": 2,
+   "case": "none",
+   "at": "new",
+   "load_1min": 2.03,
+   "rows": 0,
+   "wall_s": 12.551,
+   "cpu_s": 12.64,
+   "peak_rss_kib": 321156,
+   "messages": 29156757,
+   "messages_per_s": 2323030
+  },
+  {
+   "round": 2,
+   "case": "ten",
+   "at": "old",
+   "load_1min": 2.02,
+   "rows": 2029579,
+   "wall_s": 10.591,
+   "cpu_s": 10.628,
+   "peak_rss_kib": 352192,
+   "messages": 29156757,
+   "messages_per_s": 2752866,
+   "rows_per_s": 191625
+  },
+  {
+   "round": 2,
+   "case": "ten",
+   "at": "new",
+   "load_1min": 1.86,
+   "rows": 2029579,
+   "wall_s": 12.09,
+   "cpu_s": 12.183,
+   "peak_rss_kib": 363660,
+   "messages": 29156757,
+   "messages_per_s": 2411556,
+   "rows_per_s": 167866
+  },
+  {
+   "round": 2,
+   "case": "all",
+   "at": "old",
+   "load_1min": 1.87,
+   "rows": 26748132,
+   "wall_s": 28.399,
+   "cpu_s": 28.202,
+   "peak_rss_kib": 831928,
+   "messages": 29156757,
+   "messages_per_s": 1026667,
+   "rows_per_s": 941854
+  },
+  {
+   "round": 2,
+   "case": "all",
+   "at": "new",
+   "load_1min": 1.65,
+   "rows": 26748132,
+   "wall_s": 19.366,
+   "cpu_s": 19.115,
+   "peak_rss_kib": 672320,
+   "messages": 29156757,
+   "messages_per_s": 1505562,
+   "rows_per_s": 1381188
+  },
+  {
+   "round": 2,
+   "case": "stepped",
+   "at": "old",
+   "load_1min": 1.69,
+   "rows": 75626,
+   "wall_s": 11.825,
+   "cpu_s": 11.797,
+   "peak_rss_kib": 316064,
+   "messages": 1048576,
+   "messages_per_s": 88676,
+   "rows_per_s": 6396
+  },
+  {
+   "round": 2,
+   "case": "stepped",
+   "at": "new",
+   "load_1min": 1.58,
+   "rows": 75626,
+   "wall_s": 11.698,
+   "cpu_s": 11.642,
+   "peak_rss_kib": 316000,
+   "messages": 1048576,
+   "messages_per_s": 89640,
+   "rows_per_s": 6465
+  }
+ ]
+}
