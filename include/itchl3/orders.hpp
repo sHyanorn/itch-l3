@@ -180,7 +180,7 @@ class OrderIndex {
   }
 
   std::uint32_t first_slots() const noexcept {
-    return prefault_ ? max_slots_ : std::min(max_slots_, kFirstSlots);
+    return prefault_ ? max_slots_ : (std::min)(max_slots_, kFirstSlots);
   }
 
   HugeMemory table(std::uint32_t slots) const {
