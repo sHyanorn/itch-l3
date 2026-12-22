@@ -45,6 +45,7 @@ class GzipReader {
   std::uint64_t compressed_bytes() const noexcept { return compressed_bytes_; }  // the file's bytes
 
  private:
+  friend class ThreadedGzipReader;  // for the file's descriptor after a fork
   void fill();  // decompresses into the stream's output window until it is full or input ends
   std::size_t read_plain(std::uint8_t* out, std::size_t cap);
   struct Stream;
@@ -61,15 +62,17 @@ class GzipReader {
 };
 
 // A GzipReader that unpacks on a thread of its own, up to kBlocks blocks ahead of read, for callers
-// that are not timed (D052). The thread makes the calls of GzipReader::read that the caller would
-// make, so every block, error, members() and compressed_bytes() is the same. It starts at the first
-// read and ends with the input or at an error, and the destructor stops it within a block. Input
-// that is plain or not a regular file, such as a pipe, is read without it, and so is any file where
-// the process may use one CPU only or can start no thread. A process forked while the thread runs
-// opens the file again at its first read.
+// that are not timed (D053). The thread makes the calls of GzipReader::read that the caller would
+// make, so every block, error, members() and compressed_bytes() is the same. It starts once the
+// caller has read kFirst full blocks, so that a small file does not pay for it, and ends with the
+// input or at an error; the destructor stops it within a block. Input that is plain or not a
+// regular file, such as a pipe, is read without it, and so is any file where the process may use
+// one CPU only or can start no thread. A process forked while the thread runs opens the file again
+// at its next read.
 class ThreadedGzipReader {
  public:
-  static constexpr std::size_t kBlocks = 4;
+  static constexpr std::size_t kFirst = 4;   // full blocks read before the thread starts
+  static constexpr std::size_t kBlocks = 4;  // blocks the thread reads ahead
 
   explicit ThreadedGzipReader(const std::string& path);
   ~ThreadedGzipReader();

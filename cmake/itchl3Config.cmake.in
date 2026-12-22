@@ -1,7 +1,7 @@
 @PACKAGE_INIT@
 
 # itchl3::book and itchl3::study, and the static inflate library (D024) and the system's threads
-# (D052) that the book links.
+# (D053) that the book links.
 include(CMakeFindDependencyMacro)
 find_dependency(Threads)
 include("${CMAKE_CURRENT_LIST_DIR}/itchl3Targets.cmake")

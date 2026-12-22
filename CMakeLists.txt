@@ -25,7 +25,7 @@ option(ITCHL3_DECODE_PACKED "Read fields through packed structs instead of memcp
 option(ITCHL3_LIBFUZZER "Build the fuzz target with libFuzzer (Clang only)" OFF)
 
 include(cmake/Dependencies.cmake)
-find_package(Threads REQUIRED)  # ThreadedGzipReader (D052)
+find_package(Threads REQUIRED)  # ThreadedGzipReader (D053)
 
 add_library(itchl3_warnings INTERFACE)
 if(MSVC)
