@@ -19,6 +19,16 @@
       }
     },
     {
+      "name": "debug-tsan",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "CMAKE_C_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_CXX_FLAGS": "-fsanitize=thread -fno-omit-frame-pointer",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=thread"
+      }
+    },
+    {
       "name": "fuzz",
       "inherits": "base",
       "cacheVariables": {
@@ -52,6 +62,7 @@
   ],
   "buildPresets": [
     { "name": "debug-asan", "configurePreset": "debug-asan", "jobs": 2 },
+    { "name": "debug-tsan", "configurePreset": "debug-tsan", "jobs": 2 },
     { "name": "fuzz", "configurePreset": "fuzz", "jobs": 2 },
     { "name": "portable", "configurePreset": "portable", "configuration": "Release", "jobs": 2 },
     { "name": "native", "configurePreset": "native", "configuration": "Release", "jobs": 2 }
