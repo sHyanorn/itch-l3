@@ -1,8 +1,9 @@
 #pragma once
 
 // The order-level books of every symbol (SPEC.md sections 5 to 8). Everything is allocated in the
-// constructor (D012). A listener, a template parameter called inline, sees every change; the
-// default listener does nothing, so a program that needs no events pays for none.
+// constructor (D012), but for the larger tables of an order index that grows, with prefault false
+// (D051). A listener, a template parameter called inline, sees every change; the default listener
+// does nothing, so a program that needs no events pays for none.
 
 #include <array>
 #include <cstddef>

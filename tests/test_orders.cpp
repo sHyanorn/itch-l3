@@ -13,6 +13,7 @@
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "itchl3/book.hpp"
@@ -280,6 +281,17 @@ TEST(HugeMemory, SaysWhyItCannotBeMapped) {
     EXPECT_FALSE(reason.empty()) << what;
 #endif
   }
+}
+
+// An index that grows assigns the larger table over the smaller. The size goes with the memory:
+// with the other table's size, the destructor would leave a part of it mapped.
+TEST(HugeMemory, MovesItsSizeWithItsMemory) {
+  HugeMemory m("test memory", std::size_t{2} << 20);
+  HugeMemory larger("test memory", std::size_t{4} << 20);
+  const std::byte* data = larger.data();
+  m = std::move(larger);
+  EXPECT_EQ(m.data(), data);
+  EXPECT_EQ(m.size(), std::size_t{4} << 20);
 }
 
 // The defaults that `dump`, `bench` and the benchmarks take are prefaulted, so that no timed
