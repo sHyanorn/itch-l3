@@ -2,7 +2,7 @@
 
 // The study built on the book: the counters of R-a (PROTOCOL.md section 4) as a listener, and the
 // state digests and invariant checks at the System Events. One study per run; everything is
-// allocated in the constructor (D012).
+// allocated in the constructor (D012), but for what a book without prefault adds (D051).
 
 #include <array>
 #include <cstdint>

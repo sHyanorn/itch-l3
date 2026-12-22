@@ -103,7 +103,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] README.md, API.md, CHANGELOG.md
 - [x] `Reader.refused`; `read` returns the messages before an error, and a stopped book is not read (D037)
 
-## 2.2.0
+## 3.0.0
 - [x] README examples on the synthetic `examples/sample.itch.gz`, run by a test and by CI's package job (D043)
 - [x] `RefusalCounts` in `book.hpp`, printed by the README book example (D044)
 - [x] `itchl3` reads the guarded days from any build, off the record (D045)
@@ -115,8 +115,9 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `top_levels` as one table a batch with `index` and `locate`, `refused`, `unknown_types` and `symbols` (D049), and a README example of it, run by a test
 - [x] `examples/best_quote.cpp`, a symbol's best quote followed through a day, built and run by CI
 - [x] `trades`: each execution that counts in the day's volume with the quote before it (D050), and a README example of the effective spread
-- [x] release.yml by hand on GitHub's Actions page, which makes the tag on main and publishes nothing on another branch (D051)
-- [ ] tag `v2.2.0`; a wheel installed from the release and run
+- [x] the open index starts small and doubles in the Python package and `itchl3 check` (D051)
+- [x] release.yml by hand on GitHub's Actions page, which makes the tag on main and publishes nothing on another branch, and PyPI before the release page (D052)
+- [ ] tag `v3.0.0`; a wheel installed from the release and run
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)

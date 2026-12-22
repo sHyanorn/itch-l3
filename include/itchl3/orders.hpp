@@ -80,18 +80,20 @@ class OrderPool {
   std::uint32_t peak_ = 0;
 };
 
-// Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion. Its
-// memory is taken in 2 MiB pages and, prefaulted, written in the constructor (HugeMemory).
+// Order reference to pool slot: linear probing, Fibonacci hashing, backward-shift deletion.
+// Prefaulted, it takes all its slots in the constructor, in 2 MiB pages it writes there, and no
+// message pays for a move. Otherwise it starts small and doubles when half full, so its memory
+// follows the live orders (D051).
 class OrderIndex {
  public:
-  // slots must be a power of two of at least 8; the index holds at most 7/8 of them, so every probe
-  // run ends at an empty slot.
+  static constexpr std::uint32_t kFirstSlots = std::uint32_t{1} << 12;
+
+  // slots, the most the index takes, must be a power of two of at least 8; it holds at most 7/8 of
+  // them, so every probe run ends at an empty slot.
   explicit OrderIndex(std::uint32_t slots, bool prefault = true)
-      : memory_("order index", std::size_t{checked(slots)} * sizeof(Slot), prefault),
-        slots_(memory_.objects<Slot>(slots)),
-        mask_(slots - 1),
-        shift_(64 - static_cast<unsigned>(std::countr_zero(slots))),
-        limit_(slots - slots / 8) {}
+      : max_slots_(checked(slots)), prefault_(prefault), memory_(table(first_slots())) {
+    use(first_slots());
+  }
 
   // Where a reference is, or would go: the position of its entry, or of the empty slot that ends
   // its probe run, and the pool slot it maps to, kNil if it is absent.
@@ -112,14 +114,16 @@ class OrderIndex {
   // The slot of the live order with this reference, or kNil.
   std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
 
-  // Throws CapacityError unless one more reference fits; any reference fits where one does.
-  void ensure_room(std::uint64_t) const {
-    if (size_ + 1 > limit_) {
-      throw CapacityError("order index of " + std::to_string(mask_ + 1u) + " slots is full");
-    }
+  // Makes room for one more reference, which find_slot found absent at `at`, and returns where it
+  // goes: `at`, or its new position if the index doubled. Throws CapacityError, with nothing
+  // changed, if the index is full or the memory for twice its slots cannot be mapped.
+  [[nodiscard]] Probe ensure_room(Probe at, std::uint64_t ref) {
+    if (size_ + 1 > limit_) [[unlikely]]
+      return grow(ref);
+    return at;
   }
 
-  // Adds an absent reference where find_slot found room for it; ensure_room must have passed.
+  // Adds an absent reference where ensure_room found room for it.
   void insert_at(Probe at, std::uint64_t ref, std::uint32_t value) noexcept {
     slots_[at.pos] = {ref, value + 1, 0};
     ++size_;
@@ -127,8 +131,7 @@ class OrderIndex {
 
   // The reference must not be in the index.
   void insert(std::uint64_t ref, std::uint32_t value) {
-    ensure_room(ref);
-    insert_at(find_slot(ref), ref, value);
+    insert_at(ensure_room(find_slot(ref), ref), ref, value);
   }
 
   // Removes the entry where find_slot found a present reference.
@@ -149,6 +152,7 @@ class OrderIndex {
   // The reference must be in the index.
   void erase(std::uint64_t ref) noexcept { erase_at(find_slot(ref)); }
 
+  // Empties the index, which keeps the slots it has grown to.
   void clear() noexcept {
     std::fill(slots_, slots_ + mask_ + 1, Slot{});
     size_ = 0;
@@ -157,6 +161,7 @@ class OrderIndex {
   std::uint32_t size() const noexcept { return size_; }
   std::uint32_t slots() const noexcept { return mask_ + 1; }
   static constexpr std::size_t bytes_per_slot() noexcept { return sizeof(Slot); }
+  // Of the slots it has now; while it doubles, the smaller table stands beside the larger.
   std::uint64_t bytes() const noexcept { return std::uint64_t{mask_ + 1u} * sizeof(Slot); }
 
  private:
@@ -174,15 +179,37 @@ class OrderIndex {
     return slots;
   }
 
+  std::uint32_t first_slots() const noexcept {
+    return prefault_ ? max_slots_ : (std::min)(max_slots_, kFirstSlots);
+  }
+
+  HugeMemory table(std::uint32_t slots) const {
+    return {"order index", std::size_t{slots} * sizeof(Slot), prefault_};
+  }
+
+  // Starts an empty table of this many slots in memory_.
+  void use(std::uint32_t slots) {
+    slots_ = memory_.objects<Slot>(slots);
+    mask_ = slots - 1;
+    shift_ = 64 - static_cast<unsigned>(std::countr_zero(slots));
+    limit_ = slots == max_slots_ ? slots - slots / 8 : slots / 2;
+  }
+
+  // Moves every entry to a table of twice the slots and returns where ref goes in it. In
+  // src/orders.cpp, so that the path of a message holds no more than the call.
+  Probe grow(std::uint64_t ref);
+
   std::uint32_t home(std::uint64_t ref) const noexcept {
     return static_cast<std::uint32_t>((ref * 0x9E3779B97F4A7C15u) >> shift_);
   }
 
+  std::uint32_t max_slots_;
+  bool prefault_;
   HugeMemory memory_;
-  Slot* slots_;
-  std::uint32_t mask_;
-  unsigned shift_;
-  std::uint32_t limit_;
+  Slot* slots_ = nullptr;
+  std::uint32_t mask_ = 0;
+  unsigned shift_ = 0;
+  std::uint32_t limit_ = 0;
   std::uint32_t size_ = 0;
 };
 
@@ -232,9 +259,9 @@ class PagedOrderIndex {
   // The slot of the live order with this reference, or kNil.
   std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
 
-  // Throws CapacityError unless this reference can be added: it is below the cap, and its page is
-  // in use or a page is free.
-  void ensure_room(std::uint64_t ref) const {
+  // Returns `at` if this reference can be added: it is below the cap, and its page is in use or a
+  // page is free. Throws CapacityError otherwise.
+  [[nodiscard]] Probe ensure_room(Probe at, std::uint64_t ref) const {
     if (ref >= max_ref_) {
       throw CapacityError("order reference " + std::to_string(ref) +
                           " is at or above the order index's cap of " + std::to_string(max_ref_));
@@ -242,6 +269,7 @@ class PagedOrderIndex {
     if (table_[ref >> kPageShift] == 0 && free_count_ == 0 && fresh_ == pages_) {
       throw CapacityError("order index of " + std::to_string(pages_) + " pages is full");
     }
+    return at;
   }
 
   // Adds an absent reference; ensure_room must have passed for it.
@@ -260,8 +288,7 @@ class PagedOrderIndex {
 
   // The reference must not be in the index.
   void insert(std::uint64_t ref, std::uint32_t value) {
-    ensure_room(ref);
-    insert_at(find_slot(ref), ref, value);
+    insert_at(ensure_room(find_slot(ref), ref), ref, value);
   }
 
   // Removes the entry of a present reference.

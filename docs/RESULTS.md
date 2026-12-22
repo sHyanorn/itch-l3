@@ -53,7 +53,7 @@ Earlier timings are not compared with the pods': version 2's on a laptop under W
 - Version 3: one rented pod made the checks; three timing pods each fetched the file, required its SHA-256, repeated the checks and ran a slot. Records left each pod as checked lines of its log (`bench-results/held-out-v3/`).
 - Version 4: the tag `protocol-v4` was on the public repository at 07:56:28Z on 2026-12-18, before the drivers read either day. One cloud session's container fetched each day itself, required the SHA-256 of DATA.md, ran `itchl3 check`, the three drivers and the K3 reading, logged every driver run in `bench-results/v4/runs.jsonl`, and deleted the day after its runs.
 - Timing: the time stamp counter on one pinned vCPU; a warm-up, then 10 rounds; median with minimum and maximum.
-- Version 1's records keep the old names itch-book and `itchbook`. Release 1.0.0 added packaging after `protocol-v2` and changed no measured target ([D024](DECISIONS.md)). Release 2.0.0 adds the exit status of [D031](DECISIONS.md) after `protocol-v3`; every run of version 3 came from a commit before it.
+- Version 1's records keep the old names itch-book and `itchbook`. Release 1.0.0 added packaging after `protocol-v2` and changed no measured target ([D024](DECISIONS.md)). Release 2.0.0 adds the exit status of [D031](DECISIONS.md) after `protocol-v3`; every run of version 3 came from a commit before it. Every run of version 4 came from the commit 1e83b24, before the changes of release 3.0.0 to the reader, the book and the program ([D039](DECISIONS.md)).
 
 ## Limits
 

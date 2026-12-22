@@ -1,8 +1,9 @@
 #pragma once
 
 // The order-level books of every symbol (SPEC.md sections 5 to 8). Everything is allocated in the
-// constructor (D012). A listener, a template parameter called inline, sees every change; the
-// default listener does nothing, so a program that needs no events pays for none.
+// constructor (D012), but for the larger tables of an order index that grows, with prefault false
+// (D051). A listener, a template parameter called inline, sees every change; the default listener
+// does nothing, so a program that needs no events pays for none.
 
 #include <array>
 #include <cstddef>
@@ -44,8 +45,9 @@ struct BookConfig {
   std::uint64_t max_ref = std::uint64_t{1} << 32;
   std::uint32_t index_pages = 524'288;
   // Pool and index written whole in the constructor and huge pages asked for, so that no message
-  // takes a page fault there (the benchmarks); false takes each page at its first use, so memory
-  // follows the file (Python and `itchl3 check`, D047).
+  // takes a page fault there (the benchmarks); false takes each page at its first use and starts
+  // the open index small, doubling it as orders need it, up to index_slots, so memory follows the
+  // file (Python and `itchl3 check`, D047, D051).
   bool prefault = true;
 };
 
@@ -248,7 +250,7 @@ class Book {
   Probe lookup(char type, std::uint16_t locate, std::uint64_t ref, const std::uint32_t* shares);
   void add(char type, std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t shares,
            std::uint32_t price);
-  // at: where find_slot found room for ref, with no change to the index since.
+  // at: find_slot's answer for ref, with no change to the index since.
   void insert_order(std::uint16_t locate, std::uint64_t ref, char side, std::uint32_t shares,
                     std::uint32_t price, Probe at);
   void reduce(Probe at, std::uint32_t shares);
@@ -359,7 +361,7 @@ void Book<L, Listener, Index>::insert_order(std::uint16_t locate, std::uint64_t 
   // live order in its queue. A U whose new order does not fit has already removed the original;
   // the run stops there either way.
   mark_seen(locate);
-  index_.ensure_room(ref);
+  at = index_.ensure_room(at, ref);
   const std::uint32_t peak = pool_.peak();
   const std::uint32_t slot = pool_.allocate();
   Order& o = pool_[slot];

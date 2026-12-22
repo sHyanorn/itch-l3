@@ -1,8 +1,13 @@
 // One scenario per book rule of SPEC.md section 7 and per class of PROTOCOL.md section 4, run on
 // all three level structures with each order index.
 #include <gtest/gtest.h>
+#ifdef __linux__
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 #include <array>
+#include <fstream>
 #include <optional>
 #include <span>
 #include <type_traits>
@@ -339,6 +344,99 @@ TEST(PagedIndex, AFullIndexStopsTheRunAndLeavesTheBooksWhole) {
     EXPECT_EQ(side_of(*h, 1, 'B').size(), 1u) << refused;
   }
 }
+
+// Not prefaulted, a book's index doubles as orders join (D051): after each doubling every order is
+// found, a replace at the size that is full takes no more slots, and the books are those of the
+// prefaulted index.
+TEST(GrowingIndex, KeepsEveryOrderThroughItsDoublings) {
+  constexpr std::uint32_t kFirst = OrderIndex::kFirstSlots;
+  StudyConfig config = small_config();  // 32,768 slots for 16,384 orders
+  auto fixed = std::make_unique<StudyOf<UseSorted>>(config);
+  config.prefault = false;
+  auto growing = std::make_unique<StudyOf<UseSorted>>(config);
+  const auto both = [&](const Stream& s) {
+    feed(*fixed, s);
+    feed(*growing, s);
+  };
+  const OrderIndex& index = growing->book().index();
+  both(open_market());
+  std::uint64_t ref = 0, oldest = 1;
+  for (std::uint32_t slots = kFirst; slots <= 4 * kFirst; slots *= 2) {
+    Stream s;
+    while (ref + 1 - oldest < slots / 2) {
+      ++ref;
+      s.add(1, ref, ref % 2 == 0 ? 'B' : 'S', 100, ref % 2 == 0 ? kP - 100 : kP + 100);
+    }
+    ref += 1;
+    s.replace(1, oldest++, ref, 200, kP + 200);
+    both(s);
+    EXPECT_EQ(index.size(), slots / 2);
+    EXPECT_EQ(index.slots(), slots) << "a replace adds no order";
+    ref += 1;
+    both(Stream().add(1, ref, 'B', 300, kP - 200));
+    EXPECT_EQ(index.slots(), 2 * slots);
+    growing->book().check_invariants();
+    EXPECT_EQ(digest(growing->book()), digest(fixed->book()));
+  }
+  EXPECT_EQ(fixed->book().index().slots(), config.index_slots);
+}
+
+#ifdef __linux__
+// While it lives, the process may map 1 MiB more than it has now: less than any table of the index.
+class NoMoreMemory {
+ public:
+  NoMoreMemory() {
+    std::uint64_t pages = 0;
+    std::ifstream("/proc/self/statm") >> pages;
+    getrlimit(RLIMIT_AS, &before_);
+    rlimit limit = before_;
+    limit.rlim_cur = pages * static_cast<std::uint64_t>(sysconf(_SC_PAGESIZE)) + (1 << 20);
+    setrlimit(RLIMIT_AS, &limit);
+  }
+  ~NoMoreMemory() { setrlimit(RLIMIT_AS, &before_); }
+  NoMoreMemory(const NoMoreMemory&) = delete;
+  NoMoreMemory& operator=(const NoMoreMemory&) = delete;
+  NoMoreMemory(NoMoreMemory&&) = delete;
+  NoMoreMemory& operator=(NoMoreMemory&&) = delete;
+
+ private:
+  rlimit before_{};
+};
+
+// An index that cannot get the memory for a larger table stops the message with nothing changed,
+// and the book goes on: it takes the message again once there is memory.
+TEST(GrowingIndex, WithoutMemoryToDoubleLeavesTheBooksWhole) {
+  constexpr std::uint32_t kFirst = OrderIndex::kFirstSlots;
+  StudyConfig config = small_config();
+  config.prefault = false;
+  auto h = std::make_unique<StudyOf<UseSorted>>(config);
+  const auto& book = h->book();
+  Stream s = open_market();
+  for (std::uint64_t r = 1; r <= kFirst / 2; ++r) s.add(1, r, 'B', 100, kP);
+  feed(*h, s);
+  const std::uint64_t before = digest(book);
+  constexpr std::uint64_t kNew = kFirst / 2 + 1;
+  const Stream one_more = Stream().add(1, kNew, 'S', 100, kP + 100);
+  {
+    const NoMoreMemory limit;
+    EXPECT_THROW(feed(*h, one_more), CapacityError);
+    EXPECT_EQ(digest(book), before);
+    EXPECT_EQ(book.pool().live(), kFirst / 2);
+    EXPECT_EQ(book.added(), kFirst / 2);
+    EXPECT_EQ(book.slot_of(kNew), kNil);
+    EXPECT_EQ(book.index().slots(), kFirst);
+    book.check_invariants();
+    feed(*h, Stream().del(1, 1).replace(1, 2, 1, 50, kP));  // needs no larger table
+    EXPECT_EQ(book.index().size(), kFirst / 2 - 1);
+    feed(*h, Stream().add(1, 2, 'B', 100, kP));
+    EXPECT_THROW(feed(*h, one_more), CapacityError);
+  }
+  feed(*h, one_more);
+  EXPECT_NE(book.slot_of(kNew), kNil);
+  EXPECT_EQ(book.index().slots(), 2 * kFirst);
+  book.check_invariants();
+}
+#endif
 
 // The level structures point at the book's arena, so a book can be neither moved nor copied.
 TEST(BookOwnership, ABookCannotBeMovedOrCopied) {
