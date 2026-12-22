@@ -44,8 +44,8 @@ def add(locate, ref, side, shares, price, ts, mpid=False):
     return message(b"F", locate, ts, body + b"MPID") if mpid else message(b"A", locate, ts, body)
 
 
-def executed(locate, ref, shares, ts):
-    return message(b"E", locate, ts, struct.pack(">QIQ", ref, shares, 0))
+def executed(locate, ref, shares, ts, match=0):
+    return message(b"E", locate, ts, struct.pack(">QIQ", ref, shares, match))
 
 
 def cancel(locate, ref, shares, ts):
@@ -69,6 +69,16 @@ def session(body, locates=1):
     and the end frame."""
     head = event(b"O") + b"".join(directory(n, f"S{n}") for n in range(1, locates + 1))
     return head + event(b"S") + event(b"Q") + body + event(b"M") + event(b"E") + event(b"C") + frame(b"")
+
+
+def large_values():
+    """A day whose prices are just below 2^32 and whose level shares, times, references and match
+    numbers are above it."""
+    ts, big, bid, ask = 34_200_000_000_000, 1 << 40, 4_294_967_000, 4_294_967_100
+    return session(b"".join(
+        add(1, big + k, side, 4_000_000_000, price, ts + k)
+        for k, (side, price) in enumerate([(b"B", bid), (b"B", bid), (b"S", ask), (b"S", ask)]))
+        + executed(1, big, 7, ts + 4, match=big + 1) + executed(1, big + 2, 7, ts + 5, match=big + 2))
 
 
 def quote_before(table, rows, index, side):
@@ -199,6 +209,15 @@ class TopLevels(unittest.TestCase):
             self.assertEqual({k: v.dtype for k, v in batch.items()},
                              {k: v.dtype for k, v in batches[2].items()})
         self.assertEqual(top_rows(path, ["S1"], n=4), whole)
+        self.assertEqual(top_rows(path, ["S1"], n=1), whole)
+
+    def test_nine_symbols(self):
+        names = [f"S{n}" for n in range(1, 10)]
+        path = self.file(session(b"".join(add(n, n, b"B", n, 1_000_000, n) for n in range(1, 10)), locates=9))
+        batches = itchl3.top_levels(path, names, depth=1, market="Q")
+        (batch,) = batches
+        self.assertEqual(batch["bid_shares_1"].tolist(), list(range(1, 10)))
+        self.assertEqual(batches.symbols, dict(enumerate(names, 1)))
 
     def test_a_batch_makes_a_dataframe(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + delete(1, 1, 11)))

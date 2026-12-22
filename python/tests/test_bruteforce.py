@@ -1,5 +1,5 @@
 """T8: top_levels gives, at depths 1, 5 and 16, the rows of a book written here as plainly as possible,
-on the four synthetic days of T3 and on README.md's sample day; a2_crossed, which needs the trading
+on the four synthetic days of T3, on README.md's sample day and on a day of large values; a2_crossed, which needs the trading
 states, is left to T5 and test_top. examples/best_quote.txt, which CI compares with what
 examples/best_quote.cpp prints for SYM1 on the sample day, holds that book's changes of the best quote.
 
@@ -9,8 +9,10 @@ Run: python3 -m unittest discover -s python/tests
 import gzip
 import tempfile
 import unittest
+from pathlib import Path
 
 from days import DAYS, ROOT, top_rows, write
+from test_top import large_values
 
 
 def u(p, at, size):
@@ -130,6 +132,8 @@ class Bruteforce(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             days = {name: write(name, tmp) for name in DAYS}
             days["sample"] = ROOT / "examples" / "sample.itch.gz"
+            days["large values"] = Path(tmp) / "large.gz"
+            days["large values"].write_bytes(gzip.compress(large_values()))
             for name, path in days.items():
                 expected, _ = bruteforce(path)
                 self.assertTrue(expected)

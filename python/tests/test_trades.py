@@ -1,7 +1,7 @@
-"""T8: trades gives, on the four synthetic days of T3 and on README.md's sample day, the executions
-that count in the day's volume and the quote before each, as the plain book of test_bruteforce and as
-the Reader's own columns have them. The generators write no Trade, no Cross Trade and no C marked
-non-printable, so each day is read again with these added.
+"""T8: trades gives, on the four synthetic days of T3, on README.md's sample day and on a day of large
+values, the executions that count in the day's volume and the quote before each, as the plain book of
+test_bruteforce and as the Reader's own columns have them. The generators write no Trade, no Cross
+Trade and no C marked non-printable, so each day is read again with these added.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -17,7 +17,17 @@ import itchl3
 import numpy as np
 from days import DAYS, ROOT, write
 from test_bruteforce import bruteforce
-from test_top import add, cancel, executed, frame, message, replace, session, trading
+from test_top import (
+    add,
+    cancel,
+    executed,
+    frame,
+    large_values,
+    message,
+    replace,
+    session,
+    trading,
+)
 
 DTYPES = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "match": "u8", "side": "S1",
           "price": "u4", "shares": "u8", "bid_price": "u4", "bid_shares": "u8", "ask_price": "u4",
@@ -84,6 +94,8 @@ class Trades(unittest.TestCase):
         cls.addClassCleanup(cls.dir.cleanup)
         cls.days = {name: write(name, cls.dir.name) for name in DAYS}
         cls.days["sample"] = ROOT / "examples" / "sample.itch.gz"
+        cls.days["large values"] = Path(cls.dir.name) / "large.gz"
+        cls.days["large values"].write_bytes(gzip.compress(large_values()))
         for name, path in list(cls.days.items()):
             more = Path(cls.dir.name) / f"{name}-more.gz"
             more.write_bytes(gzip.compress(with_every_trade(gzip.decompress(path.read_bytes()))))
