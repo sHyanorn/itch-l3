@@ -144,7 +144,7 @@ time,bid_price_1,bid_shares_1,ask_price_1,ask_shares_1,bid_price_2,bid_shares_2,
 2019-12-30T00:00:00.000024000-0500,9.98,1000,10.1,800,9.89,100,10.13,2000
 ```
 
-`itchl3.trades(path, symbols)` gives, as such tables, every execution of the symbols that counts in the day's volume, with the best bid and ask just before it. This gives each symbol's effective spread outside the crosses, in basis points and weighted by shares:
+`itchl3.trades(path, symbols)` gives such tables of the trades that count in the day's volume, each with the quote before it. This gives each symbol's share-weighted effective spread in basis points from the quote before each [sweep](docs/API.md#the-columns-of-trades):
 
 ```python
 import itchl3, polars as pl
@@ -153,9 +153,9 @@ table = pl.concat(pl.DataFrame(batch) for batch in trades)
 table = table.with_columns(symbol=pl.col("locate").replace_strict(trades.symbols))
 print(table.select("symbol", "price", "shares", "bid_price", "ask_price").head(3).write_csv())
 quoted = table.filter(pl.col("type") != b"Q", pl.col("bid_shares") > 0, pl.col("ask_shares") > 0)
-mid = (pl.col("bid_price").cast(pl.Float64) + pl.col("ask_price")) / 2
-basis_points = 20_000 * (pl.col("price") - mid).abs() / mid
-spread = (basis_points * pl.col("shares")).sum() / pl.col("shares").sum()
+mid = pl.mean_horizontal(pl.col("bid_price", "ask_price").first().over("locate", "timestamp"))
+quoted = quoted.with_columns(bps=20_000 * (pl.col("price") - mid).abs() / mid)
+spread = (pl.col("bps") * pl.col("shares")).sum() / pl.col("shares").sum()
 by_symbol = quoted.group_by("symbol").agg(trades=pl.len(), effective_spread=spread)
 print(by_symbol.sort("symbol").write_csv(float_precision=2), end="")
 ```

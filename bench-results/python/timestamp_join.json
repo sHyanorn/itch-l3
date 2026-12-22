@@ -1,0 +1,21 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "file_bytes": 41943040,
+ "symbols": [
+  "SPY",
+  "QQQ",
+  "IWM",
+  "TQQQ",
+  "IWN",
+  "SQQQ",
+  "IWO",
+  "VXX",
+  "SOXL",
+  "XLK"
+ ],
+ "trades": 9994,
+ "wrong_by_timestamp": 9146,
+ "wrong_by_index": 0,
+ "itchl3": "2.2.0",
+ "pandas": "3.1.2"
+}

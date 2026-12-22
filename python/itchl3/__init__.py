@@ -115,8 +115,9 @@ def top_levels(
     best, to depth bid_price_1, bid_shares_1, ask_price_1 and ask_shares_1. A level past the count
     is price 0 and shares 0.
 
-    The iterator's refused and unknown_types are those of Reader, and its symbols is {locate:
-    symbol} for the chosen symbols announced so far, all three as of the last table and still
+    The iterator's refused is that of Reader and its symbols is {locate: symbol} for the chosen
+    symbols announced so far, both as of the last table. Its unknown_types is that of Reader, which
+    may already count frames after the last table in the same block of 1 MiB. All three are still
     readable after an error.
 
     market is as for check. ValueError is raised at once for n below 1, a depth outside 1 to 16, a
