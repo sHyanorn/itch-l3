@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits.
 
-## [2.2.0] - Unreleased
+## [2.2.0] - 2026-12-22
 
 Changes since 2.0.0. The results of version 4 were read with a build of 1e83b24, which contains the tag `protocol-v4` (PROTOCOL.md version 4); 2.2.0 adds after it the builds on macOS, Linux aarch64 and Windows, the Python package and the other changes below.
 
