@@ -62,7 +62,7 @@ def with_every_trade(stream):
 
 def table(path, symbols, n=1000):
     """The day's trades as one table."""
-    batches = list(itchl3.trades(path, symbols, market="Q", n=n))
+    batches = list(itchl3.trades(path, symbols, n=n))
     return {k: np.concatenate([b[k] for b in batches]) for k in DTYPES}
 
 
@@ -151,7 +151,7 @@ class Trades(unittest.TestCase):
             + executed(1, 5, 41, 24)  # more than the order has: refused, no row
             + message(b"B", 1, 25, struct.pack(">Q", 2)),  # breaks the C: its row stays
             locates=2))
-        trades = itchl3.trades(path, ["S1"], market="Q")
+        trades = itchl3.trades(path, ["S1"])
         (batch,) = trades
         self.assertEqual({k: v.dtype for k, v in batch.items()}, {k: np.dtype(v) for k, v in DTYPES.items()})
         self.assertEqual(list(batch), list(DTYPES))
@@ -169,7 +169,7 @@ class Trades(unittest.TestCase):
 
     def test_a_batch_without_trades_has_every_column(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + executed(1, 1, 5, 11)))
-        batches = list(itchl3.trades(path, ["S1"], market="Q", n=4))
+        batches = list(itchl3.trades(path, ["S1"], n=4))
         self.assertEqual([len(b["index"]) for b in batches], [0, 1, 0])
         for batch in batches:
             self.assertEqual({k: v.dtype for k, v in batch.items()},
@@ -179,18 +179,17 @@ class Trades(unittest.TestCase):
         """An E or C of an order whose add is missing has no row, and refused counts it."""
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + executed(1, 2, 5, 11)
                                  + executed_at(1, 3, 5, 1_000_000, b"Y", 12) + executed(1, 1, 5, 13)))
-        trades = itchl3.trades(path, ["S1"], market="Q")
+        trades = itchl3.trades(path, ["S1"])
         self.assertEqual([batch["index"].tolist() for batch in trades], [[7]])
         self.assertEqual(trades.refused["unknown_reference"], 2)
 
     def test_arguments_it_refuses(self):
         path = self.file(session(b""))
-        for arguments, error in (({"symbols": ["S1"], "market": "X"}, "market must be"),
-                                 ({"symbols": ["S1"], "market": "Q", "n": 0}, "n must be at least 1"),
-                                 ({"symbols": ["S1", "S1"], "market": "Q"}, "symbol S1 given twice")):
+        for arguments, error in (({"symbols": ["S1"], "n": 0}, "n must be at least 1"),
+                                 ({"symbols": ["S1", "S1"]}, "symbol S1 given twice")):
             with self.subTest(error=error), self.assertRaisesRegex(ValueError, error):
                 itchl3.trades(path, **arguments)
-        trades = itchl3.trades(path, ["NONE"], market="Q")
+        trades = itchl3.trades(path, ["NONE"])
         next(trades)
         with self.assertRaisesRegex(ValueError, "symbol NONE was never announced"):
             next(trades)

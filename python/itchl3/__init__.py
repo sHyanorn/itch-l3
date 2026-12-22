@@ -132,7 +132,6 @@ def trades(
     path: str | PathLike[str],
     symbols: Sequence[str],
     *,
-    market: str,
     n: int = 1_048_576,
 ) -> "_Tables":
     """The symbols' trades, each with the best quote of the book just before it.
@@ -150,10 +149,10 @@ def trades(
     and a space for Q), price (for E its order's), shares, then bid_price, bid_shares, ask_price
     and ask_shares. Shares of 0 mean that the side was empty.
 
-    The arguments and errors are those of top_levels; no column depends on market.
+    The arguments and errors are those of top_levels.
     """
     _open(path)
-    return _Tables(_Trades(path, symbols, market=market), n)
+    return _Tables(_Trades(path, symbols), n)
 
 
 class _Tables:

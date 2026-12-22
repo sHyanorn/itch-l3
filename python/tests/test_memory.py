@@ -65,7 +65,7 @@ class Memory(unittest.TestCase):
         for call in (f"check({SAMPLE!r}, market='Q')",
                      f"Reader({SAMPLE!r}, book=True).advance(1 << 30)",
                      f"top_levels({SAMPLE!r}, ['SYM1'], market='Q').__next__()",
-                     f"trades({SAMPLE!r}, ['SYM1'], market='Q').__next__()"):
+                     f"trades({SAMPLE!r}, ['SYM1']).__next__()"):
             with self.subTest(call=call):
                 self.assertLess(peak([*PYTHON, "-c", f"import itchl3; itchl3.{call}"], ENV), LIMIT_MIB)
 

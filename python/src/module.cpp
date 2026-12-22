@@ -717,11 +717,8 @@ nb::dict to_python(TradeColumns& c) {
 // The trades of chosen symbols: TradeRows over the Reader's book.
 class Trades {
  public:
-  // The market is checked as TopLevels checks it; no column depends on it.
-  Trades(const std::vector<std::string>& symbols, const std::string& market)
-      : rows_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {
-    market_of(market);
-  }
+  explicit Trades(const std::vector<std::string>& symbols)
+      : rows_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
 
   TradeColumns columns() const { return {}; }
 
@@ -861,9 +858,8 @@ NB_MODULE(_core, m) {
                     const std::string&>(),
            "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a);
   Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
-      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&,
-                    const std::string&>(),
-           "path"_a, "symbols"_a, nb::kw_only(), "market"_a);
+      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&>(), "path"_a,
+           "symbols"_a);
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
         "The report of `itchl3 check` on the file, as JSON.");
   m.attr("text_columns") = text_columns();
