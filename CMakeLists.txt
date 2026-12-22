@@ -53,6 +53,7 @@ add_library(itchl3_book
   src/arena.cpp
   src/gzip_reader.cpp
   src/messages.cpp
+  src/orders.cpp
 )
 add_library(itchl3::book ALIAS itchl3_book)
 # The include directory and the warnings hold inside this build tree only; cmake/Install.cmake gives
