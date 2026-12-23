@@ -73,6 +73,12 @@ Status CheckResult::overall() const noexcept {
   return Status::kNotRun;
 }
 
+std::uint64_t CheckResult::refused() const noexcept {
+  std::uint64_t n = 0;
+  for (const auto& kinds : book.a1) n = std::accumulate(kinds.begin(), kinds.end(), n);
+  return n;
+}
+
 const char* to_string(LevelKind k) noexcept {
   switch (k) {
     case LevelKind::kMap:
@@ -109,7 +115,6 @@ void write_book(Json& j, const CheckResult& r) {
   const BookResult& b = r.book;
   const Completeness& c = r.completeness;
   j.begin_object("r_a").value("levels", to_string(b.levels)).value("index", to_string(b.index));
-  std::uint64_t a1_total = 0;
   j.begin_object("a1_failures");
   for (std::size_t t = 0; t < kMessageTypes.size(); ++t) {
     const auto& kinds = b.a1[t];
@@ -117,11 +122,10 @@ void write_book(Json& j, const CheckResult& r) {
     j.begin_object(type_name(kMessageTypes[t]));
     for (std::size_t k = 0; k < kinds.size(); ++k) {
       if (kinds[k] > 0) j.value(RefusalCounts::kNames[k], kinds[k]);
-      a1_total += kinds[k];
     }
     j.end_object();
   }
-  j.end_object().value("a1_failures_total", a1_total);
+  j.end_object().value("a1_failures_total", r.refused());
   SymbolRa sum;
   for (const SymbolRa& s : b.ra) {
     sum.executed += s.executed;
@@ -134,7 +138,7 @@ void write_book(Json& j, const CheckResult& r) {
   if (!r.completed() || r.overall() != Status::kMet) {
     j.value("status", to_string(Status::kNotRun))
         .value("reason", "completeness not met or run stopped");
-  } else if (a1_total > 0 || sum.k4 > 0) {
+  } else if (r.refused() > 0 || sum.k4 > 0) {
     j.value("status", to_string(Status::kNotMet));
   } else if (sum.crossed > 0) {
     j.value("status", to_string(Status::kNotRun))
@@ -215,7 +219,7 @@ std::string check_report(const CheckResult& r, const std::string& path) {
   j.value("gzip_members", r.gzip_members).value("messages", c.messages);
   j.value("completed", done);
   if (!done) j.value("stop_reason", r.stop_reason);
-  j.value("completeness", to_string(r.overall()));
+  j.value("completeness", to_string(r.overall())).value("refused_messages", r.refused());
 
   j.begin_object("checks");
   j.begin_object("C1").value("status", to_string(r.c1));
