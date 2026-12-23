@@ -18,7 +18,10 @@ std::string describe(std::uint64_t offset, unsigned char type, std::size_t expec
   }
   if (expected == 0)
     return s + " is not in SPEC.md section 4 (length " + std::to_string(actual) + ")";
-  return s + " has length " + std::to_string(actual) + ", expected " + std::to_string(expected);
+  s += " has length " + std::to_string(actual) + ", expected " + std::to_string(expected);
+  // The first message of a day, so a day of another version stops here.
+  if (type == 'S') s += "; the file may be of an older version of ITCH, and this reads 5.0";
+  return s;
 }
 
 }  // namespace
