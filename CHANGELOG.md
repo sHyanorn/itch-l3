@@ -13,6 +13,7 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 - **Read a day from Python.** `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol. `check` gives the report of `itchl3 check` as a dict (D034, D035).
 - **Get the levels after each order message.** `top_levels` gives the best levels of the symbols you name as one table a batch, which pandas and polars take as it is. `index` numbers the message as the `Reader` does, so the two join on it, and `locate` tells the symbol (D049).
 - **Get each trade with the quote before it.** `trades` gives the executions that count in the day's volume, each with the best bid and ask just before it (D050).
+- **Be told when a file lacks messages.** `Reader`, `top_levels` and `trades` give a `MissingMessagesWarning` at the end of a file whose book refused messages or whose day does not end, and `itchl3 check` and `itchl3 dump` exit with 4 where the book refused messages (D054, D055).
 - **Read a whole day in little memory.** On Nasdaq BX's day of 2019-12-30, 29,156,757 messages, a `Reader` with its book took 2.6 s at a peak of 61 MiB. `top_levels` with five levels took 3.3 s at 108 MiB for ten symbols and 7.5 s at 409 MiB for all 8,906, and `trades` for all took 2.8 s at 71 MiB. A second thread unpacks the gzip file, which took 2.2 s off each of these for 2% more CPU time. These are medians of three rounds at commit d561f0c on 4 vCPUs of a 2.10 GHz Xeon under Linux, with a 1-minute load average of 1.2 to 1.5 (`bench-results/python/packages-d053.json`, D051, D053).
 - **Check a file in the memory it needs.** `itchl3 check` peaked at 30 MiB in place of 536 on the sample day. On a synthetic day of 6,002,006 messages it peaked at 292 MiB in place of 536 and took 2.24 s in place of 1.94 s (`bench-results/python/memory.json`, measured before D051 and D053). `BookConfig{.prefault = false}` does the same in your program (D047).
 - **Read a decompressed file.** The libraries, `check`, `dump` and `bench` read a file that is not gzip as the plain stream (D040).
@@ -21,13 +22,14 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 
 1. Ask CMake for `find_package(itchl3 3.0 CONFIG REQUIRED)`; a request for 2.0 does not find 3.0.0.
 2. Read `unknown_type_frames` in the reports if a script relied on the exit status to notice a new message type. `dump` and `bench` now exit with 0 on such a file and `check` with 4, C1 not met, where all three exited with 1 (D048).
-3. In C++, read `unknown_types()` of `FrameReader` or `FrameParser`, or `CheckResult::unknown_types`. The readers no longer pass such a frame to `on_frame`, so `dispatch` does not throw for it, and a handler of your own for it is no longer called (D048).
-4. Call `expect_gzip()` before the first read if your program needs `GzipReader` to refuse a file that is not gzip; it threw `GzipError` before. The report of `check` calls C2 "not applicable" for a plain file, and a `switch` over `Status` needs the new `kNotApplicable` (D040).
-5. If you call `ensure_room` of an order index yourself, call `insert(ref, slot)` in its place, or pass `ensure_room` the answer of `find_slot` and `insert_at` the position that it returns (D051).
-6. Include `<sys/mman.h>` where you use it; `arena.hpp` no longer does (D046).
-7. Link the system's threads if you link the libraries without their CMake package; the package finds them by itself (D053).
+3. Accept status 4 from `check` and `dump` for a file whose book refused messages, on which both exited with 0; `refused_messages`, new in both reports beside `completeness`, gives their number. No complete day of Nasdaq read so far has any (D055).
+4. In C++, read `unknown_types()` of `FrameReader` or `FrameParser`, or `CheckResult::unknown_types`. The readers no longer pass such a frame to `on_frame`, so `dispatch` does not throw for it, and a handler of your own for it is no longer called (D048).
+5. Call `expect_gzip()` before the first read if your program needs `GzipReader` to refuse a file that is not gzip; it threw `GzipError` before. The report of `check` calls C2 "not applicable" for a plain file, and a `switch` over `Status` needs the new `kNotApplicable` (D040).
+6. If you call `ensure_room` of an order index yourself, call `insert(ref, slot)` in its place, or pass `ensure_room` the answer of `find_slot` and `insert_at` the position that it returns (D051).
+7. Include `<sys/mman.h>` where you use it; `arena.hpp` no longer does (D046).
+8. Link the system's threads if you link the libraries without their CMake package; the package finds them by itself (D053).
 
-A file that 2.0.0 read to its end gives the same report of `check`, and the same rows of `dump` but for the fix below.
+A file that 2.0.0 read to its end gives the same report of `check` but for the new `refused_messages`, and the same rows of `dump` but for the fix below.
 
 ### Fixed
 

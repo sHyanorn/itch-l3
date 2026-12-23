@@ -97,6 +97,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: The handler assumes the file holds the whole session from its first message. PROTOCOL.md C3 checks that the file starts and ends as a whole session does; a message missing in the middle cannot be detected, since BinaryFILE carries no sequence numbers. There is no snapshot synchronisation and no MoldUDP64 layer
 - Rationale: A file has no sequence gaps to recover. A gap layer would be tested only on gaps injected here, which shows the recovery logic and nothing about the file
 - Alternatives: a MoldUDP64 layer with injected loss, reordering and duplicates and a simulated retransmission server (a later option, listed in TASKS.md)
+- Update 2026-12-23: a gap in the middle shows where a later message names an order whose Add fell into it, and the package and the program now say so (D054, D055); any other gap stays undetected
 
 ## D015 The book holds displayed orders only
 - Date: 2026-12-03
@@ -207,6 +208,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `itchl3 check` exits with status 4 when it read the whole file and completeness is not met (C3 or C5); C4 and C6 stay in the report only, and statuses 0 to 3 keep their meaning. `container/run_v3.sh` takes status 4 from the correctness run as a complete run, so job `h` still goes on to its other runs as PROTOCOL.md version 3 section 1.6 says.
 - Rationale: Before this change a day without System Event `Q` gave completeness not met and exit status 0, so a scheduler that reads only the exit status took an incomplete day as good. Every run of version 3 came from a commit before this change; section 1.7 of PROTOCOL.md version 3 is read as in D024, as binding the runs it counts, so no result of version 3 is marked "freeze broken".
 - Alternatives: the report alone (every caller must parse the JSON to tell a good day from a bad one); a flag that turns the status on (a caller that does not set it still gets 0)
+- Update 2026-12-23: status 4 also means that the book refused messages, completeness met or not, and `dump` gives it too (D055)
 
 ## D032 Version 4 compares every symbol with groovg/itch-book and bbalouki/itchcpp
 - Date: 2026-12-18
@@ -364,3 +366,22 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - The machine code of `bench`, `GzipReader` and the book is the same, instruction for instruction.
   - Linking the system's threads leaves every wheel's name, tag and list of files as they were.
 - Alternatives: the frame reader working in the ring's own memory, without a copy of each block (over 34 pairs 6% less CPU time and 10% less wall time at the median, the quartiles from 20% less to 2% more; it needs a second way into `FrameReader`, which the timed runs share); blocks of 256 KiB (as fast with 8 of them, and a read then takes several); an error in a forked process that reads on (today such a process can, as long as its parent does not); an option that turns the thread off (no case above needs it)
+
+## D054 The Python package warns when the file lacks messages
+- Date: 2026-12-23
+- Decision: The call of `read`, `advance`, `top_levels` or `trades` that reaches the end of the file calls `warnings.warn` with `MissingMessagesWarning`, a `UserWarning`, if the book refused messages or the last message is not System Event C. One warning holds both findings, the number refused and of how many, the reasons and what it does to the numbers.
+  - Only the end of the file: a part read with `read(n)` or an iterator dropped before the end gives none, since a caller who stops early chose to, and `refused` is there to read. A part of a day stored as its own file does give it, and a filter on the category silences it.
+  - A file that is still being written gives it at the end of what was there. Each `Reader` or iterator gives it once, also if it is read again after the file has grown.
+  - Several iterators on one file each give it. Python's default filter shows the same text for the same line once.
+  - The warning names the first line outside the package: the user's call or loop. An iterator that another library drives, such as `polars.concat`, gives the user's generator expression, or that library's line where there is none.
+  - Under the filter `error` it is raised in place of the last batch. A job that asks for an error has no use for that batch, and holding the warning back for the next call would hide it from a program that makes one call.
+- Rationale: On the sample day without its messages 700 to 999 the README's examples printed a spread of 37.19 basis points for SYM1 where the whole day has 29.07, and 28 trades where it has 43, and nothing said so but `refused`, which a reader had to know of. A file cut at the end of a frame left no sign at all. On the whole BX development day the book refuses no message and no warning comes.
+- Alternatives: an exception (a part of a day read on purpose could not be read to its end); a warning at the first refused message (its number is not known yet, and a dropped iterator would warn too); the check of the end only with a book (a cut file is as short without one); counting only the chosen symbols (a gap concerns the whole file, and the messages refused may belong to other symbols than those whose adds are missing)
+
+## D055 `check` and `dump` exit with 4 when the book refused messages
+- Date: 2026-12-23
+- Decision: `itchl3 check` and `itchl3 dump` that read the whole file and whose book refused messages (A1) print their number on standard error and exit with status 4, and both reports give it as `refused_messages`, always present, after `completeness`. `completeness` keeps its meaning (PROTOCOL.md section 3). Executions on a crossed or locked book that wait for R-b do not count. `dump` still exits with 1 for a symbol never announced, and with 0 when only completeness is not met (D048): its rows are right as far as the file goes, where rows after a gap may be wrong. `bench` measures time and is unchanged.
+- Rationale: The sample day without its messages 700 to 999 gave status 0 and `"completeness":"met"` with 127 messages refused, since C3 and C5 look at the ends of the day and at the directory only. R-a needs every message to name a live order, and all four evaluation days and the BX development day have no refused message, so status 4 stops no complete day.
+  - What else reads the reports: `tools/compare.py`, `tools/bench_summary.py`, `comparison/diff/run.py`, `comparison/diff/k3.py`, `comparison/slot.py` and the scripts in `container/` and `scripts/` read keys by name, and `i1` of `bench_summary.py` compares two reports of one build, so a new key changes none of them. `r_a.a1_failures_total` stays for them.
+  - What else reads the status: `container/run_v3.sh` goes on after status 4 of `check`; `container/run.sh`, `comparison/pod.sh` and the `dump` of `container/run_v3.sh` stop at it, and the days they read have no refused message.
+- Alternatives: `completeness` not met (its criterion is fixed by PROTOCOL.md); a status of its own (a job that stops on 4 for a bad file would need a second one for the same thing)
