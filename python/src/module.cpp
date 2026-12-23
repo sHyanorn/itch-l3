@@ -3,8 +3,8 @@
 // Book<SortedLevels> with BookConfig{}, TopLevels is the TopRows of `itchl3 dump` over
 // Study<SortedLevels>, Trades is TradeRows, and check is read_file followed by check_report, each
 // with prefault off, as `itchl3 check` (D047). The glue copies decoded fields and rows into numpy
-// columns, stops a read exactly after n messages, counts the messages the book refuses, releases
-// the GIL and checks for Ctrl-C.
+// columns, stops a read exactly after n messages, counts the messages the book refuses, has the
+// package warn at the end of a file that lacks messages, releases the GIL and checks for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -337,7 +337,7 @@ std::string utf8(const std::filesystem::path& path) {
 // that stopped a step is kept and raised again by every later step.
 class Stream {
  protected:
-  explicit Stream(const std::filesystem::path& path) : gz_(utf8(path)), frames_(gz_) {}
+  explicit Stream(const std::filesystem::path& path) : path_(path), gz_(utf8(path)), frames_(gz_) {}
 
   std::uint64_t messages() const {
     idle();
@@ -378,6 +378,15 @@ class Stream {
     return messages_ - start;
   }
 
+  // After a run, with the GIL: once the end of the file is reached, has the package warn, once, if
+  // the book, where there is one, refused messages or the last message does not end the day (D054).
+  void warn_at_end(const std::array<std::uint64_t, 4>* refused) {
+    if (!at_end_ || warned_) return;
+    warned_ = true;
+    nb::module_::import_("itchl3").attr("_warn_if_missing")(
+        path_, messages_, refused != nullptr ? refusals(*refused) : nb::dict(), day_ended_);
+  }
+
   // Under the GIL: refuses a second thread, and raises again the error that stopped a read, which
   // may have left the book halfway through a message.
   void stopped() const {
@@ -400,7 +409,14 @@ class Stream {
     const auto on_frame = [&](std::uint64_t offset, Payload p) {
       if (done == n) return keep(offset, p);
       if (p.empty()) return;  // the end frame carries no message
-      dispatch(p, offset, [&](const auto& m) { take(offset, messages_, m); });
+      dispatch(p, offset, [&]<class M>(const M& m) {
+        take(offset, messages_, m);
+        if constexpr (std::is_same_v<M, SystemEvent>) {
+          day_ended_ = m.event_code == 'C';
+        } else {
+          day_ended_ = false;
+        }
+      });
       ++messages_;
       ++done;
     };
@@ -417,6 +433,7 @@ class Stream {
     while (done < n) {
       check_signals();  // once a block
       if (!frames_.next_block(on_frame)) {
+        at_end_ = true;
         at_end();
         break;
       }
@@ -457,6 +474,7 @@ class Stream {
     }
   }
 
+  std::filesystem::path path_;
   ThreadedGzipReader gz_;
   FrameReader<ThreadedGzipReader> frames_;
   std::uint64_t messages_ = 0;
@@ -464,6 +482,9 @@ class Stream {
   std::size_t kept_pos_ = 0;
   std::uint64_t kept_offset_ = 0;
   bool busy_ = false;
+  bool at_end_ = false;     // the end of the file was reached
+  bool day_ended_ = false;  // the last message read is System Event C
+  bool warned_ = false;     // warn_at_end has run
   std::exception_ptr error_;
   nb::object python_error_;  // the type of what a signal handler raised
   std::string python_error_text_;
@@ -484,16 +505,19 @@ class Reader : public Stream {
           std::get<Columns<M>>(batch).push(index, m);
         },
         [] {});
+    warn();
     return to_python(batch);
   }
 
   std::size_t advance(std::size_t n) {
-    return run(
+    const std::size_t taken = run(
         n, false,
         [&](std::uint64_t offset, std::uint64_t, const auto& m) {
           if (book_) book_->apply(offset, m);
         },
         [] {});
+    warn();
+    return taken;
   }
 
   std::uint64_t messages() const { return Stream::messages(); }
@@ -535,6 +559,8 @@ class Reader : public Stream {
   nb::dict refused() const { return refusals(book().listener().counts); }
 
  private:
+  void warn() { warn_at_end(book_ ? &book_->listener().counts : nullptr); }
+
   const ReaderBook& book() const {
     stopped();
     if (!book_) throw std::runtime_error("this Reader has no book; open it with book=True");
@@ -761,6 +787,8 @@ class Table : public Stream {
             }
           }
         });
+    const std::array<std::uint64_t, 4> refused = rows_.refused();
+    warn_at_end(&refused);
     if (taken == 0) return std::nullopt;
     return to_python(columns);
   }
