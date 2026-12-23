@@ -316,6 +316,13 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
     if (s.locate == 0) std::fprintf(stderr, "itchl3: %s was never announced\n", s.symbol.c_str());
   }
   if (!r.check.completed()) return r.check.stop_status;
+  const Completeness& c = r.check.completeness;
+  if (c.last_type != 'S' || c.last_event != 'C') {
+    std::fprintf(stderr,
+                 "itchl3: %s does not end with System Event C, a day's last message: it holds only "
+                 "part of a day, and so do the rows\n",
+                 a.file.c_str());
+  }
   const int refused = refusal_status(r.check, a.file);
   return r.completed() ? refused : 1;
 }
