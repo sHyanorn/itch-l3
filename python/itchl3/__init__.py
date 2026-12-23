@@ -110,6 +110,7 @@ def top_levels(
     *,
     depth: int = 5,
     market: str,
+    every: int | None = None,
     n: int = 1_048_576,
 ) -> "_Tables":
     """The symbols' top levels after each of their order messages: the rows of `itchl3 dump`.
@@ -126,19 +127,25 @@ def top_levels(
     best, to depth bid_price_1, bid_shares_1, ask_price_1 and ask_shares_1. A level past the count
     is price 0 and shares 0.
 
+    With every, a number of nanoseconds, the tables hold instead each symbol's last such row at each
+    multiple of every since midnight, with that time as its timestamp: the levels as they stand after
+    the last message that is not later. A symbol's rows start at the first multiple at or after its
+    first order message, the last multiple is the last one that the file's messages reach, and the
+    symbols of one multiple come in the order of the list. A table ends after n messages or n rows.
+
     The iterator's refused is that of Reader and its symbols is {locate: symbol} for the chosen
     symbols announced so far, both as of the last table. Its unknown_types is that of Reader, which
     may already count frames after the last table in the same block of 1 MiB. All three are still
     readable after an error.
 
-    market is as for check. ValueError is raised at once for n below 1, a depth outside 1 to 16, a
+    market is as for check. ValueError is raised at once for n or every below 1, a depth outside 1 to 16, a
     symbol of no 1 to 8 characters, a symbol given twice or a market other than 'Q' or 'B', and at
     the end of the file for a symbol the file never announces. Errors come as Reader.read gives
     them: after the rows before them, and again at every later table. The table that reaches the end
     of the file gives Reader's MissingMessagesWarning.
     """
     _open(path)
-    return _Tables(_TopLevels(path, symbols, depth=depth, market=market), n)
+    return _Tables(_TopLevels(path, symbols, depth=depth, market=market, every=every), n)
 
 
 def trades(
