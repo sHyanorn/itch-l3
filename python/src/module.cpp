@@ -734,8 +734,8 @@ class TopLevels {
     return true;
   }
 
-  // At the end of the file: the same for the time of its last message.
-  bool finish(std::size_t n, TopColumns& out) { return ready(now_ + 1, n, out); }
+  // At the end of the file: the same for the time of its last message; the next call goes on.
+  void finish(std::size_t n, TopColumns& out) { ready(now_ + 1, n, out); }
 
   const ChosenSymbols& symbols() const { return rows_.symbols(); }
 
@@ -839,7 +839,7 @@ class Trades {
 
   TradeColumns columns() const { return {}; }
   bool ready(std::uint64_t, std::size_t, const TradeColumns&) const { return true; }
-  bool finish(std::size_t, const TradeColumns&) const { return true; }
+  void finish(std::size_t, const TradeColumns&) const {}
 
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
@@ -873,18 +873,18 @@ class Table : public Stream {
         [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
           rows_.take(offset, index, m, columns);
         },
-        [&] {
-          if (!rows_.finish(n, columns)) return;  // the next call goes on
-          const ChosenSymbols& symbols = rows_.symbols();
-          for (std::size_t i = 0; i < symbols.size(); ++i) {
-            if (symbols.locate(i) == 0) {
-              throw std::invalid_argument("symbol " + symbols.name(i) + " was never announced");
-            }
-          }
-        });
+        [&] { rows_.finish(n, columns); });
     const std::array<std::uint64_t, 4> refused = rows_.refused();
     warn_at_end(&refused);
-    if (taken == 0 && columns.index.empty()) return std::nullopt;
+    if (taken == 0 && columns.index.empty()) {  // the end of the file
+      const ChosenSymbols& symbols = rows_.symbols();
+      for (std::size_t i = 0; i < symbols.size(); ++i) {
+        if (symbols.locate(i) == 0) {
+          throw std::invalid_argument("symbol " + symbols.name(i) + " was never announced");
+        }
+      }
+      return std::nullopt;
+    }
     return to_python(columns);
   }
 

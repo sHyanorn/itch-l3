@@ -95,6 +95,23 @@ class MissingMessages(unittest.TestCase):
     def test_both_at_once_are_one_warning(self):
         self.assert_one(warned(WITH_BOOK["read"], self.both), "^the book refused .* be wrong; .* does not end")
 
+    def test_a_message_after_the_last_event(self):
+        directory = b"\x00\x27R\x00\x01" + bytes(8) + b"SYM1    " + bytes(20)
+        path = self.file("after.itch", self.plain.read_bytes() + directory)
+        for name, call in (WITH_BOOK | WITHOUT_BOOK).items():
+            with self.subTest(name):
+                self.assert_one(warned(call, path), CUT)
+
+    def test_a_symbol_never_announced_hides_no_warning(self):
+        def call(n):
+            with self.assertRaisesRegex(ValueError, "symbol NOPE was never announced"):
+                list(itchl3.top_levels(self.gap, ["SYM1", "NOPE"], market="Q", n=n))
+
+        for n in (1 << 20, 859, 1):  # the 1,718 messages end inside a table and with one
+            with self.subTest(n=n):
+                (warning,) = warned(call, n)
+                self.assertRegex(str(warning.message), REFUSED)
+
     def test_the_whole_day_gives_no_warning(self):
         for path in (SAMPLE, self.plain):
             for name, call in (WITH_BOOK | WITHOUT_BOOK).items():
@@ -152,6 +169,9 @@ class MissingMessages(unittest.TestCase):
         self.assertEqual(run("check", self.gap), (4, refused))
         self.assertEqual(run("dump", self.gap, "--symbols", "SYM1"), (4, refused))
         self.assertEqual(run("check", self.cut), (4, "itchl3: completeness not met\n"))
+        self.assertEqual(run("dump", self.cut, "--symbols", "SYM1"),
+                         (0, (f"itchl3: {self.cut} does not end with System Event C, a day's last message: it "
+                              "holds only part of a day, and so do the rows\n")))
         crossed = write("synth_crossed", self.dir.name)
         pending = itchl3.check(crossed, market="Q")["r_a"]["e_messages"]["crossed_or_locked_pending_r_b"]
         self.assertGreater(pending, 0)

@@ -96,10 +96,12 @@ class Every(unittest.TestCase):
         self.assertEqual(got["ask_shares_1"].tolist(), [0, 7, 0, 7, 0])
 
     def test_a_symbol_whose_locate_goes_to_another_keeps_its_last_row(self):
-        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + directory(1, "S9", 11)
-                                 + add(1, 2, b"B", 5, 1_000_000, 12) + directory(1, "S9", 25)))
+        path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 9) + add(1, 2, b"S", 100, 1_010_000, 10)
+                                 + directory(1, "S9", 11) + add(1, 3, b"B", 5, 1_000_000, 12)
+                                 + add(1, 4, b"S", 5, 1_010_000, 13) + directory(1, "S9", 25)))
         got, _ = table(path, ["S1"], every=10, depth=1)
         self.assertEqual(got["bid_shares_1"].tolist(), [100, 100])
+        self.assertEqual(got["ask_shares_1"].tolist(), [100, 100])
 
     def test_an_error_comes_after_the_rows_before_it(self):
         body = add(1, 1, b"B", 100, 1_000_000, 10)
@@ -115,7 +117,8 @@ class Every(unittest.TestCase):
             with self.subTest(error=error.__name__, times=times):
                 got = []
                 with self.assertRaises(error):
-                    for batch in itchl3.top_levels(self.file(data), symbols, market="Q", every=10, n=1):
+                    tables = itchl3.top_levels(self.file(data), symbols, market="Q", every=10, n=1)
+                    for batch in itertools.islice(tables, 50):  # more than there are
                         got += batch["timestamp"].tolist()
                 self.assertEqual(got, times)
 
