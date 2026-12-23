@@ -12,13 +12,14 @@ python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercont
 ```python
 import itchl3
 day = "sample.itch.gz"  # a synthetic day of this repository, fetched above
-print(itchl3.check(day, market="Q")["completeness"])  # the report of `itchl3 check`; "B" for BX
+report = itchl3.check(day, market="Q")  # the report of `itchl3 check`; "B" for BX
+print("completeness:", report["completeness"], "refused messages:", report["refused_messages"])
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
 print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
 ```
 
 ```text
-met
+completeness: met refused messages: 0
 shares executed: 49710
 ```
 
@@ -33,8 +34,6 @@ int main(int, char** argv) {  // DAY: the report of `itchl3 check` on a Nasdaq d
   std::puts(itchl3::check_report(r, argv[1]).c_str());
 }
 ```
-
-The C++ `Book` and the Python `Reader(day, book=True)` also keep the book of every symbol as they read: see [Build and use](#build-and-use) and [Python](#python).
 
 ## Results
 
@@ -118,7 +117,7 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 ## Python
 
-The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict. It needs CPython 3.10 or newer on Linux, macOS or Windows; [docs/API.md](docs/API.md#python) describes the whole interface.
+The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict: [docs/API.md](docs/API.md#python). Where messages are missing, `Reader` and the two functions below warn at the end of the file that the numbers may be wrong.
 
 `itchl3.top_levels(path, symbols, depth=5, market="B")` gives the best levels of each chosen symbol after each of its order messages, a table of numpy columns at a time, which `pandas.DataFrame` and `polars.DataFrame` take as it is. Prices are integers in units of $0.0001 and timestamps are nanoseconds since midnight in New York. This saves one symbol's two best levels to Parquet in dollars, null where the level is missing, and with the time of day; the file does not hold its date, so the example gives it (`pip install polars`):
 
