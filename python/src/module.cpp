@@ -444,10 +444,11 @@ class Stream {
       keep(offset, p);
     };
     while (done < n && kept_pos_ < kept_.size()) {
-      const std::size_t len = load_be<std::uint16_t>(kept_.data() + kept_pos_);
-      one(kept_offset_ + kept_pos_, Payload(kept_.data() + kept_pos_ + 2, len));
+      const std::uint8_t* const frame = kept_.data() + kept_pos_;
+      const std::size_t len = load_be<std::uint16_t>(frame + 8);
+      one(load_be<std::uint64_t>(frame), Payload(frame + 10, len));
       if (full) return;
-      kept_pos_ += 2 + len;
+      kept_pos_ += 10 + len;
     }
     if (kept_pos_ == kept_.size()) {
       kept_.clear();
@@ -463,9 +464,12 @@ class Stream {
     }
   }
 
-  // Appends a frame, its length field and payload, to the frames kept for the next call.
+  // Appends a frame, its offset in the stream, its length field and its payload, to the frames kept
+  // for the next call. Frames of an unknown type are not among them, so the offsets have gaps.
   void keep(std::uint64_t offset, Payload p) {
-    if (kept_.empty()) kept_offset_ = offset;
+    for (int shift = 56; shift >= 0; shift -= 8) {
+      kept_.push_back(static_cast<std::uint8_t>(offset >> shift));
+    }
     kept_.push_back(static_cast<std::uint8_t>(p.size() >> 8));
     kept_.push_back(static_cast<std::uint8_t>(p.size() & 0xFF));
     kept_.insert(kept_.end(), p.begin(), p.end());
@@ -503,7 +507,6 @@ class Stream {
   std::uint64_t messages_ = 0;
   std::vector<std::uint8_t> kept_;
   std::size_t kept_pos_ = 0;
-  std::uint64_t kept_offset_ = 0;
   bool busy_ = false;
   bool at_end_ = false;     // the end of the file was reached
   bool day_ended_ = false;  // the last message read is System Event C

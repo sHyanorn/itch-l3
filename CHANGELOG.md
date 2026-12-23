@@ -10,7 +10,7 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 
 ### What you can do now
 
-- **Read a day from Python.** `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol. `check` gives the report of `itchl3 check` as a dict (D034, D035).
+- **Read a day from Python.** `Reader` gives each message type's fields as numpy columns, a batch at a time, and with `book=True` the book of every symbol. `check` gives the report of `itchl3 check` as a dict (D034, D035). An error names the byte offset of its frame, whatever the size of the batches.
 - **Get the levels after each order message.** `top_levels` gives the best levels of the symbols you name as one table a batch, which pandas and polars take as it is. `index` numbers the message as the `Reader` does, so the two join on it, and `locate` tells the symbol (D049).
 - **Get the levels at regular times.** `top_levels(..., every=1_000_000_000)` gives each symbol's levels at each second. For five symbols on Nasdaq BX's day of 2019-12-30 that is 217,466 rows in 3.0 s and 104 MiB, where the 1,625,080 rows after each message, kept, took 418 MiB (D057).
 - **Get each trade with the quote before it.** `trades` gives the executions that count in the day's volume, each with the best bid and ask just before it (D050).

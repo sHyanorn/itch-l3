@@ -61,6 +61,19 @@ class UnknownType(unittest.TestCase):
         reader.advance(1 << 30)
         self.assertEqual(reader.unknown_types, {"0x5a": 1})
 
+    def test_an_error_after_the_frame_gives_its_offset_whatever_n_is(self):
+        stream = gzip.decompress(self.gz.read_bytes())
+        at = frames(stream)
+        data = stream[:at[50]] + frame(UNKNOWN) + stream[at[50]:at[100]]
+        path = Path(self.dir.name) / "error.gz"
+        path.write_bytes(gzip.compress(data + frame(b"A" + bytes(4))))
+        for n in (1 << 20, 10, 1):
+            with (self.subTest(n=n),
+                  self.assertRaisesRegex(itchl3.FrameError, f"frame at offset {len(data)}: type 0x41")):
+                reader = itchl3.Reader(path)
+                while reader.read(n):
+                    pass
+
     def test_the_book_gives_the_same_rows(self):
         self.assertEqual(stepped_rows(self.with_unknown), stepped_rows(self.gz))
         symbols = ["SYM1", "SYM2", "SYM3"]
