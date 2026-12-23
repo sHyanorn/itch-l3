@@ -5,9 +5,12 @@ nanoseconds since midnight. Decoding, the book and the checks are the C++ librar
 """
 
 import json
+import sys
+import warnings
 from collections.abc import Sequence
 from importlib.metadata import version
 from os import PathLike
+from pathlib import Path
 
 from numpy import ndarray
 
@@ -32,6 +35,7 @@ __all__ = [
     "FrameError",
     "GzipError",
     "InvariantError",
+    "MissingMessagesWarning",
     "Reader",
     "TruncatedStream",
     "check",
@@ -41,6 +45,10 @@ __all__ = [
 
 # The columns of a table that the module gives as bytes.
 _TABLE_DTYPES = {"type": "S1", "side": "S1", "a2_crossed": bool}
+
+
+class MissingMessagesWarning(UserWarning):
+    """The file read to its end lacks messages: the book refused some, or the day does not end."""
 
 
 class Reader(_Reader):
@@ -53,7 +61,9 @@ class Reader(_Reader):
     an error returns the messages before it and the next call raises it; advance and an interrupt
     raise it at once. After an error every call but messages and unknown_types raises it again,
     since the book may be halfway through a message. A file that cannot be opened raises the
-    OSError of open(), such as FileNotFoundError.
+    OSError of open(), such as FileNotFoundError. The read or advance that reaches the end of the
+    file gives a MissingMessagesWarning if the book refused messages or the last message is not the
+    System Event C that ends a day.
     """
 
     def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:
@@ -123,7 +133,8 @@ def top_levels(
     market is as for check. ValueError is raised at once for n below 1, a depth outside 1 to 16, a
     symbol of no 1 to 8 characters, a symbol given twice or a market other than 'Q' or 'B', and at
     the end of the file for a symbol the file never announces. Errors come as Reader.read gives
-    them: after the rows before them, and again at every later table.
+    them: after the rows before them, and again at every later table. The table that reaches the end
+    of the file gives Reader's MissingMessagesWarning.
     """
     _open(path)
     return _Tables(_TopLevels(path, symbols, depth=depth, market=market), n)
@@ -150,7 +161,7 @@ def trades(
     and a space for Q), price (for E its order's), shares, then bid_price, bid_shares, ask_price
     and ask_shares. Shares of 0 mean that the side was empty.
 
-    The arguments and errors are those of top_levels.
+    The arguments, errors and warning are those of top_levels.
     """
     _open(path)
     return _Tables(_Trades(path, symbols), n)
@@ -191,6 +202,25 @@ class _Tables:
         for name in _TABLE_DTYPES.keys() & batch.keys():
             batch[name] = batch[name].view(_TABLE_DTYPES[name])
         return batch
+
+
+def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool) -> None:
+    """What a Reader and the iterators call once, at the end of the file (D054)."""
+    found = []
+    if total := sum(refused.values()):
+        reasons = ", ".join(f"{reason} {n}" for reason, n in refused.items() if n)
+        found.append(f"the book refused {total} of the {messages} messages ({reasons}): {path} "
+                     "lacks messages or repeats some, and the book, quotes and trades after them may "
+                     "be wrong")
+    if not day_ended:
+        found.append(f"{path} does not end with System Event C, a day's last message: it holds only "
+                     "part of a day, and so do the results")
+    if not found:
+        return
+    level, frame = 2, sys._getframe(1)  # the first frame outside this module, the user's line
+    while frame is not None and frame.f_globals is globals():
+        level, frame = level + 1, frame.f_back
+    warnings.warn("; ".join(found), MissingMessagesWarning, stacklevel=level)
 
 
 def _open(path: str | PathLike[str]) -> None:
