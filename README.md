@@ -2,10 +2,10 @@
 
 itch-l3 is a C++20 library and program, with a Python package, that rebuilds the order-by-order book of every symbol from a day of Nasdaq TotalView-ITCH 5.0 and checks it against the exchange's own executions and four open-source implementations.
 
-Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment. The first line builds main, which needs the compiler, git and network access that [docs/API.md](docs/API.md#python) names; releases from 3.0.0 on are also on PyPI as `itchl3`, with wheels that need none of these:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch the sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment:
 
 ```shell
-pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
+pip install itchl3
 python -c "import urllib.request as u; u.urlretrieve('https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz', 'sample.itch.gz')"
 ```
 
@@ -37,7 +37,7 @@ int main(int, char** argv) {  // DAY: the report of `itchl3 check` on a Nasdaq d
 
 ## Results
 
-Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and version 4, which added no day, was tagged before its two new references' books were compared; `itchl3` records a run on a held-out file only when built from a clean tree that contains its tag. [docs/RESULTS.md](docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
+Each version of the criteria in [docs/PROTOCOL.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/PROTOCOL.md) was tagged and pushed before its held-out day was decoded, apart from one recorded test on the first 2,000,000 bytes of version 2's main file, and version 4, which added no day, was tagged before its two new references' books were compared; `itchl3` records a run on a held-out file only when built from a clean tree that contains its tag. [docs/RESULTS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/RESULTS.md) gives the method, the exceptions and the reading of each result.
 
 | File (criteria version) | Messages | Completeness | R-a: Order Executed messages at the best price | R-b: ten symbols; rows agreeing | R-c: every symbol; rows agreeing |
 |---|---|---|---|---|---|
@@ -48,19 +48,19 @@ Each version of the criteria in [docs/PROTOCOL.md](docs/PROTOCOL.md) was tagged 
 
 - Completeness: every message had its type's length, the gzip checksums held, the day opened and closed with its System Events, and every stock locate code was announced first.
 - R-a rests on the exchange's own reports: every execution, cancel, delete and replace names a live order of its symbol, and every Order Executed message is at the best price of its side unless both references show the same crossed or locked book.
-- R-b: after every order message of ten symbols chosen by rank, the top five levels of both sides agreed with [martinobdl/ITCH](https://github.com/martinobdl/ITCH) and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0. R-c, in version 4: the same after every order message of every symbol, by hash, with [groovg/itch-book](https://github.com/groovg/itch-book) and [bbalouki/itchcpp](https://github.com/bbalouki/itchcpp) ([bench-results/v4/RESULTS.md](bench-results/v4/RESULTS.md)).
+- R-b: after every order message of ten symbols chosen by rank, the top five levels of both sides agreed with [martinobdl/ITCH](https://github.com/martinobdl/ITCH) and [MeatPy](https://pypi.org/project/meatpy/0.5.0/) 0.5.0. R-c, in version 4: the same after every order message of every symbol, by hash, with [groovg/itch-book](https://github.com/groovg/itch-book) and [bbalouki/itchcpp](https://github.com/bbalouki/itchcpp) ([bench-results/v4/RESULTS.md](https://github.com/sHyanorn/itch-l3/blob/main/bench-results/v4/RESULTS.md)).
 - The 23 misses of 2025-11-28 were all on SMX, outside R-b's ten symbols. Both of R-c's references showed SMX's book crossed or locked before each of them, so under version 4 all 23 are the exception K3; version 3's verdict stands, and this reading is published beside it.
 
-Speed under version 3, on three Runpod `cpu3c` pods with 4 vCPUs, the held-out file and the `native` build, median of 10 rounds ([docs/BENCHMARKS.md](docs/BENCHMARKS.md), section 16):
+Speed under version 3, on three Runpod `cpu3c` pods with 4 vCPUs, the held-out file and the `native` build, median of 10 rounds ([docs/BENCHMARKS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/BENCHMARKS.md), section 16):
 
 | Order index | `handler`, messages/s | `latency` p50, ns | `latency` p99, ns |
 |---|---|---|---|
 | default | 3,826,151 to 6,083,347 | 160 to 180 | 1,158 to 1,859 |
 | paged | 4,988,814 to 6,742,865 | 99 to 120 | 1,188 to 1,807 |
 
-The paged index was faster on every pod and had the lower p50 (an exact signed-rank test, p < 0.05 on each pod); no p99 difference was shown. Each time includes the timer's own cost, 20 ns at p50 and 30 ns at p99. In a comparison with four other published implementations on one rented container, charles-cooper/itch-order-book, which keeps a total per price level and no queue of orders, was the fastest on every file ([docs/COMPARE.md](docs/COMPARE.md)).
+The paged index was faster on every pod and had the lower p50 (an exact signed-rank test, p < 0.05 on each pod); no p99 difference was shown. Each time includes the timer's own cost, 20 ns at p50 and 30 ns at p99. In a comparison with four other published implementations on one rented container, charles-cooper/itch-order-book, which keeps a total per price level and no queue of orders, was the fastest on every file ([docs/COMPARE.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/COMPARE.md)).
 
-The main limits: the checks rest on agreement, so an error that every implementation shares stays invisible; R-c compares five levels a side, by hash, for the symbol of each order message only; and every timing comes from a laptop or from containers on hosts shared with other tenants. All of them, with their numbers: [docs/RESULTS.md](docs/RESULTS.md#limits).
+The main limits: the checks rest on agreement, so an error that every implementation shares stays invisible; R-c compares five levels a side, by hash, for the symbol of each order message only; and every timing comes from a laptop or from containers on hosts shared with other tenants. All of them, with their numbers: [docs/RESULTS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/RESULTS.md#limits).
 
 ## Build and use
 
@@ -113,11 +113,11 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 }
 ```
 
-[examples/best_quote.cpp](examples/best_quote.cpp) follows one symbol's best quote through the day and acts on each change. [docs/API.md](docs/API.md) describes the interface; `add_subdirectory` also works.
+[examples/best_quote.cpp](https://github.com/sHyanorn/itch-l3/blob/main/examples/best_quote.cpp) follows one symbol's best quote through the day and acts on each change. [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md) describes the interface; `add_subdirectory` also works.
 
 ## Python
 
-The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict: [docs/API.md](docs/API.md#python). Where messages are missing, `Reader` and the two functions below warn at the end of the file that the numbers may be wrong.
+The package reads a day into numpy arrays, one for each field of each message type, keeps the book of every symbol if asked (`Reader(path, book=True)`, then `best`, `depth`, `locate` and `symbol`), and gives the report of `itchl3 check` as a dict: [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#python). Where messages are missing, `Reader` and the two functions below warn at the end of the file that the numbers may be wrong.
 
 `itchl3.top_levels(path, symbols, depth=5, market="B")` gives the best levels of each chosen symbol after each of its order messages, a table of numpy columns at a time, which `pandas.DataFrame` and `polars.DataFrame` take as it is. Prices are integers in units of $0.0001 and timestamps are nanoseconds since midnight in New York. This saves one symbol's two best levels to Parquet in dollars, null where the level is missing, and with the time of day; the file does not hold its date, so the example gives it (`pip install polars`):
 
@@ -143,7 +143,7 @@ time,bid_price_1,bid_shares_1,ask_price_1,ask_shares_1,bid_price_2,bid_shares_2,
 2019-12-30T00:00:00.000024000-0500,9.98,1000,10.1,800,9.89,100,10.13,2000
 ```
 
-`itchl3.trades(path, symbols)` gives such tables of the trades that count in the day's volume, each with the quote before it. This gives each symbol's share-weighted effective spread in basis points from the quote before each [sweep](docs/API.md#the-columns-of-trades):
+`itchl3.trades(path, symbols)` gives such tables of the trades that count in the day's volume, each with the quote before it. This gives each symbol's share-weighted effective spread in basis points from the quote before each [sweep](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades):
 
 ```python
 import itchl3, polars as pl
@@ -189,7 +189,7 @@ build/native/itchl3 bench "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --mode handler
 
 ## Documents
 
-[RESULTS.md](docs/RESULTS.md), [SPEC.md](docs/SPEC.md), [PROTOCOL.md](docs/PROTOCOL.md), [COMPARE.md](docs/COMPARE.md), [BENCHMARKS.md](docs/BENCHMARKS.md) (every result and run), [API.md](docs/API.md), [DECISIONS.md](docs/DECISIONS.md), [DATA.md](docs/DATA.md), [CHANGELOG.md](CHANGELOG.md). The repository holds no market data.
+[RESULTS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/RESULTS.md), [SPEC.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/SPEC.md), [PROTOCOL.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/PROTOCOL.md), [COMPARE.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/COMPARE.md), [BENCHMARKS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/BENCHMARKS.md) (every result and run), [API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md), [DECISIONS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/DECISIONS.md), [DATA.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/DATA.md), [CHANGELOG.md](https://github.com/sHyanorn/itch-l3/blob/main/CHANGELOG.md). The repository holds no market data.
 
 ## Licence
 
