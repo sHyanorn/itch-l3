@@ -194,6 +194,7 @@ std::string dump_report(const DumpResult& r, const std::string& path) {
   j.value("completed", r.completed());
   if (!r.check.completed()) j.value("stop_reason", r.check.stop_reason);
   j.value("completeness", to_string(r.check.overall()));
+  j.value("refused_messages", r.check.refused());
   write_unknown_types(j, r.check.unknown_types);
   j.begin_array("symbols");
   for (const DumpedSymbol& s : r.symbols) {

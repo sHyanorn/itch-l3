@@ -84,6 +84,7 @@ struct CheckResult {
   std::string stop_reason;  // why the run stopped before the end of the file, if it did
   int stop_status = 0;      // the exit status for that reason (Stop)
   Status overall() const noexcept;
+  std::uint64_t refused() const noexcept;  // the messages the book left unapplied (A1)
   bool completed() const noexcept { return stop_reason.empty(); }
 };
 

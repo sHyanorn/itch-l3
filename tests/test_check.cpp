@@ -337,6 +337,54 @@ TEST(Check, TheExitStatusSaysWhetherCompletenessIsMet) {
   EXPECT_EQ(status("OSMEC"), 4);
 }
 
+// A message the book refuses shows that the file lacks messages, so `itchl3 check` and `itchl3
+// dump` exit with 4 though completeness is met (D055); an execution away from the best price of a
+// crossed book waits for R-b and counts as nothing here.
+TEST(Check, TheExitStatusSaysWhetherTheBookRefusedMessages) {
+  const auto run = [](const std::string& command, const Stream& b, const std::string& symbols) {
+    TempFile f(gzip(Stream::session(b).bytes));
+    const AppContext ctx{
+        {"abc123", true, false}, {1, std::nullopt}, f.path() + ".log", kOptions.study};
+    const std::string out = f.path() + ".out";
+    std::vector<std::string> args{command, f.path(), "--market", "Q", "--out", out};
+    if (command == "dump") args.insert(args.end(), {"--symbols", symbols});
+    ::testing::internal::CaptureStdout();
+    ::testing::internal::CaptureStderr();
+    const int code = run_app(args, ctx);
+    ::testing::internal::GetCapturedStdout();
+    std::string said = ::testing::internal::GetCapturedStderr();
+    std::filesystem::remove_all(out);
+    if (const std::size_t at = said.find(f.path()); at != std::string::npos) {
+      said.replace(at, f.path().size(), "FILE");
+    }
+    return std::pair{code, said};
+  };
+  Stream gap = body();
+  gap.del(1, 9, 14).executed(1, 8, 10, 15);
+  const std::string refused =
+      "itchl3: the book refused 2 of the 13 messages: FILE lacks messages or repeats some, and the "
+      "book after them may be wrong\n";
+  Stream crossed;
+  crossed.trading_action(1, 'T')
+      .add(1, 1, 'B', 100, 1'000'000, 10)
+      .add(1, 2, 'B', 100, 990'000, 11)
+      .add(1, 3, 'S', 100, 980'000, 12)
+      .executed(1, 2, 10, 13);
+  for (const std::string command : {"check", "dump"}) {
+    EXPECT_EQ(run(command, gap, "S1"), (std::pair{4, refused})) << command;
+    EXPECT_EQ(run(command, body(), "S1"), (std::pair{0, std::string()})) << command;
+    EXPECT_EQ(run(command, crossed, "S1"), (std::pair{0, std::string()})) << command;
+  }
+  // A symbol the file never announces has no rows, which stays status 1.
+  EXPECT_EQ(run("dump", gap, "NONE"),
+            (std::pair{1, "itchl3: NONE was never announced\n" + refused}));
+
+  const CheckResult r = check_bytes(Stream::session(gap).bytes);
+  EXPECT_EQ(r.overall(), Status::kMet);
+  EXPECT_NE(check_report(r, "x.gz").find("\"completeness\":\"met\",\"refused_messages\":2,"),
+            std::string::npos);
+}
+
 TEST(Ranking, FollowsProtocolSection53) {
   const auto ranks = [](std::size_t n) {
     std::vector<std::uint64_t> book(kLocates);

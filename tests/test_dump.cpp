@@ -82,7 +82,8 @@ TEST(Dump, SkipsAFrameOfAnUnknownType) {
   EXPECT_EQ(d.rows, dump_s1(without).rows);
   EXPECT_EQ(d.rows.size(), 3u);
   const std::string report = dump_report(d.result, "x.gz");
-  EXPECT_NE(report.find("\"completeness\":\"not met\",\"unknown_type_frames\":1,"),
+  EXPECT_NE(report.find("\"completeness\":\"not met\",\"refused_messages\":0,"
+                        "\"unknown_type_frames\":1,"),
             std::string::npos)
       << report;
   EXPECT_NE(report.find("\"unknown_types\":{\"0x5a\":1}"), std::string::npos) << report;

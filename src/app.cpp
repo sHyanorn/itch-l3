@@ -257,6 +257,18 @@ std::optional<char> market_of(const Args& a) {
   return std::nullopt;
 }
 
+// The status of a run that read the whole file: 4, with a sentence on standard error, if the book
+// refused messages, as on no complete day so far (D055), or else 0.
+int refusal_status(const CheckResult& r, const std::string& file) {
+  if (r.refused() == 0) return 0;
+  std::fprintf(stderr,
+               "itchl3: the book refused %llu of the %llu messages: %s lacks messages or repeats "
+               "some, and the book after them may be wrong\n",
+               static_cast<unsigned long long>(r.refused()),
+               static_cast<unsigned long long>(r.completeness.messages), file.c_str());
+  return 4;
+}
+
 int check(const Args& a, const AppContext& ctx) {
   CheckOptions options{ctx.study, a.levels, a.index};
   options.study.market = *market_of(a);  // run_app checked that there is one
@@ -275,11 +287,12 @@ int check(const Args& a, const AppContext& ctx) {
     std::fprintf(stderr, "itchl3: %s\n", r.stop_reason.c_str());
     return r.stop_status;
   }
+  const int refused = refusal_status(r, a.file);
   if (r.overall() != Status::kMet) {
     std::fprintf(stderr, "itchl3: completeness %s\n", to_string(r.overall()));
     return 4;
   }
-  return 0;
+  return refused;
 }
 
 int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs) {
@@ -303,7 +316,8 @@ int dump(const Args& a, const AppContext& ctx, std::vector<std::string>& outputs
     if (s.locate == 0) std::fprintf(stderr, "itchl3: %s was never announced\n", s.symbol.c_str());
   }
   if (!r.check.completed()) return r.check.stop_status;
-  return r.completed() ? 0 : 1;
+  const int refused = refusal_status(r.check, a.file);
+  return r.completed() ? refused : 1;
 }
 
 // The decompressed stream without its frames of type O. Prints the count of frames read and of
