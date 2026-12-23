@@ -6,12 +6,14 @@ Run: python3 -m unittest discover -s python/tests
 
 import gzip
 import os
+import re
 import struct
 import tempfile
 import unittest
 
 import itchl3
 import numpy as np
+from days import ROOT
 
 # Offsets 0 to 10 of every message: type, stock locate 0x012A, tracking number 0x0307, timestamp
 # 0x123456789ABC.
@@ -189,6 +191,16 @@ class Decoding(unittest.TestCase):
                 for name, dtype, value in header + fields:
                     self.assertEqual(columns[name].dtype, np.dtype(dtype), name)
                     self.assertEqual(columns[name].tolist(), [value], name)
+
+    def test_api_md_lists_the_columns_of_every_type(self):
+        text = (ROOT / "docs" / "API.md").read_text(encoding="utf-8")
+        table = text.split("### The columns of each message type\n")[1].split("\n### ")[0]
+        rows = dict(re.findall(r"^\| `(\w)` \| [^|]+ \| (.*) \|$", table, re.MULTILINE))
+        for mtype, _, fields in GOLDEN:
+            names = [name for name, _, _ in fields]
+            found = dict.fromkeys(w for w in re.findall(r"`(\w+)`", rows[mtype]) if w in names)
+            self.assertEqual(list(found), names, mtype)
+        self.assertEqual(len(rows), len(GOLDEN))
 
 
 if __name__ == "__main__":

@@ -122,6 +122,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] prices and shares as `int64` in every column of the Python package (D056)
 - [x] a README whose links and first command work on PyPI
 - [x] `top_levels` at regular times with `every` (D057)
+- [x] API.md: the columns of each message type, a file that is still being written, and a build of the libraries alone
 - [ ] tag `v3.0.0`; a wheel installed from the release and run
 
 ## Later, optional
