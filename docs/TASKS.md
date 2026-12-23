@@ -121,6 +121,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] a file that lacks messages: a warning of the Python package at its end (D054), and status 4 of `check` and `dump` with `refused_messages` in their reports (D055)
 - [x] prices and shares as `int64` in every column of the Python package (D056)
 - [x] a README whose links and first command work on PyPI
+- [x] `top_levels` at regular times with `every` (D057)
 - [ ] tag `v3.0.0`; a wheel installed from the release and run
 
 ## Later, optional

@@ -376,17 +376,17 @@ class Stream {
     if (busy_) throw std::runtime_error("this Reader is in use by another thread");
   }
 
-  // step without the GIL; returns how many messages it took. With defer, an error after some
-  // messages is kept and raised by the next call, so that this call returns them.
-  template <class Take, class AtEnd>
-  std::size_t run(std::size_t n, bool defer, Take&& take, AtEnd&& at_end) {
+  // step without the GIL; returns how many messages it took. An error is kept and raised by the
+  // next call if defer(messages taken) says that this call has something to return.
+  template <class Defer, class Ready, class Take, class AtEnd>
+  std::size_t run(std::size_t n, Defer&& defer, Ready&& ready, Take&& take, AtEnd&& at_end) {
     enter();
     const std::uint64_t start = messages_;
     try {
       const nb::gil_scoped_release release;
-      step(n, take, at_end);
+      step(n, ready, take, at_end);
     } catch (...) {
-      fail(defer && messages_ > start);
+      fail(defer(messages_ - start));
     }
     busy_ = false;
     return messages_ - start;
@@ -414,37 +414,46 @@ class Stream {
 
  private:
   // Decodes up to n messages and passes each to take(offset, index, message); fewer than n only
-  // at the end of the input, where it calls at_end(), or before an error. Frames of the last block
-  // after the n-th message are kept for the next call, since the frame reader moves its buffer
-  // once its callback returns.
-  template <class Take, class AtEnd>
-  void step(std::size_t n, Take& take, AtEnd& at_end) {
+  // at the end of the input, where it calls at_end(), before an error, or before the first message
+  // for whose timestamp ready returns false. Frames of the last block after the last message taken
+  // are kept for the next call, since the frame reader moves its buffer once its callback returns.
+  template <class Ready, class Take, class AtEnd>
+  void step(std::size_t n, Ready& ready, Take& take, AtEnd& at_end) {
     std::size_t done = 0;
-    const auto on_frame = [&](std::uint64_t offset, Payload p) {
-      if (done == n) return keep(offset, p);
+    bool full = false;  // ready left the last message for the next call
+    const auto one = [&](std::uint64_t offset, Payload p) {
       if (p.empty()) return;  // the end frame carries no message
       dispatch(p, offset, [&]<class M>(const M& m) {
+        full = !ready(m.h.timestamp);
+        if (full) return;
         take(offset, messages_, m);
         if constexpr (std::is_same_v<M, SystemEvent>) {
           day_ended_ = m.event_code == 'C';
         } else {
           day_ended_ = false;
         }
+        ++messages_;
+        ++done;
       });
-      ++messages_;
-      ++done;
+    };
+    const auto on_frame = [&](std::uint64_t offset, Payload p) {
+      if (done < n && !full) {
+        one(offset, p);
+        if (!full) return;
+      }
+      keep(offset, p);
     };
     while (done < n && kept_pos_ < kept_.size()) {
       const std::size_t len = load_be<std::uint16_t>(kept_.data() + kept_pos_);
-      const std::uint64_t offset = kept_offset_ + kept_pos_;
+      one(kept_offset_ + kept_pos_, Payload(kept_.data() + kept_pos_ + 2, len));
+      if (full) return;
       kept_pos_ += 2 + len;
-      on_frame(offset, Payload(kept_.data() + kept_pos_ - len, len));
     }
     if (kept_pos_ == kept_.size()) {
       kept_.clear();
       kept_pos_ = 0;
     }
-    while (done < n) {
+    while (done < n && !full) {
       check_signals();  // once a block
       if (!frames_.next_block(on_frame)) {
         at_end_ = true;
@@ -505,6 +514,8 @@ class Stream {
 };
 
 class Reader : public Stream {
+  static constexpr auto kAlwaysReady = [](std::uint64_t) { return true; };
+
  public:
   Reader(const std::filesystem::path& path, bool book)
       : Stream(path),
@@ -513,7 +524,7 @@ class Reader : public Stream {
   nb::dict read(std::size_t n) {
     Batch batch;
     run(
-        n, true,
+        n, [](std::size_t taken) { return taken > 0; }, kAlwaysReady,
         [&]<class M>(std::uint64_t offset, std::uint64_t index, const M& m) {
           if (book_) book_->apply(offset, m);
           std::get<Columns<M>>(batch).push(index, m);
@@ -525,7 +536,7 @@ class Reader : public Stream {
 
   std::size_t advance(std::size_t n) {
     const std::size_t taken = run(
-        n, false,
+        n, [](std::size_t) { return false; }, kAlwaysReady,
         [&](std::uint64_t offset, std::uint64_t, const auto& m) {
           if (book_) book_->apply(offset, m);
         },
@@ -670,20 +681,58 @@ std::size_t depth_of(std::int64_t depth) {
   return static_cast<std::size_t>(depth);
 }
 
+std::uint64_t every_of(const std::optional<std::int64_t>& every) {
+  if (every && *every < 1) {
+    throw std::invalid_argument("every must be at least 1 nanosecond, not " +
+                                std::to_string(*every));
+  }
+  return static_cast<std::uint64_t>(every.value_or(0));
+}
+
 // The rows of `itchl3 dump` for chosen symbols: TopRows over the study that `itchl3 dump` runs,
-// Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off.
+// Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off. With every,
+// the last of them for each symbol at each multiple of every nanoseconds since midnight (D057).
 class TopLevels {
  public:
-  TopLevels(const std::vector<std::string>& symbols, std::int64_t depth, const std::string& market)
-      : rows_(symbols, depth_of(depth)), study_(make_study(market_of(market))) {}
+  TopLevels(const std::vector<std::string>& symbols, std::int64_t depth, const std::string& market,
+            const std::optional<std::int64_t>& every)
+      : rows_(symbols, depth_of(depth)),
+        study_(make_study(market_of(market))),
+        every_(every_of(every)),
+        last_(every_ > 0 ? symbols.size() : 0) {}
 
   TopColumns columns() const { return TopColumns(rows_.depth()); }
 
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TopColumns& out) {
     study_->apply(offset, m);
-    rows_(*study_, m, [&](std::size_t, const TopRow& r) { out.push(index, m.h.locate, r); });
+    rows_(*study_, m, [&](std::size_t i, const TopRow& r) {
+      if (every_ == 0) return out.push(index, m.h.locate, r);
+      last_[i].set(index, m.h.locate, r);
+      any_ = true;
+    });
+    now_ = m.h.timestamp;
   }
+
+  // Before a message of that timestamp: with every, pushes the rows of the times before it, until
+  // the table has n. Returns whether they all fitted.
+  bool ready(std::uint64_t timestamp, std::size_t n, TopColumns& out) {
+    if (every_ == 0) return true;
+    if (!any_ && next_ < timestamp) next_ = (timestamp + every_ - 1) / every_ * every_;
+    for (; next_ < timestamp; next_ += every_, symbol_ = 0) {
+      for (; symbol_ < last_.size(); ++symbol_) {
+        Last& l = last_[symbol_];
+        if (l.row.type == 0) continue;
+        if (out.index.size() == n) return false;
+        l.row.timestamp = next_;
+        out.push(l.index, l.locate, l.row);
+      }
+    }
+    return true;
+  }
+
+  // At the end of the file: the same for the time of its last message.
+  bool finish(std::size_t n, TopColumns& out) { return ready(now_ + 1, n, out); }
 
   const ChosenSymbols& symbols() const { return rows_.symbols(); }
 
@@ -698,6 +747,22 @@ class TopLevels {
  private:
   using TopStudy = Study<SortedLevels>;
 
+  // A symbol's last row, its type 0 before the first, with copies of the levels it points to.
+  struct Last {
+    std::uint64_t index = 0;
+    std::uint16_t locate = 0;
+    TopRow row;
+    std::array<Level, kMaxDepth> bid{}, ask{};
+
+    void set(std::uint64_t i, std::uint16_t code, const TopRow& r) {
+      index = i;
+      locate = code;
+      row = r;
+      for (std::size_t k = 0; k < r.bids; ++k) row.bid[k] = &(bid[k] = *r.bid[k]);
+      for (std::size_t k = 0; k < r.asks; ++k) row.ask[k] = &(ask[k] = *r.ask[k]);
+    }
+  };
+
   static std::unique_ptr<TopStudy> make_study(char market) {
     StudyConfig config;
     config.market = market;
@@ -707,6 +772,12 @@ class TopLevels {
 
   TopRows rows_;
   std::unique_ptr<TopStudy> study_;
+  std::uint64_t every_;     // 0 for a row after each message
+  std::vector<Last> last_;  // by the symbol's position in the list
+  bool any_ = false;        // a symbol has a row
+  std::uint64_t now_ = 0;   // the timestamp of the last message
+  std::uint64_t next_ = 0;  // the next time to give, from the symbol_-th symbol on
+  std::size_t symbol_ = 0;
 };
 
 // The trades of a batch, a vector per column.
@@ -764,6 +835,8 @@ class Trades {
       : rows_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
 
   TradeColumns columns() const { return {}; }
+  bool ready(std::uint64_t, std::size_t, const TradeColumns&) const { return true; }
+  bool finish(std::size_t, const TradeColumns&) const { return true; }
 
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
@@ -787,16 +860,18 @@ class Table : public Stream {
   explicit Table(const std::filesystem::path& path, const Args&... args)
       : Stream(path), rows_(args...) {}
 
-  // The rows of the next n messages as {column: array}, or None at the end of the file. A symbol
-  // never announced in the file raises ValueError at its end.
+  // The rows of the next n messages, or with every at most n rows, as {column: array}, or None at
+  // the end of the file. A symbol never announced in the file raises ValueError at its end.
   std::optional<nb::dict> read(std::size_t n) {
     auto columns = rows_.columns();
     const std::size_t taken = run(
-        n, true,
+        n, [&](std::size_t messages) { return messages > 0 || !columns.index.empty(); },
+        [&](std::uint64_t timestamp) { return rows_.ready(timestamp, n, columns); },
         [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
           rows_.take(offset, index, m, columns);
         },
-        [this] {
+        [&] {
+          if (!rows_.finish(n, columns)) return;  // the next call goes on
           const ChosenSymbols& symbols = rows_.symbols();
           for (std::size_t i = 0; i < symbols.size(); ++i) {
             if (symbols.locate(i) == 0) {
@@ -806,7 +881,7 @@ class Table : public Stream {
         });
     const std::array<std::uint64_t, 4> refused = rows_.refused();
     warn_at_end(&refused);
-    if (taken == 0) return std::nullopt;
+    if (taken == 0 && columns.index.empty()) return std::nullopt;
     return to_python(columns);
   }
 
@@ -900,8 +975,8 @@ NB_MODULE(_core, m) {
   Table<TopLevels>::bind(m, "TopLevels",
                          "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&, std::int64_t,
-                    const std::string&>(),
-           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a);
+                    const std::string&, const std::optional<std::int64_t>&>(),
+           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a, "every"_a.none());
   Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&>(), "path"_a,
            "symbols"_a);
