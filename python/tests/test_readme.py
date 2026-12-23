@@ -1,7 +1,7 @@
 """T8: README.md's download line, run in an empty directory with the repository's sample day in place
 of its URL and with `python` naming this interpreter, as README.md says the line needs, fetches the
 day in each shell of the system, and each Python example then prints the text block that follows it.
-They need polars.
+They need polars. Every link of README.md also works on PyPI, which shows it.
 
 Run: python3 -m unittest discover -s python/tests
 """
@@ -16,9 +16,17 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "https://raw.githubusercontent.com/sHyanorn/itch-l3/main/examples/sample.itch.gz"
+FILES = "https://github.com/sHyanorn/itch-l3/blob/main/"
 
 
 class Readme(unittest.TestCase):
+    def test_its_links_work_on_pypi(self):
+        """PyPI shows README.md without the repository's files, so a link to one of them is absolute."""
+        links = re.findall(r"\[[^]&]+\]\(([^)]+)\)", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertEqual([link for link in links if not link.startswith(("https://", "#"))], [])
+        files = [link[len(FILES):].split("#")[0] for link in links if link.startswith(FILES)]
+        self.assertEqual([f for f in files if not (ROOT / f).is_file()], [])
+
     def test_the_download_line_and_the_python_examples(self):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         (download,) = [line for line in readme.splitlines() if URL in line]
