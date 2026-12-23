@@ -45,115 +45,6 @@ using namespace nb::literals;
 namespace itchl3 {
 namespace {
 
-// A column: its name and the member of the message it holds.
-template <class M, class T>
-struct Field {
-  const char* name;
-  T M::* member;
-};
-
-template <class M, class T>
-constexpr Field<M, T> field(const char* name, T M::* member) {
-  return {name, member};
-}
-
-#define ITCHL3_COLUMN(member) field(#member, &M::member)
-
-// The columns of each type after index, locate, tracking and timestamp: the struct's fields.
-template <class M>
-constexpr auto fields() {
-  if constexpr (std::is_same_v<M, SystemEvent>) {
-    return std::tuple{ITCHL3_COLUMN(event_code)};
-  } else if constexpr (std::is_same_v<M, StockDirectory>) {
-    return std::tuple{ITCHL3_COLUMN(stock),
-                      ITCHL3_COLUMN(market_category),
-                      ITCHL3_COLUMN(financial_status),
-                      ITCHL3_COLUMN(round_lot_size),
-                      ITCHL3_COLUMN(round_lots_only),
-                      ITCHL3_COLUMN(issue_classification),
-                      ITCHL3_COLUMN(issue_subtype),
-                      ITCHL3_COLUMN(authenticity),
-                      ITCHL3_COLUMN(short_sale_threshold),
-                      ITCHL3_COLUMN(ipo_flag),
-                      ITCHL3_COLUMN(luld_reference_price_tier),
-                      ITCHL3_COLUMN(etp_flag),
-                      ITCHL3_COLUMN(etp_leverage_factor),
-                      ITCHL3_COLUMN(inverse_indicator)};
-  } else if constexpr (std::is_same_v<M, StockTradingAction>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(trading_state), ITCHL3_COLUMN(reserved),
-                      ITCHL3_COLUMN(reason)};
-  } else if constexpr (std::is_same_v<M, RegShoRestriction>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(reg_sho_action)};
-  } else if constexpr (std::is_same_v<M, MarketParticipantPosition>) {
-    return std::tuple{ITCHL3_COLUMN(mpid), ITCHL3_COLUMN(stock),
-                      ITCHL3_COLUMN(primary_market_maker), ITCHL3_COLUMN(market_maker_mode),
-                      ITCHL3_COLUMN(market_participant_state)};
-  } else if constexpr (std::is_same_v<M, MwcbDeclineLevel>) {
-    return std::tuple{ITCHL3_COLUMN(level1), ITCHL3_COLUMN(level2), ITCHL3_COLUMN(level3)};
-  } else if constexpr (std::is_same_v<M, MwcbStatus>) {
-    return std::tuple{ITCHL3_COLUMN(breached_level)};
-  } else if constexpr (std::is_same_v<M, IpoQuotingPeriodUpdate>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(release_time),
-                      ITCHL3_COLUMN(release_qualifier), ITCHL3_COLUMN(ipo_price)};
-  } else if constexpr (std::is_same_v<M, LuldAuctionCollar>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(reference_price),
-                      ITCHL3_COLUMN(upper_price), ITCHL3_COLUMN(lower_price),
-                      ITCHL3_COLUMN(extension)};
-  } else if constexpr (std::is_same_v<M, OperationalHalt>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(market_code), ITCHL3_COLUMN(action)};
-  } else if constexpr (std::is_same_v<M, AddOrder>) {
-    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(side), ITCHL3_COLUMN(shares),
-                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price)};
-  } else if constexpr (std::is_same_v<M, AddOrderMpid>) {
-    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_COLUMN(shares),
-                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price), ITCHL3_COLUMN(attribution)};
-  } else if constexpr (std::is_same_v<M, OrderExecuted>) {
-    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares), ITCHL3_COLUMN(match)};
-  } else if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) {
-    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares), ITCHL3_COLUMN(match),
-                      ITCHL3_COLUMN(printable), ITCHL3_COLUMN(price)};
-  } else if constexpr (std::is_same_v<M, OrderCancel>) {
-    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(shares)};
-  } else if constexpr (std::is_same_v<M, OrderDelete>) {
-    return std::tuple{ITCHL3_COLUMN(ref)};
-  } else if constexpr (std::is_same_v<M, OrderReplace>) {
-    return std::tuple{ITCHL3_COLUMN(old_ref), ITCHL3_COLUMN(new_ref), ITCHL3_COLUMN(shares),
-                      ITCHL3_COLUMN(price)};
-  } else if constexpr (std::is_same_v<M, Trade>) {
-    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_COLUMN(shares),
-                      ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price), ITCHL3_COLUMN(match)};
-  } else if constexpr (std::is_same_v<M, CrossTrade>) {
-    return std::tuple{ITCHL3_COLUMN(shares), ITCHL3_COLUMN(stock), ITCHL3_COLUMN(price),
-                      ITCHL3_COLUMN(match), ITCHL3_COLUMN(cross_type)};
-  } else if constexpr (std::is_same_v<M, BrokenTrade>) {
-    return std::tuple{ITCHL3_COLUMN(match)};
-  } else if constexpr (std::is_same_v<M, Noii>) {
-    return std::tuple{ITCHL3_COLUMN(paired_shares),
-                      ITCHL3_COLUMN(imbalance_shares),
-                      ITCHL3_COLUMN(imbalance_direction),
-                      ITCHL3_COLUMN(stock),
-                      ITCHL3_COLUMN(far_price),
-                      ITCHL3_COLUMN(near_price),
-                      ITCHL3_COLUMN(current_reference_price),
-                      ITCHL3_COLUMN(cross_type),
-                      ITCHL3_COLUMN(price_variation_indicator)};
-  } else if constexpr (std::is_same_v<M, RetailInterest>) {
-    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(interest_flag)};
-  } else {
-    static_assert(std::is_same_v<M, DirectListingCapitalRaise>);
-    return std::tuple{ITCHL3_COLUMN(stock),
-                      ITCHL3_COLUMN(open_eligibility_status),
-                      ITCHL3_COLUMN(minimum_allowable_price),
-                      ITCHL3_COLUMN(maximum_allowable_price),
-                      ITCHL3_COLUMN(near_execution_price),
-                      ITCHL3_COLUMN(near_execution_time),
-                      ITCHL3_COLUMN(lower_price_range_collar),
-                      ITCHL3_COLUMN(upper_price_range_collar)};
-  }
-}
-
-#undef ITCHL3_COLUMN
-
 // The element of a field's column: an integer as it is, a character as one byte, and a symbol,
 // an MPID or another fixed text as an unsigned integer of its width holding its bytes in order,
 // which Python views as S1, S2, S4 or S8.
@@ -180,6 +71,123 @@ struct CellOf<std::array<char, 8>> {
 template <class T>
 using Cell = typename CellOf<T>::type;
 
+// A column: its name, the member of the message it holds and its element, C.
+template <class M, class T, class C>
+struct Field {
+  const char* name;
+  T M::* member;
+};
+
+template <class M, class T>
+constexpr Field<M, T, Cell<T>> field(const char* name, T M::* member) {
+  return {name, member};
+}
+
+// A price or a number of shares, as int64, so that differences and products do not wrap (D056).
+template <class M, class T>
+constexpr Field<M, T, std::int64_t> amount(const char* name, T M::* member) {
+  return {name, member};
+}
+
+#define ITCHL3_COLUMN(member) field(#member, &M::member)
+#define ITCHL3_AMOUNT(member) amount(#member, &M::member)
+
+// The columns of each type after index, locate, tracking and timestamp: the struct's fields.
+template <class M>
+constexpr auto fields() {
+  if constexpr (std::is_same_v<M, SystemEvent>) {
+    return std::tuple{ITCHL3_COLUMN(event_code)};
+  } else if constexpr (std::is_same_v<M, StockDirectory>) {
+    return std::tuple{ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(market_category),
+                      ITCHL3_COLUMN(financial_status),
+                      ITCHL3_AMOUNT(round_lot_size),
+                      ITCHL3_COLUMN(round_lots_only),
+                      ITCHL3_COLUMN(issue_classification),
+                      ITCHL3_COLUMN(issue_subtype),
+                      ITCHL3_COLUMN(authenticity),
+                      ITCHL3_COLUMN(short_sale_threshold),
+                      ITCHL3_COLUMN(ipo_flag),
+                      ITCHL3_COLUMN(luld_reference_price_tier),
+                      ITCHL3_COLUMN(etp_flag),
+                      ITCHL3_COLUMN(etp_leverage_factor),
+                      ITCHL3_COLUMN(inverse_indicator)};
+  } else if constexpr (std::is_same_v<M, StockTradingAction>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(trading_state), ITCHL3_COLUMN(reserved),
+                      ITCHL3_COLUMN(reason)};
+  } else if constexpr (std::is_same_v<M, RegShoRestriction>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(reg_sho_action)};
+  } else if constexpr (std::is_same_v<M, MarketParticipantPosition>) {
+    return std::tuple{ITCHL3_COLUMN(mpid), ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(primary_market_maker), ITCHL3_COLUMN(market_maker_mode),
+                      ITCHL3_COLUMN(market_participant_state)};
+  } else if constexpr (std::is_same_v<M, MwcbDeclineLevel>) {
+    return std::tuple{ITCHL3_AMOUNT(level1), ITCHL3_AMOUNT(level2), ITCHL3_AMOUNT(level3)};
+  } else if constexpr (std::is_same_v<M, MwcbStatus>) {
+    return std::tuple{ITCHL3_COLUMN(breached_level)};
+  } else if constexpr (std::is_same_v<M, IpoQuotingPeriodUpdate>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(release_time),
+                      ITCHL3_COLUMN(release_qualifier), ITCHL3_AMOUNT(ipo_price)};
+  } else if constexpr (std::is_same_v<M, LuldAuctionCollar>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_AMOUNT(reference_price),
+                      ITCHL3_AMOUNT(upper_price), ITCHL3_AMOUNT(lower_price),
+                      ITCHL3_COLUMN(extension)};
+  } else if constexpr (std::is_same_v<M, OperationalHalt>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(market_code), ITCHL3_COLUMN(action)};
+  } else if constexpr (std::is_same_v<M, AddOrder>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_COLUMN(side), ITCHL3_AMOUNT(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_AMOUNT(price)};
+  } else if constexpr (std::is_same_v<M, AddOrderMpid>) {
+    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_AMOUNT(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_AMOUNT(price), ITCHL3_COLUMN(attribution)};
+  } else if constexpr (std::is_same_v<M, OrderExecuted>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_AMOUNT(shares), ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_AMOUNT(shares), ITCHL3_COLUMN(match),
+                      ITCHL3_COLUMN(printable), ITCHL3_AMOUNT(price)};
+  } else if constexpr (std::is_same_v<M, OrderCancel>) {
+    return std::tuple{ITCHL3_COLUMN(ref), ITCHL3_AMOUNT(shares)};
+  } else if constexpr (std::is_same_v<M, OrderDelete>) {
+    return std::tuple{ITCHL3_COLUMN(ref)};
+  } else if constexpr (std::is_same_v<M, OrderReplace>) {
+    return std::tuple{ITCHL3_COLUMN(old_ref), ITCHL3_COLUMN(new_ref), ITCHL3_AMOUNT(shares),
+                      ITCHL3_AMOUNT(price)};
+  } else if constexpr (std::is_same_v<M, Trade>) {
+    return std::tuple{ITCHL3_COLUMN(ref),   ITCHL3_COLUMN(side),  ITCHL3_AMOUNT(shares),
+                      ITCHL3_COLUMN(stock), ITCHL3_AMOUNT(price), ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, CrossTrade>) {
+    return std::tuple{ITCHL3_AMOUNT(shares), ITCHL3_COLUMN(stock), ITCHL3_AMOUNT(price),
+                      ITCHL3_COLUMN(match), ITCHL3_COLUMN(cross_type)};
+  } else if constexpr (std::is_same_v<M, BrokenTrade>) {
+    return std::tuple{ITCHL3_COLUMN(match)};
+  } else if constexpr (std::is_same_v<M, Noii>) {
+    return std::tuple{ITCHL3_AMOUNT(paired_shares),
+                      ITCHL3_AMOUNT(imbalance_shares),
+                      ITCHL3_COLUMN(imbalance_direction),
+                      ITCHL3_COLUMN(stock),
+                      ITCHL3_AMOUNT(far_price),
+                      ITCHL3_AMOUNT(near_price),
+                      ITCHL3_AMOUNT(current_reference_price),
+                      ITCHL3_COLUMN(cross_type),
+                      ITCHL3_COLUMN(price_variation_indicator)};
+  } else if constexpr (std::is_same_v<M, RetailInterest>) {
+    return std::tuple{ITCHL3_COLUMN(stock), ITCHL3_COLUMN(interest_flag)};
+  } else {
+    static_assert(std::is_same_v<M, DirectListingCapitalRaise>);
+    return std::tuple{ITCHL3_COLUMN(stock),
+                      ITCHL3_COLUMN(open_eligibility_status),
+                      ITCHL3_AMOUNT(minimum_allowable_price),
+                      ITCHL3_AMOUNT(maximum_allowable_price),
+                      ITCHL3_AMOUNT(near_execution_price),
+                      ITCHL3_COLUMN(near_execution_time),
+                      ITCHL3_AMOUNT(lower_price_range_collar),
+                      ITCHL3_AMOUNT(upper_price_range_collar)};
+  }
+}
+
+#undef ITCHL3_COLUMN
+#undef ITCHL3_AMOUNT
+
 template <class T>
 constexpr std::size_t kTextWidth = 0;
 template <>
@@ -187,15 +195,15 @@ constexpr std::size_t kTextWidth<char> = 1;
 template <std::size_t N>
 constexpr std::size_t kTextWidth<std::array<char, N>> = N;
 
-template <class T>
-Cell<T> cell(const T& value) {
+template <class C, class T>
+C cell(const T& value) {
   if constexpr (kTextWidth<T> == 0) {
-    return value;
+    return static_cast<C>(value);
   } else if constexpr (std::is_same_v<T, char>) {
     return static_cast<std::uint8_t>(value);
   } else {
-    static_assert(sizeof(Cell<T>) == kTextWidth<T>);
-    Cell<T> c;
+    static_assert(sizeof(C) == kTextWidth<T>);
+    C c;
     std::memcpy(&c, value.data(), sizeof c);
     return c;
   }
@@ -203,9 +211,9 @@ Cell<T> cell(const T& value) {
 
 template <class Fields>
 struct VectorsOf;
-template <class... M, class... T>
-struct VectorsOf<std::tuple<Field<M, T>...>> {
-  using type = std::tuple<std::vector<Cell<T>>...>;
+template <class... M, class... T, class... C>
+struct VectorsOf<std::tuple<Field<M, T, C>...>> {
+  using type = std::tuple<std::vector<C>...>;
 };
 
 // One type's messages of a batch, a vector per column.
@@ -226,8 +234,14 @@ struct Columns {
     tracking.push_back(m.h.tracking);
     timestamp.push_back(m.h.timestamp);
     [&]<std::size_t... k>(std::index_sequence<k...>) {
-      (std::get<k>(values).push_back(cell(m.*std::get<k>(kFields).member)), ...);
+      (push_cell(std::get<k>(values), m.*std::get<k>(kFields).member), ...);
     }(std::make_index_sequence<kCount>{});
+  }
+
+ private:
+  template <class C, class T>
+  static void push_cell(std::vector<C>& column, const T& value) {
+    column.push_back(cell<C>(value));
   }
 };
 
@@ -289,7 +303,7 @@ nb::dict text_columns() {
   const auto add = [&out]<class M>(Types<M>) {
     nb::dict d;
     std::apply(
-        [&d]<class... T>(const Field<M, T>&... f) {
+        [&d]<class... T, class... C>(const Field<M, T, C>&... f) {
           const auto put = [&d](const char* name, std::size_t width) {
             if (width > 0) d[name] = "S" + std::to_string(width);
           };
@@ -577,12 +591,15 @@ char market_of(const std::string& market) {
   return market[0];
 }
 
+// Shares as a column holds them; prices, 32 bits wide in a book, convert by themselves.
+std::int64_t shares_of(std::uint64_t shares) { return static_cast<std::int64_t>(shares); }
+
 // The rows of a batch, a vector per column.
 struct TopColumns {
   // One level of a side, 1 the best.
   struct LevelColumns {
-    std::vector<std::uint32_t> price;
-    std::vector<std::uint64_t> shares;
+    std::vector<std::int64_t> price;
+    std::vector<std::int64_t> shares;
   };
 
   explicit TopColumns(std::size_t depth) : bid(depth), ask(depth) {}
@@ -618,7 +635,7 @@ struct TopColumns {
                    const std::array<const Level*, kMaxDepth>& levels, std::size_t present) {
     for (std::size_t k = 0; k < columns.size(); ++k) {
       columns[k].price.push_back(k < present ? levels[k]->price : 0);
-      columns[k].shares.push_back(k < present ? levels[k]->total : 0);
+      columns[k].shares.push_back(k < present ? shares_of(levels[k]->total) : 0);
     }
   }
 };
@@ -700,12 +717,12 @@ struct TradeColumns {
   std::vector<std::uint8_t> type;
   std::vector<std::uint64_t> match;
   std::vector<std::uint8_t> side;
-  std::vector<std::uint32_t> price;
-  std::vector<std::uint64_t> shares;
-  std::vector<std::uint32_t> bid_price;
-  std::vector<std::uint64_t> bid_shares;
-  std::vector<std::uint32_t> ask_price;
-  std::vector<std::uint64_t> ask_shares;
+  std::vector<std::int64_t> price;
+  std::vector<std::int64_t> shares;
+  std::vector<std::int64_t> bid_price;
+  std::vector<std::int64_t> bid_shares;
+  std::vector<std::int64_t> ask_price;
+  std::vector<std::int64_t> ask_shares;
 
   void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
     index.push_back(i);
@@ -715,11 +732,11 @@ struct TradeColumns {
     match.push_back(r.match);
     side.push_back(static_cast<std::uint8_t>(r.side));
     price.push_back(r.price);
-    shares.push_back(r.shares);
+    shares.push_back(shares_of(r.shares));
     bid_price.push_back(r.bid != nullptr ? r.bid->price : 0);
-    bid_shares.push_back(r.bid != nullptr ? r.bid->total : 0);
+    bid_shares.push_back(r.bid != nullptr ? shares_of(r.bid->total) : 0);
     ask_price.push_back(r.ask != nullptr ? r.ask->price : 0);
-    ask_shares.push_back(r.ask != nullptr ? r.ask->total : 0);
+    ask_shares.push_back(r.ask != nullptr ? shares_of(r.ask->total) : 0);
   }
 };
 
