@@ -180,8 +180,8 @@ class TopLevels(unittest.TestCase):
         (batch,) = itchl3.top_levels(path, ["S2", "S1"], depth=2, market="Q")
         dtypes = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "ref": "u8",
                   "a2_crossed": "?", "a1": "u1", "bid_levels": "u1", "ask_levels": "u1",
-                  "bid_price_1": "u4", "bid_shares_1": "u8", "ask_price_1": "u4", "ask_shares_1": "u8",
-                  "bid_price_2": "u4", "bid_shares_2": "u8", "ask_price_2": "u4", "ask_shares_2": "u8"}
+                  "bid_price_1": "i8", "bid_shares_1": "i8", "ask_price_1": "i8", "ask_shares_1": "i8",
+                  "bid_price_2": "i8", "bid_shares_2": "i8", "ask_price_2": "i8", "ask_shares_2": "i8"}
         self.assertEqual(list(batch), list(dtypes))
         self.assertEqual({k: v.dtype for k, v in batch.items()},
                          {k: np.dtype(v) for k, v in dtypes.items()})

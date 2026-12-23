@@ -74,8 +74,9 @@ class Reader(_Reader):
         """Decodes the next n messages, fewer only at the end of the file or before an error.
 
         Returns {type: {column: array}} for each type present: index (the message's number in
-        the file, from 0), locate, tracking, timestamp, then the fields of the type, characters
-        as S1, symbols as S8 padded with spaces and MPIDs as S4. An empty dict marks the end.
+        the file, from 0), locate, tracking, timestamp, then the fields of the type: prices and
+        shares as int64, characters as S1, symbols as S8 padded with spaces and MPIDs as S4. An
+        empty dict marks the end.
         """
         batch = super().read(n)
         for mtype, columns in batch.items():

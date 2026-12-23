@@ -30,8 +30,8 @@ from test_top import (
 )
 
 DTYPES = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "match": "u8", "side": "S1",
-          "price": "u4", "shares": "u8", "bid_price": "u4", "bid_shares": "u8", "ask_price": "u4",
-          "ask_shares": "u8"}
+          "price": "i8", "shares": "i8", "bid_price": "i8", "bid_shares": "i8", "ask_price": "i8",
+          "ask_shares": "i8"}
 
 
 def executed_at(locate, ref, shares, price, printable, ts, match=0):
