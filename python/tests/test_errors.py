@@ -126,6 +126,13 @@ class Errors(unittest.TestCase):
             pass
         return out
 
+    def test_a_file_of_an_older_version(self):
+        # ITCH 4.1: a message for each second, then a System Event of 6 bytes.
+        path = self.file(frame(b"T" + bytes(4)) + frame(b"S" + bytes(4) + b"O"))
+        with self.assertRaisesRegex(itchl3.FrameError, "'S' has length 6, expected 12; the file may be of an "
+                                                       "older version of ITCH, and this reads 5.0$"):
+            itchl3.Reader(path).read()
+
     def test_gzip_error_for_a_damaged_member(self):
         member = bytearray(gzip.compress(EVENT * 3))
         member[-8] ^= 0xFF  # the CRC-32 of the trailer
