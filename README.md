@@ -4,7 +4,7 @@ itch-l3 rebuilds the order book of every symbol, order by order, from a day of N
 
 **In 1.1 billion messages from four day files, all but 23 of 23.3 million executions fall at the best price of its book.** Its top five levels agree with those of [four other implementations](#results). In Python, a day of 29 million messages with the book of every symbol takes [2.6 s and 61 MiB](https://github.com/sHyanorn/itch-l3/blob/main/CHANGELOG.md) on a 4-vCPU cloud machine.
 
-Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch a sample day. Run both lines in a virtual environment, in bash, cmd or PowerShell:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch a sample day. Run both lines in a virtual environment, so that `python` and `pip` are that Python's, in bash, cmd or PowerShell:
 
 ```shell
 pip install itchl3
