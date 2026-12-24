@@ -68,3 +68,23 @@ Earlier timings are not compared with the pods': version 2's on a laptop under W
 
 All limits, with their numbers: [BENCHMARKS.md](BENCHMARKS.md), sections 9, 14, 17 and 19.
 
+## Reproduce
+
+Only a build of `itchl3` from a clean, full `git clone`, which has the protocol tags, logs its runs on a held-out or evaluation day, each to that day's run log. Any other build, such as one from a clone made with `--depth 1` or from a source archive, reads these days too, but starts the report of `check`, `dump` or `bench` with `"of_record": false`, logs nothing and refuses a pipe ([D041, D045](DECISIONS.md)).
+
+```bash
+export ITCH_DATA=$HOME/itch-data ITCH_HELD_OUT=$HOME/itch-held-out
+scripts/fetch.sh development && scripts/fetch.sh held-out-bx
+build/native/itchl3 check "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --out check.json
+build/native/itchl3 bench "$ITCH_HELD_OUT/20200130.BX_ITCH_50.gz" --mode handler --levels sorted \
+  --peak 69067 --arena-touch 8 --out run.json
+```
+
+`--peak` is `peak_live_orders` from `check.json`. `--index open|paged` picks the order index of `check`, `dump` and `bench`.
+
+- **A full slot of timings:** `scripts/bench_slot.sh v2`, or `v3` for version 3's ten configurations. A version 3 pod runs `container/run_v3.sh`.
+- **R-b:** the commands in [BENCHMARKS.md](BENCHMARKS.md#10-running-r-b), section 10, with `itchl3` for `itchbook`.
+- **R-c:** `comparison/diff/build.sh EXT build/native` builds its drivers, and `comparison/diff/run.py run` and `comparison/diff/k3.py` run on a day ([bench-results/v4/RESULTS.md](../bench-results/v4/RESULTS.md)).
+- **The comparison of speed:** `comparison/pod.sh` on a fresh pod ([COMPARE.md](COMPARE.md), section 7).
+
+The decoder reads all 23 message types of the revision of April 28, 2023. A frame of any other type is skipped by its length and counted, and `check` reports it under C1, which is then not met ([D048](DECISIONS.md)).
