@@ -4,7 +4,7 @@ itch-l3 rebuilds the order book of every symbol, order by order, from a day of N
 
 **In 1.1 billion messages from four day files, all but 23 of 23.3 million executions fall at the best price of its book.** Its top five levels agree with those of [four other implementations](#results). In Python, a day of 29 million messages with the book of every symbol takes [2.6 s and 61 MiB](https://github.com/sHyanorn/itch-l3/blob/main/CHANGELOG.md) on a 4-vCPU cloud machine.
 
-Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch a sample day. Both lines run in bash, cmd and PowerShell where `python` and `pip` are that Python's, as in a virtual environment:
+Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch a sample day. Run both lines in a virtual environment, in bash, cmd or PowerShell:
 
 ```shell
 pip install itchl3
@@ -37,7 +37,7 @@ The sample is a synthetic day of 2,018 messages. For a real one, download [Nasda
 
 `itchl3.top_levels(path, symbols, depth=5, market="B")` gives the best levels of each symbol you name, after each of its order messages. With `every=1_000_000_000` it gives them at each second. The tables are numpy columns, which `pandas.DataFrame` and `polars.DataFrame` take as they are. Prices are integers in units of $0.0001, and timestamps are nanoseconds since midnight in New York.
 
-This saves one symbol's two best levels to Parquet, in dollars, at each half millisecond of the sample day, which lasts two (`pip install polars`). The file does not hold its date, so the example gives it:
+This saves one symbol's two best levels to Parquet, in dollars, every half millisecond (`pip install polars`). The sample day lasts two milliseconds. The file does not hold its date, so the example gives it:
 
 ```python
 import itchl3, polars as pl
