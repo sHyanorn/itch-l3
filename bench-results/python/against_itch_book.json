@@ -1,0 +1,68 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "commit": "d626aad8302a6a5217e94a9fdda60e567afacf25",
+ "itch-book": "0.2.1",
+ "numpy": "2.5.5",
+ "polars": "2.2.0",
+ "orders_one": {
+  "rows": 69653,
+  "itch_book_rows": 69653,
+  "differences": {
+   "index": 0,
+   "timestamp": 0,
+   "locate": 0,
+   "type": 0,
+   "ref": 0,
+   "old_ref": 0,
+   "side": 0,
+   "price": 0,
+   "shares": 0,
+   "remaining": 0
+  },
+  "types": {
+   "A": 34496,
+   "C": 16,
+   "D": 33425,
+   "E": 1436,
+   "F": 13,
+   "U": 265,
+   "X": 2
+  },
+  "equal": true
+ },
+ "orders_all": {
+  "rows": 26748132,
+  "itch_book_rows": 26748132,
+  "differences": {
+   "index": 0,
+   "timestamp": 0,
+   "locate": 0,
+   "type": 0,
+   "ref": 0,
+   "old_ref": 0,
+   "side": 0,
+   "price": 0,
+   "shares": 0,
+   "remaining": 0
+  },
+  "types": {
+   "A": 12210139,
+   "C": 2686,
+   "D": 11821540,
+   "E": 578839,
+   "F": 45058,
+   "U": 1741672,
+   "X": 348198
+  },
+  "equal": true
+ },
+ "bars": {
+  "symbols": 6141,
+  "itch_book_symbols": 6141,
+  "broken_trades": 0,
+  "symbols_of_one_alone": 0,
+  "bars_that_differ": 0,
+  "shares": 74522017,
+  "equal": true
+ }
+}
