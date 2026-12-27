@@ -1,6 +1,6 @@
 {
  "file": "20190130.BX_ITCH_50.gz",
- "commit": "3b79f68520c2a4815a49dbb4f1a39c4194557991",
+ "commit": "c2ef954e1e0620a17c1f674a59e77dde7b912e18",
  "itch-book": "0.2.1",
  "numpy": "2.5.5",
  "polars": "2.2.0",

@@ -1,6 +1,6 @@
 {
  "file": "12302019.NASDAQ_ITCH50.gz",
- "commit": "3a6aba19e5a60c506b801c60a74745fe9b26975a",
+ "commit": "26170c31d344492ab45ae5d436e42aaf54e14984",
  "itch-book": "0.2.1",
  "numpy": "2.5.5",
  "polars": "2.2.0",

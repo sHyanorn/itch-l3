@@ -1,6 +1,6 @@
 {
  "file": "20191230.BX_ITCH_50.gz",
- "commit": "d626aad8302a6a5217e94a9fdda60e567afacf25",
+ "commit": "e30323c0bdee11f2ed64ed378c2079b4aa5a3dc5",
  "base": "3.0.0",
  "rounds": 9,
  "numpy": "2.5.5",
