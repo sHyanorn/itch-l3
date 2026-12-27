@@ -7,6 +7,7 @@ Run: python3 -m unittest discover -s python/tests
 """
 
 import gzip
+import hashlib
 import os
 import struct
 import tempfile
@@ -32,6 +33,9 @@ from test_top import (
 DTYPES = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "match": "u8", "side": "S1",
           "price": "i8", "shares": "i8", "bid_price": "i8", "bid_shares": "i8", "ask_price": "i8",
           "ask_shares": "i8", "cross_type": "S1"}
+# The tables that itchl3 3.0.0 gives for a list of symbols, as test_a_list_gives_the_bytes_of_3_0_0
+# hashes them.
+OF_3_0_0 = "be9068076d37b69c877fc8de6f129a15b96e00549839a4570ba1107c44c0ca33"
 
 
 def executed_at(locate, ref, shares, price, printable, ts, match=0):
@@ -178,6 +182,14 @@ class Trades(unittest.TestCase):
         self.assertEqual(trades.unknown_types, {})
         self.assertEqual(trades.refused, {"unknown_reference": 1, "other_locate": 0, "too_many_shares": 1,
                                           "reference_already_live": 0})
+
+    def test_a_list_gives_the_bytes_of_3_0_0(self):
+        """Every column of 3.0.0, in its order, type and bytes, comes first in each table."""
+        sha = hashlib.sha256()
+        for batch in itchl3.trades(self.days["sample with every trade"], ["SYM3", "SYM1"], n=500):
+            for name, column in list(batch.items())[:12]:
+                sha.update(f"{name} {column.dtype} {len(column)}\n".encode() + column.tobytes())
+        self.assertEqual(sha.hexdigest(), OF_3_0_0)
 
     def test_the_whole_market(self):
         """Without symbols: those of every locate, one that the file never announces included."""
