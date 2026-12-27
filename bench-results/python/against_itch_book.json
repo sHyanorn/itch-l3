@@ -1,6 +1,6 @@
 {
  "file": "20191230.BX_ITCH_50.gz",
- "commit": "2b100b1d773f8e8f33871b24deac5d101879b38d",
+ "commit": "eb43de0d45c28e5a023397533d0a067872f5698e",
  "itch-book": "0.2.1",
  "numpy": "2.5.5",
  "polars": "2.2.0",
@@ -57,12 +57,27 @@
   "equal": true
  },
  "bars": {
-  "symbols": 6141,
-  "itch_book_symbols": 6141,
+  "symbols": 6140,
+  "itch_book_symbols": 6140,
   "broken_trades": 0,
   "symbols_of_one_alone": 0,
   "bars_that_differ": 0,
-  "shares": 74522017,
+  "bars_that_differ_with_every_cross": 0,
+  "market_hours_ns": [
+   34200000140209,
+   57600000061366
+  ],
+  "shares": 74194368,
+  "crosses": {
+   "O": {
+    "symbols": 0,
+    "bars_that_differ": 0
+   },
+   "C": {
+    "symbols": 0,
+    "bars_that_differ": 0
+   }
+  },
   "equal": true
  },
  "lobster": {
