@@ -1,6 +1,6 @@
 {
  "file": "20191230.BX_ITCH_50.gz",
- "commit": "d626aad8302a6a5217e94a9fdda60e567afacf25",
+ "commit": "2b100b1d773f8e8f33871b24deac5d101879b38d",
  "itch-book": "0.2.1",
  "numpy": "2.5.5",
  "polars": "2.2.0",
@@ -63,6 +63,43 @@
   "symbols_of_one_alone": 0,
   "bars_that_differ": 0,
   "shares": 74522017,
+  "equal": true
+ },
+ "lobster": {
+  "AAPL_2019-12-30_34200000_57600000_message_10.csv": {
+   "rows": 70275,
+   "itch_book_rows": 70275,
+   "equal": true,
+   "types": {
+    "1": 34636,
+    "2": 2,
+    "3": 33533,
+    "4": 1451,
+    "5": 653
+   }
+  },
+  "AAPL_2019-12-30_34200000_57600000_orderbook_10.csv": {
+   "rows": 70275,
+   "itch_book_rows": 70275,
+   "equal": true
+  },
+  "PYX_2019-12-30_34200000_57600000_message_10.csv": {
+   "rows": 1519,
+   "itch_book_rows": 1519,
+   "equal": true,
+   "types": {
+    "1": 688,
+    "3": 630,
+    "4": 59,
+    "5": 140,
+    "7": 2
+   }
+  },
+  "PYX_2019-12-30_34200000_57600000_orderbook_10.csv": {
+   "rows": 1519,
+   "itch_book_rows": 1519,
+   "equal": true
+  },
   "equal": true
  }
 }
