@@ -232,11 +232,12 @@ halts = halts.with_columns(seconds=seconds).filter(pl.col("trading_state").is_in
 
 The columns are those of the function, with these changes. `symbol` stands in place of `locate` and is null for a locate never announced; `time`, in UTC, in place of `timestamp`; prices are dollars as floats, null where a side or a level has no shares; characters are text. `trades` also has `broken`, true for a trade that Nasdaq broke later. `levels` leaves out `a2_crossed` and `a1`. The file is written as OUT.part and renamed once it is whole.
 
-`--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. Three things differ from the files that LOBSTER sells:
+`--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. Four things may differ from the files that LOBSTER sells:
 
 - A replaced order is a deletion and a new order, whose two rows both hold the levels after the two.
 - Every event has a row, also one behind the tenth level, whose row of levels repeats the one before.
 - A cross (type 6) has order number 0 and direction -1, which the format does not fix.
+- A Cross Trade message of 0 shares, by which Nasdaq says that no cross took place, has no row.
 
 ### Errors and threads
 
