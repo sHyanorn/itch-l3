@@ -20,7 +20,9 @@ that runs this script, itchl3 installed from COMMIT. The comparisons, each with 
               halt crosses outside market hours were kept too, are recorded without a rule.
   lobster     `python -m itchl3 convert --table lobster` and itch-book's export at ten levels, for
               AAPL and for PYX, which was halted that day: the message and the orderbook files have
-              the same rows, every value equal. Any difference fails.
+              the same rows, every value equal. Any difference fails. Recorded without a rule:
+              itch-book's crosses of 0 shares, which say that no cross took place and which
+              itchl3 leaves out, and whether all other rows are equal.
 
 itch-book numbers the messages from 1 where the Reader numbers them from 0. The exit status is 1 if
 a comparison fails. The output holds counts alone.
@@ -123,14 +125,17 @@ def lobster(path):
         subprocess.run([sys.executable, "-I", "-m", "itchl3", "convert", path, ours, "--table", "lobster",
                         "--symbols", "AAPL,PYX"], check=True)
         itch_book.lobster.export(path, theirs, ["AAPL", "PYX"])
-        for file in sorted(Path(ours).iterdir()):
+        for file in sorted(Path(ours).iterdir()):  # each symbol's message file before its orderbook file
             # As text but for the time, which itch-book writes as a float.
             a, b = (pl.read_csv(Path(d) / file.name, has_header=False, infer_schema=False) for d in (ours, theirs))
             if "_message_" in file.name:
                 a, b = (t.rename(dict(zip(t.columns, MESSAGE))).cast({"time": pl.Float64}) for t in (a, b))
             result[file.name] = {"rows": len(a), "itch_book_rows": len(b), "equal": a.equals(b)}
             if "_message_" in file.name:
+                empty = (b["type"] == "6") & (b["size"] == "0")
                 result[file.name]["types"] = dict(a["type"].value_counts().sort("type").iter_rows())
+            result[file.name] |= {"empty_crosses_of_itch_book": int(empty.sum()),
+                                  "equal_without_them": a.equals(b.filter(~empty))}
     return result | {"equal": len(result) == 4 and all(file["equal"] for file in result.values())}
 
 
