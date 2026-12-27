@@ -1,0 +1,54 @@
+{
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "commit": "3a6aba19e5a60c506b801c60a74745fe9b26975a",
+ "itch-book": "0.2.1",
+ "numpy": "2.5.5",
+ "polars": "2.2.0",
+ "lobster": {
+  "AAPL_2019-12-30_34200000_57600000_message_10.csv": {
+   "rows": 1581219,
+   "itch_book_rows": 1581219,
+   "equal": true,
+   "types": {
+    "1": 791477,
+    "2": 1457,
+    "3": 721192,
+    "4": 60075,
+    "5": 7017,
+    "6": 1
+   },
+   "empty_crosses_of_itch_book": 0,
+   "equal_without_them": true
+  },
+  "AAPL_2019-12-30_34200000_57600000_orderbook_10.csv": {
+   "rows": 1581219,
+   "itch_book_rows": 1581219,
+   "equal": true,
+   "empty_crosses_of_itch_book": 0,
+   "equal_without_them": true
+  },
+  "PYX_2019-12-30_34200000_57600000_message_10.csv": {
+   "rows": 21613,
+   "itch_book_rows": 21614,
+   "equal": false,
+   "types": {
+    "1": 10430,
+    "2": 6,
+    "3": 9651,
+    "4": 970,
+    "5": 554,
+    "7": 2
+   },
+   "empty_crosses_of_itch_book": 1,
+   "equal_without_them": true
+  },
+  "PYX_2019-12-30_34200000_57600000_orderbook_10.csv": {
+   "rows": 21613,
+   "itch_book_rows": 21614,
+   "equal": false,
+   "empty_crosses_of_itch_book": 1,
+   "equal_without_them": true
+  },
+  "equal": false
+ }
+}
