@@ -4,6 +4,12 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ## [Unreleased]
 
+## [3.1.0] - 2027-01-08
+
+itchl3 gives every order message with its order, and one command writes a day as Parquet or in LOBSTER's format. The tables of 3.0.0 keep their columns, and `trades` has one more, the last.
+
+A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/DECISIONS.md).
+
 ### What you can do now
 
 - **Get every order message with its order.** `orders` gives each Add, Execute, Cancel, Delete and Replace message of the symbols you name, or of all, with the order's side, price and shares and what remains of it. On Nasdaq BX's day of 2019-12-30 all 26,748,132 rows equal those of itch-book 0.2.1 (`bench-results/python/against_itch_book.json`, D058).
