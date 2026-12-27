@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """The orders, the trades and LOBSTER's files of the itchl3 package beside those of itch-book, on a day.
 
-Usage: python -I against_itch_book.py FILE OUT.json --commit COMMIT
+Usage: python -I against_itch_book.py FILE OUT.json --commit COMMIT [--only NAME]
 
 FILE is a day whose name gives its date to itch-book. itchl3 and itch-book are those of the Python
-that runs this script, itchl3 installed from COMMIT. The comparisons, each with its rule:
+that runs this script, itchl3 installed from COMMIT. The comparisons, each with its rule, or the one of
+--only, since orders_all holds every order row of both packages, too much for a day of Nasdaq:
 
   orders_one  orders(FILE, ["AAPL"]) and itch-book's messages table for AAPL
   orders_all  orders(FILE) and itch-book's messages table: every row of one is the row of the other,
               in order, with the same message number, time, locate, type, reference, reference
               replaced, side, price, shares and remaining shares. Any difference fails.
   bars        README.md's example of the daily bars, run as it stands on FILE, and the same bars
-              from itch-book's trades table: the same symbols, open, high, low, close and volume.
-              Any difference fails.
+              from itch-book's tables: of the trades between System Events Q and M and the opening
+              and closing crosses, without broken trades, the open being the opening cross where
+              there is one. The same symbols, open, high, low, close and volume. And in each bar of
+              a symbol with an opening or closing cross, the open or close is that cross's price.
+              Any difference fails. The times of Q and M, and how many bars would differ if the
+              halt crosses outside market hours were kept too, are recorded without a rule.
   lobster     `python -m itchl3 convert --table lobster` and itch-book's export at ten levels, for
               AAPL and for PYX, which was halted that day: the message and the orderbook files have
               the same rows, every value equal. Any difference fails.
@@ -69,6 +74,14 @@ def orders(path, symbols):
     return result
 
 
+def bars_of(table, symbols):
+    price = pl.col("price")
+    grouped = table.sort("seq").group_by("locate").agg(
+        open=pl.coalesce(price.filter(pl.col("cross_type") == "O").first(), price.first()), high=price.max(),
+        low=price.min(), close=price.last(), volume=pl.col("size").sum())
+    return {symbols[row["locate"]]: tuple(row[k] for k in BAR) for row in grouped.to_dicts()}
+
+
 def bars(path):
     examples = re.findall(r"^```python\n(.*?)^```$", README.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
     (example,) = [e for e in examples if "bars = " in e]
@@ -77,21 +90,31 @@ def bars(path):
         exec(example.replace(SAMPLE, repr(path)), names)  # noqa: S102  README.md of this repository
     ours = {row["symbol"]: tuple(row[k] for k in BAR) for row in names["bars"].to_dicts()}
 
-    parts, symbols = [], {}
-    for batch in itch_book.open(path).batches(tables=("trades", "symbols")):
+    parts, events, symbols = [], {}, {}
+    for batch in itch_book.open(path).batches(tables=("trades", "symbols", "system_events")):
         parts.append(itch_book.to_polars(batch.trades))
+        e = batch.system_events
+        events.update(zip(e["event"].tolist(), zip(e["seq"].tolist(), e["ts_event"].tolist())))
         symbols.update(zip(batch.symbols["locate"], batch.symbols["symbol"]))
     table = pl.concat(parts)
     broken = table.filter(pl.col("kind") == "B")
     kept = table.filter(pl.col("kind") != "B", pl.col("size") > 0).join(broken, on="match_number", how="anti")
-    price = pl.col("price")
-    grouped = kept.sort("seq").group_by("locate").agg(
-        open=price.first(), high=price.max(), low=price.min(), close=price.last(), volume=pl.col("size").sum())
-    theirs = {symbols[row["locate"]]: tuple(row[k] for k in BAR) for row in grouped.to_dicts()}
+    hours, cross = pl.col("seq").is_between(events[b"Q"][0], events[b"M"][0]), pl.col("cross_type")
+    every_cross = bars_of(kept.filter(hours | (pl.col("kind") == "Q")), symbols)
+    kept = kept.filter(hours | cross.is_in(["O", "C"]))
+    theirs = bars_of(kept, symbols)
     differing = [s for s in ours.keys() & theirs.keys() if ours[s] != theirs[s]]
+    crosses = {}
+    for kind, column in (("O", 0), ("C", 3)):
+        prices = {symbols[row["locate"]]: row["price"] for row in kept.filter(cross == kind).to_dicts()}
+        crosses[kind] = {"symbols": len(prices),
+                         "bars_that_differ": sum(ours[s][column] != price for s, price in prices.items())}
     return {"symbols": len(ours), "itch_book_symbols": len(theirs), "broken_trades": len(broken),
             "symbols_of_one_alone": len(ours.keys() ^ theirs.keys()), "bars_that_differ": len(differing),
-            "shares": sum(bar[-1] for bar in ours.values()), "equal": ours == theirs}
+            "bars_that_differ_with_every_cross": sum(theirs.get(s) != bar for s, bar in every_cross.items()),
+            "market_hours_ns": [events[e][1] - itch_book.midnight_ns(itch_book.open(path).date) for e in (b"Q", b"M")],
+            "shares": sum(bar[-1] for bar in ours.values()), "crosses": crosses,
+            "equal": ours == theirs and not any(c["bars_that_differ"] for c in crosses.values())}
 
 
 def lobster(path):
@@ -116,13 +139,15 @@ def main():
     parser.add_argument("file")
     parser.add_argument("out")
     parser.add_argument("--commit", required=True)
+    comparisons = {"orders_one": lambda path: orders(path, ["AAPL"]), "orders_all": lambda path: orders(path, None),
+                   "bars": bars, "lobster": lobster}
+    parser.add_argument("--only", choices=comparisons)
     args = parser.parse_args()
+    results = {name: compare(args.file) for name, compare in comparisons.items() if args.only in (None, name)}
     result = {"file": Path(args.file).name, "commit": args.commit,
-              **{p: version(p) for p in ("itch-book", "numpy", "polars")},
-              "orders_one": orders(args.file, ["AAPL"]), "orders_all": orders(args.file, None),
-              "bars": bars(args.file), "lobster": lobster(args.file)}
+              **{p: version(p) for p in ("itch-book", "numpy", "polars")}, **results}
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
-    sys.exit(not all(result[k]["equal"] for k in ("orders_one", "orders_all", "bars", "lobster")))
+    sys.exit(not all(result["equal"] for result in results.values()))
 
 
 if __name__ == "__main__":

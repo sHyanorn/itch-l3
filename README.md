@@ -91,14 +91,19 @@ SYM2,52,10.00
 SYM3,48,8.12
 ```
 
-Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, without the trades that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades):
+Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them, which stocks listed elsewhere do not. The file holds the trades of one exchange, so the volume is a part of the whole market's. The example reads the file twice, first for the messages that open and close the market:
 
 ```python
 import itchl3, polars as pl
+events = pl.concat(pl.DataFrame(b["S"]) for b in itchl3.Reader("sample.itch.gz") if "S" in b)
+start, end = events.filter(pl.col("event_code").is_in([b"Q", b"M"]))["index"]  # 9:30 and 16:00
 trades = itchl3.trades("sample.itch.gz")  # every symbol; broken is complete after the last batch
 table = pl.concat(pl.DataFrame(batch) for batch in trades).filter(~pl.col("match").is_in(trades.broken))
-price, symbol = (pl.col("price") / 10_000).round(4), pl.col("locate").replace_strict(trades.symbols)
-ohlc = {"open": price.first(), "high": price.max(), "low": price.min(), "close": price.last()}
+price, cross = (pl.col("price") / 10_000).round(4), pl.col("cross_type")
+table = table.filter(pl.col("index").is_between(start, end) | cross.is_in([b"O", b"C"]))
+first = pl.coalesce(price.filter(cross == b"O").first(), price.first())
+ohlc = {"open": first, "high": price.max(), "low": price.min(), "close": price.last()}
+symbol = pl.col("locate").replace_strict(trades.symbols)
 bars = table.group_by(symbol=symbol).agg(**ohlc, volume=pl.col("shares").sum())
 print(bars.sort("symbol").head(3).write_csv(), end="")
 ```

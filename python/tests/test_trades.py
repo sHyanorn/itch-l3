@@ -48,9 +48,9 @@ def trade(locate, side, shares, price, ts, match=0):
                    + struct.pack(">IQ", price, match))
 
 
-def cross(locate, shares, price, ts, match=0):
+def cross(locate, shares, price, ts, match=0, kind=b"O"):
     return message(b"Q", locate, ts, struct.pack(">Q", shares) + b"SYM     "
-                   + struct.pack(">IQ", price, match) + b"O")
+                   + struct.pack(">IQ", price, match) + kind)
 
 
 def with_every_trade(stream):
