@@ -125,6 +125,12 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] API.md: the columns of each message type, a file that is still being written, and a build of the libraries alone
 - [ ] tag `v3.0.0`; a wheel installed from the release and run
 
+## 3.1.0
+- [x] `orders`: each order message with its order's side, price and shares and what remains (D058), and a README example
+- [x] `trades` for the whole market, with the cross type and the broken trades (D059), and a README example of the daily bars
+- [ ] both compared with itch-book on the BX day, and their speed beside 3.0.0
+- [x] API.md: the codes of the specification of June 11, 2026, and how long a halt lasted
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)

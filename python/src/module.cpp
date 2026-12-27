@@ -1,10 +1,11 @@
-// The module itchl3._core: Reader, TopLevels, Trades, check and the six exceptions. It adds no
-// decoding or book logic: decoding is dispatch, the book of the Reader and of Trades is
+// The module itchl3._core: Reader, TopLevels, Trades, Orders, check and the six exceptions. It adds
+// no decoding or book logic: decoding is dispatch, the book of the Reader, Trades and Orders is
 // Book<SortedLevels> with BookConfig{}, TopLevels is the TopRows of `itchl3 dump` over
-// Study<SortedLevels>, Trades is TradeRows, and check is read_file followed by check_report, each
-// with prefault off, as `itchl3 check` (D047). The glue copies decoded fields and rows into numpy
-// columns, stops a read exactly after n messages, counts the messages the book refuses, has the
-// package warn at the end of a file that lacks messages, releases the GIL and checks for Ctrl-C.
+// Study<SortedLevels>, Trades is TradeRows, Orders is OrderRows, and check is read_file followed by
+// check_report, each with prefault off, as `itchl3 check` (D047). The glue copies decoded fields
+// and rows into numpy columns, stops a read exactly after n messages, counts the messages the book
+// refuses, has the package warn at the end of a file that lacks messages, releases the GIL and
+// checks for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -797,6 +798,7 @@ struct TradeColumns {
   std::vector<std::int64_t> bid_shares;
   std::vector<std::int64_t> ask_price;
   std::vector<std::int64_t> ask_shares;
+  std::vector<std::uint8_t> cross_type;
 
   void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
     index.push_back(i);
@@ -811,6 +813,7 @@ struct TradeColumns {
     bid_shares.push_back(r.bid != nullptr ? shares_of(r.bid->total) : 0);
     ask_price.push_back(r.ask != nullptr ? r.ask->price : 0);
     ask_shares.push_back(r.ask != nullptr ? shares_of(r.ask->total) : 0);
+    cross_type.push_back(static_cast<std::uint8_t>(r.cross_type));
   }
 };
 
@@ -828,14 +831,20 @@ nb::dict to_python(TradeColumns& c) {
   d["bid_shares"] = array(c.bid_shares);
   d["ask_price"] = array(c.ask_price);
   d["ask_shares"] = array(c.ask_shares);
+  d["cross_type"] = array(c.cross_type);
   return d;
 }
 
-// The trades of chosen symbols: TradeRows over the Reader's book.
+// The symbols of a call, or none for all.
+using Symbols = std::optional<std::vector<std::string>>;
+
+// The trades of chosen symbols or of all: TradeRows over the Reader's book; and the match numbers
+// of the Broken Trade messages of every symbol (D059).
 class Trades {
  public:
-  explicit Trades(const std::vector<std::string>& symbols)
-      : rows_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
+  explicit Trades(const Symbols& symbols)
+      : rows_(symbols ? TradeRows(*symbols) : TradeRows()),
+        book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
 
   TradeColumns columns() const { return {}; }
   bool ready(std::uint64_t, std::size_t, const TradeColumns&) const { return true; }
@@ -844,18 +853,90 @@ class Trades {
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
     rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
+    if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
     book_->apply(offset, m);
+  }
+
+  const ChosenSymbols& symbols() const { return rows_.symbols(); }
+  std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
+  const std::vector<std::uint64_t>& broken() const { return broken_; }
+
+ private:
+  TradeRows rows_;
+  std::unique_ptr<ReaderBook> book_;
+  std::vector<std::uint64_t> broken_;
+};
+
+// The order messages of a batch, a vector per column.
+struct OrderColumns {
+  std::vector<std::uint64_t> index;
+  std::vector<std::uint16_t> locate;
+  std::vector<std::uint64_t> timestamp;
+  std::vector<std::uint8_t> type;
+  std::vector<std::uint64_t> ref;
+  std::vector<std::uint64_t> old_ref;
+  std::vector<std::uint8_t> side;
+  std::vector<std::int64_t> price;
+  std::vector<std::int64_t> shares;
+  std::vector<std::int64_t> remaining;
+
+  void push(std::uint64_t i, std::uint16_t code, const OrderRow& r) {
+    index.push_back(i);
+    locate.push_back(code);
+    timestamp.push_back(r.timestamp);
+    type.push_back(static_cast<std::uint8_t>(r.type));
+    ref.push_back(r.ref);
+    old_ref.push_back(r.old_ref);
+    side.push_back(static_cast<std::uint8_t>(r.side));
+    price.push_back(r.price);
+    shares.push_back(r.shares);
+    remaining.push_back(r.remaining);
+  }
+};
+
+nb::dict to_python(OrderColumns& c) {
+  nb::dict d;
+  d["index"] = array(c.index);
+  d["locate"] = array(c.locate);
+  d["timestamp"] = array(c.timestamp);
+  d["type"] = array(c.type);
+  d["ref"] = array(c.ref);
+  d["old_ref"] = array(c.old_ref);
+  d["side"] = array(c.side);
+  d["price"] = array(c.price);
+  d["shares"] = array(c.shares);
+  d["remaining"] = array(c.remaining);
+  return d;
+}
+
+// The order messages of chosen symbols or of all: OrderRows over the Reader's book.
+class Orders {
+ public:
+  explicit Orders(const Symbols& symbols)
+      : rows_(symbols ? OrderRows(*symbols) : OrderRows()),
+        book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
+
+  OrderColumns columns() const { return {}; }
+  bool ready(std::uint64_t, std::size_t, const OrderColumns&) const { return true; }
+  void finish(std::size_t, const OrderColumns&) const {}
+
+  template <class M>
+  void take(std::uint64_t offset, std::uint64_t index, const M& m, OrderColumns& out) {
+    std::optional<OrderRow> row;
+    rows_(*book_, m, [&](const OrderRow& r) { row = r; });
+    book_->apply(offset, m);  // may throw, and then the message has no row
+    if (row) out.push(index, m.h.locate, *row);
   }
 
   const ChosenSymbols& symbols() const { return rows_.symbols(); }
   std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
 
  private:
-  TradeRows rows_;
+  OrderRows rows_;
   std::unique_ptr<ReaderBook> book_;
 };
 
-// The rows that Rows, TopLevels or Trades, makes of a file's messages, a batch at a time.
+// The rows that Rows, TopLevels, Trades or Orders, makes of a file's messages, a batch at a time.
 template <class Rows>
 class Table : public Stream {
  public:
@@ -894,6 +975,13 @@ class Table : public Stream {
   nb::dict refused() const {
     idle();
     return refusals(rows_.refused());
+  }
+
+  // For Trades: the match numbers of the Broken Trade messages so far.
+  nb::object broken() const {
+    idle();
+    std::vector<std::uint64_t> copy = rows_.broken();
+    return array(copy);
   }
 
   // {locate: symbol} for the chosen symbols announced so far.
@@ -981,8 +1069,11 @@ NB_MODULE(_core, m) {
                     const std::string&, const std::optional<std::int64_t>&>(),
            "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a, "every"_a.none());
   Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
-      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&>(), "path"_a,
-           "symbols"_a);
+      .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none())
+      .def_prop_ro("broken", &Table<Trades>::broken,
+                   "The match numbers of the Broken Trade messages so far, of every symbol.");
+  Table<Orders>::bind(m, "Orders", "The order messages; itchl3.orders gives them as an iterator.")
+      .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none());
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,
         "The report of `itchl3 check` on the file, as JSON.");
   m.attr("text_columns") = text_columns();

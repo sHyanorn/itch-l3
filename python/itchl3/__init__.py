@@ -22,6 +22,7 @@ from ._core import (
     InvariantError,
     TruncatedStream,
 )
+from ._core import Orders as _Orders
 from ._core import Reader as _Reader
 from ._core import TopLevels as _TopLevels
 from ._core import Trades as _Trades
@@ -39,12 +40,13 @@ __all__ = [
     "Reader",
     "TruncatedStream",
     "check",
+    "orders",
     "top_levels",
     "trades",
 ]
 
 # The columns of a table that the module gives as bytes.
-_TABLE_DTYPES = {"type": "S1", "side": "S1", "a2_crossed": bool}
+_TABLE_DTYPES = {"type": "S1", "side": "S1", "cross_type": "S1", "a2_crossed": bool}
 
 
 class MissingMessagesWarning(UserWarning):
@@ -150,11 +152,11 @@ def top_levels(
 
 def trades(
     path: str | PathLike[str],
-    symbols: Sequence[str],
+    symbols: Sequence[str] | None = None,
     *,
     n: int = 1_048_576,
-) -> "_Tables":
-    """The symbols' trades, each with the best quote of the book just before it.
+) -> "_TradeTables":
+    """The trades of the symbols, or of all, each with the best quote of the book just before it.
 
     An iterator of {column: array}, one table for each n messages of the file, with the refused,
     unknown_types and symbols of top_levels; pandas.DataFrame and polars.DataFrame take each table
@@ -167,19 +169,47 @@ def trades(
     match (the match number, which a later Broken Trade message names), side (S1: the resting
     order's for E and C, the message's own for P, which since 2014 is B whatever the resting side,
     and a space for Q), price (for E its order's), shares, then bid_price, bid_shares, ask_price
-    and ask_shares. Shares of 0 mean that the side was empty.
+    and ask_shares, where shares of 0 mean that the side was empty, and cross_type (S1, for Q its
+    Cross Type, a space for the others).
 
-    The arguments, errors and warning are those of top_levels.
+    The iterator's broken holds the match numbers of the trades broken so far, of every symbol. A
+    trade can be broken long after its row was given, so read it after the last table. Without
+    symbols the rows are those of the whole market. The other arguments, the errors and the warning
+    are those of top_levels.
     """
     _open(path)
-    return _Tables(_Trades(path, symbols), n)
+    return _TradeTables(_Trades(path, symbols), n)
+
+
+def orders(
+    path: str | PathLike[str],
+    symbols: Sequence[str] | None = None,
+    *,
+    n: int = 1_048_576,
+) -> "_Tables":
+    """The order messages of the symbols, or of all, each with its order's side, price and shares.
+
+    An iterator of {column: array} as trades gives it, without broken. A row follows each message
+    that the book applied, in file order; one that the book refuses has no row and is counted in
+    refused.
+
+    Columns: index (the message's number in the file, as Reader's), locate, timestamp, type (S1: A
+    and F add an order, E and C execute it, X cancels a part of it, D deletes it, U replaces it),
+    ref (for U the new reference), old_ref (for U the reference replaced, 0 for the others), side
+    (S1), price (the order's, for C that of the execution), shares (added, executed or canceled;
+    for D what was left of the order) and remaining (the order's shares after the message).
+
+    The arguments, errors and warning are those of trades.
+    """
+    _open(path)
+    return _Tables(_Orders(path, symbols), n)
 
 
 class _Tables:
-    """The iterator of top_levels and trades; an error that stopped it is raised again by every later
+    """The iterator of top_levels, trades and orders; an error that stopped it is raised again by every later
     next()."""
 
-    def __init__(self, rows: _TopLevels | _Trades, n: int) -> None:
+    def __init__(self, rows: _TopLevels | _Trades | _Orders, n: int) -> None:
         if n < 1:
             raise ValueError(f"n must be at least 1, not {n}")
         self._rows = rows
@@ -210,6 +240,15 @@ class _Tables:
         for name in _TABLE_DTYPES.keys() & batch.keys():
             batch[name] = batch[name].view(_TABLE_DTYPES[name])
         return batch
+
+
+class _TradeTables(_Tables):
+    """The iterator of trades."""
+
+    @property
+    def broken(self) -> ndarray:
+        """The match numbers of the Broken Trade messages so far, of every symbol, as uint64."""
+        return self._rows.broken
 
 
 def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool) -> None:

@@ -31,7 +31,7 @@ from test_top import (
 
 DTYPES = {"index": "u8", "locate": "u2", "timestamp": "u8", "type": "S1", "match": "u8", "side": "S1",
           "price": "i8", "shares": "i8", "bid_price": "i8", "bid_shares": "i8", "ask_price": "i8",
-          "ask_shares": "i8"}
+          "ask_shares": "i8", "cross_type": "S1"}
 
 
 def executed_at(locate, ref, shares, price, printable, ts, match=0):
@@ -110,7 +110,7 @@ class Trades(unittest.TestCase):
     def test_trades_agree_with_a_bruteforce_book(self):
         for name, path in self.days.items():
             with self.subTest(day=name):
-                _, want = bruteforce(path)
+                _, want, _ = bruteforce(path)
                 self.assertTrue(want)
                 got = rows(table(path, symbols_of(path)))
                 # The first row that differs, as a whole diff of the day would take minutes.
@@ -168,16 +168,37 @@ class Trades(unittest.TestCase):
         self.assertEqual({k: v.dtype for k, v in batch.items()}, {k: np.dtype(v) for k, v in DTYPES.items()})
         self.assertEqual(list(batch), list(DTYPES))
         self.assertEqual(rows(batch), [
-            (6, 1, 10, "P", 1, "B", 1_005_000, 7, 0, 0, 0, 0),
-            (12, 1, 16, "E", 0, "B", 1_000_000, 100, 1_000_000, 100, 1_010_000, 30),
-            (13, 1, 16, "E", 0, "B", 990_000, 20, 990_000, 50, 1_010_000, 30),
-            (14, 1, 17, "C", 2, "S", 1_009_000, 5, 990_000, 30, 1_010_000, 30),
-            (17, 1, 20, "Q", 3, " ", 1_008_000, 5_000_000_000, 990_000, 25, 1_010_000, 20),
+            (6, 1, 10, "P", 1, "B", 1_005_000, 7, 0, 0, 0, 0, " "),
+            (12, 1, 16, "E", 0, "B", 1_000_000, 100, 1_000_000, 100, 1_010_000, 30, " "),
+            (13, 1, 16, "E", 0, "B", 990_000, 20, 990_000, 50, 1_010_000, 30, " "),
+            (14, 1, 17, "C", 2, "S", 1_009_000, 5, 990_000, 30, 1_010_000, 30, " "),
+            (17, 1, 20, "Q", 3, " ", 1_008_000, 5_000_000_000, 990_000, 25, 1_010_000, 20, "O"),
         ])
         self.assertEqual(trades.symbols, {1: "S1"})
         self.assertEqual(trades.unknown_types, {})
         self.assertEqual(trades.refused, {"unknown_reference": 1, "other_locate": 0, "too_many_shares": 1,
                                           "reference_already_live": 0})
+
+    def test_the_whole_market(self):
+        """Without symbols: those of every locate, one that the file never announces included."""
+        path = self.file(session(trade(1, b"B", 7, 1_005_000, 10) + trade(3, b"B", 8, 1_005_000, 11)
+                                 + trade(2, b"B", 9, 1_005_000, 12), locates=2))
+        trades = itchl3.trades(path)
+        (batch,) = trades
+        self.assertEqual(batch["locate"].tolist(), [1, 3, 2])
+        self.assertEqual(trades.symbols, {1: "S1", 2: "S2"})
+
+    def test_broken_trades(self):
+        """broken grows with the batches and names the trades of every symbol, whose rows stay."""
+        def broken(locate, match, ts):
+            return message(b"B", locate, ts, struct.pack(">Q", match))
+        path = self.file(session(trade(1, b"B", 7, 1_005_000, 10, match=5) + broken(1, 5, 11)
+                                 + trade(1, b"B", 8, 1_005_000, 12, match=6) + broken(2, (1 << 64) - 1, 13),
+                                 locates=2))
+        trades = itchl3.trades(path, ["S1"], n=6)
+        seen = [(batch["match"].tolist(), trades.broken.tolist()) for batch in trades]
+        self.assertEqual(seen, [([5], []), ([6], [5, (1 << 64) - 1])])
+        self.assertEqual(trades.broken.dtype, np.dtype("u8"))
 
     def test_a_batch_without_trades_has_every_column(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + executed(1, 1, 5, 11)))

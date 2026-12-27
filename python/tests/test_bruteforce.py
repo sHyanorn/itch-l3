@@ -20,7 +20,7 @@ def u(p, at, size):
 
 
 def bruteforce(path):
-    """The rows and the trades of the announced symbols. Live orders are kept in a dict, each side's
+    """The rows, the trades and the orders of the announced symbols. Live orders are kept in a dict, each side's
     levels in a dict of price to [shares, orders].
 
     rows is {symbol: [(index, locate, timestamp, type, ref, a1, bids, asks)]} after each order
@@ -30,12 +30,15 @@ def bruteforce(path):
     add or a replace whose new reference is live, and 0 otherwise.
 
     trades is [(index, locate, timestamp, type, match, side, price, shares, bid price, bid shares, ask
-    price, ask shares)], the quote taken before the message, for each E, each C with Printable Y,
-    each P and each Q of some shares; an E or C that A1 refuses gives none."""
+    price, ask shares, cross type)], the quote taken before the message, for each E, each C with
+    Printable Y, each P and each Q of some shares; an E or C that A1 refuses gives none.
+
+    orders is [(index, locate, timestamp, type, ref, old ref, side, price, shares, remaining)] for each
+    order message that A1 does not refuse."""
     with gzip.open(path, "rb") as f:
         data = f.read()
     orders, levels, symbols = {}, {}, {}  # orders: ref -> [locate, side, price, shares]
-    rows, trades = {}, []
+    rows, trades, changes = {}, [], []
 
     def change(order, shares, count):
         """The order's level gains shares and count orders, and goes once it holds none."""
@@ -51,10 +54,11 @@ def bruteforce(path):
         return [sorted(((price, level[0]) for price, level in levels.get((locate, s), {}).items()),
                        reverse=s == "B") for s in "BS"]
 
-    def trade(match, side, price, shares):
+    def trade(match, side, price, shares, cross=" "):
         if locate in symbols:
             quote = [(side or [(0, 0)])[0] for side in sides(locate)]
-            trades.append((index, locate, timestamp, mtype, match, side, price, shares, *quote[0], *quote[1]))
+            trades.append((index, locate, timestamp, mtype, match, side, price, shares, *quote[0], *quote[1],
+                           cross))
 
     pos, index = 0, -1
     while (n := u(data, pos, 2)) > 0:
@@ -65,10 +69,10 @@ def bruteforce(path):
         elif mtype == "P":
             trade(u(p, 36, 8), chr(p[19]), u(p, 32, 4), u(p, 20, 4))
         elif mtype == "Q" and u(p, 11, 8) > 0:
-            trade(u(p, 31, 8), " ", u(p, 27, 4), u(p, 11, 8))
+            trade(u(p, 31, 8), " ", u(p, 27, 4), u(p, 11, 8), chr(p[39]))
         if mtype not in "AFECXDU":
             continue
-        o, kind = orders.get(ref), 0
+        o, kind, taken = orders.get(ref), 0, 0
         if mtype in "AF":
             if o:
                 kind = 4
@@ -84,22 +88,27 @@ def bruteforce(path):
         elif mtype in "ECX":
             if mtype == "E" or (mtype == "C" and p[31:32] == b"Y"):
                 trade(u(p, 23, 8), o[1], o[2] if mtype == "E" else u(p, 32, 4), u(p, 19, 4))
-            o[3] -= u(p, 19, 4)
-            change(o, -u(p, 19, 4), 0 if o[3] else -1)
+            taken = u(p, 19, 4)
+            o[3] -= taken
+            change(o, -taken, 0 if o[3] else -1)
             if not o[3]:
                 del orders[ref]
         elif mtype == "U" and u(p, 19, 8) in orders:
             kind = 4
         else:  # D, or U's removal of the original before its new order
             change(orders.pop(ref), -o[3], -1)
+            taken, o[3] = o[3], 0
             if mtype == "U":
-                orders[u(p, 19, 8)] = new = [locate, o[1], u(p, 31, 4), u(p, 27, 4)]
-                change(new, new[3], 1)
+                orders[u(p, 19, 8)] = o = [locate, o[1], u(p, 31, 4), u(p, 27, 4)]
+                change(o, o[3], 1)
         if locate in symbols:
             ref = u(p, 19, 8) if mtype == "U" else ref
             rows.setdefault(symbols[locate], []).append(
                 (index, locate, timestamp, mtype, ref, kind, *sides(locate)))
-    return rows, trades
+            if not kind:
+                changes.append((index, locate, timestamp, mtype, ref, u(p, 11, 8) if mtype == "U" else 0, o[1],
+                                u(p, 32, 4) if mtype == "C" else o[2], o[3] if mtype in "AFU" else taken, o[3]))
+    return rows, trades, changes
 
 
 def as_dump(rows, depth):
@@ -124,7 +133,7 @@ def quote_lines(rows):
 
 class Bruteforce(unittest.TestCase):
     def test_the_expected_output_of_the_cpp_example(self):
-        rows, _ = bruteforce(ROOT / "examples" / "sample.itch.gz")
+        rows, _, _ = bruteforce(ROOT / "examples" / "sample.itch.gz")
         expected = (ROOT / "examples" / "best_quote.txt").read_text()
         self.assertEqual("".join(quote_lines(rows["SYM1"])), expected)
 
@@ -135,7 +144,7 @@ class Bruteforce(unittest.TestCase):
             days["large values"] = Path(tmp) / "large.gz"
             days["large values"].write_bytes(gzip.compress(large_values()))
             for name, path in days.items():
-                expected, _ = bruteforce(path)
+                expected, _, _ = bruteforce(path)
                 self.assertTrue(expected)
                 for depth in (1, 5, 16):
                     with self.subTest(day=name, depth=depth):
