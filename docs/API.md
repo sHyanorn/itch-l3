@@ -148,6 +148,8 @@ On the whole BX development day the five best levels of SPY, AAPL, QQQ, IWM and 
 
 ### The columns of `trades`
 
+The rows cover the whole file, trades before 9:30 and after 16:00 included. README.md's daily bars show how to keep market hours: the messages between System Events `Q` and `M`, with the opening and closing crosses, since the closing one comes after `M`.
+
 | Column | Type | Holds |
 |---|---|---|
 | `index`, `locate`, `timestamp` | | as in `top_levels` |
