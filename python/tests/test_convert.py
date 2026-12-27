@@ -9,6 +9,7 @@ import functools
 import gzip
 import io
 import struct
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,7 @@ DAY = session(
     + action(1, b"P", T + 12)
     + add(1, 4, b"B", 1, 1, 57_600 * 10**9),  # 16:00
     locates=2)
+CUT = DAY[:-2 - len(message(b"S", 0, 0, b"C"))]  # a plain file that ends between two messages
 MESSAGES = """34200.000000000,5,0,7,1005000,1
 34200.000000001,1,2,50,1010000,-1
 34200.000000002,4,1,40,1000000,1
@@ -126,12 +128,12 @@ class Convert(unittest.TestCase):
         """Neither where the input ends early, a plain file between two messages included, which the
         functions only warn of, nor where the disk is full."""
         plain = self.day.with_name("S070220-v50.txt")
-        for data, error in ((DAY[:-2 - len(message(b"S", 0, 0, b"C"))], itchl3.MissingMessagesWarning),
-                            (DAY[:-9], itchl3.TruncatedStream), (gzip.compress(DAY)[:-9], itchl3.GzipError)):
+        for data, error in ((CUT, "does not end with System Event C"), (DAY[:-9], "stream ends inside the frame"),
+                            (gzip.compress(DAY)[:-9], "input ends inside a gzip member")):
             plain.write_bytes(data)
             for table in ("trades", "orders", "levels", "lobster"):
                 with self.subTest(error=error, table=table), tempfile.TemporaryDirectory() as out:
-                    with self.assertRaises(error):
+                    with self.assertRaisesRegex(SystemExit, f"^error: .*{error}"):
                         self.convert(plain, out if table == "lobster" else Path(out) / "out", "--table", table,
                                      "--symbols", "S1")
                     self.assertEqual(list(Path(out).iterdir()), [])
@@ -143,9 +145,29 @@ class Convert(unittest.TestCase):
             if len(written) == 2:
                 raise OSError("No space left on device")
         self.out.mkdir()
-        with mock.patch.object(pl.DataFrame, "write_csv", full), self.assertRaisesRegex(OSError, "No space left"):
+        with mock.patch.object(pl.DataFrame, "write_csv", full), self.assertRaisesRegex(SystemExit, "^error: No space left"):
             self.convert(self.day, self.out, "--table", "lobster", "--symbols", "S1")
         self.assertEqual((len(written), list(self.out.iterdir())), (2, []))
+
+    def test_missing_messages_stop_the_command_with_one_line(self):
+        """Also where a thread does not see the warning filters of the one that made it, as polars' does
+        not from Python 3.14 on with this option, the default of its free-threaded build."""
+        plain = self.day.with_name("S070220-v50.txt")
+        plain.write_bytes(CUT)
+        # Batches of three messages, so that polars' thread is the one that reads the end of the file.
+        command = """import functools, itchl3.__main__ as command
+for name in ("trades", "orders", "top_levels"):
+    setattr(command, name, functools.partial(getattr(command, name), n=3))
+command.main()"""
+        ways = [[]] + [["-X", "context_aware_warnings=1"]] * (sys.version_info >= (3, 14))
+        for way in ways:
+            for table in ("trades", "orders", "levels"):
+                with self.subTest(way=way, table=table):
+                    run = subprocess.run([sys.executable, *way, "-c", command, "convert", str(plain), str(self.out),
+                                          "--table", table, "--symbols", "S1"], capture_output=True, text=True,
+                                         check=False)
+                    self.assertEqual((run.returncode, run.stdout, self.out.exists()), (1, "", False), run.stderr)
+                    self.assertRegex(run.stderr, r"\Aerror: .*; download the file again, or .*\n\Z")
 
     def test_what_it_refuses(self):
         sample = self.day.rename(self.day.with_name("sample.gz"))
