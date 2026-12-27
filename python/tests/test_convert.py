@@ -8,6 +8,7 @@ import contextlib
 import functools
 import gzip
 import io
+import re
 import struct
 import subprocess
 import sys
@@ -175,11 +176,10 @@ command.main()"""
         for wrong, hint in (("NONE", ""), ("s2", ", such as S2")):
             for table in ("trades", "orders", "levels", "lobster"):
                 with self.subTest(wrong=wrong, table=table), tempfile.TemporaryDirectory() as out:
-                    with self.assertRaises(SystemExit) as stop:
+                    error = f"error: {self.day} never announces the symbol {wrong}: check its spelling{hint}"
+                    with self.assertRaisesRegex(SystemExit, f"^{re.escape(error)}$"):
                         self.convert(self.day, out if table == "lobster" else Path(out) / "out", "--table", table,
                                      "--symbols", f"S1,{wrong}")
-                    self.assertEqual(stop.exception.code, f"error: {self.day} never announces the symbol {wrong}: "
-                                                          f"check its spelling{hint}")
                     self.assertEqual(list(Path(out).iterdir()), [])
 
     def test_what_it_refuses(self):
