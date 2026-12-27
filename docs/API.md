@@ -161,9 +161,9 @@ On the whole BX development day the five best levels of SPY, AAPL, QQQ, IWM and 
 
 An incoming order that sweeps several resting orders gives a row for each, with the quote that the row before it left. The feed does not name the incoming order; taking the rows of one `locate` with one `timestamp` as one sweep, the quote before it is that of their first row, in polars `pl.col("bid_price").first().over("locate", "timestamp")`. Two incoming orders with one timestamp are then taken as one, so the second gets the quote before the first; and where a sweep begins with a non-printable C, which has no row, its first row has the quote that this C left.
 
-Nasdaq can break a trade long after its message, so a row cannot tell whether its trade still counts. The iterator's `broken` holds the match numbers of the Broken Trade messages read so far, of every symbol, as `uint64`; it is complete after the last table, and `table.filter(~pl.col("match").is_in(trades.broken))` in polars or `table[~table["match"].isin(trades.broken)]` in pandas then leaves the trades that stand (D059).
+Nasdaq can break a trade long after its message, so a row cannot tell whether its trade still counts. The iterator's `broken` holds the match numbers of the Broken Trade messages read so far, of every symbol, as `uint64`; it is complete after the last table, and `table.filter(~pl.col("match").is_in(trades.broken))` in polars or `table[~table["match"].isin(trades.broken)]` in pandas then leaves the trades that stand. By the specification a match number is unique in the day, and a B names that of an E, a C or a P. Where it names a C marked non-printable, no row goes, and the cross that reports its shares keeps them (D059).
 
-Without `symbols`, every locate has rows, also one that no Stock Directory message announced, which `symbols` then lacks.
+Without `symbols`, as in `orders`, every locate has rows, also one that no Stock Directory message announced. The iterator's `symbols` then holds every symbol announced so far, for a locate announced twice the last one, and no symbol can be missing, so the `ValueError` for a symbol never announced does not come. With a list both are as in `top_levels`.
 
 ### The columns of `orders`
 
@@ -178,7 +178,7 @@ Without `symbols`, every locate has rows, also one that no Stock Directory messa
 | `shares` | `int64` | the shares added, executed or canceled; for D those that were left |
 | `remaining` | `int64` | the order's shares after the message |
 
-A U ends the order `old_ref` and adds `ref` at the end of its price's queue. An execution that a P reports took no order of the book and has no row here. `index` joins the table with those of `trades`, for the match number and the quote of an execution, and of `top_levels`, for the levels that the message left.
+A U ends the order `old_ref` and adds `ref` at the end of its price's queue. Take volumes from `trades`: here a non-printable C has its row too, whose shares a cross reports again, and a P, which took no order of the book, has none. `index` joins the table with those of `trades`, for the match number and the quote of an execution, and of `top_levels`, for the levels that the message left.
 
 ### The columns of each message type
 

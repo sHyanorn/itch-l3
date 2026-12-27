@@ -174,7 +174,8 @@ def trades(
 
     The iterator's broken holds the match numbers of the trades broken so far, of every symbol. A
     trade can be broken long after its row was given, so read it after the last table. Without
-    symbols the rows are those of the whole market. The other arguments, the errors and the warning
+    symbols the rows are those of the whole market, and symbols of the iterator holds every symbol
+    announced so far. The other arguments, the errors and the warning
     are those of top_levels.
     """
     _open(path)
@@ -199,7 +200,8 @@ def orders(
     (S1), price (the order's, for C that of the execution), shares (added, executed or canceled;
     for D what was left of the order) and remaining (the order's shares after the message).
 
-    The arguments, errors and warning are those of trades.
+    Take volumes from trades: a C marked non-printable has a row here, and a later cross reports its
+    shares again. The arguments, errors and warning are those of trades.
     """
     _open(path)
     return _Tables(_Orders(path, symbols), n)
