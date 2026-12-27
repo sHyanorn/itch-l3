@@ -169,6 +169,19 @@ command.main()"""
                     self.assertEqual((run.returncode, run.stdout, self.out.exists()), (1, "", False), run.stderr)
                     self.assertRegex(run.stderr, r"\Aerror: .*; download the file again, or .*\n\Z")
 
+    def test_a_symbol_that_the_file_never_announces(self):
+        """The one wrong symbol of several is named, with its capitals if it has none, and no file stays,
+        LOBSTER's of the symbol before it included."""
+        for wrong, hint in (("NONE", ""), ("s2", ", such as S2")):
+            for table in ("trades", "orders", "levels", "lobster"):
+                with self.subTest(wrong=wrong, table=table), tempfile.TemporaryDirectory() as out:
+                    with self.assertRaises(SystemExit) as stop:
+                        self.convert(self.day, out if table == "lobster" else Path(out) / "out", "--table", table,
+                                     "--symbols", f"S1,{wrong}")
+                    self.assertEqual(stop.exception.code, f"error: {self.day} never announces the symbol {wrong}: "
+                                                          f"check its spelling{hint}")
+                    self.assertEqual(list(Path(out).iterdir()), [])
+
     def test_what_it_refuses(self):
         sample = self.day.rename(self.day.with_name("sample.gz"))
         for arguments, modules, error in (
@@ -180,8 +193,6 @@ command.main()"""
                   contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit)):
                 self.convert(*arguments)
             self.assertIn(error, stderr.getvalue())
-        with self.assertRaisesRegex(Exception, "symbol NONE was never announced"):  # at the end of the file
-            self.convert(sample, self.out, "--date", "2020-01-02", "--symbols", "NONE")
         self.assertEqual(list(self.out.parent.iterdir()), [sample])
 
 

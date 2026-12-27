@@ -118,9 +118,10 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
 
 
-def lobster(path: str, out: str, symbol: str, day: date) -> None:
-    """As https://php.lobsterdata.com/info/DataStructure.php describes the two files, each with a row for
-    an event. A U is a deletion and a new order, both with the levels after the two."""
+def lobster(path: str, symbol: str) -> tuple[dict, dict]:
+    """The columns of the message and the orderbook file, each with a row for an event, as
+    https://php.lobsterdata.com/info/DataStructure.php describes them. A U is a deletion and a new order,
+    both with the levels after the two."""
     import polars as pl
 
     def whole(batches: Iterator[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
@@ -164,11 +165,19 @@ def lobster(path: str, out: str, symbol: str, day: date) -> None:
             there = (at >= 0) & (levels[f"{side}_levels"][at] >= k)
             book[f"{side}{k}"] = np.where(there, levels[f"{side}_price_{k}"][at], nothing)
             book[f"{side}{k} shares"] = np.where(there, levels[f"{side}_shares_{k}"][at], 0)
+    return message, book
+
+
+def lobster_files(path: str, out: str, symbols: list[str], day: date) -> None:
+    import polars as pl
+
+    symbols = list(dict.fromkeys(symbols))
     files = [Path(out) / f"{symbol}_{day}_{OPEN}000_{CLOSE}000_{name}_{LOBSTER_DEPTH}.csv"
-             for name in ("message", "orderbook")]
+             for symbol in symbols for name in ("message", "orderbook")]
     with finished(*files) as parts:
-        for part, columns in zip(parts, (message, book)):
-            pl.DataFrame(columns).write_csv(part, include_header=False)
+        for i, symbol in enumerate(symbols):
+            for part, columns in zip(parts[2 * i:], lobster(path, symbol)):
+                pl.DataFrame(columns).write_csv(part, include_header=False)
 
 
 def main() -> None:
@@ -192,14 +201,19 @@ def main() -> None:
         convert.error(f"{args.table} needs --symbols")
     try:
         if args.table == "lobster":
-            for symbol in args.symbols:
-                lobster(args.day, args.out, symbol, day)
+            lobster_files(args.day, args.out, args.symbols, day)
         else:
             parquet(args.day, args.out, args.table, args.symbols, day)
     except MissingMessagesWarning as error:
         sys.exit(f"error: {error}; download the file again, or read what it holds with itchl3's functions")
     except (CapacityError, DataError, FrameError, GzipError, InvariantError, OSError, TruncatedStream) as error:
         sys.exit(f"error: {error}")
+    except ValueError as error:
+        if not (found := re.fullmatch("symbol (.+) was never announced", str(error))):
+            raise
+        name = found[1]
+        hint = "" if name == name.upper() else f", such as {name.upper()}"
+        sys.exit(f"error: {args.day} never announces the symbol {name}: check its spelling{hint}")
 
 
 if __name__ == "__main__":
