@@ -11,7 +11,7 @@ import struct
 import sys
 import tempfile
 import unittest
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 from unittest import mock
 
@@ -83,8 +83,9 @@ class Convert(unittest.TestCase):
                                          "bid_price", "bid_shares", "ask_price", "ask_shares", "cross_type",
                                          "broken"])
         self.assertEqual(table["time"].dtype, pl.Datetime("ns", "UTC"))
-        # 9:30 in New York's summer. The E is broken later in the file.
-        self.assertEqual(table["time"][0], datetime(2020, 7, 1, 13, 30, tzinfo=timezone.utc))
+        # 9:30 in New York's summer, as text, since Python has no time zones on Windows. The E is broken
+        # later in the file.
+        self.assertEqual(table["time"].dt.to_string("%F %T")[0], "2020-07-01 13:30:00")
         rows = table.select("symbol", "type", "price", "bid_price", "ask_price", "ask_shares", "broken").rows()
         self.assertEqual(rows, [("S1", "P", 100.5, 100.0, None, 0, False), ("S1", "E", 100.0, 100.0, 101.0, 50, True),
                                 ("S1", "C", 100.9, 100.0, 101.0, 50, False),
@@ -94,7 +95,7 @@ class Convert(unittest.TestCase):
         self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
         table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table["symbol"].to_list(), ["S1", "S2"] + ["S1"] * 7)
-        self.assertEqual(table["time"][2], datetime(2020, 1, 2, 14, 30, tzinfo=timezone.utc))  # --date, in winter
+        self.assertEqual(table["time"].dt.to_string("%F %T")[2], "2020-01-02 14:30:00")  # --date, in winter
         self.convert(self.day, self.out, "--table", "levels", "--symbols", "S2,S1")
         table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table.select("symbol", "bid_price_1", "ask_price_1", "bid_price_2").rows()[:3],
