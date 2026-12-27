@@ -91,7 +91,7 @@ SYM2,52,10.00
 SYM3,48,8.12
 ```
 
-Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them, which stocks listed elsewhere do not. The file holds the trades of one exchange, so the volume is a part of the whole market's. The example reads the file twice, first for the messages that open and close the market:
+Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them. Nasdaq also holds crosses in some stocks listed elsewhere, such as Ford, whose official prices are those of their own exchange. The file holds the trades of one exchange, so the volume is a part of the whole market's. The example reads the file twice, first for the messages that open and close the market:
 
 ```python
 import itchl3, polars as pl

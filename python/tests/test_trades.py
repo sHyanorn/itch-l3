@@ -21,6 +21,7 @@ from test_bruteforce import bruteforce
 from test_top import (
     add,
     cancel,
+    directory,
     executed,
     frame,
     large_values,
@@ -192,13 +193,14 @@ class Trades(unittest.TestCase):
         self.assertEqual(sha.hexdigest(), OF_3_0_0)
 
     def test_the_whole_market(self):
-        """Without symbols: those of every locate, one that the file never announces included."""
+        """Without symbols: those of every locate, one that the file never announces included. A code
+        announced again has its last symbol."""
         path = self.file(session(trade(1, b"B", 7, 1_005_000, 10) + trade(3, b"B", 8, 1_005_000, 11)
-                                 + trade(2, b"B", 9, 1_005_000, 12), locates=2))
+                                 + directory(2, "NEW") + trade(2, b"B", 9, 1_005_000, 12), locates=2))
         trades = itchl3.trades(path)
         (batch,) = trades
         self.assertEqual(batch["locate"].tolist(), [1, 3, 2])
-        self.assertEqual(trades.symbols, {1: "S1", 2: "S2"})
+        self.assertEqual(trades.symbols, {1: "S1", 2: "NEW"})
 
     def test_broken_trades(self):
         """broken grows with the batches and names the trades of every symbol, whose rows stay."""

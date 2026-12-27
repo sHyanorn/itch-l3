@@ -230,7 +230,7 @@ halts = halts.with_columns(seconds=seconds).filter(pl.col("trading_state").is_in
 - `--symbols AAPL,MSFT` names the symbols; without it `trades` and `orders` are those of the whole market.
 - `--date YYYY-MM-DD` gives the date where the file's name does not: names such as `20191230.BX_ITCH_50.gz`, `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz` do.
 
-The columns are those of the function, with these changes. `symbol` stands in place of `locate` and is null for a locate never announced; `time`, in UTC, in place of `timestamp`; prices are dollars as floats, null where a side or a level has no shares; characters are text. `trades` also has `broken`, true for a trade that Nasdaq broke later. `levels` leaves out `a2_crossed` and `a1`. The file is written as OUT.part and renamed once it is whole.
+The columns are those of the function, with these changes. `symbol` stands in place of `locate` and is null for a locate never announced; `time`, in UTC, in place of `timestamp`; prices are dollars as floats, null where a side or a level has no shares; characters are text. `trades` also has `broken`, true for a trade that Nasdaq broke later. `levels` leaves out `a2_crossed` and `a1`. A file is written under its name with `.part` added and gets its name once it is whole; for LOBSTER's format both files do. After an error, a full disk or an unfinished input among them, nothing stays. Where the functions give a `MissingMessagesWarning`, the command stops with that error and status 1; read such a file with the functions.
 
 `--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. Four things may differ from the files that LOBSTER sells:
 
@@ -238,6 +238,8 @@ The columns are those of the function, with these changes. `symbol` stands in pl
 - Every event has a row, also one behind the tenth level, whose row of levels repeats the one before.
 - A cross (type 6) has order number 0 and direction -1, which the format does not fix.
 - A Cross Trade message of 0 shares, by which Nasdaq says that no cross took place, has no row.
+
+The shares of types 4, 5 and 6 do not add up to the volume: an execution marked non-printable is of type 4, and the cross of type 6 reports its shares again. Take volumes from `trades`.
 
 ### Errors and threads
 

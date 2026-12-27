@@ -3,14 +3,16 @@ times in UTC and prices in dollars, or a symbol's message and orderbook files in
 (D060). polars writes the files."""
 
 import argparse
+import contextlib
 import re
+import warnings
 from collections.abc import Iterator
 from datetime import date, datetime
 from pathlib import Path
 
 import numpy as np
 
-from . import Reader, orders, top_levels, trades
+from . import MissingMessagesWarning, Reader, orders, top_levels, trades
 
 LOBSTER_DEPTH = 10
 OPEN, CLOSE = 34_200, 57_600  # 9:30 and 16:00 in seconds, the hours that LOBSTER's files cover
@@ -26,6 +28,20 @@ def day_of(path: str) -> date | None:
         except ValueError:
             continue
     return None
+
+
+@contextlib.contextmanager
+def finished(*files: Path) -> Iterator[list[Path]]:
+    """Gives a path to write each file to, and the files their names once all are written; after an error
+    nothing stays."""
+    parts = [file.with_name(f"{file.name}.part") for file in files]
+    try:
+        yield parts
+        for part, file in zip(parts, files):
+            part.replace(file)
+    finally:
+        for part in parts:
+            part.unlink(missing_ok=True)
 
 
 def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: date) -> None:
@@ -66,9 +82,8 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
         yield first
         yield from map(frame, batches)
 
-    part = Path(f"{out}.part")  # OUT appears once it is whole
-    register_io_source(source, schema=first.schema).sink_parquet(part)
-    part.replace(out)
+    with finished(Path(out)) as (part,):
+        register_io_source(source, schema=first.schema).sink_parquet(part)
 
 
 def lobster(path: str, out: str, symbol: str, day: date) -> None:
@@ -117,9 +132,11 @@ def lobster(path: str, out: str, symbol: str, day: date) -> None:
             there = (at >= 0) & (levels[f"{side}_levels"][at] >= k)
             book[f"{side}{k}"] = np.where(there, levels[f"{side}_price_{k}"][at], nothing)
             book[f"{side}{k} shares"] = np.where(there, levels[f"{side}_shares_{k}"][at], 0)
-    for name, columns in (("message", message), ("orderbook", book)):
-        file = f"{symbol}_{day}_{OPEN}000_{CLOSE}000_{name}_{LOBSTER_DEPTH}.csv"
-        pl.DataFrame(columns).write_csv(Path(out) / file, include_header=False)
+    files = [Path(out) / f"{symbol}_{day}_{OPEN}000_{CLOSE}000_{name}_{LOBSTER_DEPTH}.csv"
+             for name in ("message", "orderbook")]
+    with finished(*files) as parts:
+        for part, columns in zip(parts, (message, book)):
+            pl.DataFrame(columns).write_csv(part, include_header=False)
 
 
 def main() -> None:
@@ -141,11 +158,14 @@ def main() -> None:
         convert.error(f"the name of {args.day} does not tell its date: add --date YYYY-MM-DD")
     if args.symbols is None and args.table in ("levels", "lobster"):
         convert.error(f"{args.table} needs --symbols")
-    if args.table == "lobster":
-        for symbol in args.symbols:
-            lobster(args.day, args.out, symbol, day)
-    else:
-        parquet(args.day, args.out, args.table, args.symbols, day)
+    with warnings.catch_warnings():
+        # A file on disk outlives a warning, so where messages are missing there is none.
+        warnings.simplefilter("error", MissingMessagesWarning)
+        if args.table == "lobster":
+            for symbol in args.symbols:
+                lobster(args.day, args.out, symbol, day)
+        else:
+            parquet(args.day, args.out, args.table, args.symbols, day)
 
 
 if __name__ == "__main__":
