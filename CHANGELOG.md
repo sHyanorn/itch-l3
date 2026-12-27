@@ -6,7 +6,7 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### What you can do now
 
-- **Get every order message with its order.** `orders` gives each Add, Execute, Cancel, Delete and Replace message of the symbols you name, or of all, with the order's side, price and shares and what remains of it (D058).
+- **Get every order message with its order.** `orders` gives each Add, Execute, Cancel, Delete and Replace message of the symbols you name, or of all, with the order's side, price and shares and what remains of it. On Nasdaq BX's day of 2019-12-30 all 26,748,132 rows equal those of itch-book 0.2.1 (`bench-results/python/against_itch_book.json`, D058).
 - **Get the trades of the whole market.** `trades` takes every symbol when you name none. Its new last column `cross_type` tells the opening, closing and halt crosses apart, and the iterator's `broken` holds the match numbers of the trades that Nasdaq broke later. README.md makes the daily bar of every symbol from them (D059).
 
 ### Added

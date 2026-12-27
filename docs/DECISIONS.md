@@ -414,10 +414,14 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - `price` is the order's, and for C the execution's, as in `trades`. For D, `shares` is what was left, so the shares that leave an order add up to those it was added with.
   - A message that the book refuses has no row and is counted in `refused`, as in `trades`.
 - Rationale: Only A and F carry the side, and E, X and D carry no price, so a program that wants the order flow has to keep every order of the day. The book already holds the order when the message arrives.
+  - On the BX development day all 69,653 rows of AAPL and all 26,748,132 of the whole market equal those of itch-book 0.2.1 in every column (`bench-results/python/against_itch_book.json`).
+  - `orders` for AAPL took 0.90 times as long as `top_levels` for it, the median of nine rounds with a range of 0.88 to 0.98 (`bench-results/python/orders-d058.json`).
 - Alternatives: a row with empty fields for a refused message (each program would have to look for it); the words added, executed and so on in place of the letters (a wider column that tells less); the match number (it is in `trades` under the same `index`)
 
 ## D059 `trades` for the whole market, with the cross type and the broken trades
 - Date: 2026-12-27
 - Decision: `symbols` may be left out of `trades`, which then gives every locate in one pass, announced or not. A last column, `cross_type`, holds the Cross Type of a Q and a space otherwise. The iterator's `broken` holds the match numbers of the Broken Trade messages read so far, of every symbol. No row changes for them.
 - Rationale: A B may come hours after its trade, when the row was given long ago. A mark on the rows still within reach would depend on `n`, and a trade broken in a later batch would look like one that stands. A list of match numbers is complete after the last table, and one filter applies it. None of the days read so far has a B (`B` is 0 in every report of `check` under `bench-results/`), so only synthetic messages test it.
+  - README.md's example gives the daily bars of 6,141 symbols on the BX development day, each equal to that from itch-book's trades (`bench-results/python/against_itch_book.json`).
+  - `trades` and `top_levels` as called before take 0.98 to 1.00 times as long as in 3.0.0, medians of nine rounds (`bench-results/python/orders-d058.json`).
 - Alternatives: a mark within the batch (above); a row for each B, as itch-book gives it (a row without a price or shares among the trades, which a count of rows would include); the time of the B beside its match number (`Reader` gives it, and no use asked for it); holding every row back to the end of the day (it gives up the batches)
