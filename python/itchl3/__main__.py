@@ -5,6 +5,7 @@ times in UTC and prices in dollars, or a symbol's message and orderbook files in
 import argparse
 import contextlib
 import re
+import sys
 import warnings
 from collections.abc import Iterator
 from datetime import date, datetime
@@ -12,7 +13,19 @@ from pathlib import Path
 
 import numpy as np
 
-from . import MissingMessagesWarning, Reader, orders, top_levels, trades
+from . import (
+    CapacityError,
+    DataError,
+    FrameError,
+    GzipError,
+    InvariantError,
+    MissingMessagesWarning,
+    Reader,
+    TruncatedStream,
+    orders,
+    top_levels,
+    trades,
+)
 
 LOBSTER_DEPTH = 10
 OPEN, CLOSE = 34_200, 57_600  # 9:30 and 16:00 in seconds, the hours that LOBSTER's files cover
@@ -28,6 +41,18 @@ def day_of(path: str) -> date | None:
         except ValueError:
             continue
     return None
+
+
+def strict(batches: Iterator[dict]) -> Iterator[dict]:
+    """The batches, but a file that lacks messages is an error, since a file on disk outlives a warning.
+    The filter is set around each read, as polars reads in a thread that may not see an outer one."""
+    while True:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", MissingMessagesWarning)
+            batch = next(batches, None)
+        if batch is None:
+            return
+        yield batch
 
 
 @contextlib.contextmanager
@@ -52,7 +77,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
     broken = None
     if table == "trades":  # a trade can be broken hours later, so the file is read once for these
         first = trades(path, [])
-        for _ in first:
+        for _ in strict(first):
             pass
         broken = first.broken
     # The market only decides a2_crossed, which is left out.
@@ -76,13 +101,14 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
             columns.append(pl.col("match").is_in(broken).alias("broken"))
         return pl.DataFrame(batch).select(columns)
 
-    first = frame(next(batches))
+    frames = map(frame, strict(batches))
+    first = next(frames)
     stopped = []
 
     def source(*_) -> Iterator[pl.DataFrame]:
         yield first
         try:
-            yield from map(frame, batches)
+            yield from frames
         except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  raised below
             stopped.append(error)
 
@@ -98,12 +124,12 @@ def lobster(path: str, out: str, symbol: str, day: date) -> None:
     import polars as pl
 
     def whole(batches: Iterator[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
-        kept = list(batches)
+        kept = list(strict(batches))
         return {name: np.concatenate([batch[name] for batch in kept]) for name in kept[0]}
 
     changes, prints = whole(orders(path, [symbol])), whole(trades(path, [symbol]))
     levels = whole(top_levels(path, [symbol], depth=LOBSTER_DEPTH, market="Q"))
-    halts = whole(batch["H"] for batch in Reader(path) if "H" in batch)
+    halts = whole(batch["H"] for batch in strict(Reader(path)) if "H" in batch)
     halts = {name: column[halts["stock"] == symbol.ljust(8).encode()] for name, column in halts.items()}
 
     parts = []  # columns of index, timestamp, type, order, size, price and direction
@@ -164,14 +190,16 @@ def main() -> None:
         convert.error(f"the name of {args.day} does not tell its date: add --date YYYY-MM-DD")
     if args.symbols is None and args.table in ("levels", "lobster"):
         convert.error(f"{args.table} needs --symbols")
-    with warnings.catch_warnings():
-        # A file on disk outlives a warning, so where messages are missing there is none.
-        warnings.simplefilter("error", MissingMessagesWarning)
+    try:
         if args.table == "lobster":
             for symbol in args.symbols:
                 lobster(args.day, args.out, symbol, day)
         else:
             parquet(args.day, args.out, args.table, args.symbols, day)
+    except MissingMessagesWarning as error:
+        sys.exit(f"error: {error}; download the file again, or read what it holds with itchl3's functions")
+    except (CapacityError, DataError, FrameError, GzipError, InvariantError, OSError, TruncatedStream) as error:
+        sys.exit(f"error: {error}")
 
 
 if __name__ == "__main__":
