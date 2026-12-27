@@ -5,6 +5,7 @@ Run: python3 -m unittest discover -s python/tests
 """
 
 import contextlib
+import functools
 import gzip
 import io
 import struct
@@ -15,6 +16,7 @@ from datetime import date
 from pathlib import Path
 from unittest import mock
 
+import itchl3
 import polars as pl
 from itchl3.__main__ import day_of, main
 from test_top import add, cancel, delete, executed, message, replace, session
@@ -42,6 +44,7 @@ DAY = session(
     + action(1, b"T", T + 9)
     + message(b"B", 1, T + 10, struct.pack(">Q", 2))
     + delete(1, 3, T + 11)
+    + action(1, b"P", T + 12)
     + add(1, 4, b"B", 1, 1, 57_600 * 10**9),  # 16:00
     locates=2)
 MESSAGES = """34200.000000000,5,0,7,1005000,1
@@ -56,12 +59,13 @@ MESSAGES = """34200.000000000,5,0,7,1005000,1
 34200.000000008,6,0,500,1011000,-1
 34200.000000009,7,0,0,1,-1
 34200.000000011,3,3,30,1020000,-1
+34200.000000012,7,0,0,-1,-1
 """
 NO_ASK, NO_BID = (9_999_999_999, 0), (-9_999_999_999, 0)
 # The best ask and bid after each message; no level is behind them.
 BOOK = [(NO_ASK, (1_000_000, 100)), ((1_010_000, 50), (1_000_000, 100)), ((1_010_000, 50), (1_000_000, 60)),
         ((1_010_000, 40), (1_000_000, 60)), ((1_010_000, 25), (1_000_000, 60)),
-        *[((1_020_000, 30), (1_000_000, 60))] * 6, (NO_ASK, (1_000_000, 60))]
+        *[((1_020_000, 30), (1_000_000, 60))] * 6, *[(NO_ASK, (1_000_000, 60))] * 2]
 
 
 class Convert(unittest.TestCase):
@@ -77,7 +81,9 @@ class Convert(unittest.TestCase):
             main()
 
     def test_trades(self):
-        self.convert(self.day, self.out)
+        # Batches of three messages, so that the E and the B that breaks it are in different ones.
+        with mock.patch("itchl3.__main__.trades", functools.partial(itchl3.trades, n=3)):
+            self.convert(self.day, self.out)
         table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table.columns, ["index", "symbol", "time", "type", "match", "side", "price", "shares",
                                          "bid_price", "bid_shares", "ask_price", "ask_shares", "cross_type",
@@ -116,6 +122,31 @@ class Convert(unittest.TestCase):
             with self.subTest(name=name):
                 self.assertEqual(day_of(f"/data/{name}"), day)
 
+    def test_an_unfinished_file_does_not_stay(self):
+        """Neither where the input ends early, a plain file between two messages included, which the
+        functions only warn of, nor where the disk is full."""
+        plain = self.day.with_name("S070220-v50.txt")
+        for data, error in ((DAY[:-2 - len(message(b"S", 0, 0, b"C"))], itchl3.MissingMessagesWarning),
+                            (DAY[:-9], itchl3.TruncatedStream), (gzip.compress(DAY)[:-9], itchl3.GzipError)):
+            plain.write_bytes(data)
+            for table in ("trades", "orders", "levels", "lobster"):
+                with self.subTest(error=error, table=table), tempfile.TemporaryDirectory() as out:
+                    with self.assertRaises(error):
+                        self.convert(plain, out if table == "lobster" else Path(out) / "out", "--table", table,
+                                     "--symbols", "S1")
+                    self.assertEqual(list(Path(out).iterdir()), [])
+        write_csv, written = pl.DataFrame.write_csv, []
+
+        def full(frame, file, **options):  # the second file finds the disk full halfway
+            write_csv(frame, file, **options)
+            written.append(file)
+            if len(written) == 2:
+                raise OSError("No space left on device")
+        self.out.mkdir()
+        with mock.patch.object(pl.DataFrame, "write_csv", full), self.assertRaisesRegex(OSError, "No space left"):
+            self.convert(self.day, self.out, "--table", "lobster", "--symbols", "S1")
+        self.assertEqual((len(written), list(self.out.iterdir())), (2, []))
+
     def test_what_it_refuses(self):
         sample = self.day.rename(self.day.with_name("sample.gz"))
         for arguments, modules, error in (
@@ -129,7 +160,7 @@ class Convert(unittest.TestCase):
             self.assertIn(error, stderr.getvalue())
         with self.assertRaisesRegex(Exception, "symbol NONE was never announced"):  # at the end of the file
             self.convert(sample, self.out, "--date", "2020-01-02", "--symbols", "NONE")
-        self.assertFalse(self.out.exists())
+        self.assertEqual(list(self.out.parent.iterdir()), [sample])
 
 
 if __name__ == "__main__":
