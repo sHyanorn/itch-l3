@@ -78,7 +78,7 @@ class Convert(unittest.TestCase):
 
     def test_trades(self):
         self.convert(self.day, self.out)
-        table = pl.read_parquet(self.out)
+        table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table.columns, ["index", "symbol", "time", "type", "match", "side", "price", "shares",
                                          "bid_price", "bid_shares", "ask_price", "ask_shares", "cross_type",
                                          "broken"])
@@ -92,11 +92,11 @@ class Convert(unittest.TestCase):
 
     def test_orders_and_levels(self):
         self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
-        table = pl.read_parquet(self.out)
+        table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table["symbol"].to_list(), ["S1", "S2"] + ["S1"] * 7)
         self.assertEqual(table["time"][2], datetime(2020, 1, 2, 14, 30, tzinfo=timezone.utc))  # --date, in winter
         self.convert(self.day, self.out, "--table", "levels", "--symbols", "S2,S1")
-        table = pl.read_parquet(self.out)
+        table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table.select("symbol", "bid_price_1", "ask_price_1", "bid_price_2").rows()[:3],
                          [("S1", 100.0, None, None), ("S2", None, 100.0, None), ("S1", 100.0, 101.0, None)])
 
