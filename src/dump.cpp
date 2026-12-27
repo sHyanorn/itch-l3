@@ -37,6 +37,11 @@ Symbol padded(const std::string& name) {
 
 }  // namespace
 
+ChosenSymbols::ChosenSymbols() : all_(true), slot_(kLocates, -1) {
+  names_.reserve(kLocates);
+  locates_.reserve(kLocates);
+}
+
 ChosenSymbols::ChosenSymbols(const std::vector<std::string>& names) : slot_(kLocates, -1) {
   for (const std::string& name : names) {
     const Symbol s = padded(name);
@@ -51,6 +56,15 @@ ChosenSymbols::ChosenSymbols(const std::vector<std::string>& names) : slot_(kLoc
 
 void ChosenSymbols::announce(const StockDirectory& m) {
   const std::uint16_t locate = m.h.locate;
+  if (all_) {
+    if (slot_[locate] < 0) {
+      slot_[locate] = static_cast<std::int32_t>(names_.size());
+      names_.emplace_back();
+      locates_.push_back(locate);
+    }
+    names_[static_cast<std::size_t>(slot_[locate])] = trimmed(m.stock);
+    return;
+  }
   slot_[locate] = -1;  // a code announced again for another symbol stops the rows of the old one
   for (std::size_t i = 0; i < wanted_.size(); ++i) {
     if (wanted_[i] != m.stock) continue;

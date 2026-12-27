@@ -31,7 +31,7 @@ The sample is a synthetic day of 2,018 messages. For a real one, download [Nasda
 
 ## Python
 
-`Reader` gives a day as numpy arrays, one for each field of each message type. With `book=True` it also keeps the book of every symbol, which `best`, `depth`, `locate` and `symbol` read. `check` gives the report as a dict. If messages are missing from a file, `Reader`, `top_levels` and `trades` warn at its end that the numbers may be wrong. [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#python) has every function and column.
+`Reader` gives a day as numpy arrays, one for each field of each message type. With `book=True` it also keeps the book of every symbol, which `best`, `depth`, `locate` and `symbol` read. `check` gives the report as a dict. If messages are missing from a file, `Reader`, `top_levels`, `trades` and `orders` warn at its end that the numbers may be wrong. [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#python) has every function and column.
 
 ### The best levels
 
@@ -89,6 +89,44 @@ symbol,trades,effective_spread
 SYM1,43,29.07
 SYM2,52,10.00
 SYM3,48,8.12
+```
+
+Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, without the trades that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades):
+
+```python
+import itchl3, polars as pl
+trades = itchl3.trades("sample.itch.gz")  # every symbol; broken is complete after the last batch
+table = pl.concat(pl.DataFrame(batch) for batch in trades).filter(~pl.col("match").is_in(trades.broken))
+price, symbol = (pl.col("price") / 10_000).round(4), pl.col("locate").replace_strict(trades.symbols)
+ohlc = {"open": price.first(), "high": price.max(), "low": price.min(), "close": price.last()}
+bars = table.group_by(symbol=symbol).agg(**ohlc, volume=pl.col("shares").sum())
+print(bars.sort("symbol").head(3).write_csv(), end="")
+```
+
+```text
+symbol,open,high,low,close,volume
+SYM1,9.98,10.02,9.98,10.02,8509
+SYM2,19.99,20.01,19.99,19.99,8576
+SYM3,29.99,30.02,29.98,29.99,10204
+```
+
+### Every order message
+
+`itchl3.orders(path, symbols)` gives each order message with the side, the price and the shares of its order and what remains of it, for the symbols you name or for all. This follows one order from the message that made it out of an older one to its last share:
+
+```python
+import itchl3, polars as pl
+orders = itchl3.orders("sample.itch.gz", ["SYM1"])
+table = pl.concat(pl.DataFrame(b) for b in orders).with_columns(pl.col("type", "side").cast(pl.String))
+print(table.filter(ref=902).drop("locate", "timestamp").write_csv(), end="")
+```
+
+```text
+index,type,ref,old_ref,side,price,shares,remaining
+716,U,902,879,B,99900,200,200
+752,E,902,0,B,99900,56,144
+783,E,902,0,B,99900,102,42
+838,C,902,0,B,99900,42,0
 ```
 
 ## Build and use

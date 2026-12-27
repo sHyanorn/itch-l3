@@ -1,4 +1,4 @@
-"""T8: check, a Reader with a book, top_levels and trades hold the memory the file needs and no
+"""T8: check, a Reader with a book, top_levels, trades and orders hold the memory the file needs and no
 more: under 150 MiB at the peak on README.md's sample day, each in a process of its own, and so does
 check from the itchl3 program where ITCHL3_CLI names it. The peak is the most resident memory on Linux
 and macOS, and the peak working set on Windows.
@@ -65,7 +65,7 @@ class Memory(unittest.TestCase):
         for call in (f"check({SAMPLE!r}, market='Q')",
                      f"Reader({SAMPLE!r}, book=True).advance(1 << 30)",
                      f"top_levels({SAMPLE!r}, ['SYM1'], market='Q').__next__()",
-                     f"trades({SAMPLE!r}, ['SYM1']).__next__()"):
+                     f"trades({SAMPLE!r}, ['SYM1']).__next__()", f"orders({SAMPLE!r}).__next__()"):
             with self.subTest(call=call):
                 self.assertLess(peak([*PYTHON, "-c", f"import itchl3; itchl3.{call}"], ENV), LIMIT_MIB)
 

@@ -2,6 +2,18 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits or its decision.
 
+## [Unreleased]
+
+### What you can do now
+
+- **Get every order message with its order.** `orders` gives each Add, Execute, Cancel, Delete and Replace message of the symbols you name, or of all, with the order's side, price and shares and what remains of it (D058).
+- **Get the trades of the whole market.** `trades` takes every symbol when you name none. Its new last column `cross_type` tells the opening, closing and halt crosses apart, and the iterator's `broken` holds the match numbers of the trades that Nasdaq broke later. README.md makes the daily bar of every symbol from them (D059).
+
+### Added
+
+- `OrderRows`, and `TradeRows` and `ChosenSymbols` without a list for every symbol (D058, D059).
+- docs/API.md lists the codes that Nasdaq added since 2023: the market categories `M` and `F` and the IPO flag `Z`.
+
 ## [3.0.0] - 2026-12-23
 
 itchl3 is now also a Python package, and its C++ libraries also build on macOS and Windows. The major version changes because a message type the library does not know no longer stops a run: its frames are skipped and counted, so a script that relied on the exit status has to read the count (D048).

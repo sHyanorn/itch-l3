@@ -1,7 +1,7 @@
 #pragma once
 
 // `itchl3 dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9); and
-// the trades of chosen symbols, each with the quote before it.
+// the trades and the orders of chosen symbols or of all.
 
 #include <array>
 #include <cstdint>
@@ -16,10 +16,12 @@ namespace itchl3 {
 
 inline constexpr std::size_t kMaxDepth = 16;
 
-// The symbols a caller chose, found by the stock locate code that announces each. Allocates only in
-// the constructor.
+// The symbols a caller chose, found by the stock locate code that announces each, or all symbols.
+// Allocates only in the constructor.
 class ChosenSymbols {
  public:
+  // Every symbol, also one the file never announces; the list grows as the file announces them.
+  ChosenSymbols();
   // Throws std::invalid_argument for a symbol that is empty or longer than 8 characters, or one
   // given twice.
   explicit ChosenSymbols(const std::vector<std::string>& names);
@@ -33,8 +35,11 @@ class ChosenSymbols {
   std::uint16_t locate(std::size_t i) const noexcept { return locates_[i]; }
   // The position in the list of the symbol under this code, -1 if none.
   std::int32_t at(std::uint16_t locate) const noexcept { return slot_[locate]; }
+  // Whether the caller chose the symbol under this code.
+  bool chosen(std::uint16_t locate) const noexcept { return all_ || slot_[locate] >= 0; }
 
  private:
+  bool all_ = false;
   std::vector<std::string> names_;
   std::vector<Symbol> wanted_;
   std::vector<std::uint16_t> locates_;
@@ -137,15 +142,17 @@ struct TradeRow {
   std::uint64_t shares = 0;
   const Level* bid = nullptr;  // nullptr for an empty side
   const Level* ask = nullptr;
+  char cross_type = ' ';  // for Q its Cross Type
 };
 
-// The trades of chosen symbols, which the Python package's trades gives as numpy columns. Before a
-// book applies a message, operator() passes its row, if it has one, to sink(row). Without a row are
-// a C marked non-printable, whose shares a later bulk print reports again, a Q of 0 shares, which
-// says that no cross took place, and an E or C the book will refuse. Allocates only in the
-// constructor.
+// The trades of chosen symbols or of all, which the Python package's trades gives as numpy columns.
+// Before a book applies a message, operator() passes its row, if it has one, to sink(row). Without
+// a row are a C marked non-printable, whose shares a later bulk print reports again, a Q of 0
+// shares, which says that no cross took place, and an E or C the book will refuse. Allocates only
+// in the constructor.
 class TradeRows {
  public:
+  TradeRows() = default;  // of all symbols
   explicit TradeRows(const std::vector<std::string>& symbols) : symbols_(symbols) {}
 
   template <class B, class M, class Sink>
@@ -155,7 +162,7 @@ class TradeRows {
     if constexpr (std::is_same_v<M, StockDirectory>) {
       symbols_.announce(m);
     } else if constexpr (on_book || std::is_same_v<M, Trade> || std::is_same_v<M, CrossTrade>) {
-      if (symbols_.at(m.h.locate) < 0) return;
+      if (!symbols_.chosen(m.h.locate)) return;
       if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) {
         if (m.printable != 'Y') return;
       }
@@ -170,6 +177,7 @@ class TradeRows {
         r.price = book.pool()[slot].price;
       }
       if constexpr (std::is_same_v<M, Trade>) r.side = m.side;
+      if constexpr (std::is_same_v<M, CrossTrade>) r.cross_type = m.cross_type;
       if constexpr (!std::is_same_v<M, OrderExecuted>) r.price = m.price;
       r.timestamp = m.h.timestamp;
       r.type = M::kType;
@@ -177,6 +185,76 @@ class TradeRows {
       r.shares = m.shares;
       r.bid = book.best_level(m.h.locate, 'B');
       r.ask = book.best_level(m.h.locate, 'S');
+      sink(std::as_const(r));
+    }
+  }
+
+  const ChosenSymbols& symbols() const noexcept { return symbols_; }
+
+ private:
+  ChosenSymbols symbols_;
+};
+
+// An order message that the book applies, with the order it names.
+struct OrderRow {
+  std::uint64_t timestamp = 0;
+  char type = 0;              // A, F, E, C, X, D or U
+  std::uint64_t ref = 0;      // for U the new one
+  std::uint64_t old_ref = 0;  // for U the order replaced, 0 otherwise
+  char side = 0;
+  std::uint32_t price = 0;      // the order's, for C that of the execution
+  std::uint32_t shares = 0;     // added, executed or canceled; for D what was left of the order
+  std::uint32_t remaining = 0;  // the order's shares after the message
+};
+
+// The order messages of chosen symbols or of all, which the Python package's orders gives as numpy
+// columns. Before a book applies a message, operator() passes its row, if it has one, to sink(row).
+// A message the book will refuse has none. Allocates only in the constructor.
+class OrderRows {
+ public:
+  OrderRows() = default;  // of all symbols
+  explicit OrderRows(const std::vector<std::string>& symbols) : symbols_(symbols) {}
+
+  template <class B, class M, class Sink>
+  void operator()(const B& book, const M& m, Sink&& sink) {
+    constexpr bool takes = std::is_same_v<M, OrderExecuted> ||
+                           std::is_same_v<M, OrderExecutedWithPrice> ||
+                           std::is_same_v<M, OrderCancel>;
+    if constexpr (std::is_same_v<M, StockDirectory>) {
+      symbols_.announce(m);
+    } else if constexpr (is_book_message(M::kType)) {
+      if (!symbols_.chosen(m.h.locate)) return;
+      OrderRow r;
+      r.timestamp = m.h.timestamp;
+      r.type = M::kType;
+      if constexpr (std::is_same_v<M, AddOrder> || std::is_same_v<M, AddOrderMpid>) {
+        if (check_new(book.slot_of(m.ref)) != kAccepted) return;
+        r.ref = m.ref;
+        r.side = m.side;
+        r.price = m.price;
+        r.shares = r.remaining = m.shares;
+      } else if constexpr (std::is_same_v<M, OrderReplace>) {
+        const std::uint32_t slot = book.slot_of(m.old_ref);
+        if (check_named(book.pool(), slot, m.h.locate, nullptr) != kAccepted) return;
+        if (check_new(book.slot_of(m.new_ref)) != kAccepted) return;
+        r.ref = m.new_ref;
+        r.old_ref = m.old_ref;
+        r.side = book.pool()[slot].side;
+        r.price = m.price;
+        r.shares = r.remaining = m.shares;
+      } else {
+        const std::uint32_t slot = book.slot_of(m.ref);
+        const std::uint32_t* shares = nullptr;
+        if constexpr (takes) shares = &m.shares;
+        if (check_named(book.pool(), slot, m.h.locate, shares) != kAccepted) return;
+        const Order& o = book.pool()[slot];
+        r.ref = m.ref;
+        r.side = o.side;
+        r.price = o.price;
+        if constexpr (std::is_same_v<M, OrderExecutedWithPrice>) r.price = m.price;
+        r.shares = shares != nullptr ? *shares : o.shares;
+        r.remaining = o.shares - r.shares;
+      }
       sink(std::as_const(r));
     }
   }
