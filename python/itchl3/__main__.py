@@ -77,13 +77,19 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
         return pl.DataFrame(batch).select(columns)
 
     first = frame(next(batches))
+    stopped = []
 
     def source(*_) -> Iterator[pl.DataFrame]:
         yield first
-        yield from map(frame, batches)
+        try:
+            yield from map(frame, batches)
+        except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  raised below
+            stopped.append(error)
 
     with finished(Path(out)) as (part,):
         register_io_source(source, schema=first.schema).sink_parquet(part)
+        if stopped:  # only now, since polars might still write to the file after an error in source
+            raise stopped[0]
 
 
 def lobster(path: str, out: str, symbol: str, day: date) -> None:

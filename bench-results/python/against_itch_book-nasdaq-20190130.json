@@ -1,0 +1,31 @@
+{
+ "file": "01302019.NASDAQ_ITCH50.gz",
+ "commit": "3b79f68520c2a4815a49dbb4f1a39c4194557991",
+ "itch-book": "0.2.1",
+ "numpy": "2.5.5",
+ "polars": "2.2.0",
+ "bars": {
+  "symbols": 7531,
+  "itch_book_symbols": 7531,
+  "broken_trades": 116,
+  "symbols_of_one_alone": 0,
+  "bars_that_differ": 0,
+  "bars_that_differ_with_every_cross": 0,
+  "market_hours_ns": [
+   34200000036157,
+   57600000113132
+  ],
+  "shares": 1381390324,
+  "crosses": {
+   "O": {
+    "symbols": 2834,
+    "bars_that_differ": 0
+   },
+   "C": {
+    "symbols": 2596,
+    "bars_that_differ": 0
+   }
+  },
+  "equal": true
+ }
+}
