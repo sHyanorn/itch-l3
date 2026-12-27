@@ -115,7 +115,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
     with finished(Path(out)) as (part,):
         register_io_source(source, schema=first.schema).sink_parquet(part)
         if stopped:  # only now, since polars might still write to the file after an error in source
-            raise stopped[0]
+            raise stopped.pop()  # taken out, or the two would hold each other and the input open
 
 
 def lobster(path: str, out: str, symbol: str, day: date) -> None:
