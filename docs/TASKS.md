@@ -129,6 +129,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `orders`: each order message with its order's side, price and shares and what remains (D058), and a README example
 - [x] `trades` for the whole market, with the cross type and the broken trades (D059), and a README example of the daily bars
 - [x] both compared with itch-book on the BX day, and their speed beside 3.0.0
+- [x] `python -m itchl3 convert`: Parquet and LOBSTER's files (D060)
 - [x] API.md: the codes of the specification of June 11, 2026, and how long a halt lasted
 
 ## Later, optional

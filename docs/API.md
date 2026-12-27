@@ -112,6 +112,7 @@ A release page has the same files, at `https://github.com/sHyanorn/itch-l3/relea
 - `trades(path, symbols=None, *, n=1_048_576)` gives the executions of the symbols, or without `symbols` of the whole market, that count in the day's volume, each with the best quote of the book just before it: an iterator of tables as `top_levels` gives them, with the same attributes, arguments and errors, whose columns are [below](#the-columns-of-trades). A row follows each E, each C but those marked non-printable, each P and each Q of more than 0 shares, in file order. The feed's specification asks for this in volume and time and sales: a later bulk print, such as a cross, reports the shares of a non-printable C again. An E or C that the book refuses, such as one whose order was added in a part missing from the file, has no row and is counted in `refused`.
 - `orders(path, symbols=None, *, n=1_048_576)` gives the order messages of the symbols, or of the whole market, each with its order's side, price and shares and with what remains of the order: an iterator of tables as `trades` gives them, whose columns are [below](#the-columns-of-orders). A row follows each A, F, E, C, X, D and U that the book applies, in file order; one that the book refuses has no row and is counted in `refused` (D058).
 - `check(path, *, market)` reads the file once and returns the report of `itchl3 check` as a dict; a run stopped by an error is reported in it, as the program reports it. `market` is the code of the file's own Operational Halt messages, `'Q'` for Nasdaq or `'B'` for BX; the program guesses it from the file name, which the package does not.
+- `python -m itchl3 convert DAY OUT` writes a day's tables to files, as [below](#files-for-other-tools).
 - `__version__` is the package's version.
 
 ### The columns of `top_levels`
@@ -218,6 +219,22 @@ again = pl.when(pl.col("trading_state") == b"T").then(pl.col("timestamp"))
 seconds = (again.backward_fill().over("locate").cast(pl.Int64) - pl.col("timestamp").cast(pl.Int64)) / 1e9
 halts = halts.with_columns(seconds=seconds).filter(pl.col("trading_state").is_in([b"H", b"P"]))
 ```
+
+### Files for other tools
+
+`python -m itchl3 convert DAY OUT` writes one Parquet file, OUT, with the day's trades. It needs polars, which the package does not install, and says so where it is missing (D060).
+
+- `--table orders`, `levels` or `trades` picks the function whose rows it writes; `levels` has the five best and needs `--symbols`.
+- `--symbols AAPL,MSFT` names the symbols; without it `trades` and `orders` are those of the whole market.
+- `--date YYYY-MM-DD` gives the date where the file's name does not: names such as `20191230.BX_ITCH_50.gz`, `12302019.NASDAQ_ITCH50.gz` and `S112825-v50.txt.gz` do.
+
+The columns are those of the function, with these changes. `symbol` stands in place of `locate` and is null for a locate never announced; `time`, in UTC, in place of `timestamp`; prices are dollars as floats, null where a side or a level has no shares; characters are text. `trades` also has `broken`, true for a trade that Nasdaq broke later. `levels` leaves out `a2_crossed` and `a1`. The file is written as OUT.part and renamed once it is whole.
+
+`--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. Three things differ from the files that LOBSTER sells:
+
+- A replaced order is a deletion and a new order, whose two rows both hold the levels after the two.
+- Every event has a row, also one behind the tenth level, whose row of levels repeats the one before.
+- A cross (type 6) has order number 0 and direction -1, which the format does not fix.
 
 ### Errors and threads
 

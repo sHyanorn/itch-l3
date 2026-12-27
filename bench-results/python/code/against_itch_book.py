@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""The tables of orders and trades of the itchl3 package beside those of itch-book, on a whole day.
+"""The orders, the trades and LOBSTER's files of the itchl3 package beside those of itch-book, on a day.
 
 Usage: python -I against_itch_book.py FILE OUT.json --commit COMMIT
 
 FILE is a day whose name gives its date to itch-book. itchl3 and itch-book are those of the Python
-that runs this script, itchl3 installed from COMMIT. Three comparisons, each with its rule:
+that runs this script, itchl3 installed from COMMIT. The comparisons, each with its rule:
 
   orders_one  orders(FILE, ["AAPL"]) and itch-book's messages table for AAPL
   orders_all  orders(FILE) and itch-book's messages table: every row of one is the row of the other,
@@ -13,6 +13,9 @@ that runs this script, itchl3 installed from COMMIT. Three comparisons, each wit
   bars        README.md's example of the daily bars, run as it stands on FILE, and the same bars
               from itch-book's trades table: the same symbols, open, high, low, close and volume.
               Any difference fails.
+  lobster     `python -m itchl3 convert --table lobster` and itch-book's export at ten levels, for
+              AAPL and for PYX, which was halted that day: the message and the orderbook files have
+              the same rows, every value equal. Any difference fails.
 
 itch-book numbers the messages from 1 where the Reader numbers them from 0. The exit status is 1 if
 a comparison fails. The output holds counts alone.
@@ -23,11 +26,14 @@ import contextlib
 import io
 import json
 import re
+import subprocess
 import sys
+import tempfile
 from importlib.metadata import version
 from pathlib import Path
 
 import itch_book
+import itch_book.lobster
 import itchl3
 import numpy as np
 import polars as pl
@@ -38,6 +44,7 @@ SAMPLE = '"sample.itch.gz"'
 ORDERS = {"index": "seq", "timestamp": "ts_event", "locate": "locate", "type": "type",
           "ref": "order_id", "old_ref": "old_order_id", "side": "side", "price": "price",
           "shares": "size", "remaining": "remaining"}
+MESSAGE = ("time", "type", "order", "size", "price", "direction")
 BAR = ("open", "high", "low", "close", "volume")
 
 
@@ -87,6 +94,23 @@ def bars(path):
             "shares": sum(bar[-1] for bar in ours.values()), "equal": ours == theirs}
 
 
+def lobster(path):
+    result = {}
+    with tempfile.TemporaryDirectory() as ours, tempfile.TemporaryDirectory() as theirs:
+        subprocess.run([sys.executable, "-I", "-m", "itchl3", "convert", path, ours, "--table", "lobster",
+                        "--symbols", "AAPL,PYX"], check=True)
+        itch_book.lobster.export(path, theirs, ["AAPL", "PYX"])
+        for file in sorted(Path(ours).iterdir()):
+            # As text but for the time, which itch-book writes as a float.
+            a, b = (pl.read_csv(Path(d) / file.name, has_header=False, infer_schema=False) for d in (ours, theirs))
+            if "_message_" in file.name:
+                a, b = (t.rename(dict(zip(t.columns, MESSAGE))).cast({"time": pl.Float64}) for t in (a, b))
+            result[file.name] = {"rows": len(a), "itch_book_rows": len(b), "equal": a.equals(b)}
+            if "_message_" in file.name:
+                result[file.name]["types"] = dict(a["type"].value_counts().sort("type").iter_rows())
+    return result | {"equal": len(result) == 4 and all(file["equal"] for file in result.values())}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("file")
@@ -96,9 +120,9 @@ def main():
     result = {"file": Path(args.file).name, "commit": args.commit,
               **{p: version(p) for p in ("itch-book", "numpy", "polars")},
               "orders_one": orders(args.file, ["AAPL"]), "orders_all": orders(args.file, None),
-              "bars": bars(args.file)}
+              "bars": bars(args.file), "lobster": lobster(args.file)}
     Path(args.out).write_text(json.dumps(result, indent=1) + "\n")
-    sys.exit(not all(result[k]["equal"] for k in ("orders_one", "orders_all", "bars")))
+    sys.exit(not all(result[k]["equal"] for k in ("orders_one", "orders_all", "bars", "lobster")))
 
 
 if __name__ == "__main__":

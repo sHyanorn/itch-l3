@@ -1,0 +1,135 @@
+"""T8: `python -m itchl3 convert` writes, of a small day with every event that LOBSTER knows, Parquet
+tables with symbols, times in UTC and dollars, and LOBSTER's two files. It needs polars.
+
+Run: python3 -m unittest discover -s python/tests
+"""
+
+import contextlib
+import gzip
+import io
+import struct
+import sys
+import tempfile
+import unittest
+from datetime import date, datetime, timezone
+from pathlib import Path
+from unittest import mock
+
+import polars as pl
+from itchl3.__main__ import day_of, main
+from test_top import add, cancel, delete, executed, message, replace, session
+from test_trades import cross, executed_at, trade
+
+T = 34_200 * 10**9  # 9:30
+
+
+def action(locate, state, ts):
+    return message(b"H", locate, ts, f"S{locate}".ljust(8).encode() + state + b" " + b"T1  ")
+
+
+DAY = session(
+    action(1, b"T", 5)
+    + add(1, 1, b"B", 100, 1_000_000, T - 2)
+    + add(2, 9, b"S", 5, 1_000_000, T - 1)  # another symbol
+    + trade(1, b"B", 7, 1_005_000, T, match=1)
+    + add(1, 2, b"S", 50, 1_010_000, T + 1)
+    + executed(1, 1, 40, T + 2, match=2)
+    + executed_at(1, 2, 10, 1_009_000, b"Y", T + 3, match=3)
+    + cancel(1, 2, 15, T + 4)
+    + replace(1, 2, 3, 30, 1_020_000, T + 5)
+    + action(1, b"H", T + 6) + action(2, b"H", T + 6) + action(1, b"Q", T + 7)
+    + cross(1, 500, 1_011_000, T + 8, match=4)
+    + action(1, b"T", T + 9)
+    + message(b"B", 1, T + 10, struct.pack(">Q", 2))
+    + delete(1, 3, T + 11)
+    + add(1, 4, b"B", 1, 1, 57_600 * 10**9),  # 16:00
+    locates=2)
+MESSAGES = """34200.000000000,5,0,7,1005000,1
+34200.000000001,1,2,50,1010000,-1
+34200.000000002,4,1,40,1000000,1
+34200.000000003,4,2,10,1009000,-1
+34200.000000004,2,2,15,1010000,-1
+34200.000000005,3,2,25,1010000,-1
+34200.000000005,1,3,30,1020000,-1
+34200.000000006,7,0,0,-1,-1
+34200.000000007,7,0,0,0,-1
+34200.000000008,6,0,500,1011000,-1
+34200.000000009,7,0,0,1,-1
+34200.000000011,3,3,30,1020000,-1
+"""
+NO_ASK, NO_BID = (9_999_999_999, 0), (-9_999_999_999, 0)
+# The best ask and bid after each message; no level is behind them.
+BOOK = [(NO_ASK, (1_000_000, 100)), ((1_010_000, 50), (1_000_000, 100)), ((1_010_000, 50), (1_000_000, 60)),
+        ((1_010_000, 40), (1_000_000, 60)), ((1_010_000, 25), (1_000_000, 60)),
+        *[((1_020_000, 30), (1_000_000, 60))] * 6, (NO_ASK, (1_000_000, 60))]
+
+
+class Convert(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        self.addCleanup(self.dir.cleanup)
+        self.out = Path(self.dir.name) / "out"
+        self.day = Path(self.dir.name) / "S070120-v50.txt.gz"
+        self.day.write_bytes(gzip.compress(DAY))
+
+    def convert(self, *arguments):
+        with mock.patch.object(sys, "argv", ["itchl3", "convert", *map(str, arguments)]):
+            main()
+
+    def test_trades(self):
+        self.convert(self.day, self.out)
+        table = pl.read_parquet(self.out)
+        self.assertEqual(table.columns, ["index", "symbol", "time", "type", "match", "side", "price", "shares",
+                                         "bid_price", "bid_shares", "ask_price", "ask_shares", "cross_type",
+                                         "broken"])
+        self.assertEqual(table["time"].dtype, pl.Datetime("ns", "UTC"))
+        # 9:30 in New York's summer. The E is broken later in the file.
+        self.assertEqual(table["time"][0], datetime(2020, 7, 1, 13, 30, tzinfo=timezone.utc))
+        rows = table.select("symbol", "type", "price", "bid_price", "ask_price", "ask_shares", "broken").rows()
+        self.assertEqual(rows, [("S1", "P", 100.5, 100.0, None, 0, False), ("S1", "E", 100.0, 100.0, 101.0, 50, True),
+                                ("S1", "C", 100.9, 100.0, 101.0, 50, False),
+                                ("S1", "Q", 101.1, 100.0, 102.0, 30, False)])
+
+    def test_orders_and_levels(self):
+        self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
+        table = pl.read_parquet(self.out)
+        self.assertEqual(table["symbol"].to_list(), ["S1", "S2"] + ["S1"] * 7)
+        self.assertEqual(table["time"][2], datetime(2020, 1, 2, 14, 30, tzinfo=timezone.utc))  # --date, in winter
+        self.convert(self.day, self.out, "--table", "levels", "--symbols", "S2,S1")
+        table = pl.read_parquet(self.out)
+        self.assertEqual(table.select("symbol", "bid_price_1", "ask_price_1", "bid_price_2").rows()[:3],
+                         [("S1", 100.0, None, None), ("S2", None, 100.0, None), ("S1", 100.0, 101.0, None)])
+
+    def test_lobster(self):
+        self.out.mkdir()
+        self.convert(self.day, self.out, "--table", "lobster", "--symbols", "S1")
+        stem = "S1_2020-07-01_34200000_57600000_{}_10.csv"
+        self.assertEqual((self.out / stem.format("message")).read_text(), MESSAGES)
+        rest = [*NO_ASK, *NO_BID] * 9
+        self.assertEqual((self.out / stem.format("orderbook")).read_text(),
+                         "".join(",".join(map(str, [*ask, *bid, *rest])) + "\n" for ask, bid in BOOK))
+
+    def test_the_date_in_a_name(self):
+        for name, day in (("20191230.BX_ITCH_50.gz", date(2019, 12, 30)), ("12302019.NASDAQ_ITCH50.gz", date(2019, 12, 30)),
+                          ("S112825-v50.txt.gz", date(2025, 11, 28)), ("sample.itch.gz", None), ("99999999.gz", None)):
+            with self.subTest(name=name):
+                self.assertEqual(day_of(f"/data/{name}"), day)
+
+    def test_what_it_refuses(self):
+        sample = self.day.rename(self.day.with_name("sample.gz"))
+        for arguments, modules, error in (
+                ([sample, self.out], {}, "does not tell its date: add --date"),
+                ([sample, self.out, "--date", "2020-01-02", "--table", "levels"], {}, "levels needs --symbols"),
+                ([sample, self.out], {"polars": None}, "pip install polars")):
+            stderr = io.StringIO()
+            with (self.subTest(error=error), mock.patch.dict(sys.modules, modules),
+                  contextlib.redirect_stderr(stderr), self.assertRaises(SystemExit)):
+                self.convert(*arguments)
+            self.assertIn(error, stderr.getvalue())
+        with self.assertRaisesRegex(Exception, "symbol NONE was never announced"):  # at the end of the file
+            self.convert(sample, self.out, "--date", "2020-01-02", "--symbols", "NONE")
+        self.assertFalse(self.out.exists())
+
+
+if __name__ == "__main__":
+    unittest.main()

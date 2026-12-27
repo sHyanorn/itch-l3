@@ -129,6 +129,14 @@ index,type,ref,old_ref,side,price,shares,remaining
 838,C,902,0,B,99900,42,0
 ```
 
+### Files for other tools
+
+This writes the trades of a whole day as Parquet, with symbols, times in UTC and prices in dollars (`pip install polars`). `--table` takes `orders`, `levels` or [LOBSTER's format](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#files-for-other-tools) in its place:
+
+```shell
+python -m itchl3 convert 20191230.BX_ITCH_50.gz trades.parquet
+```
+
 ## Build and use
 
 The C++ libraries build with CMake 3.28 or newer and GCC 13.3, Clang 18, Apple clang or MSVC 19.52 (Visual Studio 2026):
