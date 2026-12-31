@@ -188,7 +188,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  #include <cstring>
  #include <exception>
  #include <filesystem>
-@@ -210,11 +215,45 @@
+@@ -210,11 +215,70 @@
    }
  }
  
@@ -209,6 +209,30 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 +    c = std::move(next);
 +  }
 +  [[gnu::noinline, gnu::cold]] void grow() { reserve(cap == 0 ? 64 : cap * 2); }
++#ifdef X_TURN
++  // Rows wait in a block and are spread over the columns together.
++  using Row = std::tuple<C...>;
++  std::unique_ptr<Row[]> wait;
++  std::size_t waiting = 0;
++  std::size_t size() const { return n + waiting; }
++  template <class... V>
++  [[gnu::always_inline]] void push(const V&... v) {
++    if (waiting == X_TURN || !wait) [[unlikely]] flush();
++    wait[waiting++] = Row{static_cast<C>(v)...};
++  }
++  [[gnu::noinline]] void flush() {
++    if (!wait) wait = std::make_unique_for_overwrite<Row[]>(X_TURN);
++    if (n + waiting > cap) reserve(std::max(n + waiting, 2 * cap));
++    [&]<std::size_t... k>(std::index_sequence<k...>) { (one(std::get<k>(cols).get() + n, std::integral_constant<std::size_t, k>{}), ...); }(std::index_sequence_for<C...>{});
++    n += waiting; waiting = 0;
++  }
++  template <class T, std::size_t k>
++  void one(T* to, std::integral_constant<std::size_t, k>) {
++    for (std::size_t i = 0; i < waiting; ++i) to[i] = std::get<k>(wait[i]);
++  }
++#else
++  std::size_t size() const { return n; }
++  void flush() {}
 +  template <class... V>
 +  [[gnu::always_inline]] void push(const V&... v) {
 +    if (n == cap) [[unlikely]] grow();
@@ -217,6 +241,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 +    }(std::index_sequence_for<C...>{});
 +    ++n;
 +  }
++#endif
 +};
 +template <class T>
 +nb::object array(std::unique_ptr<T[]>& column, std::size_t n) {
@@ -235,7 +260,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  };
  
  // One type's messages of a batch, a vector per column.
-@@ -223,27 +262,16 @@
+@@ -223,27 +287,16 @@
    static constexpr auto kFields = fields<M>();
    static constexpr std::size_t kCount = std::tuple_size_v<decltype(kFields)>;
  
@@ -268,11 +293,12 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  };
  
  template <class... M>
-@@ -281,14 +309,14 @@
+@@ -281,14 +334,15 @@
    std::apply(
        [&out]<class... M>(Columns<M>&... columns) {
          const auto add = [&out]<class T>(Columns<T>& c) {
 -          if (c.index.empty()) return;
++          c.rows.flush();
 +          if (c.rows.n == 0) return;
            nb::dict d;
 -          d["index"] = array(c.index);
@@ -289,7 +315,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
            }(std::make_index_sequence<Columns<T>::kCount>{});
            out[type_key(T::kType).c_str()] = d;
          };
-@@ -348,6 +376,25 @@
+@@ -348,6 +402,25 @@
    return {s.begin(), s.end()};
  }
  
@@ -315,7 +341,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  // A file's messages in steps of n, for Reader and Table; one thread at a time, and an error
  // that stopped a step is kept and raised again by every later step.
  class Stream {
-@@ -373,6 +420,18 @@
+@@ -373,6 +446,18 @@
      return out;
    }
  
@@ -334,7 +360,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    void idle() const {
      if (busy_) throw std::runtime_error("this Reader is in use by another thread");
    }
-@@ -437,13 +496,19 @@
+@@ -437,13 +522,19 @@
          ++done;
        });
      };
@@ -355,7 +381,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
      while (done < n && kept_pos_ < kept_.size()) {
        const std::uint8_t* const frame = kept_.data() + kept_pos_;
        const std::size_t len = load_be<std::uint16_t>(frame + 8);
-@@ -457,11 +522,19 @@
+@@ -457,11 +548,19 @@
      }
      while (done < n && !full) {
        check_signals();  // once a block
@@ -376,7 +402,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
      }
    }
  
-@@ -502,6 +575,11 @@
+@@ -502,6 +601,11 @@
      }
    }
  
@@ -388,7 +414,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    std::filesystem::path path_;
    ThreadedGzipReader gz_;
    FrameReader<ThreadedGzipReader> frames_;
-@@ -523,18 +601,40 @@
+@@ -523,18 +627,40 @@
   public:
    Reader(const std::filesystem::path& path, bool book)
        : Stream(path),
@@ -427,11 +453,11 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
          [] {});
      warn();
 +    t = 0;
-+    std::apply([&](auto&... c) { ((last_[t] = c.rows.n + c.rows.n / 8, ++t), ...); }, batch);
++    std::apply([&](auto&... c) { ((last_[t] = c.rows.size() + c.rows.size() / 8, ++t), ...); }, batch);
      return to_python(batch);
    }
  
-@@ -597,6 +697,7 @@
+@@ -597,6 +723,7 @@
    }
  
    std::unique_ptr<ReaderBook> book_;
@@ -439,7 +465,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  };
  
  char market_of(const std::string& market) {
-@@ -609,70 +710,50 @@
+@@ -609,70 +736,150 @@
  // Shares as a column holds them; prices, 32 bits wide in a book, convert by themselves.
  std::int64_t shares_of(std::uint64_t shares) { return static_cast<std::int64_t>(shares); }
  
@@ -449,7 +475,32 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 -  struct LevelColumns {
 -    std::vector<std::int64_t> price;
 -    std::vector<std::int64_t> shares;
--  };
++  explicit TopColumns(std::size_t depth) : levels(4 * depth) {}
++  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
++       std::uint8_t, std::uint8_t, std::uint8_t>
++      rows;
++  std::vector<std::unique_ptr<std::int64_t[]>> levels;  // bid price, bid shares, ask price, ask shares
++#ifndef X_FILL
++  std::size_t size() const { return rows.size(); }
++#endif
++  void reserve(std::size_t want) {
++    for (auto& c : levels) rows.move(c, want);
++    rows.reserve(want);
++  }
++#ifdef X_FILL
++  // Rows go to blocks of kRows, a ring of kRing, and a thread of this batch spreads them over the columns.
++  #ifndef X_ROWS
++#define X_ROWS 2048
++#endif
++  static constexpr std::size_t kRows = X_ROWS, kRing = 4;
++  struct Fixed { std::uint64_t index, timestamp, ref; std::uint16_t locate; std::uint8_t type, crossed, a1, bids, asks; };
++  struct Ring {
++    std::vector<Fixed> fixed; std::vector<std::int64_t> values;
++    std::array<std::size_t, kRing> size{};
++    std::size_t made = 0, taken = 0, at = 0;
++    bool end = false;
++    std::mutex m; std::condition_variable c; std::thread t;
+   };
 -
 -  explicit TopColumns(std::size_t depth) : bid(depth), ask(depth) {}
 -
@@ -465,16 +516,9 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 -  std::vector<LevelColumns> bid;
 -  std::vector<LevelColumns> ask;
 -
-+  explicit TopColumns(std::size_t depth) : levels(4 * depth) {}
-+  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
-+       std::uint8_t, std::uint8_t, std::uint8_t>
-+      rows;
-+  std::vector<std::unique_ptr<std::int64_t[]>> levels;  // bid price, bid shares, ask price, ask shares
-+  std::size_t size() const { return rows.n; }
-+  void reserve(std::size_t want) {
-+    for (auto& c : levels) rows.move(c, want);
-+    rows.reserve(want);
-+  }
++  std::unique_ptr<Ring> ring;
++  std::size_t pushed = 0;
++  std::size_t size() const { return pushed; }
    void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
 -    index.push_back(i);
 -    locate.push_back(code);
@@ -495,7 +539,87 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 -    for (std::size_t k = 0; k < columns.size(); ++k) {
 -      columns[k].price.push_back(k < present ? levels[k]->price : 0);
 -      columns[k].shares.push_back(k < present ? shares_of(levels[k]->total) : 0);
++    if (!ring) start();
++    ++pushed;
++    Ring& g = *ring;
++    const std::size_t at = g.made % kRing * kRows + g.at;
++    g.fixed[at] = {i, r.timestamp, r.ref, code, static_cast<std::uint8_t>(r.type), r.a2_crossed, r.a1,
++                   static_cast<std::uint8_t>(r.bids), static_cast<std::uint8_t>(r.asks)};
++    std::int64_t* v = &g.values[at * levels.size()];
++    for (std::size_t k = 0; 4 * k < levels.size(); ++k, v += 4) {
++      v[0] = k < r.bids ? r.bid[k]->price : 0;
++      v[1] = k < r.bids ? shares_of(r.bid[k]->total) : 0;
++      v[2] = k < r.asks ? r.ask[k]->price : 0;
++      v[3] = k < r.asks ? shares_of(r.ask[k]->total) : 0;
++    }
++    if (++g.at == kRows) hand();
++  }
++  void hand() {
++    Ring& g = *ring;
++#ifdef X_INLINE
++    spread(g.fixed.data(), g.values.data(), g.at);
++    g.at = 0;
++    return;
++#endif
++    std::unique_lock l(g.m);
++    g.size[g.made % kRing] = g.at;
++    ++g.made; g.at = 0;
++    g.c.notify_all();
++    g.c.wait(l, [&] { return g.made - g.taken < kRing; });
++  }
++  void start() {
++    ring = std::make_unique<Ring>();
++    ring->fixed.resize(kRing * kRows); ring->values.resize(kRing * kRows * levels.size());
++#ifndef X_INLINE
++    ring->t = std::thread([this] {
++      Ring& g = *ring;
++      for (;;) {
++        std::size_t k, n;
++        { std::unique_lock l(g.m); g.c.wait(l, [&] { return g.end || g.taken < g.made; });
++          if (g.taken == g.made) return;
++          k = g.taken % kRing; n = g.size[k]; }
++        spread(&g.fixed[k * kRows], &g.values[k * kRows * levels.size()], n);
++        { std::lock_guard l(g.m); ++g.taken; }
++        g.c.notify_all();
++      }
++    });
++#endif
++  }
++  void spread(const Fixed* f, const std::int64_t* v, std::size_t n) {
++    if (rows.n + n > rows.cap) reserve(std::max(rows.n + n, 2 * rows.cap));
++    for (std::size_t j = 0; j < levels.size(); ++j)
++      for (std::size_t i = 0; i < n; ++i) levels[j][rows.n + i] = v[i * levels.size() + j];
++    const auto one = [&](auto& column, auto member) {
++      for (std::size_t i = 0; i < n; ++i) column[rows.n + i] = f[i].*member;
++    };
++    auto& [index, locate, timestamp, type, ref, crossed, a1, bids, asks] = rows.cols;
++    one(index, &Fixed::index);
++    one(locate, &Fixed::locate);
++    one(timestamp, &Fixed::timestamp);
++    one(type, &Fixed::type);
++    one(ref, &Fixed::ref);
++    one(crossed, &Fixed::crossed);
++    one(a1, &Fixed::a1);
++    one(bids, &Fixed::bids);
++    one(asks, &Fixed::asks);
++    rows.n += n;
++  }
++  void finish() {
++    if (!ring) return;
++    if (ring->at > 0) hand();
++    { std::lock_guard l(ring->m); ring->end = true; }
++    ring->c.notify_all(); if (ring->t.joinable()) ring->t.join();
++    ring.reset();
++  }
++  TopColumns(TopColumns&&) = default;
++  ~TopColumns() { finish(); }
++  void unused(std::uint64_t i, std::uint16_t code, const TopRow& r) {
 +    const std::size_t n = rows.n;
++#else
++  void finish() {}
++  void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
++    const std::size_t n = rows.n;
++#endif
 +    if (n == rows.cap) [[unlikely]] reserve(n == 0 ? 64 : 2 * n);
 +    rows.push(i, code, r.timestamp, r.type, r.ref, r.a2_crossed ? 1 : 0, r.a1, r.bids, r.asks);
 +    side(0, n, r.bid, r.bids);
@@ -515,6 +639,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 -// {column: array}, every column at its type also when there is no row.
 +template <class R>
 +void named(nb::dict& d, R& rows, std::initializer_list<const char*> names) {
++  rows.flush();
 +  auto name = names.begin();
 +  std::apply([&](auto&... c) { ((d[*name++] = array(c, rows.n)), ...); }, rows.cols);
 +}
@@ -545,7 +670,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    }
    return d;
  }
-@@ -693,6 +774,26 @@
+@@ -693,6 +900,26 @@
    return static_cast<std::uint64_t>(every.value_or(0));
  }
  
@@ -553,7 +678,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 +  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
 +       std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::uint8_t>
 +      rows;
-+  std::size_t size() const { return rows.n; }
++  std::size_t size() const { return rows.size(); }
 +  void reserve(std::size_t want) { rows.reserve(want); }
 +  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
 +    rows.push(i, code, r.timestamp, r.type, r.match, r.side, r.price, r.shares,
@@ -572,7 +697,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  // The rows of `itchl3 dump` for chosen symbols: TopRows over the study that `itchl3 dump` runs,
  // Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off. With every,
  // the last of them for each symbol at each multiple of every nanoseconds since midnight (D057).
-@@ -709,6 +810,10 @@
+@@ -709,6 +936,10 @@
  
    template <class M>
    void take(std::uint64_t offset, std::uint64_t index, const M& m, TopColumns& out) {
@@ -583,7 +708,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
      study_->apply(offset, m);
      rows_(*study_, m, [&](std::size_t i, const TopRow& r) {
        if (every_ == 0) return out.push(index, m.h.locate, r);
-@@ -727,7 +832,7 @@
+@@ -727,7 +958,7 @@
        for (; symbol_ < last_.size(); ++symbol_) {
          Last& l = last_[symbol_];
          if (l.row.type == 0) continue;
@@ -592,7 +717,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
          l.row.timestamp = next_;
          out.push(l.index, l.locate, l.row);
        }
-@@ -738,6 +843,7 @@
+@@ -738,6 +969,7 @@
    // At the end of the file: the same for the time of its last message; the next call goes on.
    void finish(std::size_t n, TopColumns& out) { ready(now_ + 1, n, out); }
  
@@ -600,7 +725,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    const ChosenSymbols& symbols() const { return rows_.symbols(); }
  
    std::array<std::uint64_t, 4> refused() const {
-@@ -774,6 +880,12 @@
+@@ -774,6 +1006,12 @@
      return std::make_unique<TopStudy>(config);
    }
  
@@ -613,7 +738,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    TopRows rows_;
    std::unique_ptr<TopStudy> study_;
    std::uint64_t every_;     // 0 for a row after each message
-@@ -784,57 +896,6 @@
+@@ -784,57 +1022,6 @@
    std::size_t symbol_ = 0;
  };
  
@@ -671,7 +796,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  // The symbols of a call, or none for all.
  using Symbols = std::optional<std::vector<std::string>>;
  
-@@ -854,12 +915,15 @@
+@@ -854,12 +1041,15 @@
    void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
      rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
      if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
@@ -687,7 +812,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  
   private:
    TradeRows rows_;
-@@ -867,45 +931,20 @@
+@@ -867,45 +1057,20 @@
    std::vector<std::uint64_t> broken_;
  };
  
@@ -707,7 +832,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
 +  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint64_t,
 +       std::uint8_t, std::int64_t, std::int64_t, std::int64_t>
 +      rows;
-+  std::size_t size() const { return rows.n; }
++  std::size_t size() const { return rows.size(); }
 +  void reserve(std::size_t want) { rows.reserve(want); }
    void push(std::uint64_t i, std::uint16_t code, const OrderRow& r) {
 -    index.push_back(i);
@@ -740,7 +865,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    return d;
  }
  
-@@ -928,6 +967,7 @@
+@@ -928,6 +1093,7 @@
      if (row) out.push(index, m.h.locate, *row);
    }
  
@@ -748,7 +873,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    const ChosenSymbols& symbols() const { return rows_.symbols(); }
    std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
  
-@@ -937,27 +977,29 @@
+@@ -937,27 +1103,30 @@
  };
  
  // The rows that Rows, TopLevels, Trades or Orders, makes of a file's messages, a batch at a time.
@@ -774,6 +899,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
            rows_.take(offset, index, m, columns);
          },
          [&] { rows_.finish(n, columns); });
++    if constexpr (requires { columns.finish(); }) columns.finish();
 +    last_ = columns.size() + columns.size() / 8;
      const std::array<std::uint64_t, 4> refused = rows_.refused();
      warn_at_end(&refused);
@@ -782,7 +908,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
        const ChosenSymbols& symbols = rows_.symbols();
        for (std::size_t i = 0; i < symbols.size(); ++i) {
          if (symbols.locate(i) == 0) {
-@@ -968,6 +1010,12 @@
+@@ -968,6 +1137,12 @@
        }
        return std::nullopt;
      }
@@ -795,7 +921,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
      return to_python(columns);
    }
  
-@@ -986,6 +1034,12 @@
+@@ -986,6 +1161,12 @@
      return array(copy);
    }
  
@@ -808,7 +934,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
    // {locate: symbol} for the chosen symbols announced so far.
    nb::dict symbols() const {
      idle();
-@@ -1011,7 +1065,8 @@
+@@ -1011,7 +1192,8 @@
    }
  
   private:
@@ -818,7 +944,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  };
  
  // The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
-@@ -1073,7 +1128,8 @@
+@@ -1073,7 +1255,8 @@
    Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
        .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none())
        .def_prop_ro("broken", &Table<Trades>::broken,
