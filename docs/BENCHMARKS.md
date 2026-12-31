@@ -2,7 +2,7 @@
 
 Sections 1 to 10 report every result of version 1 of PROTOCOL.md, made when the project was named itch-book and its program `itchbook`, on the two files of 2019-12-30. The results on the final file, `12302019.NASDAQ_ITCH50.gz`, are judged by the criteria of PROTOCOL.md, which were tagged before that file was decompressed or decoded. The results on the development file, `20191230.BX_ITCH_50.gz`, are development results (PROTOCOL.md section 1.1). In sections 1 to 10, "PROTOCOL.md section N" is a section of version 1.
 
-Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. Section 15 points to the development results of version 3, and sections 16 and 17 report version 3 on its held-out file, `S112825-v50.txt.gz` of 2025-11-28, checked on one rented pod and timed on three. Sections 18 and 19 report version 4, which compares every symbol of `S112825-v50.txt.gz` and of the final file with two more implementations. None of the earlier versions' results changes. Every result is copied from a committed file, named beside it; times are UTC.
+Sections 11 to 14 report version 2 of PROTOCOL.md on the held-out files of 2020-01-30, its run on a Linux container, and the comparison with other implementations under COMPARE.md. Section 15 points to the development results of version 3, and sections 16 and 17 report version 3 on its held-out file, `S112825-v50.txt.gz` of 2025-11-28, checked on one rented pod and timed on three. Sections 18 and 19 report version 4, which compares every symbol of `S112825-v50.txt.gz` and of the final file with two more implementations. Section 20 times the Python package beside itch-book and belongs to no protocol. None of the earlier versions' results changes. Every result is copied from a committed file, named beside it; times are UTC.
 
 ## Verdicts on the final file
 
@@ -758,3 +758,49 @@ Both days were deleted after their runs, with the lists of waiting `E` messages 
 5. `run.py` and `k3.py` check no tree state. The guard checks that the build's commit contains the tag; `tag.txt` records that the tag was pushed. That each day's SHA-256 is the one in DATA.md was checked by the runner, from the record `scripts/fetch.sh` writes.
 6. Neither day has a published digest, so each rests on its size, its gzip checksums and a SHA-256 equal to that of earlier downloads.
 7. The tag's time and the times of the requests and runs are the author's own records, from the container's clock.
+
+## 20. The Python package beside itch-book
+
+**On Nasdaq BX's day of 2019-12-30 the package takes 0.53 to 0.82 of itch-book's time in eleven jobs.** Version 3.1.0 was behind in three of them, since it read the file twice there, and level in one. The changes since are D067 to D071.
+
+**On the main market's day, with nine times as many messages, it is still behind in three of four jobs,** at 1.19 to 1.32 of itch-book's time, and ahead in one, at 0.91. It takes 0.53 to 0.73 of the time of 3.1.0 in the three jobs that the changes touch. Its memory is less than itch-book's in every job on both days, and 0.15 to 0.23 of it on the main market's.
+
+Each job is the shortest program by the package's own README, a process of its own from its start to its exit. Seven rounds in turns on 4 vCPUs of a 2.10 GHz Xeon under Linux, CPython 3.13.18, numpy 2.6.0 and polars 2.2.0, each package in its own environment: itchl3 from the wheel that CI built at commit 207b3f7, itchl3 3.1.0 from CI's wheel of commit 4822fcc, and itch-book 0.2.1 from PyPI. Times and memory are medians. A ratio is that of two runs of one round, its median with its range (`bench-results/python/r7/jobs-3.2.0.json`; the programs are in `bench-results/python/code/jobs.py`).
+
+| Job | itchl3 | 3.1.0 | itch-book | itchl3 over itch-book | itchl3 over 3.1.0 | Peak memory, MiB |
+|---|---|---|---|---|---|---|
+| Best level of every symbol, and all trades | 4.21 s | 9.54 s | 4.96 s | 0.82 (0.80 to 0.89) | 0.45 (0.40 to 0.53) | 214, 240 and 653 |
+| Daily bars of every symbol | 3.08 s | 5.54 s | 4.64 s | 0.66 (0.63 to 0.77) | 0.56 (0.52 to 0.64) | 372, 377 and 455 |
+| Trades to Parquet | 3.11 s | 5.94 s | 5.61 s | 0.55 (0.53 to 0.57) | 0.53 (0.48 to 0.54) | 172, 173 and 511 |
+| Every message as columns, with every book | 3.24 s | 5.04 s | 4.93 s | 0.66 (0.57 to 0.70) | 0.64 (0.64 to 0.66) | 152, 168 and 1,037 |
+| Best level of ten symbols | 3.07 s | 3.22 s | 4.29 s | 0.72 (0.63 to 0.75) | 0.96 (0.91 to 1.10) | 70, 77 and 383 |
+| Order messages of one symbol | 2.76 s | 2.77 s | 4.31 s | 0.64 (0.62 to 0.79) | 0.99 (0.90 to 1.20) | 56, 56 and 320 |
+| All trades | 2.77 s | 2.83 s | 4.37 s | 0.63 (0.60 to 0.69) | 0.94 (0.82 to 1.06) | 65, 66 and 345 |
+| Order messages of every symbol to Parquet | 7.91 s | 8.80 s | 12.93 s | 0.62 (0.59 to 0.63) | 0.89 (0.88 to 0.91) | 524, 526 and 1,111 |
+| The books alone | 2.64 s | 2.65 s | 4.29 s | 0.62 (0.59 to 0.63) | 0.99 (0.81 to 1.03) | 54, 54 and 308 |
+| All trades with the quote before each, one table | 2.94 s | 3.05 s | 5.31 s | 0.58 (0.55 to 0.71) | 1.00 (0.95 to 1.21) | 177, 179 and 2,217 |
+| Every message as columns | 2.61 s | 2.60 s | 4.93 s | 0.53 (0.51 to 0.55) | 1.00 (0.97 to 1.12) | 146, 159 and 1,037 |
+
+On Nasdaq's day of 2019-12-30, 268,744,780 messages, three rounds of four of the jobs (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`):
+
+| Job | itchl3 | 3.1.0 | itch-book | itchl3 over itch-book | itchl3 over 3.1.0 | Peak memory, MiB |
+|---|---|---|---|---|---|---|
+| Best level of every symbol, and all trades | 83.82 s | 155.84 s | 60.45 s | 1.32 (1.28 to 1.49) | 0.54 (0.50 to 0.56) | 388, 565 and 1,713 |
+| Trades to Parquet | 60.04 s | 115.16 s | 51.38 s | 1.19 (1.13 to 1.20) | 0.53 (0.52 to 0.56) | 330, 330 and 1,724 |
+| Every message as columns, with every book | 63.83 s | 87.14 s | 71.80 s | 0.91 (0.87 to 1.04) | 0.73 (0.71 to 0.86) | 368, 378 and 2,117 |
+| All trades | 56.80 s | 58.69 s | 45.67 s | 1.23 (0.92 to 1.26) | 0.98 (0.92 to 0.99) | 225, 226 and 1,498 |
+
+- itch-book always keeps its books, so its one program stands in both rows of every message.
+- Its tables differ from this package's in form. It gives a row for each change of a best level, where `top_levels` gives one for each order message. It also gives the number of orders of a level, and prices as floats.
+- **The numbers are the same.** All 22,397,555 changes of a best level on the BX day, and the 715,910 trades with the quote before each, are equal in time, price and shares (`bench-results/python/r7/jobs_check.json`, with 3.1.0). Every column of the package has the bytes that 3.1.0 gave on both days, by a hash of each (`bench-results/python/code/columns.py`).
+- itch-book unpacks the file with Python's zlib, which takes 3.7 s of the BX day by itself (`bench-results/python/r7/itch_book_parts.json`), and this package with zlib-ng, which takes 2.3 s (`parts.json` there). A Python with a faster zlib would bring the two nearer.
+- Damaged files, a file with a gap, Ctrl-C and memory that runs out end as in 3.1.0, with the same rows before an error and the same text (`bench-results/python/code/damaged.py`, 156 cases of damaged files).
+
+To repeat it, with each package in an environment of its own that also has polars, and for itch-book pyarrow:
+
+```bash
+python3 bench-results/python/code/jobs.py 20191230.BX_ITCH_50.gz jobs.json --commit COMMIT \
+  --itchl3 new/bin/python --before old/bin/python --itch-book other/bin/python
+```
+
+One machine and two days of one date: other machines, other days and Python packages of other versions may give other ratios.
