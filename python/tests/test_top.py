@@ -219,6 +219,31 @@ class TopLevels(unittest.TestCase):
         self.assertEqual(batch["bid_shares_1"].tolist(), list(range(1, 10)))
         self.assertEqual(batches.symbols, dict(enumerate(names, 1)))
 
+    def test_every_symbol(self):
+        """Without symbols: the rows of every locate, one that the file never announces included, and at
+        regular times in the order of the locates."""
+        path = self.file(session(directory(3, "S3") + directory(2, "S2") + add(2, 1, b"B", 5, 100, 10)
+                                 + add(4, 2, b"S", 6, 200, 11) + add(3, 3, b"B", 7, 300, 12) + delete(2, 1, 13)))
+        batches = itchl3.top_levels(path, market="Q", depth=1)
+        (batch,) = batches
+        self.assertEqual([batch[c].tolist() for c in ("locate", "bid_shares_1", "ask_shares_1")],
+                         [[2, 4, 3, 2], [5, 0, 7, 0], [0, 6, 0, 0]])
+        self.assertEqual(batches.symbols, {1: "S1", 3: "S3", 2: "S2"})
+        (batch,) = itchl3.top_levels(path, None, market="Q", depth=1, every=6)
+        self.assertEqual([batch[c].tolist() for c in ("timestamp", "locate", "bid_shares_1")],
+                         [[12, 12, 12], [2, 3, 4], [5, 7, 0]])
+
+    def test_no_symbol(self):
+        """An empty list, as a filter that found nothing gives it, is no symbol and not every one: tables
+        with every column and no row, in trades and orders too."""
+        path = self.file(session(add(1, 1, b"B", 5, 100, 10) + executed(1, 1, 5, 11)))
+        for name, options in (("top_levels", {"market": "Q"}), ("trades", {}), ("orders", {})):
+            with self.subTest(function=name):
+                (none,) = getattr(itchl3, name)(path, [], **options)
+                (one,) = getattr(itchl3, name)(path, ["S1"], **options)
+                self.assertEqual([(c, len(v), v.dtype) for c, v in none.items()],
+                                 [(c, 0, v.dtype) for c, v in one.items()])
+
     def test_a_batch_makes_a_dataframe(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + delete(1, 1, 11)))
         for name in ("pandas", "polars"):

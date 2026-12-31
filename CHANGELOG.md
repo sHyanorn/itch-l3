@@ -4,6 +4,15 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ## [Unreleased]
 
+### What you can do now
+
+- **Get the levels and the trades from one reading.** `top_levels(..., trades=True)` gives in each step a pair of tables, the levels and the trades of the same messages. Without `symbols` it gives those of the whole market, as `trades` and `orders` do (D071).
+- **Find the market's hours among the trades.** The iterator of `trades` has `events`, the `index` of each System Event message, and README.md's daily bars now read the file once (D070).
+
+### Changed
+
+- The `Reader`, `top_levels` and `orders` fill their numpy columns a block of rows at a time (D067, D068), and `python -m itchl3 convert` writes the trades in one reading of the day (D069). The columns and the files hold what they held.
+
 ## [3.1.0] - 2027-01-08
 
 itchl3 gives every order message with its order, and one command writes a day as Parquet or in LOBSTER's format. The tables of 3.0.0 keep their columns, and `trades` has one more, the last.

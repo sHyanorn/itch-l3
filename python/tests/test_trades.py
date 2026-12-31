@@ -223,6 +223,27 @@ class Trades(unittest.TestCase):
         self.assertEqual(seen, [([], {"O": 0, "S": 2, "Q": 3}), ([4, 6], {"O": 0, "S": 2, "Q": 5, "M": 7}),
                                 ([], {"O": 0, "S": 2, "Q": 5, "M": 7, "E": 8, "C": 9})])
 
+    def test_beside_the_levels(self):
+        """top_levels with trades=True gives in each step the table that it gives without, and that of
+        trades for the same messages, whose broken and events it has. Where every ends a step before n
+        messages the steps differ and the rows do not."""
+        def text(tables):
+            return [{name: (column.dtype, column.tolist()) for name, column in t.items()} for t in tables]
+
+        def joined(tables):
+            return text([{name: np.concatenate([t[name] for t in tables]) for name in tables[0]}])
+        for name, path in self.days.items():
+            for symbols in (symbols_of(path), symbols_of(path)[:1], None):
+                every = 1_000 if name.startswith("sample") else None
+                with self.subTest(day=name, symbols=symbols, every=every):
+                    options = {"depth": 2, "market": "Q", "every": every, "n": 700}
+                    both, alone = itchl3.top_levels(path, symbols, trades=True, **options), itchl3.trades(path, symbols, n=700)
+                    levels, trades = zip(*both)
+                    self.assertEqual(text(levels), text(itchl3.top_levels(path, symbols, **options)))
+                    self.assertEqual(*((joined(trades), joined(list(alone))) if every else (text(trades), text(alone))))
+                    self.assertEqual((both.broken.tolist(), both.events), (alone.broken.tolist(), alone.events))
+                    self.assertEqual((both.symbols, both.refused), (alone.symbols, alone.refused))
+
     def test_a_batch_without_trades_has_every_column(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + executed(1, 1, 5, 11)))
         batches = list(itchl3.trades(path, ["S1"], n=4))

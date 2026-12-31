@@ -36,6 +36,7 @@ class ChosenSymbols {
   std::uint16_t locate(std::size_t i) const noexcept { return locates_[i]; }
   // The position in the list of the symbol under this code, -1 if none.
   std::int32_t at(std::uint16_t locate) const noexcept { return slot_[locate]; }
+  bool all() const noexcept { return all_; }  // whether they are every symbol
   // Whether the caller chose the symbol under this code.
   bool chosen(std::uint16_t locate) const noexcept { return all_ || slot_[locate] >= 0; }
 
@@ -59,13 +60,15 @@ struct TopRow {
   std::array<const Level*, kMaxDepth> bid{}, ask{};
 };
 
-// The rows of run_dump for chosen symbols, which the Python package's top_levels gives as numpy
-// columns. After a study has applied a message, operator() passes its row, if it has one, to
-// sink(i, row), where i is the symbol's position in the list. Allocates only in the constructor.
+// The rows of run_dump for chosen symbols or for all, which the Python package's top_levels gives
+// as numpy columns. After a study has applied a message, operator() passes its row, if it has one,
+// to sink(i, row), where i is the symbol's position in the list, or its stock locate where the rows
+// are those of every symbol. Allocates only in the constructor.
 class TopRows {
  public:
-  // Throws std::invalid_argument for a depth outside 1 to kMaxDepth, a symbol that is empty or
-  // longer than 8 characters, or one given twice.
+  // Both throw std::invalid_argument for a depth outside 1 to kMaxDepth, the second also for a
+  // symbol that is empty or longer than 8 characters, or one given twice.
+  explicit TopRows(std::size_t depth);  // of all symbols
   TopRows(const std::vector<std::string>& symbols, std::size_t depth);
 
   template <class S, class M, class Sink>
@@ -73,10 +76,7 @@ class TopRows {
     if constexpr (std::is_same_v<M, StockDirectory>) {
       symbols_.announce(m);
       // A failure of A2 before this message is none of the symbol's first row.
-      const std::int32_t s = symbols_.at(m.h.locate);
-      if (s >= 0) {
-        last_crossed_[static_cast<std::size_t>(s)] = study.counts().ra[m.h.locate].crossed;
-      }
+      last_crossed_[m.h.locate] = study.counts().ra[m.h.locate].crossed;
     } else if constexpr (is_book_message(M::kType)) {
       row(study, m, sink);
     }
@@ -98,17 +98,15 @@ class TopRows {
     }
     last_a1_[t] = a1;
     const std::uint16_t locate = m.h.locate;
-    const std::int32_t s = symbols_.at(locate);
-    if (s < 0) return;
-    const auto i = static_cast<std::size_t>(s);
+    if (!symbols_.chosen(locate)) return;
     // One row for all: to clear a new one's 256 bytes of pointers for each message takes a tenth of
     // the time of a day (D068).
     TopRow& r = row_;
     r.a1 = kind;
     // An E that failed A2 on a crossed or locked book raised the symbol's counter.
     const std::uint64_t crossed = study.counts().ra[locate].crossed;
-    r.a2_crossed = M::kType == 'E' && crossed != last_crossed_[i];
-    last_crossed_[i] = crossed;
+    r.a2_crossed = M::kType == 'E' && crossed != last_crossed_[locate];
+    last_crossed_[locate] = crossed;
     r.timestamp = m.h.timestamp;
     r.type = M::kType;
     if constexpr (std::is_same_v<M, OrderReplace>) {
@@ -119,7 +117,7 @@ class TopRows {
     const auto& book = study.book().sides(locate);
     r.bids = best(book.bids, r.bid);
     r.asks = best(book.asks, r.ask);
-    sink(i, std::as_const(r));
+    sink(symbols_.all() ? locate : static_cast<std::size_t>(symbols_.at(locate)), std::as_const(r));
   }
 
   // Points out at the best levels of a side, and at none past the last; returns how many.
@@ -137,7 +135,7 @@ class TopRows {
   TopRow row_;
   ChosenSymbols symbols_;
   std::size_t depth_;
-  std::vector<std::uint64_t> last_crossed_;
+  std::vector<std::uint64_t> last_crossed_;                                   // by locate
   std::array<std::array<std::uint64_t, 4>, kMessageTypes.size()> last_a1_{};  // a1 at the last row
 };
 
