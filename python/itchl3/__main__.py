@@ -225,14 +225,18 @@ def main() -> None:
             parquet(args.day, args.out, args.table, args.symbols, day)
     except MissingMessagesWarning as error:
         sys.exit(f"error: {error}; download the file again, or read what it holds with itchl3's functions")
-    except (CapacityError, DataError, FrameError, GzipError, InvariantError, OSError, TruncatedStream) as error:
+    except (FrameError, TruncatedStream) as error:
+        try:  # a text file read as frames fails before its first message
+            read = Reader(args.day).advance(1)
+        except (FrameError, TruncatedStream):
+            read = 0
+        sys.exit(f"error: {error}" + ("" if read else f"; {args.day} holds no ITCH message, is it another file?"))
+    except (CapacityError, DataError, GzipError, InvariantError, OSError) as error:
         sys.exit(f"error: {error}")
     except ValueError as error:
-        if not (found := re.fullmatch("symbol (.+) was never announced", str(error))):
+        if "was never announced" not in str(error):
             raise
-        name = found[1]
-        hint = "" if name == name.upper() else f", such as {name.upper()}"
-        sys.exit(f"error: {args.day} never announces the symbol {name}: check its spelling{hint}")
+        sys.exit(f"error: {args.day}: {error}")
 
 
 if __name__ == "__main__":
