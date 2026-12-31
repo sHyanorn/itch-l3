@@ -2,7 +2,8 @@
 """Wall time, CPU time and peak memory of the jobs that users do, with the itchl3 package and with
 itch-book, each as the shortest program by the package's own README, on a day of Nasdaq BX.
 
-Usage: jobs.py FILE OUT.json --itchl3 PYTHON --itch-book PYTHON --commit COMMIT [--rounds N] [--only JOB]
+Usage: jobs.py FILE OUT.json --itchl3 PYTHON --itch-book PYTHON --commit COMMIT [--before PYTHON]
+               [--rounds N] [--only JOB] [--market B]
        jobs.py FILE OUT.json --itchl3 PYTHON --check
 
 Each PYTHON is that of a virtual environment with one of the packages, installed from its wheel, and
@@ -10,14 +11,17 @@ polars, and for itch-book pyarrow. Every run is a process of its own, from its s
 the time holds the interpreter's start and the imports, which `start` gives alone. The CPU time and the
 most resident memory are those that the system counts for the process. A round runs every job with both
 packages, the first of them changing from round to round, and a ratio is that of two runs of one round.
+--before is the environment of itchl3 3.1.0, which then runs in the same rounds. Its best_trades and bars
+read the file twice, as its README.md and its functions ask for. jobs-3.1.0.json is from this script at
+commit 97612fd, which had those programs for itchl3.
 
   start          the interpreter and the import of the package
   messages       every message as columns: Reader; itch-book's tables of rows but bbo and depth
   messages_book  the same with the book of every symbol kept: Reader(book=True); itch-book's run of
                  messages, since it always keeps its books
   book           the books alone: advance; itch-book's table of symbols
-  best_trades    the best level of every symbol after each change, and all trades: trades and then
-                 top_levels, which needs the list of symbols; itch-book's bbo and trades
+  best_trades    the best level of every symbol after each change, and all trades: top_levels with
+                 trades=True; itch-book's bbo and trades
   best_ten       the best level of the ten symbols of R-b: top_levels; itch-book's bbo
   trades         every trade: trades; itch-book's trades
   trades_quotes  every trade with the quote before it as one polars table: trades; itch-book's trades
@@ -73,14 +77,11 @@ import itchl3
 itchl3.Reader(day, book=True).advance(1 << 62)""",
     "best_trades": """
 import itchl3
-trades = itchl3.trades(day)
-for batch in trades:
-    pass
-for batch in itchl3.top_levels(day, list(trades.symbols.values()), depth=1, market="B"):
+for levels, trades in itchl3.top_levels(day, depth=1, market=market, trades=True):
     pass""",
     "best_ten": f"""
 import itchl3
-for batch in itchl3.top_levels(day, {TEN}, depth=1, market="B"):
+for batch in itchl3.top_levels(day, {TEN}, depth=1, market=market):
     pass""",
     "trades": """
 import itchl3
@@ -94,12 +95,35 @@ import itchl3
 for batch in itchl3.orders(day, ["AAPL"]):
     pass""",
 }
+BEFORE = {
+    "best_trades": """
+import itchl3
+trades = itchl3.trades(day)
+for batch in trades:
+    pass
+for batch in itchl3.top_levels(day, list(trades.symbols.values()), depth=1, market=market):
+    pass""",
+    "bars": """
+import itchl3, polars as pl
+events = pl.concat(pl.DataFrame(b["S"]) for b in itchl3.Reader(day) if "S" in b)
+start, end = events.filter(pl.col("event_code").is_in([b"Q", b"M"]))["index"]  # 9:30 and 16:00
+trades = itchl3.trades(day)  # every symbol; broken is complete after the last batch
+table = pl.concat(pl.DataFrame(batch) for batch in trades).filter(~pl.col("match").is_in(trades.broken))
+price, cross = (pl.col("price") / 10_000).round(4), pl.col("cross_type")
+table = table.filter(pl.col("index").is_between(start, end) | cross.is_in([b"O", b"C"]))
+first = pl.coalesce(price.filter(cross == b"O").first(), price.first())
+ohlc = {"open": first, "high": price.max(), "low": price.min(), "close": price.last()}
+symbol = pl.col("locate").replace_strict(trades.symbols)
+bars = table.group_by(symbol=symbol).agg(**ohlc, volume=pl.col("shares").sum())
+print(bars.sort("symbol").head(3).write_csv(), end="")""",
+}
 THEIRS = {
     "start": "import itch_book",
     "messages": f"""
 import itch_book as ib
 for batch in ib.open(day).batches(tables={ROWS}):
     pass""",
+    "messages_book": "",
     "book": """
 import itch_book as ib
 for batch in ib.open(day).batches(tables=("symbols",)):
@@ -143,6 +167,7 @@ ohlc = {"open": first, "high": price.max(), "low": price.min(), "close": price.l
 symbol = pl.col("locate").replace_strict(symbols)
 bars = table.group_by(symbol=symbol).agg(**ohlc, volume=pl.col("size").sum()).sort("symbol")""",
 }
+THEIRS["messages_book"] = THEIRS["messages"]
 # The arguments after the package's Python; OUT is a path in a directory that is removed.
 OUR_COMMANDS = {"file_trades": ["-m", "itchl3", "convert", "DAY", "OUT"],
                 "file_orders": ["-m", "itchl3", "convert", "DAY", "OUT", "--table", "orders"]}
@@ -156,17 +181,17 @@ def programs():
     examples = re.findall(r"^```python\n(.*?)^```$", README.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
     (bars,) = [example for example in examples if "bars = " in example]
     ours = {**OURS, "bars": bars.replace('"sample.itch.gz"', "day")}
-    return {"itchl3": ours, "itch-book": THEIRS}
+    return {"itchl3": ours, "itchl3 3.1.0": {**ours, **BEFORE}, "itch-book": THEIRS}
 
 
-def run(python, job, package, day, scratch):
+def run(python, job, package, day, market, scratch):
     """Runs one job in a process of its own; returns its times and its peak memory."""
-    commands = OUR_COMMANDS if package == "itchl3" else THEIR_COMMANDS
+    commands = THEIR_COMMANDS if package == "itch-book" else OUR_COMMANDS
     if job in commands:
         words = {"DAY": day, "OUT": f"{scratch}/{package}.{job}"}
         arguments = [words.get(word, word) for word in commands[job]]
     else:
-        arguments = ["-c", f"day = {day!r}\n{programs()[package][job]}"]
+        arguments = ["-c", f"day, market = {day!r}, {market!r}\n{programs()[package][job]}"]
     start = time.perf_counter()
     process = subprocess.Popen([python, "-I", *arguments], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                cwd=scratch, env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))
@@ -195,30 +220,30 @@ def spread(values):
 
 def measure(args):
     pythons = {"itchl3": args.itchl3, "itch-book": args.itch_book}
+    if args.before:
+        pythons["itchl3 3.1.0"] = args.before
     jobs = [job for job in JOBS if not args.only or job in args.only]
     runs = []
     for r in range(args.rounds):
         for job in jobs:
-            for package in list(pythons)[::1 if r % 2 == 0 else -1]:
-                if package == "itch-book" and job == "messages_book":
+            order = list(pythons)
+            for package in order[r % len(order):] + order[:r % len(order)]:
+                if package == "itch-book" and job == "messages_book" and "messages" in jobs:
                     continue
                 with tempfile.TemporaryDirectory(dir=args.scratch) as scratch:
                     load = round(os.getloadavg()[0], 2)
-                    done = run(pythons[package], job, package, args.file, scratch)
+                    done = run(pythons[package], job, package, args.file, args.market, scratch)
                 runs.append({"round": r, "job": job, "package": package, "load_1min": load, **done})
     of = {(one["round"], one["job"], one["package"]): one for one in runs}
-    result = {}
+    keys, result = ("wall_s", "cpu_s", "peak_rss_kib"), {}
     for job in jobs:
-        other = "messages" if job == "messages_book" else job
-        pairs = [(of[r, job, "itchl3"], of[r, other, "itch-book"]) for r in range(args.rounds)
-                 if (r, other, "itch-book") in of]
-        ours = [of[r, job, "itchl3"] for r in range(args.rounds)]
-        result[job] = {
-            "itchl3": {key: spread([one[key] for one in ours]) for key in ("wall_s", "cpu_s", "peak_rss_kib")},
-            "itch-book": {key: spread([theirs[key] for _, theirs in pairs]) for key in
-                          ("wall_s", "cpu_s", "peak_rss_kib")},
-            "itchl3 over itch-book": {key: spread([ours[key] / theirs[key] for ours, theirs in pairs])
-                                      for key in ("wall_s", "cpu_s", "peak_rss_kib")}}
+        def one(r, package, job=job):
+            return of.get((r, job, package)) or of[r, "messages", package]
+        result[job] = {package: {key: spread([one(r, package)[key] for r in range(args.rounds)]) for key in keys}
+                       for package in pythons}
+        for other in list(pythons)[1:]:
+            result[job][f"itchl3 over {other}"] = {
+                key: spread([one(r, "itchl3")[key] / one(r, other)[key] for r in range(args.rounds)]) for key in keys}
     cpu = next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                if line.startswith("model name"))
     report = {"file": Path(args.file).name, "commit": args.commit, "rounds": args.rounds,
@@ -227,12 +252,10 @@ def measure(args):
               "jobs": result, "runs": runs}
     Path(args.out).write_text(json.dumps(report, indent=1) + "\n")
     for job, of_job in result.items():
-        a, b = of_job["itchl3"], of_job["itch-book"]
-        ratio = of_job["itchl3 over itch-book"]["wall_s"]
-        print(f"{job:14} {a['wall_s']['median']:7.2f} s {b['wall_s']['median']:7.2f} s  {ratio['median']:.2f} "
-              f"({ratio['min']:.2f} to {ratio['max']:.2f})  cpu {a['cpu_s']['median']:.1f} "
-              f"{b['cpu_s']['median']:.1f}  MiB {a['peak_rss_kib']['median'] / 1024:.0f} "
-              f"{b['peak_rss_kib']['median'] / 1024:.0f}")
+        print(f"{job:14}", "  ".join(
+            f"{name} {part['wall_s']['median']:.2f} ({part['wall_s']['min']:.2f} to {part['wall_s']['max']:.2f})"
+            if " over " in name else f"{name} {part['wall_s']['median']:.2f} s {part['cpu_s']['median']:.1f} s "
+            f"{part['peak_rss_kib']['median'] / 1024:.0f} MiB" for name, part in of_job.items()))
 
 
 def check(args):
@@ -247,7 +270,7 @@ def check(args):
     def changes(symbols):
         """The rows of top_levels that change a best level: message, locate, time, prices and shares."""
         last = np.zeros((1 << 16, 4), np.int64)
-        for batch in itchl3.top_levels(args.file, symbols, depth=1, market="B"):
+        for batch in itchl3.top_levels(args.file, symbols, depth=1, market=args.market):
             locate = batch["locate"]
             now = np.column_stack([batch[f"{name}_1"] for name in levels])
             order = np.argsort(locate, kind="stable")
@@ -320,7 +343,9 @@ def main():
     parser.add_argument("out")
     parser.add_argument("--itchl3", metavar="PYTHON")
     parser.add_argument("--itch-book", metavar="PYTHON")
+    parser.add_argument("--before", metavar="PYTHON")
     parser.add_argument("--commit")
+    parser.add_argument("--market", default="B")
     parser.add_argument("--rounds", type=int, default=7)
     parser.add_argument("--only", action="append", choices=JOBS)
     parser.add_argument("--scratch", help="where the Parquet files go until they are removed")
