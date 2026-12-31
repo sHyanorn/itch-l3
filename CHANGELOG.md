@@ -14,11 +14,19 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 
 - **Get every order message with its order.** `orders` gives each Add, Execute, Cancel, Delete and Replace message of the symbols you name, or of all, with the order's side, price and shares and what remains of it. On Nasdaq BX's day of 2019-12-30 all 26,748,132 rows equal those of itch-book 0.2.1 (`bench-results/python/against_itch_book.json`, D058).
 - **Get the trades of the whole market.** `trades` takes every symbol when you name none. Its new last column `cross_type` tells the opening, closing and halt crosses apart, and the iterator's `broken` holds the match numbers of the trades that Nasdaq broke later. README.md makes the daily bar of every symbol from them (D059).
-- **Write a day for other tools.** `python -m itchl3 convert DAY OUT` writes trades, levels or orders as Parquet, with symbols, times in UTC and dollars, or a symbol's two files in LOBSTER's format. From a file that is cut or lacks messages it writes nothing and says so in one line, with status 1 (D060).
+- **Write a day for other tools.** `python -m itchl3 convert DAY OUT` writes trades, levels or orders as Parquet, with symbols, times in UTC and dollars, or the two files of each symbol you name in LOBSTER's format. From a file that is cut or lacks messages it writes nothing and says so in one line, with status 1 (D060).
+
+### Corrected
+
+- **The time of a `Reader` in 3.0.0's section is that of `advance`,** which returns no data. On the same day of 29,156,757 messages the loop `for batch in itchl3.Reader(day, book=True)`, which gives every message as numpy columns, takes 4.7 s at a peak of 174 MiB, and `advance` beside it 2.7 s at 62 MiB: medians of nine rounds on 4 vCPUs under Linux, the loop 1.58 to 1.86 times as long (`bench-results/python/reader_loop.json`).
+- README.md said that `met` means a whole file. A gap in the middle leaves `completeness` `met` and shows in `refused_messages`, and a `Reader` without a book is silent on it.
 
 ### Added
 
 - `OrderRows`, and `TradeRows` and `ChosenSymbols` without a list for every symbol (D058, D059).
+- LOBSTER's files of any number of symbols take four passes over the day together. docs/API.md says what they hold of hidden trades, whose direction the feed no longer gives, and of the closing cross, which is not in them (D064).
+- The error for a symbol the file never announces says how Nasdaq writes symbols, and `convert` says where a file is not ITCH (D065).
+- docs/API.md says that stock locates change from day to day, and how nearly the order of the messages gives an order's place in its queue (D066).
 - docs/API.md lists the codes that Nasdaq added since 2023: the market categories `M` and `F` and the IPO flag `Z`.
 
 ## [3.0.0] - 2026-12-23
