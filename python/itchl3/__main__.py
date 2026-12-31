@@ -74,12 +74,6 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
     from polars.io.plugins import register_io_source
 
     midnight = pl.lit(day).cast(pl.Datetime("ns")).dt.replace_time_zone("America/New_York")
-    broken = None
-    if table == "trades":  # a trade can be broken hours later, so the file is read once for these
-        first = trades(path, [])
-        for _ in strict(first):
-            pass
-        broken = first.broken
     # The market only decides a2_crossed, which is left out.
     batches = (top_levels(path, symbols, market="Q") if table == "levels" else
                {"trades": trades, "orders": orders}[table](path, symbols))
@@ -97,8 +91,8 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
                 columns.append(pl.when(there).then((pl.col(name) / 10_000).round(4)).alias(name))
             elif name not in ("a1", "a2_crossed"):
                 columns.append(pl.col(name))
-        if broken is not None:
-            columns.append(pl.col("match").is_in(broken).alias("broken"))
+        if table == "trades":
+            columns.append(pl.lit(False).alias("broken"))
         return pl.DataFrame(batch).select(columns)
 
     frames = map(frame, strict(batches))
@@ -116,6 +110,10 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
         register_io_source(source, schema=first.schema).sink_parquet(part)
         if stopped:  # only now, since polars might still write to the file after an error in source
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
+        if table == "trades" and len(batches.broken):  # a trade can be broken hours later
+            with finished(part) as (marked,):
+                rows = pl.scan_parquet(part)
+                rows.with_columns(pl.col("match").is_in(batches.broken).alias("broken")).sink_parquet(marked)
 
 
 def lobster(path: str, symbols: list[str]) -> Iterator[tuple[str, dict, dict]]:
