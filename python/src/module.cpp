@@ -961,7 +961,9 @@ class Table : public Stream {
       const ChosenSymbols& symbols = rows_.symbols();
       for (std::size_t i = 0; i < symbols.size(); ++i) {
         if (symbols.locate(i) == 0) {
-          throw std::invalid_argument("symbol " + symbols.name(i) + " was never announced");
+          throw std::invalid_argument("symbol " + symbols.name(i) +
+                                      " was never announced; Nasdaq writes symbols in capitals "
+                                      "and a share class as in BRK.B");
         }
       }
       return std::nullopt;

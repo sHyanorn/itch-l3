@@ -185,16 +185,23 @@ command.main()"""
                     self.assertRegex(run.stderr, r"\Aerror: .*; download the file again, or .*\n\Z")
 
     def test_a_symbol_that_the_file_never_announces(self):
-        """The one wrong symbol of several is named, with its capitals if it has none, and no file stays,
+        """The one wrong symbol of several is named, with how Nasdaq writes symbols, and no file stays,
         LOBSTER's of the symbol before it included."""
-        for wrong, hint in (("NONE", ""), ("s2", ", such as S2")):
-            for table in ("trades", "orders", "levels", "lobster"):
-                with self.subTest(wrong=wrong, table=table), tempfile.TemporaryDirectory() as out:
-                    error = f"error: {self.day} never announces the symbol {wrong}: check its spelling{hint}"
-                    with self.assertRaisesRegex(SystemExit, f"^{re.escape(error)}$"):
-                        self.convert(self.day, out if table == "lobster" else Path(out) / "out", "--table", table,
-                                     "--symbols", f"S1,{wrong}")
-                    self.assertEqual(list(Path(out).iterdir()), [])
+        error = f"error: {self.day}: symbol s2 was never announced; Nasdaq writes symbols in capitals"
+        for table in ("trades", "orders", "levels", "lobster"):
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as out:
+                with self.assertRaisesRegex(SystemExit, f"^{re.escape(error)}"):
+                    self.convert(self.day, out if table == "lobster" else Path(out) / "out", "--table", table,
+                                 "--symbols", "S1,s2")
+                self.assertEqual(list(Path(out).iterdir()), [])
+
+    def test_a_file_that_is_not_one_of_itch(self):
+        """It is told so, and a day that is cut is not."""
+        for data, told in ((b"time,price\n" * 9_000, True), (DAY[:-9], False)):
+            self.day.write_bytes(data)
+            with self.subTest(told=told), self.assertRaises(SystemExit) as stopped:
+                self.convert(self.day, self.out)
+            self.assertEqual("holds no ITCH message" in str(stopped.exception), told, stopped.exception)
 
     def test_what_it_refuses(self):
         sample = self.day.rename(self.day.with_name("sample.gz"))
