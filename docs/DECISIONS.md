@@ -444,6 +444,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - LOBSTER's format has no mark for an execution that is not printable. On that day 1,179,040 shares of 1,352 stock locates between 9:30 and 16:00 are of type 4 and again in a cross, counted once with a program that is not kept, so API.md sends the reader to `trades` for volumes.
 - Alternatives: pyarrow (a second package beside the one that README.md's examples use, and a rule for summer time of our own, since Python's needs a package on Windows); prices as decimals (exact, but most code would convert them); the levels between the two rows of a replace (`top_levels` does not have them, and of AAPL's 70,275 rows on the BX development day at most 265 would change); a downloader (README.md's address and one line do it)
 - Update 2026-12-31: LOBSTER's files of all symbols are now written in four passes over the day (D064), and the line for a symbol never announced says how Nasdaq writes symbols, in place of showing it in capitals (D065)
+- Update 2026-12-31: the trades are written in one reading, and the broken ones marked after it (D069)
 
 ## D064 LOBSTER's files are written as the day is read, once per table for all symbols
 - Date: 2026-12-31
@@ -482,3 +483,11 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `TopRows` keeps one `TopRow` and passes it to the sink for every message. The places after the last level are set to null up to the depth, as a new row has them.
 - Rationale: A `TopRow` holds 32 pointers, and a new one for each of 26.7 million order messages cleared 256 bytes each time. One object for all took 0.90 times as long for the best level of every symbol, 0.87 to 0.95 over five rounds, in a rough version (`bench-results/python/r7/parts-turn.json`, `row` over `o3`).
 - Alternatives: a `TopRow` that leaves its pointers unset (a sink that reads past the levels present would find any value there)
+
+## D069 `convert` reads a day's trades once and marks the broken ones in the finished file
+- Date: 2026-12-31
+- Decision: `python -m itchl3 convert` writes the trades with `broken` false as it reads them. If the day broke a trade, it then reads its own file and writes it again with the marks. Both files have names that end in `.part`, and OUT gets its name after the last step, so an earlier OUT stays until then and nothing else stays after an error.
+- Rationale: The command read the day once for the broken trades alone, for days that have none. On the BX development day a rough version took 0.49 times as long, 0.43 to 0.51 over five rounds (`bench-results/python/r7/parts-turn.json`).
+  - The files of three days equal those of 3.1.0 in every column: the BX development day, and the two files of 2019-01-30, with 116 and 3 broken trades.
+  - The second step holds more memory than one reading. On Nasdaq's day of 2019-01-30 the peak was 517 MiB where 3.1.0 had 338, and the command took 77 s where it took 147, both measured once and side by side with a program that is not kept. On the BX development day, which has no broken trade, the peak is as before.
+- Alternatives: a second reading of the day where a trade was broken (the time of 3.1.0 on such a day, for the memory of one batch); the marks of each batch from the breaks seen so far (a break comes hours after its trade, D059)

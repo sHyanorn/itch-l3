@@ -100,6 +100,22 @@ class Convert(unittest.TestCase):
                                 ("S1", "C", 100.9, 100.0, 101.0, 50, False),
                                 ("S1", "Q", 101.1, 100.0, 102.0, 30, False)])
 
+    def test_a_full_disk_while_the_broken_trades_are_marked(self):
+        """The trades are written before the file is known to break one, and marked after that. Where the
+        disk is full then, the file of an earlier run stays as it was, and nothing beside it."""
+        sink, written = pl.LazyFrame.sink_parquet, []
+
+        def full(frame, file, **options):
+            sink(frame, file, **options)
+            written.append(file)
+            if len(written) == 2:
+                raise OSError("No space left on device")
+        self.out.write_text("of an earlier run")
+        with mock.patch.object(pl.LazyFrame, "sink_parquet", full), self.assertRaisesRegex(SystemExit, "^error: No space left"):
+            self.convert(self.day, self.out)
+        self.assertEqual((len(written), self.out.read_text()), (2, "of an earlier run"))
+        self.assertEqual(sorted(self.out.parent.iterdir()), [self.day, self.out])
+
     def test_orders_and_levels(self):
         self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
         table = pl.read_parquet(self.out.read_bytes())
