@@ -1,0 +1,249 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "itch-book": "0.2.1",
+ "rounds": 5,
+ "medians": {
+  "gunzip": {
+   "wall_s": 3.721,
+   "cpu_s": 3.814,
+   "peak_rss_kib": 62516
+  },
+  "book": {
+   "wall_s": 3.796,
+   "cpu_s": 6.881,
+   "peak_rss_kib": 324608
+  },
+  "best_trades": {
+   "wall_s": 4.499,
+   "cpu_s": 8.246,
+   "peak_rss_kib": 707424
+  },
+  "best_fixed": {
+   "wall_s": 4.391,
+   "cpu_s": 8.126,
+   "peak_rss_kib": 634548
+  },
+  "plain_book": {
+   "wall_s": 2.846,
+   "cpu_s": 3.16,
+   "peak_rss_kib": 356160
+  },
+  "plain_best_trades": {
+   "wall_s": 4.415,
+   "cpu_s": 4.701,
+   "peak_rss_kib": 701672
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "gunzip",
+   "wall_s": 3.765,
+   "cpu_s": 3.869,
+   "peak_rss_kib": 62520
+  },
+  {
+   "round": 0,
+   "case": "book",
+   "wall_s": 3.796,
+   "cpu_s": 6.892,
+   "peak_rss_kib": 324432
+  },
+  {
+   "round": 0,
+   "case": "best_trades",
+   "wall_s": 4.597,
+   "cpu_s": 8.394,
+   "peak_rss_kib": 707424
+  },
+  {
+   "round": 0,
+   "case": "best_fixed",
+   "wall_s": 4.374,
+   "cpu_s": 8.121,
+   "peak_rss_kib": 634548
+  },
+  {
+   "round": 0,
+   "case": "plain_book",
+   "wall_s": 2.846,
+   "cpu_s": 3.16,
+   "peak_rss_kib": 356028
+  },
+  {
+   "round": 0,
+   "case": "plain_best_trades",
+   "wall_s": 4.354,
+   "cpu_s": 4.637,
+   "peak_rss_kib": 701668
+  },
+  {
+   "round": 1,
+   "case": "book",
+   "wall_s": 3.783,
+   "cpu_s": 6.896,
+   "peak_rss_kib": 324700
+  },
+  {
+   "round": 1,
+   "case": "best_trades",
+   "wall_s": 4.322,
+   "cpu_s": 8.099,
+   "peak_rss_kib": 700132
+  },
+  {
+   "round": 1,
+   "case": "best_fixed",
+   "wall_s": 4.413,
+   "cpu_s": 8.087,
+   "peak_rss_kib": 633320
+  },
+  {
+   "round": 1,
+   "case": "plain_book",
+   "wall_s": 2.878,
+   "cpu_s": 3.181,
+   "peak_rss_kib": 356204
+  },
+  {
+   "round": 1,
+   "case": "plain_best_trades",
+   "wall_s": 4.415,
+   "cpu_s": 4.701,
+   "peak_rss_kib": 701672
+  },
+  {
+   "round": 1,
+   "case": "gunzip",
+   "wall_s": 3.716,
+   "cpu_s": 3.814,
+   "peak_rss_kib": 62516
+  },
+  {
+   "round": 2,
+   "case": "best_trades",
+   "wall_s": 4.499,
+   "cpu_s": 8.246,
+   "peak_rss_kib": 711368
+  },
+  {
+   "round": 2,
+   "case": "best_fixed",
+   "wall_s": 4.342,
+   "cpu_s": 8.126,
+   "peak_rss_kib": 639344
+  },
+  {
+   "round": 2,
+   "case": "plain_book",
+   "wall_s": 2.769,
+   "cpu_s": 3.071,
+   "peak_rss_kib": 356160
+  },
+  {
+   "round": 2,
+   "case": "plain_best_trades",
+   "wall_s": 4.5,
+   "cpu_s": 4.781,
+   "peak_rss_kib": 701688
+  },
+  {
+   "round": 2,
+   "case": "gunzip",
+   "wall_s": 3.721,
+   "cpu_s": 3.814,
+   "peak_rss_kib": 62416
+  },
+  {
+   "round": 2,
+   "case": "book",
+   "wall_s": 3.821,
+   "cpu_s": 6.881,
+   "peak_rss_kib": 324608
+  },
+  {
+   "round": 3,
+   "case": "best_fixed",
+   "wall_s": 4.391,
+   "cpu_s": 8.15,
+   "peak_rss_kib": 639420
+  },
+  {
+   "round": 3,
+   "case": "plain_book",
+   "wall_s": 2.908,
+   "cpu_s": 3.235,
+   "peak_rss_kib": 356028
+  },
+  {
+   "round": 3,
+   "case": "plain_best_trades",
+   "wall_s": 4.345,
+   "cpu_s": 4.63,
+   "peak_rss_kib": 701660
+  },
+  {
+   "round": 3,
+   "case": "gunzip",
+   "wall_s": 3.707,
+   "cpu_s": 3.808,
+   "peak_rss_kib": 62592
+  },
+  {
+   "round": 3,
+   "case": "book",
+   "wall_s": 3.796,
+   "cpu_s": 6.802,
+   "peak_rss_kib": 324392
+  },
+  {
+   "round": 3,
+   "case": "best_trades",
+   "wall_s": 4.45,
+   "cpu_s": 8.18,
+   "peak_rss_kib": 706856
+  },
+  {
+   "round": 4,
+   "case": "plain_book",
+   "wall_s": 2.763,
+   "cpu_s": 3.06,
+   "peak_rss_kib": 356316
+  },
+  {
+   "round": 4,
+   "case": "plain_best_trades",
+   "wall_s": 4.45,
+   "cpu_s": 4.743,
+   "peak_rss_kib": 701848
+  },
+  {
+   "round": 4,
+   "case": "gunzip",
+   "wall_s": 3.806,
+   "cpu_s": 3.867,
+   "peak_rss_kib": 62496
+  },
+  {
+   "round": 4,
+   "case": "book",
+   "wall_s": 3.483,
+   "cpu_s": 6.533,
+   "peak_rss_kib": 324704
+  },
+  {
+   "round": 4,
+   "case": "best_trades",
+   "wall_s": 4.508,
+   "cpu_s": 8.288,
+   "peak_rss_kib": 711452
+  },
+  {
+   "round": 4,
+   "case": "best_fixed",
+   "wall_s": 4.55,
+   "cpu_s": 8.356,
+   "peak_rss_kib": 628768
+  }
+ ]
+}
