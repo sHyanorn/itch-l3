@@ -118,54 +118,67 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
 
 
-def lobster(path: str, symbol: str) -> tuple[dict, dict]:
-    """The columns of the message and the orderbook file, each with a row for an event, as
-    https://php.lobsterdata.com/info/DataStructure.php describes them. A U is a deletion and a new order,
-    both with the levels after the two."""
+def lobster(path: str, symbols: list[str]) -> Iterator[tuple[str, dict, dict]]:
+    """The columns of the message and the orderbook file of each symbol, some rows at a time, each row an
+    event, as https://php.lobsterdata.com/info/DataStructure.php describes them. A U is a deletion and a new
+    order, both with the levels after the two."""
     import polars as pl
 
-    def whole(batches: Iterator[dict[str, np.ndarray]]) -> dict[str, np.ndarray]:
-        kept = list(strict(batches))
-        return {name: np.concatenate([batch[name] for batch in kept]) for name in kept[0]}
-
-    changes, prints = whole(orders(path, [symbol])), whole(trades(path, [symbol]))
-    levels = whole(top_levels(path, [symbol], depth=LOBSTER_DEPTH, market="Q"))
-    halts = whole(batch["H"] for batch in strict(Reader(path)) if "H" in batch)
-    halts = {name: column[halts["stock"] == symbol.ljust(8).encode()] for name, column in halts.items()}
-
-    parts = []  # columns of index, timestamp, type, order, size, price and direction
-
-    def add(rows: dict[str, np.ndarray], chosen: np.ndarray, *values: object) -> None:
+    def part(rows: dict[str, np.ndarray], chosen: np.ndarray, *values: object) -> list[np.ndarray]:
+        """The columns locate, index, timestamp, type, order, size, price and direction of the chosen rows."""
         n = np.count_nonzero(chosen)
-        parts.append([rows["index"][chosen], rows["timestamp"][chosen], *(np.broadcast_to(v, n) for v in values)])
+        return [*(rows[name][chosen] for name in ("locate", "index", "timestamp")),
+                *(np.broadcast_to(v, n) for v in values)]
 
-    kind, way = changes["type"], np.where(changes["side"] == b"B", 1, -1)
-    new, u = np.isin(kind, [b"A", b"F", b"U"]), kind == b"U"
-    price = dict(zip(changes["ref"][new].tolist(), changes["price"][new].tolist()))
-    left = dict(zip(changes["ref"].tolist(), changes["remaining"].tolist()))  # as each order's last row has it
-    old = changes["old_ref"][u].tolist()
-    add(changes, u, 3, old, [left[ref] for ref in old], [price[ref] for ref in old], way[u])
-    code = np.select([new, kind == b"X", kind == b"D"], [1, 2, 3], 4)
-    add(changes, code > 0, code, changes["ref"], changes["shares"], changes["price"], way)
-    for letter, number, direction in ((b"P", 5, 1), (b"Q", 6, -1)):
-        those = prints["type"] == letter
-        add(prints, those, number, 0, prints["shares"][those], prints["price"][those], direction)
-    state = halts["trading_state"]
-    add(halts, state != b"", 7, 0, 0, np.select([state == b"Q", state == b"T"], [0, 1], -1), -1)
+    price, left = {}, {}  # of each live order, left as its last row so far has it
+    held = {}  # the last row of levels of each symbol, behind a row without levels for those that have none
+    changed = orders(path, symbols)
+    # Each table gives the rows of the same messages at a time (D064).
+    for changes, prints, levels, others in zip(*map(strict, (
+            changed, trades(path, symbols), top_levels(path, symbols, depth=LOBSTER_DEPTH, market="Q"),
+            Reader(path)))):
+        kind, way = changes["type"], np.where(changes["side"] == b"B", 1, -1)
+        new, u = np.isin(kind, [b"A", b"F", b"U"]), kind == b"U"
+        price.update(zip(changes["ref"][new].tolist(), changes["price"][new].tolist()))
+        left.update(zip(changes["ref"].tolist(), changes["remaining"].tolist()))
+        old = changes["old_ref"][u].tolist()
+        parts = [part(changes, u, 3, old, [left[ref] for ref in old], [price[ref] for ref in old], way[u])]
+        for ref in old + changes["ref"][~new & (changes["remaining"] == 0)].tolist():
+            price.pop(ref, None)
+            left.pop(ref)
+        code = np.select([new, kind == b"X", kind == b"D"], [1, 2, 3], 4)
+        parts.append(part(changes, code > 0, code, changes["ref"], changes["shares"], changes["price"], way))
+        for letter, number, direction in ((b"P", 5, 1), (b"Q", 6, -1)):
+            those = prints["type"] == letter
+            parts.append(part(prints, those, number, 0, prints["shares"][those], prints["price"][those], direction))
+        if "H" in others:
+            halts = others["H"]
+            state = halts["trading_state"]
+            code = np.select([state == b"Q", state == b"T"], [0, 1], -1)
+            parts.append(part(halts, state != b"", 7, 0, 0, code, -1))
 
-    index, time, *event = (np.concatenate(column).astype(np.int64) for column in zip(*parts))
-    kept = np.flatnonzero((time >= OPEN * 10**9) & (time < CLOSE * 10**9))
-    kept = kept[np.argsort(index[kept], kind="stable")]  # the deletion of a U before its new order
-    time = pl.Series([f"{t // 10**9}.{t % 10**9:09}" for t in time[kept].tolist()], dtype=pl.String)
-    message = {"time": time} | {str(i): column[kept] for i, column in enumerate(event)}
-    at = np.searchsorted(levels["index"], index[kept], side="right") - 1  # -1 before the first order
-    book = {}
-    for k in range(1, LOBSTER_DEPTH + 1):
-        for side, nothing in (("ask", 9_999_999_999), ("bid", -9_999_999_999)):
-            there = (at >= 0) & (levels[f"{side}_levels"][at] >= k)
-            book[f"{side}{k}"] = np.where(there, levels[f"{side}_price_{k}"][at], nothing)
-            book[f"{side}{k} shares"] = np.where(there, levels[f"{side}_shares_{k}"][at], 0)
-    return message, book
+        locate, index, time, *event = (np.concatenate(column).astype(np.int64) for column in zip(*parts))
+        order = np.argsort(index, kind="stable")  # the deletion of a U before its new order
+        order = order[(time[order] >= OPEN * 10**9) & (time[order] < CLOSE * 10**9)]
+        held = held or {name: np.zeros(1, column.dtype) for name, column in levels.items()}
+        levels = {name: np.concatenate([held[name], column]) for name, column in levels.items()}
+        last = [0]
+        for code, symbol in changed.symbols.items():
+            rows = np.append(0, np.flatnonzero(levels["locate"] == code))
+            last.append(rows[-1])
+            kept = order[locate[order] == code]
+            at = rows[np.searchsorted(levels["index"][rows], index[kept], side="right") - 1]
+            times = [f"{t // 10**9}.{t % 10**9:09}" for t in time[kept].tolist()]
+            message = {"time": pl.Series(times, dtype=pl.String)}
+            message |= {str(i): column[kept] for i, column in enumerate(event)}
+            book = {}
+            for k in range(1, LOBSTER_DEPTH + 1):
+                for side, nothing in (("ask", 9_999_999_999), ("bid", -9_999_999_999)):
+                    there = levels[f"{side}_levels"][at] >= k
+                    book[f"{side}{k}"] = np.where(there, levels[f"{side}_price_{k}"][at], nothing)
+                    book[f"{side}{k} shares"] = np.where(there, levels[f"{side}_shares_{k}"][at], 0)
+            yield symbol, message, book
+        held = {name: column[last] for name, column in levels.items()}
 
 
 def lobster_files(path: str, out: str, symbols: list[str], day: date) -> None:
@@ -175,9 +188,15 @@ def lobster_files(path: str, out: str, symbols: list[str], day: date) -> None:
     files = [Path(out) / f"{symbol}_{day}_{OPEN}000_{CLOSE}000_{name}_{LOBSTER_DEPTH}.csv"
              for symbol in symbols for name in ("message", "orderbook")]
     with finished(*files) as parts:
-        for i, symbol in enumerate(symbols):
-            for part, columns in zip(parts[2 * i:], lobster(path, symbol)):
-                pl.DataFrame(columns).write_csv(part, include_header=False)
+        for part in parts:
+            part.write_bytes(b"")
+        for symbol, *tables in lobster(path, symbols):
+            for part, columns in zip(parts[2 * symbols.index(symbol):], tables):
+                with open(part, "ab") as file:
+                    pl.DataFrame(columns).write_csv(file, include_header=False)
+        empty = [symbol for symbol, part in zip(symbols, parts[::2]) if part.stat().st_size == 0]
+    if empty:
+        print(f"no event from 9:30 to 16:00, so the files are empty: {', '.join(empty)}", file=sys.stderr)
 
 
 def main() -> None:
