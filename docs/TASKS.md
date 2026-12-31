@@ -133,6 +133,13 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] API.md: the codes of the specification of June 11, 2026, and how long a halt lasted
 - [x] LOBSTER's files in four passes for all symbols (D064), clearer errors (D065), and how nearly `orders` gives the queues (D066)
 
+## 3.2.0
+- [x] where the time of users' jobs goes, beside itch-book (`bench-results/python/r7/REPORT.md`)
+- [x] rows in blocks before they go to the numpy columns (D067), one row object of `TopRows` (D068), the trades of `convert` in one reading (D069)
+- [x] `events` of `trades`, and the daily bars in one reading (D070)
+- [x] `top_levels` for the whole market, and with its trades (D071)
+- [x] every column as in 3.1.0 on two days, damaged files as before, and the times beside itch-book (BENCHMARKS.md section 20)
+
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
 - A MoldUDP64 layer with injected loss, reordering and duplicates, and a simulated retransmission server (D014)
