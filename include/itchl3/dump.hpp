@@ -3,6 +3,7 @@
 // `itchl3 dump`: the rows of PROTOCOL.md section 5.4 for chosen symbols (SPEC.md section 9); and
 // the trades and the orders of chosen symbols or of all.
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <string>
@@ -100,7 +101,9 @@ class TopRows {
     const std::int32_t s = symbols_.at(locate);
     if (s < 0) return;
     const auto i = static_cast<std::size_t>(s);
-    TopRow r;
+    // One row for all: to clear a new one's 256 bytes of pointers for each message takes a tenth of
+    // the time of a day (D068).
+    TopRow& r = row_;
     r.a1 = kind;
     // An E that failed A2 on a crossed or locked book raised the symbol's counter.
     const std::uint64_t crossed = study.counts().ra[locate].crossed;
@@ -114,17 +117,24 @@ class TopRows {
       r.ref = m.ref;
     }
     const auto& book = study.book().sides(locate);
-    book.bids.for_each([&](const Level& l) {
-      r.bid[r.bids++] = &l;
-      return r.bids < depth_;
-    });
-    book.asks.for_each([&](const Level& l) {
-      r.ask[r.asks++] = &l;
-      return r.asks < depth_;
-    });
+    r.bids = best(book.bids, r.bid);
+    r.asks = best(book.asks, r.ask);
     sink(i, std::as_const(r));
   }
 
+  // Points out at the best levels of a side, and at none past the last; returns how many.
+  template <class Levels>
+  std::size_t best(const Levels& levels, std::array<const Level*, kMaxDepth>& out) const {
+    std::size_t n = 0;
+    levels.for_each([&](const Level& l) {
+      out[n++] = &l;
+      return n < depth_;
+    });
+    std::fill(out.begin() + n, out.begin() + depth_, nullptr);
+    return n;
+  }
+
+  TopRow row_;
   ChosenSymbols symbols_;
   std::size_t depth_;
   std::vector<std::uint64_t> last_crossed_;
