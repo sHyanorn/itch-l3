@@ -18,6 +18,8 @@ version, and polars. All builds are by one compiler.
   prefetch  -O3 -DX_AHEAD=8: as thread, and the index slot of each order message is asked for 8
             messages ahead
   local     -O3 -DX_LOCAL=2: as thread, and four neighbouring references share a place in the index
+  row       -O3 -DX_ROW: as thread, and TopRows clears one row object again in place of a new one for each
+            message, which holds 32 pointers
   nofill    -O3 -DX_NOFILL: rows of top_levels go to a window of 8,192 rows over and over, not into a
             batch: what the fresh memory of the rows costs, no usable build
 
@@ -61,8 +63,8 @@ README = Path(__file__).resolve().parents[3] / "README.md"
 ALL = ("start", "blocks", "o3")
 JOBS = {"skip": ("start", "o3"), "messages": ALL, "book": ("start", "o3"),
         "messages_book": (*ALL, "thread", "prefetch", "local"),
-        "levels_all": (*ALL, "prefetch", "local", "nofill"), "levels_ten": ALL, "orders": ALL, "trades": ALL,
-        "best_trades": ("start", "o3"), "best_one": ("o3",), "best_threads": ("o3",),
+        "levels_all": (*ALL, "row", "prefetch", "local", "nofill"), "levels_ten": ALL, "orders": ALL, "trades": ALL,
+        "best_trades": ("start", "o3"), "best_one": ("o3", "row"), "best_threads": ("o3",),
         "bars": ("start", "o3"), "bars_one": ("o3",), "file_trades": ("start", "o3"),
         "file_orders": ("start", "o3"), "ahead_orders": ("o3",)}
 SAME = {"best_one": "best_trades", "best_threads": "best_trades", "bars_one": "bars", "ahead_orders": "file_orders"}
