@@ -790,11 +790,12 @@ On Nasdaq's day of 2019-12-30, 268,744,780 messages, three rounds of four of the
 | Every message as columns, with every book | 63.83 s | 87.14 s | 71.80 s | 0.91 (0.87 to 1.04) | 0.73 (0.71 to 0.86) | 368, 378 and 2,117 |
 | All trades | 56.80 s | 58.69 s | 45.67 s | 1.23 (0.92 to 1.26) | 0.98 (0.92 to 0.99) | 225, 226 and 1,498 |
 
+- On the main market's day the thread that keeps the books sets this package's time, and unpacking is no longer the slower part. Why its book is slower there than itch-book's was not found: two ways to reach the slots of the order index sooner took no time off the trades of that day (`bench-results/python/r7/parts-nasdaq.json`, 1.02 and 1.01 times as long, medians of three rounds).
 - itch-book always keeps its books, so its one program stands in both rows of every message.
 - Its tables differ from this package's in form. It gives a row for each change of a best level, where `top_levels` gives one for each order message. It also gives the number of orders of a level, and prices as floats.
 - **The numbers are the same.** All 22,397,555 changes of a best level on the BX day, and the 715,910 trades with the quote before each, are equal in time, price and shares (`bench-results/python/r7/jobs_check.json`, with 3.1.0). Every column of the package has the bytes that 3.1.0 gave on both days, by a hash of each (`bench-results/python/code/columns.py`).
 - itch-book unpacks the file with Python's zlib, which takes 3.7 s of the BX day by itself (`bench-results/python/r7/itch_book_parts.json`), and this package with zlib-ng, which takes 2.3 s (`parts.json` there). A Python with a faster zlib would bring the two nearer.
-- Damaged files, a file with a gap, Ctrl-C and memory that runs out end as in 3.1.0, with the same rows before an error and the same text (`bench-results/python/code/damaged.py`, 156 cases of damaged files).
+- Damaged files, a file with a gap, Ctrl-C and memory that runs out end as in 3.1.0, with the same rows before an error and the same text (`bench-results/python/r7/damaged.txt`, 156 cases of damaged files).
 
 To repeat it, with each package in an environment of its own that also has polars, and for itch-book pyarrow:
 
