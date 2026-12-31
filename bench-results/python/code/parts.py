@@ -3,6 +3,7 @@
 tell which part costs what. The builds are rough: they show a gain and are in no release.
 
 Usage: parts.py FILE OUT.json --builds DIR --commit COMMIT [--rounds N] [--only JOB] [--cpus LIST]
+                [--itch-book PYTHON]
 
 DIR/NAME/itchl3 is the package of the build NAME: python/itchl3 of COMMIT, with the module that CMake
 builds from python/ with the flags below, and but for `start` after `patch -p1` with
@@ -33,6 +34,9 @@ the imports. The last ones ask the same question in another way:
   file_trades   `python -m itchl3 convert`; o3 reads once, and again only if a trade was broken
   file_orders   the same with --table orders; ahead_orders reads the next batch while one is written
 
+--itch-book, the Python of an environment with that package, polars and pyarrow, puts the program that
+jobs.py has for itch-book into the same rounds, for the jobs that both name.
+
 --cpus holds every run to these CPUs, such as 0,1. The lines for a change are those of jobs.py.
 """
 
@@ -49,6 +53,8 @@ import sys
 import tempfile
 import time
 from pathlib import Path
+
+from jobs import THEIR_COMMANDS, THEIRS
 
 TEN = ["SPY", "QQQ", "TQQQ", "GDX", "UVXY", "IWF", "USB", "KR", "RPAI", "ZYME"]
 README = Path(__file__).resolve().parents[3] / "README.md"
@@ -71,6 +77,19 @@ def example():
     examples = re.findall(r"^```python\n(.*?)^```$", README.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
     (bars,) = [example for example in examples if "bars = " in example]
     return bars.replace('"sample.itch.gz"', "day")
+
+
+def their_job(name, day, scratch):
+    if name in THEIR_COMMANDS:
+        words = {"DAY": day, "OUT": f"{scratch}/out"}
+        sys.argv = ["itch2parquet", *(words.get(word, word) for word in THEIR_COMMANDS[name][2:])]
+        try:
+            runpy.run_module("itch_book", run_name="__main__")
+        except SystemExit as end:
+            if end.code:
+                raise
+    else:
+        exec(THEIRS["messages" if name == "messages_book" else name], {"day": day})  # noqa: S102
 
 
 def job(name, day, scratch):
@@ -135,20 +154,24 @@ def main():
     parser.add_argument("--rounds", type=int, default=5)
     parser.add_argument("--only", action="append", choices=JOBS)
     parser.add_argument("--cpus")
+    parser.add_argument("--itch-book", metavar="PYTHON")
     parser.add_argument("--one", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.one:
         build, name = args.one
         if args.cpus:
             os.sched_setaffinity(0, {int(cpu) for cpu in args.cpus.split(",")})
-        sys.path.insert(0, f"{args.builds}/{build}")
-        import itchl3  # noqa: F401
+        if build == "itch-book":
+            import itch_book  # noqa: F401
+        else:
+            sys.path.insert(0, f"{args.builds}/{build}")
+            import itchl3  # noqa: F401
         import polars  # noqa: F401
 
         with tempfile.TemporaryDirectory(dir=args.out) as scratch, open(os.devnull, "w") as nothing:
             out, sys.stdout = sys.stdout, nothing
             start, before = time.perf_counter(), resource.getrusage(resource.RUSAGE_SELF)
-            job(name, args.file, scratch)
+            (their_job if build == "itch-book" else job)(name, args.file, scratch)
             wall, used = time.perf_counter() - start, resource.getrusage(resource.RUSAGE_SELF)
             sys.stdout = out
         cpu = used.ru_utime + used.ru_stime - before.ru_utime - before.ru_stime
@@ -158,13 +181,16 @@ def main():
     cases = [[(name, build) for build in JOBS[name]] for name in args.only or [n for n in JOBS if n not in SAME]]
     for case in cases:
         case += [(name, build) for name, first in SAME.items() if first == case[0][0] for build in JOBS[name]]
+        if args.itch_book and case[0][0] in {"messages_book", *THEIRS, *THEIR_COMMANDS}:
+            case.append((case[0][0], "itch-book"))
     runs, result = [], {}
     for case in cases:
         for r in range(args.rounds):
             k = r % len(case)
             for name, build in case[k:] + case[:k]:
                 with tempfile.TemporaryDirectory() as scratch:
-                    done = subprocess.run([sys.executable, __file__, os.path.abspath(args.file), scratch, "--builds",
+                    python = args.itch_book if build == "itch-book" else sys.executable
+                    done = subprocess.run([python, __file__, os.path.abspath(args.file), scratch, "--builds",
                                            args.builds, *(["--cpus", args.cpus] if args.cpus else []), "--one", build,
                                            name], capture_output=True, text=True, check=False,
                                           env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))

@@ -1,0 +1,317 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "commit": "4822fccc6f9f93a2aefaf4f6f0afa99ca4f53b64",
+ "rounds": 3,
+ "held_to_cpus": "0",
+ "machine": {
+  "cpus": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18"
+ },
+ "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "results": {
+  "messages_book start": {
+   "wall_s": {
+    "median": 7.655,
+    "min": 7.186,
+    "max": 7.676
+   },
+   "cpu_s": {
+    "median": 7.647,
+    "min": 7.164,
+    "max": 7.671
+   },
+   "peak_rss_kib": {
+    "median": 224828,
+    "min": 224632,
+    "max": 225272
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0
+   }
+  },
+  "messages_book blocks": {
+   "wall_s": {
+    "median": 6.097,
+    "min": 5.858,
+    "max": 6.142
+   },
+   "cpu_s": {
+    "median": 6.086,
+    "min": 5.849,
+    "max": 6.139
+   },
+   "peak_rss_kib": {
+    "median": 210020,
+    "min": 209460,
+    "max": 210384
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 0.8,
+    "min": 0.796,
+    "max": 0.815
+   }
+  },
+  "messages_book o3": {
+   "wall_s": {
+    "median": 5.668,
+    "min": 5.556,
+    "max": 5.774
+   },
+   "cpu_s": {
+    "median": 5.667,
+    "min": 5.55,
+    "max": 5.769
+   },
+   "peak_rss_kib": {
+    "median": 209268,
+    "min": 209240,
+    "max": 213064
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 0.738,
+    "min": 0.726,
+    "max": 0.804
+   }
+  },
+  "messages_book thread": {
+   "wall_s": {
+    "median": 5.405,
+    "min": 5.075,
+    "max": 5.557
+   },
+   "cpu_s": {
+    "median": 5.404,
+    "min": 5.073,
+    "max": 5.547
+   },
+   "peak_rss_kib": {
+    "median": 211824,
+    "min": 211220,
+    "max": 212016
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 0.706,
+    "min": 0.704,
+    "max": 0.726
+   }
+  },
+  "messages_book prefetch": {
+   "wall_s": {
+    "median": 5.364,
+    "min": 5.036,
+    "max": 5.619
+   },
+   "cpu_s": {
+    "median": 5.362,
+    "min": 5.034,
+    "max": 5.618
+   },
+   "peak_rss_kib": {
+    "median": 211832,
+    "min": 210388,
+    "max": 212344
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 0.734,
+    "min": 0.656,
+    "max": 0.746
+   }
+  },
+  "messages_book local": {
+   "wall_s": {
+    "median": 5.418,
+    "min": 5.316,
+    "max": 5.466
+   },
+   "cpu_s": {
+    "median": 5.413,
+    "min": 5.312,
+    "max": 5.456
+   },
+   "peak_rss_kib": {
+    "median": 212152,
+    "min": 211956,
+    "max": 213416
+   },
+   "over": "messages_book start",
+   "ratio": {
+    "median": 0.712,
+    "min": 0.694,
+    "max": 0.754
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "start",
+   "load_1min": 2.53,
+   "wall_s": 7.655,
+   "cpu_s": 7.647,
+   "peak_rss_kib": 224828
+  },
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "blocks",
+   "load_1min": 2.41,
+   "wall_s": 6.097,
+   "cpu_s": 6.086,
+   "peak_rss_kib": 210384
+  },
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "o3",
+   "load_1min": 2.3,
+   "wall_s": 5.556,
+   "cpu_s": 5.55,
+   "peak_rss_kib": 209240
+  },
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "thread",
+   "load_1min": 2.27,
+   "wall_s": 5.557,
+   "cpu_s": 5.547,
+   "peak_rss_kib": 212016
+  },
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "prefetch",
+   "load_1min": 2.08,
+   "wall_s": 5.619,
+   "cpu_s": 5.618,
+   "peak_rss_kib": 211832
+  },
+  {
+   "round": 0,
+   "job": "messages_book",
+   "build": "local",
+   "load_1min": 2.07,
+   "wall_s": 5.316,
+   "cpu_s": 5.312,
+   "peak_rss_kib": 212152
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "blocks",
+   "load_1min": 1.98,
+   "wall_s": 6.142,
+   "cpu_s": 6.139,
+   "peak_rss_kib": 210020
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "o3",
+   "load_1min": 1.9,
+   "wall_s": 5.668,
+   "cpu_s": 5.667,
+   "peak_rss_kib": 213064
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "thread",
+   "load_1min": 1.91,
+   "wall_s": 5.405,
+   "cpu_s": 5.404,
+   "peak_rss_kib": 211824
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "prefetch",
+   "load_1min": 1.84,
+   "wall_s": 5.036,
+   "cpu_s": 5.034,
+   "peak_rss_kib": 210388
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "local",
+   "load_1min": 1.77,
+   "wall_s": 5.466,
+   "cpu_s": 5.456,
+   "peak_rss_kib": 211956
+  },
+  {
+   "round": 1,
+   "job": "messages_book",
+   "build": "start",
+   "load_1min": 1.73,
+   "wall_s": 7.676,
+   "cpu_s": 7.671,
+   "peak_rss_kib": 225272
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "o3",
+   "load_1min": 1.67,
+   "wall_s": 5.774,
+   "cpu_s": 5.769,
+   "peak_rss_kib": 209268
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "thread",
+   "load_1min": 1.61,
+   "wall_s": 5.075,
+   "cpu_s": 5.073,
+   "peak_rss_kib": 211220
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "prefetch",
+   "load_1min": 1.65,
+   "wall_s": 5.364,
+   "cpu_s": 5.362,
+   "peak_rss_kib": 212344
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "local",
+   "load_1min": 1.77,
+   "wall_s": 5.418,
+   "cpu_s": 5.413,
+   "peak_rss_kib": 213416
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "start",
+   "load_1min": 1.71,
+   "wall_s": 7.186,
+   "cpu_s": 7.164,
+   "peak_rss_kib": 224632
+  },
+  {
+   "round": 2,
+   "job": "messages_book",
+   "build": "blocks",
+   "load_1min": 1.65,
+   "wall_s": 5.858,
+   "cpu_s": 5.849,
+   "peak_rss_kib": 209460
+  }
+ ]
+}
