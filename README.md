@@ -91,14 +91,14 @@ SYM2,52,10.00
 SYM3,48,8.12
 ```
 
-Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them. Nasdaq also holds crosses in some stocks listed elsewhere, such as Ford, whose official prices are those of their own exchange. The file holds the trades of one exchange, so the volume is a part of the whole market's. Nasdaq's test symbols, such as ZVZZT, get bars too; `authenticity` is `T` in their `R` messages. The example reads the file twice, first for the messages that open and close the market:
+Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them. Nasdaq also holds crosses in some stocks listed elsewhere, such as Ford, whose official prices are those of their own exchange. The file holds the trades of one exchange, so the volume is a part of the whole market's. Nasdaq's test symbols, such as ZVZZT, get bars too; `authenticity` is `T` in their `R` messages.
 
 ```python
 import itchl3, polars as pl
-events = pl.concat(pl.DataFrame(b["S"]) for b in itchl3.Reader("sample.itch.gz") if "S" in b)
-start, end = events.filter(pl.col("event_code").is_in([b"Q", b"M"]))["index"]  # 9:30 and 16:00
-trades = itchl3.trades("sample.itch.gz")  # every symbol; broken is complete after the last batch
-table = pl.concat(pl.DataFrame(batch) for batch in trades).filter(~pl.col("match").is_in(trades.broken))
+trades = itchl3.trades("sample.itch.gz")  # every symbol
+table = pl.concat(pl.DataFrame(batch) for batch in trades)  # broken and events are complete after it
+table = table.filter(~pl.col("match").is_in(trades.broken))
+start, end = trades.events["Q"], trades.events["M"]  # 9:30 and 16:00
 price, cross = (pl.col("price") / 10_000).round(4), pl.col("cross_type")
 table = table.filter(pl.col("index").is_between(start, end) | cross.is_in([b"O", b"C"]))
 first = pl.coalesce(price.filter(cross == b"O").first(), price.first())

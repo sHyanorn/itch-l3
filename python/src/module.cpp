@@ -22,6 +22,7 @@
 #include <exception>
 #include <filesystem>
 #include <initializer_list>
+#include <map>
 #include <memory>
 #include <new>
 #include <optional>
@@ -838,8 +839,9 @@ struct TradeColumns {
 // The symbols of a call, or none for all.
 using Symbols = std::optional<std::vector<std::string>>;
 
-// The trades of chosen symbols or of all: TradeRows over the Reader's book; and the match numbers
-// of the Broken Trade messages of every symbol (D059).
+// The trades of chosen symbols or of all: TradeRows over the Reader's book; the match numbers of
+// the Broken Trade messages of every symbol (D059); and the index of the last System Event message
+// of each code (D070).
 class Trades {
  public:
   explicit Trades(const Symbols& symbols)
@@ -854,17 +856,20 @@ class Trades {
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
     rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
     if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
+    if constexpr (std::is_same_v<M, SystemEvent>) events_.insert_or_assign(m.event_code, index);
     book_->apply(offset, m);
   }
 
   const ChosenSymbols& symbols() const { return rows_.symbols(); }
   std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
   const std::vector<std::uint64_t>& broken() const { return broken_; }
+  const std::map<char, std::uint64_t>& events() const { return events_; }
 
  private:
   TradeRows rows_;
   std::unique_ptr<ReaderBook> book_;
   std::vector<std::uint64_t> broken_;
+  std::map<char, std::uint64_t> events_;
 };
 
 struct OrderColumns {
@@ -966,6 +971,14 @@ class Table : public Stream {
     return array(copy);
   }
 
+  // For Trades: {event code: index} of the System Event messages so far.
+  nb::dict events() const {
+    idle();
+    nb::dict out;
+    for (const auto& [code, index] : rows_.events()) out[type_key(code).c_str()] = index;
+    return out;
+  }
+
   // {locate: symbol} for the chosen symbols announced so far.
   nb::dict symbols() const {
     idle();
@@ -1054,7 +1067,9 @@ NB_MODULE(_core, m) {
   Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none())
       .def_prop_ro("broken", &Table<Trades>::broken,
-                   "The match numbers of the Broken Trade messages so far, of every symbol.");
+                   "The match numbers of the Broken Trade messages so far, of every symbol.")
+      .def_prop_ro("events", &Table<Trades>::events,
+                   "{event code: index} of the System Event messages so far.");
   Table<Orders>::bind(m, "Orders", "The order messages; itchl3.orders gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none());
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,

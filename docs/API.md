@@ -168,6 +168,8 @@ An incoming order that sweeps several resting orders gives a row for each, with 
 
 Nasdaq can break a trade long after its message, so a row cannot tell whether its trade still counts. The iterator's `broken` holds the match numbers of the Broken Trade messages read so far, of every symbol, as `uint64`; it is complete after the last table, and `table.filter(~pl.col("match").is_in(trades.broken))` in polars or `table[~table["match"].isin(trades.broken)]` in pandas then leaves the trades that stand. By the specification a match number is unique in the day, and a B names that of an E, a C or a P. Where it names a C marked non-printable, no row goes, and the cross that reports its shares keeps them (D059).
 
+The iterator's `events` is a dict `{event code: index}` of the System Event messages read so far, the last one of each code. It grows with the tables as `broken` does. On a whole day it has `O`, `S`, `Q`, `M`, `E` and `C`, and the trades of market hours are those with an `index` between `events["Q"]` and `events["M"]`; the closing crosses come after `M` (D070).
+
 Without `symbols`, as in `orders`, every locate has rows, also one that no Stock Directory message announced. The iterator's `symbols` then holds every symbol announced so far, for a locate announced twice the last one, and no symbol can be missing, so the `ValueError` for a symbol never announced does not come. With a list both are as in `top_levels`.
 
 ### The columns of `orders`
