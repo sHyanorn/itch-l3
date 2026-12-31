@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Wall time, CPU time and peak memory of itchl3 3.1.0 with parts of its work changed or taken away, to
+tell which part costs what. The builds are rough: they show a gain and are in no release.
+
+Usage: parts.py FILE OUT.json --builds DIR --commit COMMIT [--rounds N] [--only JOB] [--cpus LIST]
+
+DIR/NAME/itchl3 is the package of the build NAME: python/itchl3 of COMMIT, with the module that CMake
+builds from python/ with the flags below, and but for `start` after `patch -p1` with
+bench-results/python/r7/rough.patch. The Python that runs this script has itchl3 installed, for its
+version, and polars. All builds are by one compiler.
+
+  start     -O2, nothing changed
+  blocks    -O2 -DX_NOHELPER: the columns of a table share one count and one capacity, and a batch
+            starts with room for the rows of the one before, in place of a std::vector a column
+  o3        the same with -O3
+  thread    -O3: and a Reader with its book fills the columns of each block on a second thread
+  prefetch  -O3 -DX_AHEAD=8: and the index slot of each order message is asked for 8 messages ahead
+  local     -O3 -DX_LOCAL=2: and four neighbouring references share a place in the index
+  nofill    -O3 -DX_NOFILL: rows of top_levels go to a window of 8,192 rows over and over, not into a
+            batch: what the fresh memory of the rows costs, no usable build
+
+The jobs each run with the builds that JOBS names, all in turn in each round, the first changing from
+round to round. A ratio is that to the first of them in the same round. The time is that of the job, after
+the imports. The last ones ask the same question in another way:
+
+  levels_all    top_levels of every symbol at depth 1
+  best_trades   the program of jobs.py, which reads the file for trades and again for top_levels
+  best_one      the same rows from one reading: top_levels of every symbol, with TradeRows beside it
+  best_threads  the two iterators in two threads of Python
+  bars          the example of README.md, which reads the file for System Events and again for trades
+  bars_one      the same from one reading: trades with the numbers of the System Events beside `broken`
+  file_trades   `python -m itchl3 convert`; o3 reads once, and again only if a trade was broken
+  file_orders   the same with --table orders; ahead_orders reads the next batch while one is written
+
+--cpus holds every run to these CPUs, such as 0,1. The lines for a change are those of jobs.py.
+"""
+
+import argparse
+import json
+import os
+import platform
+import re
+import resource
+import runpy
+import statistics
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+TEN = ["SPY", "QQQ", "TQQQ", "GDX", "UVXY", "IWF", "USB", "KR", "RPAI", "ZYME"]
+README = Path(__file__).resolve().parents[3] / "README.md"
+ALL = ("start", "blocks", "o3")
+JOBS = {"skip": ("start", "o3"), "messages": ALL, "book": ("start", "o3"),
+        "messages_book": (*ALL, "thread", "prefetch", "local"),
+        "levels_all": (*ALL, "prefetch", "local", "nofill"), "levels_ten": ALL, "orders": ALL, "trades": ALL,
+        "best_trades": ("start", "o3"), "best_one": ("o3",), "best_threads": ("o3",),
+        "bars": ("start", "o3"), "bars_one": ("o3",), "file_trades": ("start", "o3"),
+        "file_orders": ("start", "o3"), "ahead_orders": ("o3",)}
+SAME = {"best_one": "best_trades", "best_threads": "best_trades", "bars_one": "bars", "ahead_orders": "file_orders"}
+
+
+def drain(batches):
+    for _ in batches:
+        pass
+
+
+def example():
+    examples = re.findall(r"^```python\n(.*?)^```$", README.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
+    (bars,) = [example for example in examples if "bars = " in example]
+    return bars.replace('"sample.itch.gz"', "day")
+
+
+def job(name, day, scratch):
+    import itchl3
+
+    def best(symbols):
+        return itchl3.top_levels(day, symbols, depth=1, market="B")
+
+    def announced():
+        return list(dict.fromkeys(s.decode().strip() for s in next(itchl3.Reader(day))["R"]["stock"].tolist()))
+
+    def convert(table):
+        sys.argv = ["itchl3", "convert", day, f"{scratch}/out.parquet", "--table", table]
+        runpy.run_module("itchl3", run_name="__main__")
+
+    if name == "skip":
+        itchl3.Reader(day).advance(1 << 62)
+    elif name == "book":
+        itchl3.Reader(day, book=True).advance(1 << 62)
+    elif name in ("messages", "messages_book"):
+        drain(itchl3.Reader(day, book=name == "messages_book"))
+    elif name in ("trades", "orders"):
+        drain(getattr(itchl3, name)(day))
+    elif name == "levels_ten":
+        drain(best(TEN))
+    elif name in ("levels_all", "best_one"):
+        if name == "best_one":
+            os.environ["FUSE"] = "1"
+        drain(best(announced()))
+    elif name == "best_trades":
+        trades = itchl3.trades(day)
+        drain(trades)
+        drain(best(list(trades.symbols.values())))
+    elif name == "best_threads":
+        from concurrent.futures import ThreadPoolExecutor
+
+        with ThreadPoolExecutor() as pool:
+            for done in [pool.submit(drain, itchl3.trades(day)), pool.submit(drain, best(announced()))]:
+                done.result()
+    elif name in ("bars", "bars_one"):
+        code = example()
+        if name == "bars_one":
+            code = re.sub(r"^events = .*\n^start, end = .*\n", "", code, flags=re.MULTILINE)
+            code = code.replace("price, cross = ", 'start, end = trades.events["Q"], trades.events["M"]\nprice, cross = ')
+        exec(code, {"day": day})  # noqa: S102  README.md of this repository
+    else:
+        if name == "ahead_orders":
+            os.environ["AHEAD"] = "1"
+        convert("trades" if name == "file_trades" else "orders")
+
+
+def spread(values):
+    return {"median": round(statistics.median(values), 3), "min": round(min(values), 3), "max": round(max(values), 3)}
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("file")
+    parser.add_argument("out")
+    parser.add_argument("--builds", required=True)
+    parser.add_argument("--commit")
+    parser.add_argument("--rounds", type=int, default=5)
+    parser.add_argument("--only", action="append", choices=JOBS)
+    parser.add_argument("--cpus")
+    parser.add_argument("--one", nargs=2, help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if args.one:
+        build, name = args.one
+        if args.cpus:
+            os.sched_setaffinity(0, {int(cpu) for cpu in args.cpus.split(",")})
+        sys.path.insert(0, f"{args.builds}/{build}")
+        import itchl3  # noqa: F401
+        import polars  # noqa: F401
+
+        with tempfile.TemporaryDirectory(dir=args.out) as scratch, open(os.devnull, "w") as nothing:
+            out, sys.stdout = sys.stdout, nothing
+            start, before = time.perf_counter(), resource.getrusage(resource.RUSAGE_SELF)
+            job(name, args.file, scratch)
+            wall, used = time.perf_counter() - start, resource.getrusage(resource.RUSAGE_SELF)
+            sys.stdout = out
+        cpu = used.ru_utime + used.ru_stime - before.ru_utime - before.ru_stime
+        print(json.dumps({"wall_s": round(wall, 3), "cpu_s": round(cpu, 3), "peak_rss_kib": used.ru_maxrss}))
+        return
+
+    cases = [[(name, build) for build in JOBS[name]] for name in args.only or [n for n in JOBS if n not in SAME]]
+    for case in cases:
+        case += [(name, build) for name, first in SAME.items() if first == case[0][0] for build in JOBS[name]]
+    runs, result = [], {}
+    for case in cases:
+        for r in range(args.rounds):
+            k = r % len(case)
+            for name, build in case[k:] + case[:k]:
+                with tempfile.TemporaryDirectory() as scratch:
+                    done = subprocess.run([sys.executable, __file__, os.path.abspath(args.file), scratch, "--builds",
+                                           args.builds, *(["--cpus", args.cpus] if args.cpus else []), "--one", build,
+                                           name], capture_output=True, text=True, check=False,
+                                          env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))
+                if done.returncode != 0:
+                    sys.exit(f"{name} {build}: {done.stderr}")
+                runs.append({"round": r, "job": name, "build": build, "load_1min": round(os.getloadavg()[0], 2),
+                             **json.loads(done.stdout)})
+        of = {(run["round"], run["job"], run["build"]): run for run in runs}
+        for name, build in case:
+            mine = [of[r, name, build] for r in range(args.rounds)]
+            ratios = [run["wall_s"] / of[(r, *case[0])]["wall_s"] for r, run in enumerate(mine)]
+            of_case = {key: spread([run[key] for run in mine]) for key in ("wall_s", "cpu_s", "peak_rss_kib")}
+            result[f"{name} {build}"] = {**of_case, "over": " ".join(case[0]), "ratio": spread(ratios)}
+            print(f"{name:13} {build:9} {of_case['wall_s']['median']:6.2f} s  {statistics.median(ratios):.2f} "
+                  f"({min(ratios):.2f} to {max(ratios):.2f})  cpu {of_case['cpu_s']['median']:5.1f}  "
+                  f"MiB {of_case['peak_rss_kib']['median'] / 1024:.0f}", flush=True)
+    cpu = next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
+               if line.startswith("model name"))
+    report = {"file": Path(args.file).name, "commit": args.commit, "rounds": args.rounds, "held_to_cpus": args.cpus,
+              "machine": {"cpus": os.cpu_count(), "cpu_model": cpu, "system": platform.platform(),
+                          "python": platform.python_version()},
+              "compiler": subprocess.run(["g++", "--version"], capture_output=True, text=True, check=True).stdout.split("\n")[0],
+              "results": result, "runs": runs}
+    Path(args.out).write_text(json.dumps(report, indent=1) + "\n")
+
+
+if __name__ == "__main__":
+    main()
