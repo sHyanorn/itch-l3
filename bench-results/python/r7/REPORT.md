@@ -92,4 +92,4 @@ One round of the trades to Parquet has an itch-book run of twice its usual time,
 - Only Linux on x86-64, and rough builds by GCC 13.3, where CI builds with another version.
 - `parts.json`, `parts-1-cpu.json`, `parts-2-cpus.json` and `parts-itch-book.json` are from the first builds, before the blocks. `parts.py` listed other jobs then, as its history shows.
 - Broken files with the rough builds. They come with the changes themselves.
-- The main market's day, where the order index is larger and the share of the books grows.
+- The main market's day, where the order index is larger and the share of the books grows. **Update:** it was measured with the changes as built (BENCHMARKS.md section 20). Asking for the index slots ahead and placing neighbouring references side by side took nothing off there either (`parts-nasdaq.json`).

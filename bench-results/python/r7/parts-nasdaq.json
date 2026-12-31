@@ -1,0 +1,167 @@
+{
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "commit": "4822fccc6f9f93a2aefaf4f6f0afa99ca4f53b64",
+ "rounds": 3,
+ "held_to_cpus": null,
+ "machine": {
+  "cpus": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "python": "3.13.18"
+ },
+ "compiler": "g++ (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+ "results": {
+  "trades o3": {
+   "wall_s": {
+    "median": 49.976,
+    "min": 48.505,
+    "max": 51.798
+   },
+   "cpu_s": {
+    "median": 72.247,
+    "min": 71.319,
+    "max": 74.758
+   },
+   "peak_rss_kib": {
+    "median": 257936,
+    "min": 257820,
+    "max": 258752
+   },
+   "over": "trades o3",
+   "ratio": {
+    "median": 1.0,
+    "min": 1.0,
+    "max": 1.0
+   }
+  },
+  "trades prefetch": {
+   "wall_s": {
+    "median": 51.158,
+    "min": 49.434,
+    "max": 53.102
+   },
+   "cpu_s": {
+    "median": 73.375,
+    "min": 71.574,
+    "max": 75.914
+   },
+   "peak_rss_kib": {
+    "median": 257984,
+    "min": 257844,
+    "max": 258264
+   },
+   "over": "trades o3",
+   "ratio": {
+    "median": 1.024,
+    "min": 1.019,
+    "max": 1.025
+   }
+  },
+  "trades local": {
+   "wall_s": {
+    "median": 50.255,
+    "min": 48.201,
+    "max": 52.386
+   },
+   "cpu_s": {
+    "median": 72.365,
+    "min": 70.423,
+    "max": 74.897
+   },
+   "peak_rss_kib": {
+    "median": 258416,
+    "min": 258132,
+    "max": 258484
+   },
+   "over": "trades o3",
+   "ratio": {
+    "median": 1.011,
+    "min": 0.964,
+    "max": 1.036
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "job": "trades",
+   "build": "o3",
+   "load_1min": 2.17,
+   "wall_s": 51.798,
+   "cpu_s": 74.758,
+   "peak_rss_kib": 257936
+  },
+  {
+   "round": 0,
+   "job": "trades",
+   "build": "prefetch",
+   "load_1min": 1.56,
+   "wall_s": 53.102,
+   "cpu_s": 75.914,
+   "peak_rss_kib": 257844
+  },
+  {
+   "round": 0,
+   "job": "trades",
+   "build": "local",
+   "load_1min": 1.55,
+   "wall_s": 52.386,
+   "cpu_s": 74.897,
+   "peak_rss_kib": 258132
+  },
+  {
+   "round": 1,
+   "job": "trades",
+   "build": "prefetch",
+   "load_1min": 1.54,
+   "wall_s": 51.158,
+   "cpu_s": 73.375,
+   "peak_rss_kib": 258264
+  },
+  {
+   "round": 1,
+   "job": "trades",
+   "build": "local",
+   "load_1min": 1.41,
+   "wall_s": 48.201,
+   "cpu_s": 70.423,
+   "peak_rss_kib": 258484
+  },
+  {
+   "round": 1,
+   "job": "trades",
+   "build": "o3",
+   "load_1min": 1.4,
+   "wall_s": 49.976,
+   "cpu_s": 72.247,
+   "peak_rss_kib": 257820
+  },
+  {
+   "round": 2,
+   "job": "trades",
+   "build": "local",
+   "load_1min": 1.4,
+   "wall_s": 50.255,
+   "cpu_s": 72.365,
+   "peak_rss_kib": 258416
+  },
+  {
+   "round": 2,
+   "job": "trades",
+   "build": "o3",
+   "load_1min": 1.43,
+   "wall_s": 48.505,
+   "cpu_s": 71.319,
+   "peak_rss_kib": 258752
+  },
+  {
+   "round": 2,
+   "job": "trades",
+   "build": "prefetch",
+   "load_1min": 1.25,
+   "wall_s": 49.434,
+   "cpu_s": 71.574,
+   "peak_rss_kib": 257984
+  }
+ ]
+}
