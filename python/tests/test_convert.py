@@ -114,7 +114,7 @@ class Convert(unittest.TestCase):
         with mock.patch.object(pl.LazyFrame, "sink_parquet", full), self.assertRaisesRegex(SystemExit, "^error: No space left"):
             self.convert(self.day, self.out)
         self.assertEqual((len(written), self.out.read_text()), (2, "of an earlier run"))
-        self.assertEqual(sorted(self.out.parent.iterdir()), [self.day, self.out])
+        self.assertEqual(set(self.out.parent.iterdir()), {self.day, self.out})
 
     def test_orders_and_levels(self):
         self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
