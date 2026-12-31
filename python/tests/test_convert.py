@@ -41,14 +41,14 @@ DAY = session(
     + executed_at(1, 2, 10, 1_009_000, b"Y", T + 3, match=3)
     + cancel(1, 2, 15, T + 4)
     + replace(1, 2, 3, 30, 1_020_000, T + 5)
-    + action(1, b"H", T + 6) + action(2, b"H", T + 6) + action(1, b"Q", T + 7)
+    + action(1, b"H", T + 6) + action(2, b"H", T + 6) + action(3, b"H", T + 6) + action(1, b"Q", T + 7)
     + cross(1, 500, 1_011_000, T + 8, match=4)
     + action(1, b"T", T + 9)
     + message(b"B", 1, T + 10, struct.pack(">Q", 2))
     + delete(1, 3, T + 11)
     + action(1, b"P", T + 12)
     + add(1, 4, b"B", 1, 1, 57_600 * 10**9),  # 16:00
-    locates=2)
+    locates=4)  # S3 has no order and S4 no event
 CUT = DAY[:-2 - len(message(b"S", 0, 0, b"C"))]  # a plain file that ends between two messages
 MESSAGES = """34200.000000000,5,0,7,1005000,1
 34200.000000001,1,2,50,1010000,-1
@@ -111,13 +111,27 @@ class Convert(unittest.TestCase):
                          [("S1", 100.0, None, None), ("S2", None, 100.0, None), ("S1", 100.0, 101.0, None)])
 
     def test_lobster(self):
+        """The files of several symbols, whether an order's events, a symbol's levels and a halt are in one
+        batch or, with three messages a batch, in several. The levels after S2's halt come from before 9:30."""
+        halt = "34200.000000006,7,0,0,-1,-1\n"
+        expected = {"S1": (MESSAGES, BOOK), "S2": (halt, [((1_000_000, 5), NO_BID)]),
+                    "S3": (halt, [(NO_ASK, NO_BID)]), "S4": ("", [])}
         self.out.mkdir()
-        self.convert(self.day, self.out, "--table", "lobster", "--symbols", "S1")
-        stem = "S1_2020-07-01_34200000_57600000_{}_10.csv"
-        self.assertEqual((self.out / stem.format("message")).read_text(), MESSAGES)
-        rest = [*NO_ASK, *NO_BID] * 9
-        self.assertEqual((self.out / stem.format("orderbook")).read_text(),
-                         "".join(",".join(map(str, [*ask, *bid, *rest])) + "\n" for ask, bid in BOOK))
+        (self.out / "S1_2020-07-01_34200000_57600000_message_10.csv.part").write_text("of a run that was killed")
+        for n in (1_048_576, 3):
+            tables = {name: functools.partial(getattr(itchl3, name), n=n) for name in ("orders", "trades", "top_levels")}
+            read, stderr = functools.partialmethod(itchl3.Reader.read, n), io.StringIO()
+            with (mock.patch.multiple("itchl3.__main__", **tables), mock.patch.object(itchl3.Reader, "read", read),
+                  contextlib.redirect_stderr(stderr)):
+                self.convert(self.day, self.out, "--table", "lobster", "--symbols", "S2,S4,S1,S3")
+            self.assertEqual(stderr.getvalue(), "no event from 9:30 to 16:00, so the files are empty: S4\n")
+            for symbol, (messages, book) in expected.items():
+                with self.subTest(n=n, symbol=symbol):
+                    stem = f"{symbol}_2020-07-01_34200000_57600000_{{}}_10.csv"
+                    self.assertEqual((self.out / stem.format("message")).read_text(), messages)
+                    rest = [*NO_ASK, *NO_BID] * 9
+                    self.assertEqual((self.out / stem.format("orderbook")).read_text(),
+                                     "".join(",".join(map(str, [*ask, *bid, *rest])) + "\n" for ask, bid in book))
 
     def test_the_date_in_a_name(self):
         for name, day in (("20191230.BX_ITCH_50.gz", date(2019, 12, 30)), ("12302019.NASDAQ_ITCH50.gz", date(2019, 12, 30)),
