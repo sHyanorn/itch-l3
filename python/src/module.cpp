@@ -14,12 +14,14 @@
 #include <nanobind/stl/tuple.h>
 #include <nanobind/stl/vector.h>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <exception>
 #include <filesystem>
+#include <initializer_list>
 #include <memory>
 #include <new>
 #include <optional>
@@ -210,39 +212,119 @@ C cell(const T& value) {
   }
 }
 
-template <class Fields>
-struct VectorsOf;
-template <class... M, class... T, class... C>
-struct VectorsOf<std::tuple<Field<M, T, C>...>> {
-  using type = std::tuple<std::vector<C>...>;
+// A numpy array that owns the vector's memory, without a copy.
+template <class T>
+nb::object array(std::vector<T>& column) {
+  auto owned = std::make_unique<std::vector<T>>(std::move(column));
+  const nb::capsule owner(owned.get(),
+                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
+  std::vector<T>& v = *owned.release();
+  return nb::ndarray<nb::numpy, T, nb::ndim<1>>(v.data(), {v.size()}, owner).cast();
+}
+
+// The rows of a table as columns, a vector for each. A row waits in a block, and a full block is
+// spread over the columns, one column after the other, which takes two fifths less time than a
+// write to each of 10 to 29 columns for every row (D067). After the columns C come `more` columns
+// of int64, for the levels of a row.
+template <class... C>
+class Rows {
+  static constexpr std::size_t kBlock = 256;
+
+ public:
+  Rows() = default;
+  explicit Rows(std::size_t more) : more_(more) {}
+
+  std::size_t size() const { return std::get<0>(columns_).size() + waiting_; }
+
+  // Makes room at the first full block for the rows of the batch before and an eighth more.
+  void expect(std::size_t last) { expected_ = last + last / 8; }
+
+  // Adds a row and returns the place of its values for the columns after C.
+  template <class... V>
+  std::int64_t* push(const V&... v) {
+    if (waiting_ ==
+        block_.size()) {  // full, or not made yet; it grows, so that few rows cost little
+      spread();
+      block_.resize((std::min)(kBlock, 4 * block_.size() + 1));
+      more_block_.resize(block_.size() * more_.size());
+    }
+    block_[waiting_] = {static_cast<C>(v)...};
+    return more_block_.data() + waiting_++ * more_.size();
+  }
+
+  // Empties the block into the columns.
+  void spread() {
+    if (waiting_ == 0) return;
+    const std::size_t n = std::get<0>(columns_).size();
+    if (waiting_ == kBlock) {  // a small table takes no more than it needs
+      std::apply([&](auto&... column) { (column.reserve(expected_), ...); }, columns_);
+      for (auto& column : more_) column.reserve(expected_);
+    }
+    [&]<std::size_t... k>(std::index_sequence<k...>) {
+      (append(std::get<k>(columns_), n, [&](std::size_t i) { return std::get<k>(block_[i]); }),
+       ...);
+    }(std::index_sequence_for<C...>{});
+    for (std::size_t k = 0; k < more_.size(); ++k) {
+      append(more_[k], n, [&](std::size_t i) { return more_block_[i * more_.size() + k]; });
+    }
+    waiting_ = 0;
+  }
+
+  // {name: array} for the columns C, which are gone afterwards.
+  nb::dict to_python(std::initializer_list<const char*> names) {
+    spread();
+    nb::dict d;
+    auto name = names.begin();
+    std::apply([&](auto&... column) { ((d[*name++] = array(column)), ...); }, columns_);
+    return d;
+  }
+  // After to_python: the k-th column after C.
+  nb::object more(std::size_t k) { return array(more_[k]); }
+
+ private:
+  template <class T, class Value>
+  void append(std::vector<T>& column, std::size_t n, Value&& value) {
+    column.resize(n + waiting_);
+    for (std::size_t i = 0; i < waiting_; ++i) column[n + i] = value(i);
+  }
+
+  std::tuple<std::vector<C>...> columns_;
+  std::vector<std::vector<std::int64_t>> more_;
+  std::vector<std::tuple<C...>> block_;
+  std::vector<std::int64_t> more_block_;  // row by row
+  std::size_t waiting_ = 0;               // rows in the block
+  std::size_t expected_ = 0;
 };
 
-// One type's messages of a batch, a vector per column.
+template <class Fields>
+struct RowsOf;
+template <class... M, class... T, class... C>
+struct RowsOf<std::tuple<Field<M, T, C>...>> {
+  // index, locate, tracking and timestamp, then the fields.
+  using type = Rows<std::uint64_t, std::uint16_t, std::uint16_t, std::uint64_t, C...>;
+};
+
+// One type's messages of a batch.
 template <class M>
 struct Columns {
   static constexpr auto kFields = fields<M>();
-  static constexpr std::size_t kCount = std::tuple_size_v<decltype(kFields)>;
 
-  std::vector<std::uint64_t> index;
-  std::vector<std::uint16_t> locate;
-  std::vector<std::uint16_t> tracking;
-  std::vector<std::uint64_t> timestamp;
-  typename VectorsOf<std::remove_const_t<decltype(kFields)>>::type values;
+  typename RowsOf<std::remove_const_t<decltype(kFields)>>::type rows;
 
   void push(std::uint64_t i, const M& m) {
-    index.push_back(i);
-    locate.push_back(m.h.locate);
-    tracking.push_back(m.h.tracking);
-    timestamp.push_back(m.h.timestamp);
-    [&]<std::size_t... k>(std::index_sequence<k...>) {
-      (push_cell(std::get<k>(values), m.*std::get<k>(kFields).member), ...);
-    }(std::make_index_sequence<kCount>{});
+    std::apply(
+        [&]<class... T, class... C>(const Field<M, T, C>&... f) {
+          rows.push(i, m.h.locate, m.h.tracking, m.h.timestamp, cell<C>(m.*f.member)...);
+        },
+        kFields);
   }
 
- private:
-  template <class C, class T>
-  static void push_cell(std::vector<C>& column, const T& value) {
-    column.push_back(cell<C>(value));
+  nb::dict to_python() {
+    return std::apply(
+        [&](const auto&... f) {
+          return rows.to_python({"index", "locate", "tracking", "timestamp", f.name...});
+        },
+        kFields);
   }
 };
 
@@ -263,38 +345,15 @@ struct BatchOf<Types<M...>> {
 };
 using Batch = BatchOf<MessageTypes>::type;
 
-// A numpy array that owns the vector's memory, without a copy.
-template <class T>
-nb::object array(std::vector<T>& column) {
-  auto owned = std::make_unique<std::vector<T>>(std::move(column));
-  const nb::capsule owner(owned.get(),
-                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
-  std::vector<T>& v = *owned.release();
-  return nb::ndarray<nb::numpy, T, nb::ndim<1>>(v.data(), {v.size()}, owner).cast();
-}
-
 std::string type_key(char type) { return {type}; }
 
 // {type: {column: array}} for the types present in the batch, the columns in struct order.
 nb::dict to_python(Batch& batch) {
   nb::dict out;
-  std::apply(
-      [&out]<class... M>(Columns<M>&... columns) {
-        const auto add = [&out]<class T>(Columns<T>& c) {
-          if (c.index.empty()) return;
-          nb::dict d;
-          d["index"] = array(c.index);
-          d["locate"] = array(c.locate);
-          d["tracking"] = array(c.tracking);
-          d["timestamp"] = array(c.timestamp);
-          [&]<std::size_t... k>(std::index_sequence<k...>) {
-            ((d[std::get<k>(Columns<T>::kFields).name] = array(std::get<k>(c.values))), ...);
-          }(std::make_index_sequence<Columns<T>::kCount>{});
-          out[type_key(T::kType).c_str()] = d;
-        };
-        (add(columns), ...);
-      },
-      batch);
+  const auto add = [&out]<class M>(Columns<M>& c) {
+    if (c.rows.size() > 0) out[type_key(M::kType).c_str()] = c.to_python();
+  };
+  std::apply([&](auto&... columns) { (add(columns), ...); }, batch);
   return out;
 }
 
@@ -377,15 +436,17 @@ class Stream {
     if (busy_) throw std::runtime_error("this Reader is in use by another thread");
   }
 
-  // step without the GIL; returns how many messages it took. An error is kept and raised by the
-  // next call if defer(messages taken) says that this call has something to return.
-  template <class Defer, class Ready, class Take, class AtEnd>
-  std::size_t run(std::size_t n, Defer&& defer, Ready&& ready, Take&& take, AtEnd&& at_end) {
+  // step, then after(whether the file is at its end), without the GIL; returns how many messages
+  // step took. An error is kept and raised by the next call if defer(messages taken) says that this
+  // call has something to return.
+  template <class Defer, class Ready, class Take, class After>
+  std::size_t run(std::size_t n, Defer&& defer, Ready&& ready, Take&& take, After&& after) {
     enter();
     const std::uint64_t start = messages_;
     try {
       const nb::gil_scoped_release release;
-      step(n, ready, take, at_end);
+      step(n, ready, take);
+      after(at_end_);
     } catch (...) {
       fail(defer(messages_ - start));
     }
@@ -415,11 +476,11 @@ class Stream {
 
  private:
   // Decodes up to n messages and passes each to take(offset, index, message); fewer than n only
-  // at the end of the input, where it calls at_end(), before an error, or before the first message
-  // for whose timestamp ready returns false. Frames of the last block after the last message taken
-  // are kept for the next call, since the frame reader moves its buffer once its callback returns.
-  template <class Ready, class Take, class AtEnd>
-  void step(std::size_t n, Ready& ready, Take& take, AtEnd& at_end) {
+  // at the end of the input, before an error, or before the first message for whose timestamp ready
+  // returns false. Frames of the last block after the last message taken are kept for the next
+  // call, since the frame reader moves its buffer once its callback returns.
+  template <class Ready, class Take>
+  void step(std::size_t n, Ready& ready, Take& take) {
     std::size_t done = 0;
     bool full = false;  // ready left the last message for the next call
     const auto one = [&](std::uint64_t offset, Payload p) {
@@ -459,7 +520,6 @@ class Stream {
       check_signals();  // once a block
       if (!frames_.next_block(on_frame)) {
         at_end_ = true;
-        at_end();
         break;
       }
     }
@@ -527,14 +587,18 @@ class Reader : public Stream {
 
   nb::dict read(std::size_t n) {
     Batch batch;
+    std::size_t t = 0;
+    std::apply([&](auto&... c) { (c.rows.expect(last_[t++]), ...); }, batch);
     run(
         n, [](std::size_t taken) { return taken > 0; }, kAlwaysReady,
         [&]<class M>(std::uint64_t offset, std::uint64_t index, const M& m) {
           if (book_) book_->apply(offset, m);
           std::get<Columns<M>>(batch).push(index, m);
         },
-        [] {});
+        [&](bool) { std::apply([](auto&... c) { (c.rows.spread(), ...); }, batch); });
     warn();
+    t = 0;
+    std::apply([&](auto&... c) { ((last_[t++] = c.rows.size()), ...); }, batch);
     return to_python(batch);
   }
 
@@ -544,7 +608,7 @@ class Reader : public Stream {
         [&](std::uint64_t offset, std::uint64_t, const auto& m) {
           if (book_) book_->apply(offset, m);
         },
-        [] {});
+        [](bool) {});
     warn();
     return taken;
   }
@@ -597,6 +661,7 @@ class Reader : public Stream {
   }
 
   std::unique_ptr<ReaderBook> book_;
+  std::array<std::size_t, std::tuple_size_v<Batch>> last_{};  // the rows of each type in a batch
 };
 
 char market_of(const std::string& market) {
@@ -606,76 +671,44 @@ char market_of(const std::string& market) {
   return market[0];
 }
 
-// Shares as a column holds them; prices, 32 bits wide in a book, convert by themselves.
-std::int64_t shares_of(std::uint64_t shares) { return static_cast<std::int64_t>(shares); }
+// A level's price and shares as columns hold them, both 0 where there is no level.
+std::int64_t price_of(const Level* l) { return l != nullptr ? l->price : 0; }
+std::int64_t shares_of(const Level* l) {
+  return l != nullptr ? static_cast<std::int64_t>(l->total) : 0;
+}
 
-// The rows of a batch, a vector per column.
 struct TopColumns {
-  // One level of a side, 1 the best.
-  struct LevelColumns {
-    std::vector<std::int64_t> price;
-    std::vector<std::int64_t> shares;
-  };
+  explicit TopColumns(std::size_t levels) : depth(levels), rows(4 * levels) {}
 
-  explicit TopColumns(std::size_t depth) : bid(depth), ask(depth) {}
-
-  std::vector<std::uint64_t> index;
-  std::vector<std::uint16_t> locate;
-  std::vector<std::uint64_t> timestamp;
-  std::vector<std::uint8_t> type;
-  std::vector<std::uint64_t> ref;
-  std::vector<std::uint8_t> a2_crossed;
-  std::vector<std::uint8_t> a1;
-  std::vector<std::uint8_t> bid_levels;
-  std::vector<std::uint8_t> ask_levels;
-  std::vector<LevelColumns> bid;
-  std::vector<LevelColumns> ask;
+  std::size_t depth;
+  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
+       std::uint8_t, std::uint8_t, std::uint8_t>
+      rows;
 
   void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
-    index.push_back(i);
-    locate.push_back(code);
-    timestamp.push_back(r.timestamp);
-    type.push_back(static_cast<std::uint8_t>(r.type));
-    ref.push_back(r.ref);
-    a2_crossed.push_back(r.a2_crossed ? 1 : 0);
-    a1.push_back(r.a1);
-    bid_levels.push_back(static_cast<std::uint8_t>(r.bids));
-    ask_levels.push_back(static_cast<std::uint8_t>(r.asks));
-    side(bid, r.bid, r.bids);
-    side(ask, r.ask, r.asks);
-  }
-
-  // The levels present, then price 0 and shares 0 up to the depth.
-  static void side(std::vector<LevelColumns>& columns,
-                   const std::array<const Level*, kMaxDepth>& levels, std::size_t present) {
-    for (std::size_t k = 0; k < columns.size(); ++k) {
-      columns[k].price.push_back(k < present ? levels[k]->price : 0);
-      columns[k].shares.push_back(k < present ? shares_of(levels[k]->total) : 0);
+    std::int64_t* to =
+        rows.push(i, code, r.timestamp, r.type, r.ref, r.a2_crossed, r.a1, r.bids, r.asks);
+    for (std::size_t k = 0; k < depth; ++k) {
+      for (const Level* l : {r.bid[k], r.ask[k]}) {  // nullptr where there is none
+        *to++ = price_of(l);
+        *to++ = shares_of(l);
+      }
     }
   }
-};
 
-// {column: array}, every column at its type also when there is no row.
-nb::dict to_python(TopColumns& c) {
-  nb::dict d;
-  d["index"] = array(c.index);
-  d["locate"] = array(c.locate);
-  d["timestamp"] = array(c.timestamp);
-  d["type"] = array(c.type);
-  d["ref"] = array(c.ref);
-  d["a2_crossed"] = array(c.a2_crossed);
-  d["a1"] = array(c.a1);
-  d["bid_levels"] = array(c.bid_levels);
-  d["ask_levels"] = array(c.ask_levels);
-  for (std::size_t k = 0; k < c.bid.size(); ++k) {
-    const std::string level = "_" + std::to_string(k + 1);
-    d[("bid_price" + level).c_str()] = array(c.bid[k].price);
-    d[("bid_shares" + level).c_str()] = array(c.bid[k].shares);
-    d[("ask_price" + level).c_str()] = array(c.ask[k].price);
-    d[("ask_shares" + level).c_str()] = array(c.ask[k].shares);
+  // {column: array}, every column at its type also when there is no row.
+  nb::dict to_python() {
+    nb::dict d = rows.to_python({"index", "locate", "timestamp", "type", "ref", "a2_crossed", "a1",
+                                 "bid_levels", "ask_levels"});
+    std::size_t column = 0;
+    for (std::size_t k = 1; k <= depth; ++k) {
+      for (const char* name : {"bid_price_", "bid_shares_", "ask_price_", "ask_shares_"}) {
+        d[(name + std::to_string(k)).c_str()] = rows.more(column++);
+      }
+    }
+    return d;
   }
-  return d;
-}
+};
 
 std::size_t depth_of(std::int64_t depth) {
   if (depth < 1 || depth > static_cast<std::int64_t>(kMaxDepth)) {
@@ -727,7 +760,7 @@ class TopLevels {
       for (; symbol_ < last_.size(); ++symbol_) {
         Last& l = last_[symbol_];
         if (l.row.type == 0) continue;
-        if (out.index.size() == n) return false;
+        if (out.rows.size() == n) return false;
         l.row.timestamp = next_;
         out.push(l.index, l.locate, l.row);
       }
@@ -784,56 +817,23 @@ class TopLevels {
   std::size_t symbol_ = 0;
 };
 
-// The trades of a batch, a vector per column.
 struct TradeColumns {
-  std::vector<std::uint64_t> index;
-  std::vector<std::uint16_t> locate;
-  std::vector<std::uint64_t> timestamp;
-  std::vector<std::uint8_t> type;
-  std::vector<std::uint64_t> match;
-  std::vector<std::uint8_t> side;
-  std::vector<std::int64_t> price;
-  std::vector<std::int64_t> shares;
-  std::vector<std::int64_t> bid_price;
-  std::vector<std::int64_t> bid_shares;
-  std::vector<std::int64_t> ask_price;
-  std::vector<std::int64_t> ask_shares;
-  std::vector<std::uint8_t> cross_type;
+  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
+       std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+       std::uint8_t>
+      rows;
 
   void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
-    index.push_back(i);
-    locate.push_back(code);
-    timestamp.push_back(r.timestamp);
-    type.push_back(static_cast<std::uint8_t>(r.type));
-    match.push_back(r.match);
-    side.push_back(static_cast<std::uint8_t>(r.side));
-    price.push_back(r.price);
-    shares.push_back(shares_of(r.shares));
-    bid_price.push_back(r.bid != nullptr ? r.bid->price : 0);
-    bid_shares.push_back(r.bid != nullptr ? shares_of(r.bid->total) : 0);
-    ask_price.push_back(r.ask != nullptr ? r.ask->price : 0);
-    ask_shares.push_back(r.ask != nullptr ? shares_of(r.ask->total) : 0);
-    cross_type.push_back(static_cast<std::uint8_t>(r.cross_type));
+    rows.push(i, code, r.timestamp, r.type, r.match, r.side, r.price, r.shares, price_of(r.bid),
+              shares_of(r.bid), price_of(r.ask), shares_of(r.ask), r.cross_type);
+  }
+
+  nb::dict to_python() {
+    return rows.to_python({"index", "locate", "timestamp", "type", "match", "side", "price",
+                           "shares", "bid_price", "bid_shares", "ask_price", "ask_shares",
+                           "cross_type"});
   }
 };
-
-nb::dict to_python(TradeColumns& c) {
-  nb::dict d;
-  d["index"] = array(c.index);
-  d["locate"] = array(c.locate);
-  d["timestamp"] = array(c.timestamp);
-  d["type"] = array(c.type);
-  d["match"] = array(c.match);
-  d["side"] = array(c.side);
-  d["price"] = array(c.price);
-  d["shares"] = array(c.shares);
-  d["bid_price"] = array(c.bid_price);
-  d["bid_shares"] = array(c.bid_shares);
-  d["ask_price"] = array(c.ask_price);
-  d["ask_shares"] = array(c.ask_shares);
-  d["cross_type"] = array(c.cross_type);
-  return d;
-}
 
 // The symbols of a call, or none for all.
 using Symbols = std::optional<std::vector<std::string>>;
@@ -867,47 +867,21 @@ class Trades {
   std::vector<std::uint64_t> broken_;
 };
 
-// The order messages of a batch, a vector per column.
 struct OrderColumns {
-  std::vector<std::uint64_t> index;
-  std::vector<std::uint16_t> locate;
-  std::vector<std::uint64_t> timestamp;
-  std::vector<std::uint8_t> type;
-  std::vector<std::uint64_t> ref;
-  std::vector<std::uint64_t> old_ref;
-  std::vector<std::uint8_t> side;
-  std::vector<std::int64_t> price;
-  std::vector<std::int64_t> shares;
-  std::vector<std::int64_t> remaining;
+  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint64_t,
+       std::uint8_t, std::int64_t, std::int64_t, std::int64_t>
+      rows;
 
   void push(std::uint64_t i, std::uint16_t code, const OrderRow& r) {
-    index.push_back(i);
-    locate.push_back(code);
-    timestamp.push_back(r.timestamp);
-    type.push_back(static_cast<std::uint8_t>(r.type));
-    ref.push_back(r.ref);
-    old_ref.push_back(r.old_ref);
-    side.push_back(static_cast<std::uint8_t>(r.side));
-    price.push_back(r.price);
-    shares.push_back(r.shares);
-    remaining.push_back(r.remaining);
+    rows.push(i, code, r.timestamp, r.type, r.ref, r.old_ref, r.side, r.price, r.shares,
+              r.remaining);
+  }
+
+  nb::dict to_python() {
+    return rows.to_python({"index", "locate", "timestamp", "type", "ref", "old_ref", "side",
+                           "price", "shares", "remaining"});
   }
 };
-
-nb::dict to_python(OrderColumns& c) {
-  nb::dict d;
-  d["index"] = array(c.index);
-  d["locate"] = array(c.locate);
-  d["timestamp"] = array(c.timestamp);
-  d["type"] = array(c.type);
-  d["ref"] = array(c.ref);
-  d["old_ref"] = array(c.old_ref);
-  d["side"] = array(c.side);
-  d["price"] = array(c.price);
-  d["shares"] = array(c.shares);
-  d["remaining"] = array(c.remaining);
-  return d;
-}
 
 // The order messages of chosen symbols or of all: OrderRows over the Reader's book.
 class Orders {
@@ -936,8 +910,9 @@ class Orders {
   std::unique_ptr<ReaderBook> book_;
 };
 
-// The rows that Rows, TopLevels, Trades or Orders, makes of a file's messages, a batch at a time.
-template <class Rows>
+// The rows that RowsOfFile, TopLevels, Trades or Orders, makes of a file's messages, a batch at a
+// time.
+template <class RowsOfFile>
 class Table : public Stream {
  public:
   template <class... Args>
@@ -948,16 +923,20 @@ class Table : public Stream {
   // the end of the file. A symbol never announced in the file raises ValueError at its end.
   std::optional<nb::dict> read(std::size_t n) {
     auto columns = rows_.columns();
+    columns.rows.expect(last_);
     const std::size_t taken = run(
-        n, [&](std::size_t messages) { return messages > 0 || !columns.index.empty(); },
+        n, [&](std::size_t messages) { return messages > 0 || columns.rows.size() > 0; },
         [&](std::uint64_t timestamp) { return rows_.ready(timestamp, n, columns); },
         [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
           rows_.take(offset, index, m, columns);
         },
-        [&] { rows_.finish(n, columns); });
+        [&](bool at_end) {
+          if (at_end) rows_.finish(n, columns);
+          columns.rows.spread();
+        });
     const std::array<std::uint64_t, 4> refused = rows_.refused();
     warn_at_end(&refused);
-    if (taken == 0 && columns.index.empty()) {  // the end of the file
+    if (taken == 0 && columns.rows.size() == 0) {  // the end of the file
       const ChosenSymbols& symbols = rows_.symbols();
       for (std::size_t i = 0; i < symbols.size(); ++i) {
         if (symbols.locate(i) == 0) {
@@ -968,7 +947,8 @@ class Table : public Stream {
       }
       return std::nullopt;
     }
-    return to_python(columns);
+    last_ = columns.rows.size();
+    return columns.to_python();
   }
 
   nb::dict unknown_types() const { return Stream::unknown_types(); }
@@ -1011,7 +991,8 @@ class Table : public Stream {
   }
 
  private:
-  Rows rows_;
+  RowsOfFile rows_;
+  std::size_t last_ = 0;  // the rows of the last table
 };
 
 // The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
