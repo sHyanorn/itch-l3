@@ -19,6 +19,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <deque>
 #include <exception>
 #include <filesystem>
 #include <initializer_list>
@@ -678,13 +679,64 @@ std::int64_t shares_of(const Level* l) {
   return l != nullptr ? static_cast<std::int64_t>(l->total) : 0;
 }
 
+struct TradeColumns {
+  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
+       std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
+       std::uint8_t>
+      rows;
+
+  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
+    rows.push(i, code, r.timestamp, r.type, r.match, r.side, r.price, r.shares, price_of(r.bid),
+              shares_of(r.bid), price_of(r.ask), shares_of(r.ask), r.cross_type);
+  }
+
+  void spread() { rows.spread(); }
+
+  nb::dict to_python() {
+    return rows.to_python({"index", "locate", "timestamp", "type", "match", "side", "price",
+                           "shares", "bid_price", "bid_shares", "ask_price", "ask_shares",
+                           "cross_type"});
+  }
+};
+
+// The symbols of a call, or none for all.
+using Symbols = std::optional<std::vector<std::string>>;
+
+// The trades of a file for Trades and TopLevels: TradeRows; the match numbers of the Broken Trade
+// messages of every symbol (D059); and the index of the last System Event message of each code
+// (D070).
+class Tape {
+ public:
+  explicit Tape(const Symbols& symbols) : rows_(symbols ? TradeRows(*symbols) : TradeRows()) {}
+
+  // Takes a message before the book applies it.
+  template <class B, class M>
+  void take(const B& book, std::uint64_t index, const M& m, TradeColumns& out) {
+    rows_(book, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
+    if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
+    if constexpr (std::is_same_v<M, SystemEvent>) events_.insert_or_assign(m.event_code, index);
+  }
+
+  const ChosenSymbols& symbols() const { return rows_.symbols(); }
+  const std::vector<std::uint64_t>& broken() const { return broken_; }
+  const std::map<char, std::uint64_t>& events() const { return events_; }
+
+ private:
+  TradeRows rows_;
+  std::vector<std::uint64_t> broken_;
+  std::map<char, std::uint64_t> events_;
+};
+
 struct TopColumns {
-  explicit TopColumns(std::size_t levels) : depth(levels), rows(4 * levels) {}
+  TopColumns(std::size_t levels, bool with_trades) : depth(levels), rows(4 * levels) {
+    if (with_trades) trades.emplace();
+  }
 
   std::size_t depth;
   Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
        std::uint8_t, std::uint8_t, std::uint8_t>
       rows;
+  std::optional<TradeColumns> trades;  // of the same messages
 
   void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
     std::int64_t* to =
@@ -697,8 +749,14 @@ struct TopColumns {
     }
   }
 
-  // {column: array}, every column at its type also when there is no row.
-  nb::dict to_python() {
+  void spread() {
+    rows.spread();
+    if (trades) trades->spread();
+  }
+
+  // {column: array}, every column at its type also when there is no row; with trades, a pair of it
+  // and theirs.
+  nb::object to_python() {
     nb::dict d = rows.to_python({"index", "locate", "timestamp", "type", "ref", "a2_crossed", "a1",
                                  "bid_levels", "ask_levels"});
     std::size_t column = 0;
@@ -707,6 +765,7 @@ struct TopColumns {
         d[(name + std::to_string(k)).c_str()] = rows.more(column++);
       }
     }
+    if (trades) return nb::make_tuple(d, trades->to_python());
     return d;
   }
 };
@@ -727,25 +786,29 @@ std::uint64_t every_of(const std::optional<std::int64_t>& every) {
   return static_cast<std::uint64_t>(every.value_or(0));
 }
 
-// The rows of `itchl3 dump` for chosen symbols: TopRows over the study that `itchl3 dump` runs,
-// Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off. With every,
-// the last of them for each symbol at each multiple of every nanoseconds since midnight (D057).
+// The rows of `itchl3 dump` for chosen symbols or for all: TopRows over the study that
+// `itchl3 dump` runs, Study<SortedLevels> with StudyConfig{} and the file's market, with prefault
+// off. With every, the last of them for each symbol at each multiple of every nanoseconds since
+// midnight (D057). With trades, beside them the rows that Trades gives of the same messages (D071).
 class TopLevels {
  public:
-  TopLevels(const std::vector<std::string>& symbols, std::int64_t depth, const std::string& market,
-            const std::optional<std::int64_t>& every)
-      : rows_(symbols, depth_of(depth)),
+  TopLevels(const Symbols& symbols, std::int64_t depth, const std::string& market,
+            const std::optional<std::int64_t>& every, bool trades)
+      : rows_(symbols ? TopRows(*symbols, depth_of(depth)) : TopRows(depth_of(depth))),
         study_(make_study(market_of(market))),
-        every_(every_of(every)),
-        last_(every_ > 0 ? symbols.size() : 0) {}
+        every_(every_of(every)) {
+    if (trades) tape_.emplace(symbols);
+  }
 
-  TopColumns columns() const { return TopColumns(rows_.depth()); }
+  TopColumns columns() const { return {rows_.depth(), tape_.has_value()}; }
 
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TopColumns& out) {
+    if (tape_) tape_->take(study_->book(), index, m, *out.trades);
     study_->apply(offset, m);
     rows_(*study_, m, [&](std::size_t i, const TopRow& r) {
       if (every_ == 0) return out.push(index, m.h.locate, r);
+      if (i >= last_.size()) last_.resize(i + 1);
       last_[i].set(index, m.h.locate, r);
       any_ = true;
     });
@@ -781,6 +844,7 @@ class TopLevels {
     }
     return counts;
   }
+  const Tape& tape() const { return tape_.value(); }
 
  private:
   using TopStudy = Study<SortedLevels>;
@@ -811,42 +875,19 @@ class TopLevels {
   TopRows rows_;
   std::unique_ptr<TopStudy> study_;
   std::uint64_t every_;     // 0 for a row after each message
-  std::vector<Last> last_;  // by the symbol's position in the list
+  std::deque<Last> last_;   // by the i of TopRows; a deque, as a row points into its own Last
   bool any_ = false;        // a symbol has a row
   std::uint64_t now_ = 0;   // the timestamp of the last message
   std::uint64_t next_ = 0;  // the next time to give, from the symbol_-th symbol on
   std::size_t symbol_ = 0;
+  std::optional<Tape> tape_;
 };
 
-struct TradeColumns {
-  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
-       std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t,
-       std::uint8_t>
-      rows;
-
-  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
-    rows.push(i, code, r.timestamp, r.type, r.match, r.side, r.price, r.shares, price_of(r.bid),
-              shares_of(r.bid), price_of(r.ask), shares_of(r.ask), r.cross_type);
-  }
-
-  nb::dict to_python() {
-    return rows.to_python({"index", "locate", "timestamp", "type", "match", "side", "price",
-                           "shares", "bid_price", "bid_shares", "ask_price", "ask_shares",
-                           "cross_type"});
-  }
-};
-
-// The symbols of a call, or none for all.
-using Symbols = std::optional<std::vector<std::string>>;
-
-// The trades of chosen symbols or of all: TradeRows over the Reader's book; the match numbers of
-// the Broken Trade messages of every symbol (D059); and the index of the last System Event message
-// of each code (D070).
+// The trades of chosen symbols or of all over the Reader's book.
 class Trades {
  public:
   explicit Trades(const Symbols& symbols)
-      : rows_(symbols ? TradeRows(*symbols) : TradeRows()),
-        book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
+      : tape_(symbols), book_(std::make_unique<ReaderBook>(BookConfig{.prefault = false})) {}
 
   TradeColumns columns() const { return {}; }
   bool ready(std::uint64_t, std::size_t, const TradeColumns&) const { return true; }
@@ -854,22 +895,17 @@ class Trades {
 
   template <class M>
   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
-    rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
-    if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
-    if constexpr (std::is_same_v<M, SystemEvent>) events_.insert_or_assign(m.event_code, index);
+    tape_.take(*book_, index, m, out);
     book_->apply(offset, m);
   }
 
-  const ChosenSymbols& symbols() const { return rows_.symbols(); }
+  const ChosenSymbols& symbols() const { return tape_.symbols(); }
   std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
-  const std::vector<std::uint64_t>& broken() const { return broken_; }
-  const std::map<char, std::uint64_t>& events() const { return events_; }
+  const Tape& tape() const { return tape_; }
 
  private:
-  TradeRows rows_;
+  Tape tape_;
   std::unique_ptr<ReaderBook> book_;
-  std::vector<std::uint64_t> broken_;
-  std::map<char, std::uint64_t> events_;
 };
 
 struct OrderColumns {
@@ -881,6 +917,8 @@ struct OrderColumns {
     rows.push(i, code, r.timestamp, r.type, r.ref, r.old_ref, r.side, r.price, r.shares,
               r.remaining);
   }
+
+  void spread() { rows.spread(); }
 
   nb::dict to_python() {
     return rows.to_python({"index", "locate", "timestamp", "type", "ref", "old_ref", "side",
@@ -924,9 +962,10 @@ class Table : public Stream {
   explicit Table(const std::filesystem::path& path, const Args&... args)
       : Stream(path), rows_(args...) {}
 
-  // The rows of the next n messages, or with every at most n rows, as {column: array}, or None at
-  // the end of the file. A symbol never announced in the file raises ValueError at its end.
-  std::optional<nb::dict> read(std::size_t n) {
+  // The rows of the next n messages, or with every at most n rows, as the columns' to_python gives
+  // them, or None at the end of the file. A symbol never announced in the file raises ValueError at
+  // its end.
+  std::optional<nb::object> read(std::size_t n) {
     auto columns = rows_.columns();
     columns.rows.expect(last_);
     const std::size_t taken = run(
@@ -937,7 +976,7 @@ class Table : public Stream {
         },
         [&](bool at_end) {
           if (at_end) rows_.finish(n, columns);
-          columns.rows.spread();
+          columns.spread();
         });
     const std::array<std::uint64_t, 4> refused = rows_.refused();
     warn_at_end(&refused);
@@ -964,18 +1003,18 @@ class Table : public Stream {
     return refusals(rows_.refused());
   }
 
-  // For Trades: the match numbers of the Broken Trade messages so far.
+  // With a Tape: the match numbers of the Broken Trade messages so far.
   nb::object broken() const {
     idle();
-    std::vector<std::uint64_t> copy = rows_.broken();
+    std::vector<std::uint64_t> copy = rows_.tape().broken();
     return array(copy);
   }
 
-  // For Trades: {event code: index} of the System Event messages so far.
+  // With a Tape: {event code: index} of the System Event messages so far.
   nb::dict events() const {
     idle();
     nb::dict out;
-    for (const auto& [code, index] : rows_.events()) out[type_key(code).c_str()] = index;
+    for (const auto& [code, index] : rows_.tape().events()) out[type_key(code).c_str()] = index;
     return out;
   }
 
@@ -994,7 +1033,9 @@ class Table : public Stream {
   static nb::class_<Table> bind(nb::module_& m, const char* name, const char* doc) {
     return nb::class_<Table>(m, name, doc)
         .def("read", &Table::read, "n"_a,
-             "The rows of the next n messages as {column: array}, or None at the end of the file.")
+             "The rows of the next n messages as {column: array}, for TopLevels with trades a pair "
+             "of "
+             "its rows and theirs, or None at the end of the file.")
         .def_prop_ro("refused", &Table::refused,
                      "The messages the book left unapplied so far, counted by reason.")
         .def_prop_ro("unknown_types", &Table::unknown_types,
@@ -1059,17 +1100,23 @@ NB_MODULE(_core, m) {
            "The stock locate under which the symbol was last announced, or None.")
       .def("symbol", &Reader::symbol, "locate"_a,
            "The symbol the last Stock Directory message for this locate named, or None.");
-  Table<TopLevels>::bind(m, "TopLevels",
-                         "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator.")
-      .def(nb::init<const std::filesystem::path&, const std::vector<std::string>&, std::int64_t,
-                    const std::string&, const std::optional<std::int64_t>&>(),
-           "path"_a, "symbols"_a, nb::kw_only(), "depth"_a, "market"_a, "every"_a.none());
-  Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
-      .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none())
-      .def_prop_ro("broken", &Table<Trades>::broken,
-                   "The match numbers of the Broken Trade messages so far, of every symbol.")
-      .def_prop_ro("events", &Table<Trades>::events,
-                   "{event code: index} of the System Event messages so far.");
+  const auto with_tape = []<class T>(nb::class_<T> table) {
+    return table
+        .def_prop_ro("broken", &T::broken,
+                     "The match numbers of the Broken Trade messages so far, of every symbol.")
+        .def_prop_ro("events", &T::events,
+                     "{event code: index} of the System Event messages so far.");
+  };
+  with_tape(Table<TopLevels>::bind(
+                m, "TopLevels",
+                "The rows of `itchl3 dump`; itchl3.top_levels gives them as an iterator."))
+      .def(nb::init<const std::filesystem::path&, const Symbols&, std::int64_t, const std::string&,
+                    const std::optional<std::int64_t>&, bool>(),
+           "path"_a, "symbols"_a.none(), nb::kw_only(), "depth"_a, "market"_a, "every"_a.none(),
+           "trades"_a);
+  with_tape(
+      Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator."))
+      .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none());
   Table<Orders>::bind(m, "Orders", "The order messages; itchl3.orders gives them as an iterator.")
       .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none());
   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,

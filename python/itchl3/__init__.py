@@ -108,14 +108,16 @@ def check(path: str | PathLike[str], *, market: str) -> dict:
 
 def top_levels(
     path: str | PathLike[str],
-    symbols: Sequence[str],
+    symbols: Sequence[str] | None = None,
     *,
     depth: int = 5,
     market: str,
     every: int | None = None,
+    trades: bool = False,
     n: int = 1_048_576,
 ) -> "_Tables":
-    """The symbols' top levels after each of their order messages: the rows of `itchl3 dump`.
+    """The top levels of the symbols, or of all, after each of their order messages: the rows of
+    `itchl3 dump`.
 
     An iterator of {column: array}, one table for each n messages of the file, which
     pandas.DataFrame and polars.DataFrame take as it is. A row follows each Add, Execute, Cancel,
@@ -133,7 +135,17 @@ def top_levels(
     multiple of every since midnight, with that time as its timestamp: the levels as they stand after
     the last message that is not later. A symbol's rows start at the first multiple at or after its
     first order message, the last multiple is the last one that the file's messages reach, and the
-    symbols of one multiple come in the order of the list. A table ends after n messages or n rows.
+    symbols of one multiple come in the order of the list, or without a list in that of their
+    locates. A table ends after n messages or n rows.
+
+    With trades=True each step gives a pair, that table and the one that trades gives for the same
+    symbols and messages, so that one reading of the file serves both:
+
+        for levels, trades in itchl3.top_levels(path, depth=1, market="Q", trades=True):
+
+    The two number the messages alike in index: an E has a row in each, the quote before it in trades
+    and the levels after it in levels. every thins the levels alone. The iterator then also has
+    broken and events, as that of trades.
 
     The iterator's refused is that of Reader and its symbols is {locate: symbol} for the chosen
     symbols announced so far, both as of the last table. Its unknown_types is that of Reader, which
@@ -147,7 +159,8 @@ def top_levels(
     of the file gives Reader's MissingMessagesWarning.
     """
     _open(path)
-    return _Tables(_TopLevels(path, symbols, depth=depth, market=market, every=every), n)
+    rows = _TopLevels(path, symbols, depth=depth, market=market, every=every, trades=trades)
+    return (_TradeTables if trades else _Tables)(rows, n)
 
 
 def trades(
@@ -237,17 +250,18 @@ class _Tables:
     def __iter__(self) -> "_Tables":
         return self
 
-    def __next__(self) -> dict[str, ndarray]:
+    def __next__(self) -> dict[str, ndarray] | tuple[dict[str, ndarray], dict[str, ndarray]]:
         batch = self._rows.read(self._n)
         if batch is None:
             raise StopIteration
-        for name in _TABLE_DTYPES.keys() & batch.keys():
-            batch[name] = batch[name].view(_TABLE_DTYPES[name])
+        for table in batch if isinstance(batch, tuple) else (batch,):
+            for name in _TABLE_DTYPES.keys() & table.keys():
+                table[name] = table[name].view(_TABLE_DTYPES[name])
         return batch
 
 
 class _TradeTables(_Tables):
-    """The iterator of trades."""
+    """The iterator of trades, and of top_levels with its trades."""
 
     @property
     def broken(self) -> ndarray:

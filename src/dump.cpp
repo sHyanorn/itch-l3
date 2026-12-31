@@ -78,13 +78,22 @@ void ChosenSymbols::announce(const StockDirectory& m) {
   }
 }
 
-TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
-    : symbols_(symbols), depth_(depth), last_crossed_(symbols.size()) {
-  if (depth_ < 1 || depth_ > kMaxDepth) {
+namespace {
+
+std::size_t checked(std::size_t depth) {
+  if (depth < 1 || depth > kMaxDepth) {
     throw std::invalid_argument("depth must be 1 to " + std::to_string(kMaxDepth) + ", not " +
-                                std::to_string(depth_));
+                                std::to_string(depth));
   }
+  return depth;
 }
+
+}  // namespace
+
+TopRows::TopRows(std::size_t depth) : depth_(checked(depth)), last_crossed_(kLocates) {}
+
+TopRows::TopRows(const std::vector<std::string>& symbols, std::size_t depth)
+    : symbols_(symbols), depth_(checked(depth)), last_crossed_(kLocates) {}
 
 namespace {
 
