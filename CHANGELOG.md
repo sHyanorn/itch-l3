@@ -15,7 +15,8 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
   - every message as numpy columns with every book, 3.2 s where 3.1.0 took 5.0 (D067). The loop alone, without the start of Python, takes 3.2 s at a peak of 157 MiB, the median of nine rounds (`bench-results/python/r7/reader_loop.json`);
   - the best level of every symbol and all trades, 4.2 s where two readings took 9.5 (D067, D068, D071);
   - the daily bars of README.md, 3.1 s where they took 5.5 (D070), and the trades as Parquet, 3.1 s where they took 5.9 (D069).
-- The columns and the files hold what they held, and no job takes more memory on that day. On a day with broken trades `convert` holds more: 517 MiB where it held 338 on Nasdaq's day of 2019-01-30 (D069). A `read` of fewer than about 1,000 messages takes up to a tenth longer (D067).
+- On Nasdaq's day of 2019-12-30, 268,744,780 messages, the best level of every symbol and all trades take 84 s where they took 156, the trades as Parquet 60 s where they took 115, and every message with every book 64 s where it took 87, medians of three rounds (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`).
+- The columns and the files hold what they held, and no job takes more memory on either day. On a day with broken trades `convert` holds more: 517 MiB where it held 338 on Nasdaq's day of 2019-01-30 (D069). A `read` of fewer than about 1,000 messages takes up to a tenth longer (D067).
 
 ## [3.1.0] - 2027-01-08
 

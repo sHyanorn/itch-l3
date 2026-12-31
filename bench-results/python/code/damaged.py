@@ -177,6 +177,7 @@ def record(itchl3, call, path, directory):
 
 def interrupted(itchl3, call, path, delay):
     """The error of a loop that SIGINT stops, and that of the next call."""
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell may start this with SIGINT ignored
     threading.Timer(delay, os.kill, (os.getpid(), signal.SIGINT)).start()
     try:
         while True:  # again where a loop ends before the signal
