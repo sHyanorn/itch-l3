@@ -1,0 +1,799 @@
+diff -ru a/include/itchl3/frame_reader.hpp b/include/itchl3/frame_reader.hpp
+--- a/include/itchl3/frame_reader.hpp
++++ b/include/itchl3/frame_reader.hpp
+@@ -4,6 +4,7 @@
+ #include <array>
+ #include <cstdint>
+ #include <cstring>
++#include <functional>
+ #include <stdexcept>
+ #include <string>
+ #include <vector>
+@@ -80,7 +81,21 @@
+   void parse(OnFrame&& on_frame) {
+     const std::size_t end = carry_ + read_;
+     std::size_t pos = 0;
++#ifdef X_AHEAD
++    std::size_t ahead = 0;
++    const auto look = [&] {
++      if (end - ahead >= 64) {
++        if constexpr (requires { on_frame.ahead(buf_.data()); }) on_frame.ahead(buf_.data() + ahead + 2);
++        ahead += 2 + load_be<std::uint16_t>(buf_.data() + ahead);
++        if (ahead > end) ahead = end;
++      }
++    };
++    for (int i = 0; i < X_AHEAD; ++i) look();
++#endif
+     while (end - pos >= 2) {
++#ifdef X_AHEAD
++      look();
++#endif
+       const std::size_t len = load_be<std::uint16_t>(buf_.data() + pos);
+       if (end - pos - 2 < len) break;
+       const Payload p(buf_.data() + pos + 2, len);
+@@ -88,6 +103,7 @@
+       pos += 2 + len;
+     }
+     carry_ = end - pos;
++    if (before_move) before_move();
+     std::memmove(buf_.data(), buf_.data() + pos, carry_);
+     offset_ += pos;
+     stream_bytes_ += read_;
+@@ -96,6 +112,8 @@
+ 
+   std::uint64_t stream_bytes() const noexcept { return stream_bytes_; }
+   const UnknownTypes& unknown_types() const noexcept { return unknown_; }
++  std::function<void()> before_move;
++  std::pair<const std::uint8_t*, std::size_t> filled() const { return {buf_.data(), carry_ + read_}; }
+ 
+  private:
+   Source& source_;
+diff -ru a/include/itchl3/orders.hpp b/include/itchl3/orders.hpp
+--- a/include/itchl3/orders.hpp
++++ b/include/itchl3/orders.hpp
+@@ -200,8 +200,15 @@
+   Probe grow(std::uint64_t ref);
+ 
+   std::uint32_t home(std::uint64_t ref) const noexcept {
++#ifdef X_LOCAL
++    return static_cast<std::uint32_t>(((((ref >> X_LOCAL) * 0x9E3779B97F4A7C15u) >> shift_) & ~((1u << X_LOCAL) - 1)) | (ref & ((1u << X_LOCAL) - 1)));
++#else
+     return static_cast<std::uint32_t>((ref * 0x9E3779B97F4A7C15u) >> shift_);
++#endif
+   }
++ public:
++  void prefetch(std::uint64_t ref) const noexcept { __builtin_prefetch(&slots_[home(ref)]); }
++ private:
+ 
+   std::uint32_t max_slots_;
+   bool prefault_;
+diff -ru a/python/itchl3/__init__.py b/python/itchl3/__init__.py
+--- a/python/itchl3/__init__.py
++++ b/python/itchl3/__init__.py
+@@ -248,6 +248,10 @@
+     """The iterator of trades."""
+ 
+     @property
++    def events(self):
++        return self._rows.events
++
++    @property
+     def broken(self) -> ndarray:
+         """The match numbers of the Broken Trade messages so far, of every symbol, as uint64."""
+         return self._rows.broken
+diff -ru a/python/itchl3/__main__.py b/python/itchl3/__main__.py
+--- a/python/itchl3/__main__.py
++++ b/python/itchl3/__main__.py
+@@ -43,6 +43,16 @@
+     return None
+ 
+ 
++def ahead(items):
++    from concurrent.futures import ThreadPoolExecutor
++    items = iter(items)
++    with ThreadPoolExecutor(1) as pool:
++        item = pool.submit(next, items, None)
++        while (now := item.result()) is not None:
++            item = pool.submit(next, items, None)
++            yield now
++
++
+ def strict(batches: Iterator[dict]) -> Iterator[dict]:
+     """The batches, but a file that lacks messages is an error, since a file on disk outlives a warning.
+     The filter is set around each read, as polars reads in a thread that may not see an outer one."""
+@@ -69,17 +79,13 @@
+             part.unlink(missing_ok=True)
+ 
+ 
+-def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: date) -> None:
++def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: date, broken=None) -> None:
+     import polars as pl
+     from polars.io.plugins import register_io_source
+ 
+     midnight = pl.lit(day).cast(pl.Datetime("ns")).dt.replace_time_zone("America/New_York")
+-    broken = None
+-    if table == "trades":  # a trade can be broken hours later, so the file is read once for these
+-        first = trades(path, [])
+-        for _ in strict(first):
+-            pass
+-        broken = first.broken
++    if table == "trades" and broken is None:
++        broken = np.zeros(0, np.uint64)
+     # The market only decides a2_crossed, which is left out.
+     batches = (top_levels(path, symbols, market="Q") if table == "levels" else
+                {"trades": trades, "orders": orders}[table](path, symbols))
+@@ -101,7 +107,7 @@
+             columns.append(pl.col("match").is_in(broken).alias("broken"))
+         return pl.DataFrame(batch).select(columns)
+ 
+-    frames = map(frame, strict(batches))
++    frames = map(frame, ahead(strict(batches)) if __import__('os').getenv('AHEAD') else strict(batches))
+     first = next(frames)
+     stopped = []
+ 
+@@ -116,6 +122,8 @@
+         register_io_source(source, schema=first.schema).sink_parquet(part)
+         if stopped:  # only now, since polars might still write to the file after an error in source
+             raise stopped.pop()  # taken out, or the two would hold each other and the input open
++    if table == "trades" and len(batches.broken) != len(broken):
++        parquet(path, out, table, symbols, day, batches.broken)
+ 
+ 
+ def lobster(path: str, symbols: list[str]) -> Iterator[tuple[str, dict, dict]]:
+diff -ru a/python/src/module.cpp b/python/src/module.cpp
+--- a/python/src/module.cpp
++++ b/python/src/module.cpp
+@@ -15,8 +15,13 @@
+ #include <nanobind/stl/vector.h>
+ 
+ #include <array>
++#include <condition_variable>
++#include <functional>
++#include <mutex>
++#include <thread>
+ #include <cstddef>
+ #include <cstdint>
++#include <cstdlib>
+ #include <cstring>
+ #include <exception>
+ #include <filesystem>
+@@ -210,11 +215,45 @@
+   }
+ }
+ 
++
++// Columns with one count and one capacity.
++template <class... C>
++struct Rows {
++  std::tuple<std::unique_ptr<C[]>...> cols;
++  std::size_t n = 0, cap = 0;
++  void reserve(std::size_t want) {
++    std::apply([&](auto&... c) { (move(c, want), ...); }, cols);
++    cap = want;
++  }
++  template <class T>
++  void move(std::unique_ptr<T[]>& c, std::size_t want) {
++    auto next = std::make_unique_for_overwrite<T[]>(want);
++    if (n > 0) std::memcpy(next.get(), c.get(), n * sizeof(T));
++    c = std::move(next);
++  }
++  [[gnu::noinline, gnu::cold]] void grow() { reserve(cap == 0 ? 64 : cap * 2); }
++  template <class... V>
++  [[gnu::always_inline]] void push(const V&... v) {
++    if (n == cap) [[unlikely]] grow();
++    [&]<std::size_t... k>(std::index_sequence<k...>) {
++      ((std::get<k>(cols)[n] = static_cast<C>(v)), ...);
++    }(std::index_sequence_for<C...>{});
++    ++n;
++  }
++};
++template <class T>
++nb::object array(std::unique_ptr<T[]>& column, std::size_t n) {
++  T* const data = column.get();
++  const nb::capsule owner(data, [](void* p) noexcept { delete[] static_cast<T*>(p); });
++  column.release();
++  return nb::ndarray<nb::numpy, T, nb::ndim<1>>(data, {n}, owner).cast();
++}
++
+ template <class Fields>
+ struct VectorsOf;
+ template <class... M, class... T, class... C>
+ struct VectorsOf<std::tuple<Field<M, T, C>...>> {
+-  using type = std::tuple<std::vector<C>...>;
++  using type = Rows<std::uint64_t, std::uint16_t, std::uint16_t, std::uint64_t, C...>;
+ };
+ 
+ // One type's messages of a batch, a vector per column.
+@@ -223,27 +262,16 @@
+   static constexpr auto kFields = fields<M>();
+   static constexpr std::size_t kCount = std::tuple_size_v<decltype(kFields)>;
+ 
+-  std::vector<std::uint64_t> index;
+-  std::vector<std::uint16_t> locate;
+-  std::vector<std::uint16_t> tracking;
+-  std::vector<std::uint64_t> timestamp;
+-  typename VectorsOf<std::remove_const_t<decltype(kFields)>>::type values;
++  typename VectorsOf<std::remove_const_t<decltype(kFields)>>::type rows;
+ 
+   void push(std::uint64_t i, const M& m) {
+-    index.push_back(i);
+-    locate.push_back(m.h.locate);
+-    tracking.push_back(m.h.tracking);
+-    timestamp.push_back(m.h.timestamp);
+     [&]<std::size_t... k>(std::index_sequence<k...>) {
+-      (push_cell(std::get<k>(values), m.*std::get<k>(kFields).member), ...);
++      rows.push(i, m.h.locate, m.h.tracking, m.h.timestamp,
++                cell<CellK<k>>(m.*std::get<k>(kFields).member)...);
+     }(std::make_index_sequence<kCount>{});
+   }
+-
+- private:
+-  template <class C, class T>
+-  static void push_cell(std::vector<C>& column, const T& value) {
+-    column.push_back(cell<C>(value));
+-  }
++  template <std::size_t k>
++  using CellK = typename std::tuple_element_t<4 + k, decltype(rows.cols)>::element_type;
+ };
+ 
+ template <class... M>
+@@ -281,14 +309,14 @@
+   std::apply(
+       [&out]<class... M>(Columns<M>&... columns) {
+         const auto add = [&out]<class T>(Columns<T>& c) {
+-          if (c.index.empty()) return;
++          if (c.rows.n == 0) return;
+           nb::dict d;
+-          d["index"] = array(c.index);
+-          d["locate"] = array(c.locate);
+-          d["tracking"] = array(c.tracking);
+-          d["timestamp"] = array(c.timestamp);
++          d["index"] = array(std::get<0>(c.rows.cols), c.rows.n);
++          d["locate"] = array(std::get<1>(c.rows.cols), c.rows.n);
++          d["tracking"] = array(std::get<2>(c.rows.cols), c.rows.n);
++          d["timestamp"] = array(std::get<3>(c.rows.cols), c.rows.n);
+           [&]<std::size_t... k>(std::index_sequence<k...>) {
+-            ((d[std::get<k>(Columns<T>::kFields).name] = array(std::get<k>(c.values))), ...);
++            ((d[std::get<k>(Columns<T>::kFields).name] = array(std::get<4 + k>(c.rows.cols), c.rows.n)), ...);
+           }(std::make_index_sequence<Columns<T>::kCount>{});
+           out[type_key(T::kType).c_str()] = d;
+         };
+@@ -348,6 +376,25 @@
+   return {s.begin(), s.end()};
+ }
+ 
++class Helper {
++ public:
++  Helper() : thread_([this] { loop(); }) {}
++  ~Helper() { { std::lock_guard l(m_); stop_ = true; } c_.notify_all(); thread_.join(); }
++  void run(std::function<void()> f) { { std::lock_guard l(m_); f_ = std::move(f); busy_ = true; } c_.notify_all(); }
++  void wait() { std::unique_lock l(m_); c_.wait(l, [&] { return !busy_; }); }
++ private:
++  void loop() {
++    std::unique_lock l(m_);
++    for (;;) {
++      c_.wait(l, [&] { return stop_ || busy_; });
++      if (stop_) return;
++      l.unlock(); f_(); l.lock();
++      busy_ = false; c_.notify_all();
++    }
++  }
++  std::mutex m_; std::condition_variable c_; std::function<void()> f_; bool busy_ = false, stop_ = false; std::thread thread_;
++};
++
+ // A file's messages in steps of n, for Reader and Table; one thread at a time, and an error
+ // that stopped a step is kept and raised again by every later step.
+ class Stream {
+@@ -373,6 +420,18 @@
+     return out;
+   }
+ 
++  // Prefetches the index slot of an order message's reference
++  void look(const std::uint8_t* p) const {
++    if (index_ == nullptr) return;
++    switch (p[0]) {
++      case 'A': case 'F': case 'E': case 'C': case 'X': case 'D': case 'U':
++        index_->prefetch(load_be<std::uint64_t>(p + 11));
++        break;
++      default: break;
++    }
++  }
++  const OrderIndex* index_ = nullptr;
++
+   void idle() const {
+     if (busy_) throw std::runtime_error("this Reader is in use by another thread");
+   }
+@@ -437,13 +496,19 @@
+         ++done;
+       });
+     };
+-    const auto on_frame = [&](std::uint64_t offset, Payload p) {
++    const auto frame = [&](std::uint64_t offset, Payload p) {
+       if (done < n && !full) {
+         one(offset, p);
+         if (!full) return;
+       }
+       keep(offset, p);
+     };
++    struct OnFrame {
++      decltype(frame)& f; const Stream& s;
++      void operator()(std::uint64_t offset, Payload p) const { f(offset, p); }
++      void ahead(const std::uint8_t* p) const { s.look(p); }
++    };
++    const OnFrame on_frame{frame, *this};
+     while (done < n && kept_pos_ < kept_.size()) {
+       const std::uint8_t* const frame = kept_.data() + kept_pos_;
+       const std::size_t len = load_be<std::uint16_t>(frame + 8);
+@@ -457,11 +522,19 @@
+     }
+     while (done < n && !full) {
+       check_signals();  // once a block
+-      if (!frames_.next_block(on_frame)) {
++      if (frames_.fill() == 0) {
+         at_end_ = true;
+         at_end();
+         break;
+       }
++      if (fill_) {
++        const auto [data, size] = frames_.filled();
++        helper_->run([this, data = data, size = size, first = messages_, left = n - done] { fill_(data, size, first, left); });
++        frames_.before_move = [this] { helper_->wait(); };
++        in_block_ = true;
++      }
++      frames_.parse(on_frame);
++      in_block_ = false;
+     }
+   }
+ 
+@@ -502,6 +575,11 @@
+     }
+   }
+ 
++ protected:
++  std::unique_ptr<Helper> helper_;
++  std::function<void(const std::uint8_t*, std::size_t, std::uint64_t, std::size_t)> fill_;
++  bool in_block_ = false;
++ private:
+   std::filesystem::path path_;
+   ThreadedGzipReader gz_;
+   FrameReader<ThreadedGzipReader> frames_;
+@@ -523,18 +601,40 @@
+  public:
+   Reader(const std::filesystem::path& path, bool book)
+       : Stream(path),
+-        book_(book ? std::make_unique<ReaderBook>(BookConfig{.prefault = false}) : nullptr) {}
++        book_(book ? std::make_unique<ReaderBook>(BookConfig{.prefault = false}) : nullptr) { if (book_) index_ = &book_->index(); }
+ 
+   nb::dict read(std::size_t n) {
+     Batch batch;
++    std::size_t t = 0;
++    std::apply([&](auto&... c) { ((last_[t] > 0 ? c.rows.reserve(last_[t]) : void(), ++t), ...); }, batch);
++#ifdef X_NOHELPER
++    const bool helped = false;
++#else
++    const bool helped = book_ != nullptr;
++#endif
++    if (helped && !helper_) helper_ = std::make_unique<Helper>();
++    if (helped) fill_ = [&batch](const std::uint8_t* data, std::size_t size, std::uint64_t index, std::size_t left) {
++      std::size_t pos = 0;
++      while (size - pos >= 2 && left > 0) {
++        const std::size_t len = load_be<std::uint16_t>(data + pos);
++        if (size - pos - 2 < len) break;
++        const Payload p(data + pos + 2, len);
++        pos += 2 + len;
++        if (p.empty() || kMessageLength[p[0]] == 0) continue;
++        dispatch(p, 0, [&]<class M>(const M& m) { std::get<Columns<M>>(batch).push(index, m); });
++        ++index; --left;
++      }
++    };
+     run(
+         n, [](std::size_t taken) { return taken > 0; }, kAlwaysReady,
+         [&]<class M>(std::uint64_t offset, std::uint64_t index, const M& m) {
+           if (book_) book_->apply(offset, m);
+-          std::get<Columns<M>>(batch).push(index, m);
++          if (!in_block_) std::get<Columns<M>>(batch).push(index, m);
+         },
+         [] {});
+     warn();
++    t = 0;
++    std::apply([&](auto&... c) { ((last_[t] = c.rows.n + c.rows.n / 8, ++t), ...); }, batch);
+     return to_python(batch);
+   }
+ 
+@@ -597,6 +697,7 @@
+   }
+ 
+   std::unique_ptr<ReaderBook> book_;
++  std::array<std::size_t, 23> last_{};
+ };
+ 
+ char market_of(const std::string& market) {
+@@ -609,70 +710,50 @@
+ // Shares as a column holds them; prices, 32 bits wide in a book, convert by themselves.
+ std::int64_t shares_of(std::uint64_t shares) { return static_cast<std::int64_t>(shares); }
+ 
+-// The rows of a batch, a vector per column.
+ struct TopColumns {
+-  // One level of a side, 1 the best.
+-  struct LevelColumns {
+-    std::vector<std::int64_t> price;
+-    std::vector<std::int64_t> shares;
+-  };
+-
+-  explicit TopColumns(std::size_t depth) : bid(depth), ask(depth) {}
+-
+-  std::vector<std::uint64_t> index;
+-  std::vector<std::uint16_t> locate;
+-  std::vector<std::uint64_t> timestamp;
+-  std::vector<std::uint8_t> type;
+-  std::vector<std::uint64_t> ref;
+-  std::vector<std::uint8_t> a2_crossed;
+-  std::vector<std::uint8_t> a1;
+-  std::vector<std::uint8_t> bid_levels;
+-  std::vector<std::uint8_t> ask_levels;
+-  std::vector<LevelColumns> bid;
+-  std::vector<LevelColumns> ask;
+-
++  explicit TopColumns(std::size_t depth) : levels(4 * depth) {}
++  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
++       std::uint8_t, std::uint8_t, std::uint8_t>
++      rows;
++  std::vector<std::unique_ptr<std::int64_t[]>> levels;  // bid price, bid shares, ask price, ask shares
++  std::size_t size() const { return rows.n; }
++  void reserve(std::size_t want) {
++    for (auto& c : levels) rows.move(c, want);
++    rows.reserve(want);
++  }
+   void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
+-    index.push_back(i);
+-    locate.push_back(code);
+-    timestamp.push_back(r.timestamp);
+-    type.push_back(static_cast<std::uint8_t>(r.type));
+-    ref.push_back(r.ref);
+-    a2_crossed.push_back(r.a2_crossed ? 1 : 0);
+-    a1.push_back(r.a1);
+-    bid_levels.push_back(static_cast<std::uint8_t>(r.bids));
+-    ask_levels.push_back(static_cast<std::uint8_t>(r.asks));
+-    side(bid, r.bid, r.bids);
+-    side(ask, r.ask, r.asks);
+-  }
+-
+-  // The levels present, then price 0 and shares 0 up to the depth.
+-  static void side(std::vector<LevelColumns>& columns,
+-                   const std::array<const Level*, kMaxDepth>& levels, std::size_t present) {
+-    for (std::size_t k = 0; k < columns.size(); ++k) {
+-      columns[k].price.push_back(k < present ? levels[k]->price : 0);
+-      columns[k].shares.push_back(k < present ? shares_of(levels[k]->total) : 0);
++    const std::size_t n = rows.n;
++    if (n == rows.cap) [[unlikely]] reserve(n == 0 ? 64 : 2 * n);
++    rows.push(i, code, r.timestamp, r.type, r.ref, r.a2_crossed ? 1 : 0, r.a1, r.bids, r.asks);
++    side(0, n, r.bid, r.bids);
++    side(2, n, r.ask, r.asks);
++#ifdef X_NOFILL
++    if (rows.n == 8192) rows.n = 0;
++#endif
++  }
++  void side(std::size_t first, std::size_t n, const std::array<const Level*, kMaxDepth>& from, std::size_t present) {
++    for (std::size_t k = 0; 4 * k < levels.size(); ++k) {
++      levels[4 * k + first][n] = k < present ? from[k]->price : 0;
++      levels[4 * k + first + 1][n] = k < present ? shares_of(from[k]->total) : 0;
+     }
+   }
+ };
+ 
+-// {column: array}, every column at its type also when there is no row.
++template <class R>
++void named(nb::dict& d, R& rows, std::initializer_list<const char*> names) {
++  auto name = names.begin();
++  std::apply([&](auto&... c) { ((d[*name++] = array(c, rows.n)), ...); }, rows.cols);
++}
++
+ nb::dict to_python(TopColumns& c) {
+   nb::dict d;
+-  d["index"] = array(c.index);
+-  d["locate"] = array(c.locate);
+-  d["timestamp"] = array(c.timestamp);
+-  d["type"] = array(c.type);
+-  d["ref"] = array(c.ref);
+-  d["a2_crossed"] = array(c.a2_crossed);
+-  d["a1"] = array(c.a1);
+-  d["bid_levels"] = array(c.bid_levels);
+-  d["ask_levels"] = array(c.ask_levels);
+-  for (std::size_t k = 0; k < c.bid.size(); ++k) {
++  named(d, c.rows, {"index", "locate", "timestamp", "type", "ref", "a2_crossed", "a1", "bid_levels", "ask_levels"});
++  for (std::size_t k = 0; 4 * k < c.levels.size(); ++k) {
+     const std::string level = "_" + std::to_string(k + 1);
+-    d[("bid_price" + level).c_str()] = array(c.bid[k].price);
+-    d[("bid_shares" + level).c_str()] = array(c.bid[k].shares);
+-    d[("ask_price" + level).c_str()] = array(c.ask[k].price);
+-    d[("ask_shares" + level).c_str()] = array(c.ask[k].shares);
++    d[("bid_price" + level).c_str()] = array(c.levels[4 * k], c.rows.n);
++    d[("bid_shares" + level).c_str()] = array(c.levels[4 * k + 1], c.rows.n);
++    d[("ask_price" + level).c_str()] = array(c.levels[4 * k + 2], c.rows.n);
++    d[("ask_shares" + level).c_str()] = array(c.levels[4 * k + 3], c.rows.n);
+   }
+   return d;
+ }
+@@ -693,6 +774,26 @@
+   return static_cast<std::uint64_t>(every.value_or(0));
+ }
+ 
++struct TradeColumns {
++  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint8_t,
++       std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::int64_t, std::uint8_t>
++      rows;
++  std::size_t size() const { return rows.n; }
++  void reserve(std::size_t want) { rows.reserve(want); }
++  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
++    rows.push(i, code, r.timestamp, r.type, r.match, r.side, r.price, r.shares,
++              r.bid != nullptr ? r.bid->price : 0, r.bid != nullptr ? shares_of(r.bid->total) : 0,
++              r.ask != nullptr ? r.ask->price : 0, r.ask != nullptr ? shares_of(r.ask->total) : 0, r.cross_type);
++  }
++};
++
++nb::dict to_python(TradeColumns& c) {
++  nb::dict d;
++  named(d, c.rows, {"index", "locate", "timestamp", "type", "match", "side", "price", "shares", "bid_price",
++                    "bid_shares", "ask_price", "ask_shares", "cross_type"});
++  return d;
++}
++
+ // The rows of `itchl3 dump` for chosen symbols: TopRows over the study that `itchl3 dump` runs,
+ // Study<SortedLevels> with StudyConfig{} and the file's market, with prefault off. With every,
+ // the last of them for each symbol at each multiple of every nanoseconds since midnight (D057).
+@@ -709,6 +810,10 @@
+ 
+   template <class M>
+   void take(std::uint64_t offset, std::uint64_t index, const M& m, TopColumns& out) {
++    if (fuse_) {
++      if constexpr (std::is_same_v<M, StockDirectory>) fused_.announce(m);
++      trade_rows_(study_->book(), m, [&](const TradeRow& r) { trades_.push(index, m.h.locate, r); });
++    }
+     study_->apply(offset, m);
+     rows_(*study_, m, [&](std::size_t i, const TopRow& r) {
+       if (every_ == 0) return out.push(index, m.h.locate, r);
+@@ -727,7 +832,7 @@
+       for (; symbol_ < last_.size(); ++symbol_) {
+         Last& l = last_[symbol_];
+         if (l.row.type == 0) continue;
+-        if (out.index.size() == n) return false;
++        if (out.size() == n) return false;
+         l.row.timestamp = next_;
+         out.push(l.index, l.locate, l.row);
+       }
+@@ -738,6 +843,7 @@
+   // At the end of the file: the same for the time of its last message; the next call goes on.
+   void finish(std::size_t n, TopColumns& out) { ready(now_ + 1, n, out); }
+ 
++  const OrderIndex& index() const { return study_->book().index(); }
+   const ChosenSymbols& symbols() const { return rows_.symbols(); }
+ 
+   std::array<std::uint64_t, 4> refused() const {
+@@ -774,6 +880,12 @@
+     return std::make_unique<TopStudy>(config);
+   }
+ 
++  bool fuse_ = std::getenv("FUSE") != nullptr;
++  ChosenSymbols fused_;
++  TradeRows trade_rows_;
++ public:
++  TradeColumns trades_;
++ private:
+   TopRows rows_;
+   std::unique_ptr<TopStudy> study_;
+   std::uint64_t every_;     // 0 for a row after each message
+@@ -784,57 +896,6 @@
+   std::size_t symbol_ = 0;
+ };
+ 
+-// The trades of a batch, a vector per column.
+-struct TradeColumns {
+-  std::vector<std::uint64_t> index;
+-  std::vector<std::uint16_t> locate;
+-  std::vector<std::uint64_t> timestamp;
+-  std::vector<std::uint8_t> type;
+-  std::vector<std::uint64_t> match;
+-  std::vector<std::uint8_t> side;
+-  std::vector<std::int64_t> price;
+-  std::vector<std::int64_t> shares;
+-  std::vector<std::int64_t> bid_price;
+-  std::vector<std::int64_t> bid_shares;
+-  std::vector<std::int64_t> ask_price;
+-  std::vector<std::int64_t> ask_shares;
+-  std::vector<std::uint8_t> cross_type;
+-
+-  void push(std::uint64_t i, std::uint16_t code, const TradeRow& r) {
+-    index.push_back(i);
+-    locate.push_back(code);
+-    timestamp.push_back(r.timestamp);
+-    type.push_back(static_cast<std::uint8_t>(r.type));
+-    match.push_back(r.match);
+-    side.push_back(static_cast<std::uint8_t>(r.side));
+-    price.push_back(r.price);
+-    shares.push_back(shares_of(r.shares));
+-    bid_price.push_back(r.bid != nullptr ? r.bid->price : 0);
+-    bid_shares.push_back(r.bid != nullptr ? shares_of(r.bid->total) : 0);
+-    ask_price.push_back(r.ask != nullptr ? r.ask->price : 0);
+-    ask_shares.push_back(r.ask != nullptr ? shares_of(r.ask->total) : 0);
+-    cross_type.push_back(static_cast<std::uint8_t>(r.cross_type));
+-  }
+-};
+-
+-nb::dict to_python(TradeColumns& c) {
+-  nb::dict d;
+-  d["index"] = array(c.index);
+-  d["locate"] = array(c.locate);
+-  d["timestamp"] = array(c.timestamp);
+-  d["type"] = array(c.type);
+-  d["match"] = array(c.match);
+-  d["side"] = array(c.side);
+-  d["price"] = array(c.price);
+-  d["shares"] = array(c.shares);
+-  d["bid_price"] = array(c.bid_price);
+-  d["bid_shares"] = array(c.bid_shares);
+-  d["ask_price"] = array(c.ask_price);
+-  d["ask_shares"] = array(c.ask_shares);
+-  d["cross_type"] = array(c.cross_type);
+-  return d;
+-}
+-
+ // The symbols of a call, or none for all.
+ using Symbols = std::optional<std::vector<std::string>>;
+ 
+@@ -854,12 +915,15 @@
+   void take(std::uint64_t offset, std::uint64_t index, const M& m, TradeColumns& out) {
+     rows_(*book_, m, [&](const TradeRow& r) { out.push(index, m.h.locate, r); });
+     if constexpr (std::is_same_v<M, BrokenTrade>) broken_.push_back(m.match);
++    if constexpr (std::is_same_v<M, SystemEvent>) events_.emplace_back(m.event_code, index);
+     book_->apply(offset, m);
+   }
+ 
++  const OrderIndex& index() const { return book_->index(); }
+   const ChosenSymbols& symbols() const { return rows_.symbols(); }
+   std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
+   const std::vector<std::uint64_t>& broken() const { return broken_; }
++  std::vector<std::pair<char, std::uint64_t>> events_;
+ 
+  private:
+   TradeRows rows_;
+@@ -867,45 +931,20 @@
+   std::vector<std::uint64_t> broken_;
+ };
+ 
+-// The order messages of a batch, a vector per column.
+ struct OrderColumns {
+-  std::vector<std::uint64_t> index;
+-  std::vector<std::uint16_t> locate;
+-  std::vector<std::uint64_t> timestamp;
+-  std::vector<std::uint8_t> type;
+-  std::vector<std::uint64_t> ref;
+-  std::vector<std::uint64_t> old_ref;
+-  std::vector<std::uint8_t> side;
+-  std::vector<std::int64_t> price;
+-  std::vector<std::int64_t> shares;
+-  std::vector<std::int64_t> remaining;
+-
++  Rows<std::uint64_t, std::uint16_t, std::uint64_t, std::uint8_t, std::uint64_t, std::uint64_t,
++       std::uint8_t, std::int64_t, std::int64_t, std::int64_t>
++      rows;
++  std::size_t size() const { return rows.n; }
++  void reserve(std::size_t want) { rows.reserve(want); }
+   void push(std::uint64_t i, std::uint16_t code, const OrderRow& r) {
+-    index.push_back(i);
+-    locate.push_back(code);
+-    timestamp.push_back(r.timestamp);
+-    type.push_back(static_cast<std::uint8_t>(r.type));
+-    ref.push_back(r.ref);
+-    old_ref.push_back(r.old_ref);
+-    side.push_back(static_cast<std::uint8_t>(r.side));
+-    price.push_back(r.price);
+-    shares.push_back(r.shares);
+-    remaining.push_back(r.remaining);
++    rows.push(i, code, r.timestamp, r.type, r.ref, r.old_ref, r.side, r.price, r.shares, r.remaining);
+   }
+ };
+ 
+ nb::dict to_python(OrderColumns& c) {
+   nb::dict d;
+-  d["index"] = array(c.index);
+-  d["locate"] = array(c.locate);
+-  d["timestamp"] = array(c.timestamp);
+-  d["type"] = array(c.type);
+-  d["ref"] = array(c.ref);
+-  d["old_ref"] = array(c.old_ref);
+-  d["side"] = array(c.side);
+-  d["price"] = array(c.price);
+-  d["shares"] = array(c.shares);
+-  d["remaining"] = array(c.remaining);
++  named(d, c.rows, {"index", "locate", "timestamp", "type", "ref", "old_ref", "side", "price", "shares", "remaining"});
+   return d;
+ }
+ 
+@@ -928,6 +967,7 @@
+     if (row) out.push(index, m.h.locate, *row);
+   }
+ 
++  const OrderIndex& index() const { return book_->index(); }
+   const ChosenSymbols& symbols() const { return rows_.symbols(); }
+   std::array<std::uint64_t, 4> refused() const { return book_->listener().counts; }
+ 
+@@ -937,27 +977,29 @@
+ };
+ 
+ // The rows that Rows, TopLevels, Trades or Orders, makes of a file's messages, a batch at a time.
+-template <class Rows>
++template <class RowsT>
+ class Table : public Stream {
+  public:
+   template <class... Args>
+   explicit Table(const std::filesystem::path& path, const Args&... args)
+-      : Stream(path), rows_(args...) {}
++      : Stream(path), rows_(args...) { index_ = &rows_.index(); }
+ 
+   // The rows of the next n messages, or with every at most n rows, as {column: array}, or None at
+   // the end of the file. A symbol never announced in the file raises ValueError at its end.
+   std::optional<nb::dict> read(std::size_t n) {
+     auto columns = rows_.columns();
++    if (last_ > 0) columns.reserve(last_);
+     const std::size_t taken = run(
+-        n, [&](std::size_t messages) { return messages > 0 || !columns.index.empty(); },
++        n, [&](std::size_t messages) { return messages > 0 || !(columns.size() == 0); },
+         [&](std::uint64_t timestamp) { return rows_.ready(timestamp, n, columns); },
+         [&](std::uint64_t offset, std::uint64_t index, const auto& m) {
+           rows_.take(offset, index, m, columns);
+         },
+         [&] { rows_.finish(n, columns); });
++    last_ = columns.size() + columns.size() / 8;
+     const std::array<std::uint64_t, 4> refused = rows_.refused();
+     warn_at_end(&refused);
+-    if (taken == 0 && columns.index.empty()) {  // the end of the file
++    if (taken == 0 && (columns.size() == 0)) {  // the end of the file
+       const ChosenSymbols& symbols = rows_.symbols();
+       for (std::size_t i = 0; i < symbols.size(); ++i) {
+         if (symbols.locate(i) == 0) {
+@@ -968,6 +1010,12 @@
+       }
+       return std::nullopt;
+     }
++    if constexpr (requires { rows_.trades_; }) {
++      nb::dict d = to_python(columns);
++      if (rows_.trades_.size() > 0) d["trades"] = to_python(rows_.trades_);
++      rows_.trades_ = {};
++      return d;
++    } else
+     return to_python(columns);
+   }
+ 
+@@ -986,6 +1034,12 @@
+     return array(copy);
+   }
+ 
++  nb::dict events() const {
++    idle();
++    nb::dict out;
++    for (const auto& [code, index] : rows_.events_) out[type_key(code).c_str()] = index;
++    return out;
++  }
+   // {locate: symbol} for the chosen symbols announced so far.
+   nb::dict symbols() const {
+     idle();
+@@ -1011,7 +1065,8 @@
+   }
+ 
+  private:
+-  Rows rows_;
++  RowsT rows_;
++  std::size_t last_ = 0;
+ };
+ 
+ // The report of `itchl3 check` on the file, as JSON. Signals are checked every 2^20 messages;
+@@ -1073,7 +1128,8 @@
+   Table<Trades>::bind(m, "Trades", "The trades; itchl3.trades gives them as an iterator.")
+       .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none())
+       .def_prop_ro("broken", &Table<Trades>::broken,
+-                   "The match numbers of the Broken Trade messages so far, of every symbol.");
++                   "The match numbers of the Broken Trade messages so far, of every symbol.")
++      .def_prop_ro("events", &Table<Trades>::events);
+   Table<Orders>::bind(m, "Orders", "The order messages; itchl3.orders gives them as an iterator.")
+       .def(nb::init<const std::filesystem::path&, const Symbols&>(), "path"_a, "symbols"_a.none());
+   m.def("check", &check, "path"_a, nb::kw_only(), "market"_a,

@@ -1,0 +1,26 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "commit": "4822fcc",
+ "itchl3": "3.1.0",
+ "itch-book": "0.2.1",
+ "best_ten": {
+  "rows": 1578365,
+  "itch_book_rows": 1578365,
+  "equal": true
+ },
+ "best_trades": {
+  "rows": 22397555,
+  "itch_book_rows": 22397555,
+  "equal": true
+ },
+ "trades_quotes": {
+  "rows": 715910,
+  "itch_book_rows": 715910,
+  "equal": true
+ },
+ "messages": {
+  "rows": 26900497,
+  "itch_book_rows": 26900497,
+  "equal": true
+ }
+}
