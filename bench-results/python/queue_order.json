@@ -1,0 +1,43 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "commit": "c27e919",
+ "symbols": {
+  "AAPL": {
+   "executed": 1436,
+   "out_of_turn": 0,
+   "orders_taken_early": 0,
+   "orders_passed": 0,
+   "in_both": 0
+  },
+  "AMD": {
+   "executed": 9148,
+   "out_of_turn": 0,
+   "orders_taken_early": 0,
+   "orders_passed": 0,
+   "in_both": 0
+  },
+  "CSCO": {
+   "executed": 1849,
+   "out_of_turn": 0,
+   "orders_taken_early": 0,
+   "orders_passed": 0,
+   "in_both": 0
+  },
+  "INTC": {
+   "executed": 7590,
+   "out_of_turn": 0,
+   "orders_taken_early": 0,
+   "orders_passed": 0,
+   "in_both": 0
+  },
+  "MSFT": {
+   "executed": 1168,
+   "out_of_turn": 0,
+   "orders_taken_early": 0,
+   "orders_passed": 0,
+   "in_both": 0
+  }
+ },
+ "executed": 21191,
+ "out_of_turn": 0
+}

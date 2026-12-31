@@ -1,0 +1,86 @@
+{
+ "file": "10302019.NASDAQ_ITCH50.gz",
+ "commit": "c27e919",
+ "symbols": {
+  "AAPL": {
+   "executed": 54211,
+   "out_of_turn": 639,
+   "orders_taken_early": 540,
+   "orders_passed": 128,
+   "in_both": 0,
+   "types": {
+    "A": 535,
+    "F": 5
+   },
+   "reduced_before": 0,
+   "came_seconds_after_9_30": [
+    0.706,
+    32.309
+   ]
+  },
+  "AMD": {
+   "executed": 52419,
+   "out_of_turn": 313,
+   "orders_taken_early": 258,
+   "orders_passed": 99,
+   "in_both": 0,
+   "types": {
+    "F": 3,
+    "A": 255
+   },
+   "reduced_before": 0,
+   "came_seconds_after_9_30": [
+    0.895,
+    20.022
+   ]
+  },
+  "CSCO": {
+   "executed": 15546,
+   "out_of_turn": 22,
+   "orders_taken_early": 19,
+   "orders_passed": 1,
+   "in_both": 0,
+   "types": {
+    "A": 19
+   },
+   "reduced_before": 0,
+   "came_seconds_after_9_30": [
+    0.23,
+    0.747
+   ]
+  },
+  "INTC": {
+   "executed": 23002,
+   "out_of_turn": 52,
+   "orders_taken_early": 49,
+   "orders_passed": 5,
+   "in_both": 0,
+   "types": {
+    "A": 49
+   },
+   "reduced_before": 0,
+   "came_seconds_after_9_30": [
+    1.122,
+    10.788
+   ]
+  },
+  "MSFT": {
+   "executed": 41950,
+   "out_of_turn": 285,
+   "orders_taken_early": 238,
+   "orders_passed": 41,
+   "in_both": 0,
+   "types": {
+    "F": 3,
+    "A": 235
+   },
+   "reduced_before": 0,
+   "came_seconds_after_9_30": [
+    2.457,
+    21.155
+   ]
+  }
+ },
+ "executed": 187128,
+ "out_of_turn": 1311
+}

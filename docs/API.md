@@ -183,7 +183,7 @@ Without `symbols`, as in `orders`, every locate has rows, also one that no Stock
 | `shares` | `int64` | the shares added, executed or canceled; for D those that were left |
 | `remaining` | `int64` | the order's shares after the message |
 
-A U ends the order `old_ref` and adds `ref` at the end of its price's queue. Take volumes from `trades`: here a non-printable C has its row too, whose shares a cross reports again, and a P, which took no order of the book, has none. `index` joins the table with those of `trades`, for the match number and the quote of an execution, and of `top_levels`, for the levels that the message left.
+A U ends the order `old_ref` and adds `ref` at the end of its price's queue. Queues made so, each order at the end when it comes, give the shares ahead of an order nearly: on BX's day of 2019-12-30 all 21,191 E of AAPL, AMD, CSCO, INTC and MSFT took the first order of their price, on Nasdaq's day of 2019-10-30 all but 1,311 of 187,128, 0.7%. The orders taken out of turn had all come in the first 33 seconds after 9:30, and nothing in the feed marks them or tells why (`bench-results/python/queue_order-nasdaq.json`, D066). Take volumes from `trades`: here a non-printable C has its row too, whose shares a cross reports again, and a P, which took no order of the book, has none. `index` joins the table with those of `trades`, for the match number and the quote of an execution, and of `top_levels`, for the levels that the message left.
 
 ### The columns of each message type
 
