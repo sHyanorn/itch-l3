@@ -1,3 +1,34 @@
+diff -ru a/include/itchl3/dump.hpp b/include/itchl3/dump.hpp
+--- a/include/itchl3/dump.hpp
++++ b/include/itchl3/dump.hpp
+@@ -100,7 +100,12 @@
+     const std::int32_t s = symbols_.at(locate);
+     if (s < 0) return;
+     const auto i = static_cast<std::size_t>(s);
++#ifdef X_ROW
++    TopRow& r = row_;
++    r.bids = r.asks = 0;
++#else
+     TopRow r;
++#endif
+     r.a1 = kind;
+     // An E that failed A2 on a crossed or locked book raised the symbol's counter.
+     const std::uint64_t crossed = study.counts().ra[locate].crossed;
+@@ -122,9 +127,14 @@
+       r.ask[r.asks++] = &l;
+       return r.asks < depth_;
+     });
++#ifdef X_ROW
++    for (std::size_t k = r.bids; k < depth_; ++k) r.bid[k] = nullptr;
++    for (std::size_t k = r.asks; k < depth_; ++k) r.ask[k] = nullptr;
++#endif
+     sink(i, std::as_const(r));
+   }
+ 
++  TopRow row_;  // one row for all, since clearing a new one takes longer than filling it
+   ChosenSymbols symbols_;
+   std::size_t depth_;
+   std::vector<std::uint64_t> last_crossed_;
 diff -ru a/include/itchl3/frame_reader.hpp b/include/itchl3/frame_reader.hpp
 --- a/include/itchl3/frame_reader.hpp
 +++ b/include/itchl3/frame_reader.hpp
