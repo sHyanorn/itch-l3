@@ -92,6 +92,8 @@ Each release from 3.0.0 on carries, for each system, a wheel for CPython 3.10, o
 pip install "itchl3 @ git+https://github.com/sHyanorn/itch-l3"
 ```
 
+In a checkout, `pip install .` builds that checkout.
+
 | System | SYSTEM |
 |---|---|
 | Linux x86-64, glibc 2.27 or newer | `manylinux_2_27_x86_64.manylinux_2_28_x86_64` |
@@ -120,7 +122,7 @@ A release page has the same files, at `https://github.com/sHyanorn/itch-l3/relea
 | Column | Type | Holds |
 |---|---|---|
 | `index` | `uint64` | the message's number in the file from 0, the `index` of the `Reader`'s columns |
-| `locate` | `uint16` | the symbol's stock locate; `symbols` gives its name |
+| `locate` | `uint16` | the symbol's stock locate; `symbols` gives its name. Nasdaq gives the locates anew each day, so use the `symbols` of the same file: those of another day name other stocks, without an error |
 | `timestamp` | `uint64` | nanoseconds since midnight, New York time |
 | `type` | `S1` | the message's type |
 | `ref` | `uint64` | the order's reference, for U the new one |
@@ -239,14 +241,14 @@ These may differ from the files that LOBSTER sells:
 - A replaced order is a deletion and a new order, whose two rows both hold the levels after the two.
 - Every event has a row, also one behind the tenth level, whose row of levels repeats the one before.
 - A cross (type 6) has order number 0 and direction -1, which the format does not fix.
+- A hidden trade (type 5) has direction 1 since July 14, 2014, whatever the side of the hidden order, since the feed has marked each one `B` from that day on. Do not sign volumes with it. An estimate comes from its price and the best quotes in its row of levels: above their midpoint the hidden order was more likely a sell order, direction -1, below it a buy order, and at the midpoint nothing tells. On LOBSTER's sample of AAPL of 2012-06-21, which still has the side, this is right for 9,398 of the 11,332 hidden trades, wrong for 1,424 and silent on 510 (`bench-results/python/hidden_side.json`).
 - A Cross Trade message of 0 shares, by which Nasdaq says that no cross took place, has no row.
 
-- A hidden trade (type 5) has direction 1 since July 14, 2014, whatever the side of the hidden order, since the feed has marked each one `B` from that day on. Do not sign volumes with it. An estimate comes from its price and the best quotes in its row of levels: above their midpoint the hidden order was more likely a sell order, direction -1, below it a buy order, and at the midpoint nothing tells. On LOBSTER's sample of AAPL of 2012-06-21, which still has the side, this is right for 9,398 of the 11,332 hidden trades, wrong for 1,424 and silent on 510 (`bench-results/python/hidden_side.json`).
 The shares of types 4, 5 and 6 do not add up to the volume: an execution marked non-printable is of type 4, and the cross of type 6 reports its shares again. Take volumes from `trades`.
 
 ### Errors and threads
 
-- The six exceptions of the table above are raised under the same names, each a subclass of `RuntimeError`, with the C++ message and no other attributes. A `read` that meets one returns the messages decoded before it and the next call raises it, as `top_levels`, `trades` and `orders` give the rows before it and raise it at the next batch; with none before it, the error is raised at once. `advance` and an interrupt raise it at once, so a count below `n` always means the end of the file. After an error or an interrupt, every later `read`, `advance`, iteration, `best`, `depth`, `locate`, `symbol`, `refused` and batch of `top_levels`, `trades` or `orders` raises it again, since the book may be halfway through a message; `messages` still gives the number of messages read, and `unknown_types` the frames skipped.
+- The six exceptions of the table above are raised under the same names, each a subclass of `RuntimeError`, with the C++ message and no other attributes. If `messages` of a `Reader` is still 0 then, the file is probably no ITCH file: a text file fails so, at any offset. A `read` that meets one returns the messages decoded before it and the next call raises it, as `top_levels`, `trades` and `orders` give the rows before it and raise it at the next batch; with none before it, the error is raised at once. `advance` and an interrupt raise it at once, so a count below `n` always means the end of the file. After an error or an interrupt, every later `read`, `advance`, iteration, `best`, `depth`, `locate`, `symbol`, `refused` and batch of `top_levels`, `trades` or `orders` raises it again, since the book may be halfway through a message; `messages` still gives the number of messages read, and `unknown_types` the frames skipped.
 - A file that lacks messages gives a `MissingMessagesWarning`, a subclass of `UserWarning`, from the call of `read`, `advance` or the iterators that reaches the end of the file (D054). It comes when the book of a `Reader`, `top_levels`, `trades` or `orders` refused messages, of any symbol, and then the levels, quotes and trades after the gap may be wrong; and when the last message is not System Event C, and then the file holds only part of a day. A `Reader` without a book sees only the second. `warnings.simplefilter("error", itchl3.MissingMessagesWarning)` makes it an error, which that call raises in place of the batch it would have returned; that batch is lost, and a program that goes on may still get later ones, as with `every` and a small `n`. The filter `"ignore"` silences it for a part of a day read on purpose. Each `Reader` or iterator warns once, at the caller's line, though Python by default shows the same text for the same line once. Nothing is said before the end of the file, so an iterator dropped earlier gives no warning and its `refused` tells; a file that is still being written gives it at the end that the `Reader` met. No warning is no proof that the file is whole: a gap that no later message refers to stays unseen. `check` does not warn, since its report has `completeness` and `refused_messages`.
 - A file that cannot be opened raises the `OSError` of `open()`, such as `FileNotFoundError`, with its path. A `side`, `market` or symbol outside its values raises `ValueError`.
 - `read`, `advance`, `check`, `top_levels`, `trades` and `orders` release the GIL for their C++ work. All but `check` check for signals once per block of 1 MiB and `check` once per 1,048,576 messages, and Ctrl-C raises `KeyboardInterrupt` at the next check. `check` sets up its book before the first message, and an interrupt during the setup takes effect when it ends, 120 to 260 ms after the call starts on a 4-CPU Linux x86-64 container. An interrupted `read(n)` frees the columns it was filling before it raises, which took 25 to 210 ms on the same machine for `n` of 2^24 or more.

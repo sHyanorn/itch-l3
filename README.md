@@ -25,13 +25,13 @@ completeness: met refused messages: 0
 shares executed: 49710
 ```
 
-`met` says that the file is whole, and 0 refused messages say that each one fitted the book.
+`met` says that every frame reads as a message, a gzip file is undamaged and the day has its beginning and its end. A gap in the middle leaves it `met` and shows in `refused_messages`, the messages that did not fit the book.
 
 The sample is a synthetic day of 2,018 messages. For a real one, download [Nasdaq BX's sample day](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz) (391 MB) and pass its path with `market="B"`.
 
 ## Python
 
-`Reader` gives a day as numpy arrays, one for each field of each message type. With `book=True` it also keeps the book of every symbol, which `best`, `depth`, `locate` and `symbol` read. `check` gives the report as a dict. If messages are missing from a file, `Reader`, `top_levels`, `trades` and `orders` warn at its end that the numbers may be wrong. [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#python) has every function and column.
+`Reader` gives a day as numpy arrays, one for each field of each message type. With `book=True` it also keeps the book of every symbol, which `best`, `depth`, `locate` and `symbol` read. `check` gives the report as a dict. If messages are missing from a file, `top_levels`, `trades`, `orders` and a `Reader` with its book warn at its end that the numbers may be wrong. A `Reader` without a book warns only of a missing end and is silent on a gap in the middle. [docs/API.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#python) has every function and column.
 
 ### The best levels
 
@@ -63,7 +63,7 @@ time,bid_price_1,bid_shares_1,ask_price_1,ask_shares_1,bid_price_2,bid_shares_2,
 
 ### Trades and their quotes
 
-`itchl3.trades(path, symbols)` gives the trades that count in the day's volume, each with the quote just before it. This computes each symbol's effective spread in basis points, weighted by shares, from the quote before each [sweep](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades):
+`itchl3.trades(path, symbols)` gives the trades that count in the day's volume, each with the quote just before it. This computes each symbol's effective spread in basis points, weighted by shares, from the quote before each [sweep](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). Nasdaq numbers the stocks anew each day, so map a `locate` with the `symbols` of the same day: another day's give wrong names without an error.
 
 ```python
 import itchl3, polars as pl
@@ -91,7 +91,7 @@ SYM2,52,10.00
 SYM3,48,8.12
 ```
 
-Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them. Nasdaq also holds crosses in some stocks listed elsewhere, such as Ford, whose official prices are those of their own exchange. The file holds the trades of one exchange, so the volume is a part of the whole market's. The example reads the file twice, first for the messages that open and close the market:
+Without symbols, `trades` gives those of the whole market. This makes the daily bar of every symbol, in dollars, from the trades between 9:30 and 16:00, without those that Nasdaq [broke later](https://github.com/sHyanorn/itch-l3/blob/main/docs/API.md#the-columns-of-trades). The open and the close are the prices of Nasdaq's opening and closing crosses where a stock has them. Nasdaq also holds crosses in some stocks listed elsewhere, such as Ford, whose official prices are those of their own exchange. The file holds the trades of one exchange, so the volume is a part of the whole market's. Nasdaq's test symbols, such as ZVZZT, get bars too; `authenticity` is `T` in their `R` messages. The example reads the file twice, first for the messages that open and close the market:
 
 ```python
 import itchl3, polars as pl
@@ -211,7 +211,7 @@ int main(int, char** argv) {  // DAY LOCATE: that stock locate's best bid at the
 
 ## Results
 
-The rebuilt book fits the exchange's own messages and agrees with the other implementations wherever they were compared. All four files are whole, and every cancel, delete, replace and execution names an order in the book. A row holds the top five levels of both sides after one order message:
+The rebuilt book fits the exchange's own messages and agrees with the other implementations wherever they were compared. All four files are `met`, and every cancel, delete, replace and execution names an order in the book, so no gap shows. A row holds the top five levels of both sides after one order message:
 
 | Day file | Messages | Executions at the best price | Rows that agree, ten symbols | Rows that agree, every symbol |
 |---|---|---|---|---|
