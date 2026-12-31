@@ -131,6 +131,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] both compared with itch-book on the BX day, and their speed beside 3.0.0
 - [x] `python -m itchl3 convert`: Parquet and LOBSTER's files (D060)
 - [x] API.md: the codes of the specification of June 11, 2026, and how long a halt lasted
+- [x] LOBSTER's files in four passes for all symbols (D064), clearer errors (D065), and how nearly `orders` gives the queues (D066)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)
