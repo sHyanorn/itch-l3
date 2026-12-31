@@ -197,11 +197,11 @@ command.main()"""
 
     def test_a_file_that_is_not_one_of_itch(self):
         """It is told so, and a day that is cut is not."""
-        for data, told in ((b"time,price\n" * 9_000, True), (DAY[:-9], False)):
+        told = "holds no ITCH message"
+        for data, error in ((b"time,price\n" * 9_000, f"^error: .*{told}"), (DAY[:-9], f"^error: (?!.*{told})")):
             self.day.write_bytes(data)
-            with self.subTest(told=told), self.assertRaises(SystemExit) as stopped:
+            with self.subTest(error=error), self.assertRaisesRegex(SystemExit, error):
                 self.convert(self.day, self.out)
-            self.assertEqual("holds no ITCH message" in str(stopped.exception), told, stopped.exception)
 
     def test_what_it_refuses(self):
         sample = self.day.rename(self.day.with_name("sample.gz"))
