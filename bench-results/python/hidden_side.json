@@ -1,0 +1,9 @@
+{
+ "file": "LOBSTER_SampleFile_AAPL_2012-06-21_1.zip",
+ "sha256": "b50994786f2996ae3c349d6b11a07b412c981a417a17ece44f068f9e12e45058",
+ "hidden_trades": 11332,
+ "right": 9398,
+ "wrong": 1424,
+ "at_the_midpoint": 510,
+ "last_second": "57599.913117637"
+}

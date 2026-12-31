@@ -232,13 +232,16 @@ halts = halts.with_columns(seconds=seconds).filter(pl.col("trading_state").is_in
 
 The columns are those of the function, with these changes. `symbol` stands in place of `locate` and is null for a locate never announced; `time`, in UTC, in place of `timestamp`; prices are dollars as floats, null where a side or a level has no shares; characters are text. `trades` also has `broken`, true for a trade that Nasdaq broke later. `levels` leaves out `a2_crossed` and `a1`. A file is written under its name with `.part` added and gets its name once it is whole; for LOBSTER's format the files of all symbols do together. After an error, a full disk or an unfinished input among them, nothing stays. Where the functions give a `MissingMessagesWarning`, or the file cannot be read to its end, the command stops with one line, `error: ...`, and status 1. Download such a file again, or read what it holds with the functions. A symbol that the file never announces stops it the same way, by name.
 
-`--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. Four things may differ from the files that LOBSTER sells:
+`--table lobster` writes, for each symbol named, a message and an orderbook file of ten levels into the directory OUT, in [LOBSTER's format](https://php.lobsterdata.com/info/DataStructure.php) and under its names, from 9:30 to 16:00. The closing cross comes just after 16:00, so it is not in them, and LOBSTER's sample of 2012-06-21 ends before 16:00 too: take the cross from `trades`, where `cross_type` is `C`. A symbol without an event in these hours gets empty files and is named on standard error (D064).
+
+These may differ from the files that LOBSTER sells:
 
 - A replaced order is a deletion and a new order, whose two rows both hold the levels after the two.
 - Every event has a row, also one behind the tenth level, whose row of levels repeats the one before.
 - A cross (type 6) has order number 0 and direction -1, which the format does not fix.
 - A Cross Trade message of 0 shares, by which Nasdaq says that no cross took place, has no row.
 
+- A hidden trade (type 5) has direction 1 since July 14, 2014, whatever the side of the hidden order, since the feed has marked each one `B` from that day on. Do not sign volumes with it. An estimate comes from its price and the best quotes in its row of levels: above their midpoint the hidden order was more likely a sell order, direction -1, below it a buy order, and at the midpoint nothing tells. On LOBSTER's sample of AAPL of 2012-06-21, which still has the side, this is right for 9,398 of the 11,332 hidden trades, wrong for 1,424 and silent on 510 (`bench-results/python/hidden_side.json`).
 The shares of types 4, 5 and 6 do not add up to the volume: an execution marked non-printable is of type 4, and the cross of type 6 reports its shares again. Take volumes from `trades`.
 
 ### Errors and threads
