@@ -14,8 +14,9 @@ version, and polars. All builds are by one compiler.
             starts with room for the rows of the one before, in place of a std::vector a column
   o3        the same with -O3
   thread    -O3: and a Reader with its book fills the columns of each block on a second thread
-  prefetch  -O3 -DX_AHEAD=8: and the index slot of each order message is asked for 8 messages ahead
-  local     -O3 -DX_LOCAL=2: and four neighbouring references share a place in the index
+  prefetch  -O3 -DX_AHEAD=8: as thread, and the index slot of each order message is asked for 8
+            messages ahead
+  local     -O3 -DX_LOCAL=2: as thread, and four neighbouring references share a place in the index
   nofill    -O3 -DX_NOFILL: rows of top_levels go to a window of 8,192 rows over and over, not into a
             batch: what the fresh memory of the rows costs, no usable build
 
