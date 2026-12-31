@@ -1,6 +1,8 @@
 # Where the time of a day goes, and what would make it shorter
 
-The question: where itchl3 3.1.0 stands beside itch-book 0.2.1 in the time of users' jobs, why it is behind where it is, and which changes would help. Nothing here is built yet. The gains come from rough builds.
+The question: where itchl3 3.1.0 stands beside itch-book 0.2.1 in the time of users' jobs, why it is behind where it is, and which changes would help. Nothing here was built when it was written, and the gains come from rough builds.
+
+**Update:** the five changes are in 3.2.0 as D067 to D071, where change 5 gives the trades by `trades=True` in place of a property. Their times as built are in docs/BENCHMARKS.md, section 20.
 
 **itchl3 is behind in three jobs, and in all three it reads the file twice.** In the jobs that read it once it takes 0.46 to 0.88 of itch-book's time. Only for every message with every book are the two level. Its memory is 0.09 to 0.85 of itch-book's in every job.
 

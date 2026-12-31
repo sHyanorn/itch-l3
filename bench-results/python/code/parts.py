@@ -37,7 +37,7 @@ the imports. The last ones ask the same question in another way:
   best_trades   the program of jobs.py, which reads the file for trades and again for top_levels
   best_one      the same rows from one reading: top_levels of every symbol, with TradeRows beside it
   best_threads  the two iterators in two threads of Python
-  bars          the example of README.md, which reads the file for System Events and again for trades
+  bars          the example of README.md of 3.1.0, which reads the file for System Events and again for trades
   bars_one      the same from one reading: trades with the numbers of the System Events beside `broken`
   file_trades   `python -m itchl3 convert`; o3 reads once, and again only if a trade was broken
   file_orders   the same with --table orders; ahead_orders reads the next batch while one is written
@@ -62,10 +62,9 @@ import tempfile
 import time
 from pathlib import Path
 
-from jobs import THEIR_COMMANDS, THEIRS
+from jobs import BEFORE, THEIR_COMMANDS, THEIRS
 
 TEN = ["SPY", "QQQ", "TQQQ", "GDX", "UVXY", "IWF", "USB", "KR", "RPAI", "ZYME"]
-README = Path(__file__).resolve().parents[3] / "README.md"
 JOBS = {"messages_book": ("start", "blocks", "o3", "thread", "turn", "turn_o2", "turn_two"),
         "levels_all": ("start", "blocks", "o3", "row", "turn", "turn_o2", "turn_two"),
         "levels_five": ("start", "blocks", "turn", "turn_two"), "orders": ("start", "blocks", "turn", "turn_o2"),
@@ -79,12 +78,6 @@ SAME = {"best_one": "best_trades", "best_threads": "best_trades", "bars_one": "b
 def drain(batches):
     for _ in batches:
         pass
-
-
-def example():
-    examples = re.findall(r"^```python\n(.*?)^```$", README.read_text(encoding="utf-8"), re.MULTILINE | re.DOTALL)
-    (bars,) = [example for example in examples if "bars = " in example]
-    return bars.replace('"sample.itch.gz"', "day")
 
 
 def their_job(name, day, scratch):
@@ -138,11 +131,11 @@ def job(name, day, scratch):
             for done in [pool.submit(drain, itchl3.trades(day)), pool.submit(drain, best(announced()))]:
                 done.result()
     elif name in ("bars", "bars_one"):
-        code = example()
+        code = BEFORE["bars"]
         if name == "bars_one":
             code = re.sub(r"^events = .*\n^start, end = .*\n", "", code, flags=re.MULTILINE)
             code = code.replace("price, cross = ", 'start, end = trades.events["Q"], trades.events["M"]\nprice, cross = ')
-        exec(code, {"day": day})  # noqa: S102  README.md of this repository
+        exec(code, {"day": day})  # noqa: S102
     else:
         if name == "ahead_orders":
             os.environ["AHEAD"] = "1"
