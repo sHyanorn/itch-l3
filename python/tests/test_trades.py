@@ -22,6 +22,7 @@ from test_top import (
     add,
     cancel,
     directory,
+    event,
     executed,
     frame,
     large_values,
@@ -213,6 +214,14 @@ class Trades(unittest.TestCase):
         seen = [(batch["match"].tolist(), trades.broken.tolist()) for batch in trades]
         self.assertEqual(seen, [([5], []), ([6], [5, (1 << 64) - 1])])
         self.assertEqual(trades.broken.dtype, np.dtype("u8"))
+
+    def test_events(self):
+        """events grows with the batches and has the index of the last message of each code."""
+        path = self.file(session(trade(1, b"B", 7, 1_005_000, 10) + event(b"Q") + trade(1, b"B", 8, 1_005_000, 12)))
+        trades = itchl3.trades(path, ["S1"], n=4)
+        seen = [(batch["index"].tolist(), trades.events) for batch in trades]
+        self.assertEqual(seen, [([], {"O": 0, "S": 2, "Q": 3}), ([4, 6], {"O": 0, "S": 2, "Q": 5, "M": 7}),
+                                ([], {"O": 0, "S": 2, "Q": 5, "M": 7, "E": 8, "C": 9})])
 
     def test_a_batch_without_trades_has_every_column(self):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10) + executed(1, 1, 5, 11)))

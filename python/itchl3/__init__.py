@@ -173,7 +173,9 @@ def trades(
     Cross Type, a space for the others).
 
     The iterator's broken holds the match numbers of the trades broken so far, of every symbol. A
-    trade can be broken long after its row was given, so read it after the last table. Without
+    trade can be broken long after its row was given, so read it after the last table. Its events is
+    {event code: index} of the System Event messages so far: the rows between events["Q"] and
+    events["M"] are those of market hours. Without
     symbols the rows are those of the whole market, and symbols of the iterator holds every symbol
     announced so far. The other arguments, the errors and the warning
     are those of top_levels.
@@ -251,6 +253,11 @@ class _TradeTables(_Tables):
     def broken(self) -> ndarray:
         """The match numbers of the Broken Trade messages so far, of every symbol, as uint64."""
         return self._rows.broken
+
+    @property
+    def events(self) -> dict[str, int]:
+        """{event code: index} of the System Event messages so far, the last one of each code."""
+        return self._rows.events
 
 
 def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool) -> None:

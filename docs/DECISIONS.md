@@ -491,3 +491,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - The files of three days equal those of 3.1.0 in every column: the BX development day, and the two files of 2019-01-30, with 116 and 3 broken trades.
   - The second step holds more memory than one reading. On Nasdaq's day of 2019-01-30 the peak was 517 MiB where 3.1.0 had 338, and the command took 77 s where it took 147, both measured once and side by side with a program that is not kept. On the BX development day, which has no broken trade, the peak is as before.
 - Alternatives: a second reading of the day where a trade was broken (the time of 3.1.0 on such a day, for the memory of one batch); the marks of each batch from the breaks seen so far (a break comes hours after its trade, D059)
+
+## D070 The iterator of `trades` tells where the System Events are
+- Date: 2026-12-31
+- Decision: `trades(...).events` is a dict `{event code: index}` of the System Event messages read so far, the last one of each code. It is read as `broken` is and is complete after the last table. README.md's daily bars take the start and the end of market hours from it.
+- Rationale: The bars need the messages of 9:30 and 16:00, which `trades` read and did not give, so the example read the day a second time for them. On the BX development day it took 0.48 times as long from one reading, 0.38 to 0.57 over five rounds, in a rough version (`bench-results/python/r7/parts-turn.json`). The clock does not tell the hours: a half day ends at 13:00.
+- Alternatives: the events' times (the two bounds are compared with `index`, which orders messages of one nanosecond); a table of the events (`Reader` gives it); a column that marks the rows of market hours (13 columns become 14 for what one comparison tells)
