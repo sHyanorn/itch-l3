@@ -69,6 +69,30 @@ class Memory(unittest.TestCase):
             with self.subTest(call=call):
                 self.assertLess(peak([*PYTHON, "-c", f"import itchl3; itchl3.{call}"], ENV), LIMIT_MIB)
 
+    @unittest.skipUnless(sys.platform == "linux", "reads the mapped memory from /proc")
+    def test_a_small_batch_after_a_large_one(self):
+        """A batch has room from its start for the rows of the one before, but for no more than its own."""
+        for call in ("Reader(f.name).read", "orders(f.name)._rows.read"):
+            program = f"""
+import sys, tempfile, itchl3
+sys.path.insert(0, {str(Path(__file__).parent)!r})
+from test_top import add, delete, session
+def mapped():
+    with open("/proc/self/statm") as f:
+        return int(f.read().split()[0]) * {os.sysconf("SC_PAGE_SIZE")} >> 20
+with tempfile.NamedTemporaryFile() as f:
+    f.write(session(b"".join(add(1, k, b"B", 5, 100, k) + delete(1, k, k) for k in range(1, 300_001))))
+    f.flush()
+    read = itchl3.{call}
+    large = read(590_000)
+    before = mapped()
+    small = read(2_000)
+    print(mapped() - before)"""
+            with self.subTest(call=call):
+                run = subprocess.run([sys.executable, "-W", "ignore", "-c", program], capture_output=True, text=True,
+                                     check=True)
+                self.assertLess(int(run.stdout), 10)
+
     @unittest.skipUnless(CLI, "ITCHL3_CLI names no itchl3 program")
     def test_check_from_the_program(self):
         self.assertLess(peak([CLI, "check", SAMPLE, "--market", "Q"]), LIMIT_MIB)

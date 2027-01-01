@@ -173,7 +173,8 @@ class Convert(unittest.TestCase):
         """Neither where the input ends early, a plain file between two messages included, which the
         functions only warn of, nor where the disk is full."""
         plain = self.day.with_name("S070220-v50.txt")
-        for data, error in ((CUT, "does not end with System Event C"), (DAY[:-9], "stream ends inside the frame"),
+        for data, error in ((CUT, "does not end with System Event C"),
+                            (DAY + DAY, "System Event C comes more than once"), (DAY[:-9], "stream ends inside the frame"),
                             (gzip.compress(DAY)[:-9], "input ends inside a gzip member")):
             plain.write_bytes(data)
             for table in ("trades", "orders", "levels", "lobster"):

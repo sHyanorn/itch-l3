@@ -4,6 +4,7 @@ reads.
 Run: python3 -m unittest discover -s python/tests
 """
 
+import contextlib
 import gc
 import gzip
 import os
@@ -91,6 +92,38 @@ class InterruptsAndThreads(unittest.TestCase):
         self.assertLess(self.interrupted(lambda: reader.read(1)), LATENCY)
         with self.assertRaises(KeyboardInterrupt):
             reader.read(1)
+
+    @unittest.skipUnless(hasattr(signal, "setitimer"), "the system has no interval timer")
+    def test_an_interrupt_after_the_last_block_was_read(self):
+        """The messages of a call may all be from a block that an earlier one read, and read checks for
+        signals once a block. An interrupt during such a call stops the Reader all the same: the batch is
+        lost, and the next call must not go on behind it. A few come while Python has the batch already,
+        and those the Reader cannot know of, so most of twenty have to stop it."""
+        self.addCleanup(signal.signal, signal.SIGALRM, signal.signal(signal.SIGALRM, signal.default_int_handler))
+        reader = itchl3.Reader(self.messages)
+        reader.read(1)
+        start = time.perf_counter()
+        reader.read(40_000)
+        half = (time.perf_counter() - start) / 2
+        during, stopped = 0, 0
+        for _ in range(200):
+            reader, ended = itchl3.Reader(self.messages), False
+            reader.read(1)
+            with contextlib.suppress(KeyboardInterrupt):
+                signal.setitimer(signal.ITIMER_REAL, half)
+                reader.read(40_000)
+                ended = True
+                time.sleep(0.1)  # for a signal that comes after the call
+            if ended or reader.messages == 1:  # or before it
+                continue
+            during += 1
+            try:
+                reader.read(1)
+            except KeyboardInterrupt:
+                stopped += 1
+            if during == 20:
+                break
+        self.assertGreater(stopped, 10, f"of {during}")
 
     def test_an_interrupted_reader_is_freed(self):
         # What it keeps to raise again refers neither to it nor to its book.

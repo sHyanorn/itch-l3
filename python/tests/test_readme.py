@@ -8,6 +8,7 @@ Run: python3 -m unittest discover -s python/tests
 """
 
 import gzip
+import itertools
 import os
 import re
 import struct
@@ -87,6 +88,18 @@ class Readme(unittest.TestCase):
                                              capture_output=True, text=True, check=False)
                         self.assertEqual(run.stderr, "")
                         self.assertEqual(run.stdout, output)
+
+    def test_the_examples_of_the_api(self):
+        """Each Python example of docs/API.md that shows its output prints it on the sample day."""
+        api = (ROOT / "docs" / "API.md").read_text(encoding="utf-8")
+        blocks = re.findall(r"^```(\w+)\n(.*?)^```$", api, re.MULTILINE | re.DOTALL)
+        examples = [(example, output) for (kind, example), (after, output) in itertools.pairwise(blocks)
+                    if (kind, after) == ("python", "text")]
+        self.assertTrue(any("join_asof" in example for example, _ in examples))
+        for example, output in examples:
+            run = subprocess.run([sys.executable, "-c", example], cwd=ROOT / "examples", capture_output=True, text=True,
+                                 check=False)
+            self.assertEqual((run.stderr, run.stdout), ("", output))
 
 
 if __name__ == "__main__":
