@@ -475,8 +475,8 @@ class GrowingPagedOrderIndex {
   static HugeMemory table(std::uint64_t ranges) {
     return {"order index", ranges * sizeof(std::uint32_t), false, SIZE_MAX};
   }
-  static HugeMemory chunk(std::size_t small = 0) {
-    return {"order index", kChunkBytes, false, small};
+  static HugeMemory chunk(std::size_t small_pages = 0) {
+    return {"order index", kChunkBytes, false, small_pages};
   }
 
   std::uint32_t& entry(std::uint32_t page, std::uint64_t ref) const noexcept {
