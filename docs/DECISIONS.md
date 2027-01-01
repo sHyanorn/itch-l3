@@ -495,6 +495,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - The files of three days equal those of 3.1.0 in every column: the BX development day, and the two files of 2019-01-30, with 116 and 3 broken trades.
   - The second step holds more memory than one reading. On Nasdaq's day of 2019-01-30, with 116 broken trades, the peak was 500 MiB where 3.1.0 had 332, and the command took 81 s where it took 147, medians of three rounds (`bench-results/python/r7/convert-broken.json`). On the BX development day, which has no broken trade, the peak is as before.
 - Alternatives: a second reading of the day where a trade was broken (the time of 3.1.0 on such a day, for the memory of one batch); the marks of each batch from the breaks seen so far (a break comes hours after its trade, D059)
+- Update 2027-01-01: since D074 the peak on a day with a broken trade is 596 MiB where 3.1.0 held 334, on Nasdaq's day of 2019-10-30 (`bench-results/python/r8/wheel-nasdaq-october.json`)
 
 ## D070 The iterator of `trades` tells where the System Events are
 - Date: 2026-12-31

@@ -761,7 +761,7 @@ Both days were deleted after their runs, with the lists of waiting `E` messages 
 
 ## 20. The Python package beside itch-book
 
-**In all jobs but one the package takes 0.45 to 0.84 of itch-book's time at the median, on two machines and three days.** The best level of every symbol with all trades takes nearly as long, 0.87 to 0.97 at the median. On the second machine it took longer than itch-book in 4 of 10 rounds on the main market's day. The two jobs that write Parquet take 0.58 to 0.84 on the first machine where itch-book leaves out the MD5 of its input (D086), and the 0.84, the order messages of the main market's day, was slower in one of three rounds.
+**In all jobs but one the package takes 0.45 to 0.86 of itch-book's time at the median, on two machines and three days.** The best level of every symbol with all trades takes nearly as long, 0.87 to 0.98 at the median. On the second machine it took longer than itch-book in 4 of 10 rounds on the main market's day. The two jobs that write Parquet take 0.58 to 0.84 on the first machine where itch-book leaves out the MD5 of its input (D086), and the 0.84, the order messages of the main market's day, was slower in one of three rounds.
 
 **On the first machine it takes 0.32 to 0.60 of the time of 3.1.0 on the main market's days,** and 0.50 to 0.99 on BX's. Four changes to the books (D074 to D077) give 0.62 to 0.68 of the time without them on 2019-12-30 and 0.62 to 0.69 on 2019-10-30, and 0.93 to 1.00 on BX's day. The other changes since 3.1.0 are D067 to D071.
 
