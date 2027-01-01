@@ -32,9 +32,10 @@ class HugeMemory {
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
   // what names the memory in the error raised if it cannot be mapped. Without prefault, the first
-  // small bytes, a multiple of 2 MiB, ask for no huge pages. The constructor and the destructor are
-  // in src/arena.cpp, so that no installed header includes windows.h (D046).
-  HugeMemory(const char* what, std::size_t bytes, bool prefault = true, std::size_t small = kAlign);
+  // small_pages bytes, a multiple of 2 MiB, ask for no huge pages. The constructor and the
+  // destructor are in src/arena.cpp, so that no installed header includes windows.h (D046).
+  HugeMemory(const char* what, std::size_t bytes, bool prefault = true,
+             std::size_t small_pages = kAlign);
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)),
         size_(std::exchange(o.size_, 0)),
