@@ -2,7 +2,11 @@
 
 All notable changes to this project are listed here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [Semantic Versioning](https://semver.org/). Each line names its commits or its decision.
 
-## [Unreleased]
+## [3.2.0] - 2027-01-15
+
+Jobs that read a day twice now read it once. They take about half as long as with 3.1.0 on Nasdaq BX's day of 2019-12-30 and about a third on the main market's. The tables and the files hold what they held.
+
+A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itch-l3/blob/main/docs/DECISIONS.md).
 
 ### What you can do now
 
@@ -24,7 +28,6 @@ Medians of seven rounds in turns with 3.1.0 on two days of 2019-12-30, Nasdaq BX
 
 ### Changed
 
-- The columns and the files hold what they held.
 - **Most jobs that keep books hold more memory for their orders** (D074). On BX's day the books alone, the order messages of one symbol and all trades hold 15 to 16 MiB more than the 54 to 66 they held. On the main market's day all trades hold 312 MiB where they held 226, every message with every book 460 where it held 377, and the trades as Parquet 412 where they held 330. The best level of every symbol with all trades holds less than it did, 479 where it held 568 (`bench-results/python/r8/peaks-bx.json` and `peaks-nasdaq.json`).
 - On a day with broken trades `convert` needs room on the disk for its file twice, and more memory: 596 MiB where it held 334 on Nasdaq's day of 2019-10-30 (D069, `bench-results/python/r8/wheel-nasdaq-october.json`).
 
