@@ -116,6 +116,20 @@ class Convert(unittest.TestCase):
         self.assertEqual((len(written), self.out.read_text()), (2, "of an earlier run"))
         self.assertEqual(set(self.out.parent.iterdir()), {self.day, self.out})
 
+    def test_a_name_that_is_also_a_pattern(self):
+        """The file that is read again for its marks is OUT's own, and not one that its name would match as
+        a pattern, such as one that another run has not finished."""
+        folder = self.out.with_name("day=1")
+        folder.mkdir()
+        other = folder / "out1.parquet.part"
+        pl.DataFrame({"match": [9]}).write_parquet(other)
+        before = other.read_bytes()
+        self.convert(self.day, self.out)
+        self.convert(self.day, folder / "out[1].parquet")
+        self.assertTrue(any(pl.read_parquet(self.out.read_bytes())["broken"]))
+        self.assertEqual((folder / "out[1].parquet").read_bytes(), self.out.read_bytes())
+        self.assertEqual((set(folder.iterdir()), other.read_bytes()), ({other, folder / "out[1].parquet"}, before))
+
     def test_orders_and_levels(self):
         self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
         table = pl.read_parquet(self.out.read_bytes())
