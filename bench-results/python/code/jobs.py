@@ -3,7 +3,7 @@
 itch-book, each as the shortest program by the package's own README, on a day of Nasdaq BX.
 
 Usage: jobs.py FILE OUT.json --itchl3 PYTHON --itch-book PYTHON --commit COMMIT [--before PYTHON]
-               [--rounds N] [--only JOB] [--market B]
+               [--previous NAME=PYTHON] [--rounds N] [--only JOB] [--market B]
        jobs.py FILE OUT.json --itchl3 PYTHON --check
 
 Each PYTHON is that of a virtual environment with one of the packages, installed from its wheel, and
@@ -13,7 +13,10 @@ most resident memory are those that the system counts for the process. A round r
 packages, the first of them changing from round to round, and a ratio is that of two runs of one round.
 --before is the environment of itchl3 3.1.0, which then runs in the same rounds. Its best_trades and bars
 read the file twice, as its README.md and its functions ask for. jobs-3.1.0.json is from this script at
-commit 97612fd, which had those programs for itchl3.
+commit 97612fd, which had those programs for itchl3. --previous is the environment of another build of itchl3
+that runs the programs of today; NAME stands in the results. OUT.json is written after every run, and a second
+call with the same arguments goes on where the first one stopped. It holds the system's setting for transparent
+huge pages.
 
   start          the interpreter and the import of the package
   messages       every message as columns: Reader; itch-book's tables of rows but bbo and depth
@@ -184,6 +187,10 @@ def programs():
     return {"itchl3": ours, "itchl3 3.1.0": {**ours, **BEFORE}, "itch-book": THEIRS}
 
 
+def program(package, job):
+    return programs().get(package, programs()["itchl3"])[job]
+
+
 def run(python, job, package, day, market, scratch):
     """Runs one job in a process of its own; returns its times and its peak memory."""
     commands = THEIR_COMMANDS if package == "itch-book" else OUR_COMMANDS
@@ -191,7 +198,7 @@ def run(python, job, package, day, market, scratch):
         words = {"DAY": day, "OUT": f"{scratch}/{package}.{job}"}
         arguments = [words.get(word, word) for word in commands[job]]
     else:
-        arguments = ["-c", f"day, market = {day!r}, {market!r}\n{programs()[package][job]}"]
+        arguments = ["-c", f"day, market = {day!r}, {market!r}\n{program(package, job)}"]
     start = time.perf_counter()
     process = subprocess.Popen([python, "-I", *arguments], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                                cwd=scratch, env=dict(os.environ, OPENBLAS_NUM_THREADS="1"))
@@ -222,18 +229,25 @@ def measure(args):
     pythons = {"itchl3": args.itchl3, "itch-book": args.itch_book}
     if args.before:
         pythons["itchl3 3.1.0"] = args.before
+    if args.previous:
+        name, _, python = args.previous.partition("=")
+        pythons[name] = python
     jobs = [job for job in JOBS if not args.only or job in args.only]
-    runs = []
+    out = Path(args.out)
+    runs = json.loads(out.read_text())["runs"] if out.exists() else []
+    done_before = {(one["round"], one["job"], one["package"]) for one in runs}
     for r in range(args.rounds):
         for job in jobs:
             order = list(pythons)
             for package in order[r % len(order):] + order[:r % len(order)]:
-                if package == "itch-book" and job == "messages_book" and "messages" in jobs:
+                if (package == "itch-book" and job == "messages_book" and "messages" in jobs) or (
+                        r, job, package) in done_before:
                     continue
                 with tempfile.TemporaryDirectory(dir=args.scratch) as scratch:
                     load = round(os.getloadavg()[0], 2)
                     done = run(pythons[package], job, package, args.file, args.market, scratch)
                 runs.append({"round": r, "job": job, "package": package, "load_1min": load, **done})
+                out.write_text(json.dumps({"runs": runs}, indent=1) + "\n")
     of = {(one["round"], one["job"], one["package"]): one for one in runs}
     keys, result = ("wall_s", "cpu_s", "peak_rss_kib"), {}
     for job in jobs:
@@ -247,10 +261,11 @@ def measure(args):
     cpu = next(line.split(":", 1)[1].strip() for line in Path("/proc/cpuinfo").read_text().splitlines()
                if line.startswith("model name"))
     report = {"file": Path(args.file).name, "commit": args.commit, "rounds": args.rounds,
-              "machine": {"cpus": os.cpu_count(), "cpu_model": cpu, "system": platform.platform()},
+              "machine": {"cpus": os.cpu_count(), "cpu_model": cpu, "system": platform.platform(),
+                          "transparent_hugepage": Path("/sys/kernel/mm/transparent_hugepage/enabled").read_text().strip()},
               "versions": {package: versions(python) for package, python in pythons.items()},
               "jobs": result, "runs": runs}
-    Path(args.out).write_text(json.dumps(report, indent=1) + "\n")
+    out.write_text(json.dumps(report, indent=1) + "\n")
     for job, of_job in result.items():
         print(f"{job:14}", "  ".join(
             f"{name} {part['wall_s']['median']:.2f} ({part['wall_s']['min']:.2f} to {part['wall_s']['max']:.2f})"
@@ -344,6 +359,7 @@ def main():
     parser.add_argument("--itchl3", metavar="PYTHON")
     parser.add_argument("--itch-book", metavar="PYTHON")
     parser.add_argument("--before", metavar="PYTHON")
+    parser.add_argument("--previous", metavar="NAME=PYTHON")
     parser.add_argument("--commit")
     parser.add_argument("--market", default="B")
     parser.add_argument("--rounds", type=int, default=7)
