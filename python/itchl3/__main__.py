@@ -55,6 +55,21 @@ def strict(batches: Iterator[dict]) -> Iterator[dict]:
         yield batch
 
 
+def taken(out: Path) -> bool:
+    """Whether OUT is there and is no Parquet file to write over: another day, a device, a directory. An empty
+    file is free, but not behind a link, as /dev/stdout may be: the link itself would be replaced (D081)."""
+    if not out.is_file():  # a pipe is not opened, which would wait for its other end
+        return out.exists()
+    with open(out, "rb") as file:
+        return file.read(4) not in ((b"PAR1",) if out.is_symlink() else (b"PAR1", b""))
+
+
+def tell_unknown(types: dict[str, int]) -> None:
+    if types:
+        counts = ", ".join(f"{kind} {n}" for kind, n in types.items())
+        print(f"skipped messages of types that itchl3 does not know: {counts}", file=sys.stderr)
+
+
 @contextlib.contextmanager
 def finished(*files: Path) -> Iterator[list[Path]]:
     """Gives a path to write each file to, and the files their names once all are written; after an error
@@ -106,7 +121,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
         except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  raised below
             stopped.append(error)
 
-    with finished(Path(out)) as (part,):
+    with finished(Path(out).resolve()) as (part,):  # the file behind a link, which stays (D081)
         register_io_source(source, schema=first.schema).sink_parquet(part)
         if stopped:  # only now, since polars might still write to the file after an error in source
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
@@ -114,6 +129,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
             with finished(part) as (marked,):
                 rows = pl.scan_parquet(part, glob=False)  # OUT's own name, whatever characters it has
                 rows.with_columns(pl.col("match").is_in(batches.broken).alias("broken")).sink_parquet(marked)
+    tell_unknown(batches.unknown_types)
 
 
 def lobster(path: str, symbols: list[str]) -> Iterator[tuple[str, dict, dict]]:
@@ -177,6 +193,7 @@ def lobster(path: str, symbols: list[str]) -> Iterator[tuple[str, dict, dict]]:
                     book[f"{side}{k} shares"] = np.where(there, levels[f"{side}_shares_{k}"][at], 0)
             yield symbol, message, book
         held = {name: column[last] for name, column in levels.items()}
+    tell_unknown(changed.unknown_types)
 
 
 def lobster_files(path: str, out: str, symbols: list[str], day: date) -> None:
@@ -211,12 +228,17 @@ def main() -> None:
         import polars  # noqa: F401
     except ImportError:
         convert.error("this needs polars, which itchl3 does not install: pip install polars")
-    day = args.date or day_of(args.day)
+    named = day_of(args.day)
+    day = args.date or named
     if day is None:
         convert.error(f"the name of {args.day} does not tell its date: add --date YYYY-MM-DD")
     if args.symbols is None and args.table in ("levels", "lobster"):
         convert.error(f"{args.table} needs --symbols")
     try:
+        if args.table != "lobster" and taken(Path(args.out)):
+            sys.exit(f"error: {args.out} exists and is not a Parquet file, so it is not written over: name another OUT")
+        if named not in (None, day):
+            print(f"the name of {args.day} tells {named}, and the times are of --date {day}", file=sys.stderr)
         if args.table == "lobster":
             lobster_files(args.day, args.out, args.symbols, day)
         else:

@@ -577,6 +577,30 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: With the changes of D074 to D076 the trades of the main market's day took 0.89 times as long with `-O3`, 0.87 to 0.94 over three rounds, and the best levels with the trades 0.94 times (`bench-results/python/r8/final-trades-nasdaq.json` and `final-best_trades-nasdaq.json`). On BX it makes no difference where unpacking sets the time. D067 had left it out on BX alone.
 - Alternatives: `-O3` for the C++ library too (its flags are the user's, and the published benchmarks name theirs); flags for one processor (a wheel runs on all)
 
+## D081 `convert` writes over Parquet files alone
+- Date: 2027-01-01
+- Decision: Where OUT exists, is not empty and does not begin with `PAR1`, `convert` stops before it reads the day, with one line that names OUT and status 1. An old Parquet file and an empty file are written over. A device, a pipe and a directory are refused without being opened, and so is a link to an empty file. Where OUT is a link to a Parquet file, that file is replaced and the link stays. LOBSTER's files have names of their own and are written over as before.
+- Rationale: In a directory with two days `python -m itchl3 convert *.gz` takes the second as OUT, and the raw file was replaced by the Parquet of the first, with status 0. Run by root, OUT `/dev/full` replaced the device by a file, and `/dev/stdout` sent to a file replaced the link that every program uses.
+- Alternatives: refusing every OUT that exists (a job that runs again each day writes over its own file); an option to force it (removing the file does that); a name that must end in `.parquet` (names that worked would stop)
+
+## D082 One text in place of the list of symbols is a `TypeError`
+- Date: 2027-01-01
+- Decision: `top_levels`, `trades` and `orders` raise a `TypeError` that says to give a list, such as `["MSFT"]`, when `symbols` is one `str` or `bytes`. Lists, tuples, numpy arrays and the Series of pandas and polars are taken as before.
+- Rationale: nanobind refuses a plain `str` where a list belongs, but takes `numpy.str_`, a subclass, as the sequence of its letters. `np.array(["MSFT"])[0]` gave the rows of M, S, F and T, four symbols that exist, without an error. The refusal of a plain `str` showed a signature that did not say what to do.
+- Alternatives: reading one text as one symbol (a second way to say the same thing, and a `str` has been an error since 3.0.0)
+
+## D083 `convert` tells of another date and of unknown types on standard error
+- Date: 2027-01-01
+- Decision: Where the name of DAY tells another date than `--date`, one line on standard error gives both, and the times are of `--date` as before. Where the iterator's `unknown_types` is not empty, one line gives each type byte and its count. The status stays 0.
+- Rationale: With the wrong `--date` every row has the wrong day, and across the change to summer time its clock is an hour off. The functions leave `unknown_types` to be read, and whoever runs the command has no iterator.
+- Alternatives: an error for the date (`--date` is there to say what the name does not, and a name may be wrong); status 4 for unknown types, as `check` gives (the rows of the known types are right, D048)
+
+## D084 Characters stay bytes, and each table says how to compare them
+- Date: 2027-01-01
+- Decision: `type`, `side` and `cross_type` stay `S1`. docs/API.md and the docstrings of `top_levels`, `trades` and `orders` say to compare with `b"B"`, and that `== "B"` is false in every row in pandas and numpy.
+- Rationale: The comparison gives no error, so `!= "Q"` keeps the crosses and a sign made with `== "B"` is the same in every row. API.md said that characters are bytes in the section on `Reader` alone, which a reader of the tables may never open.
+- Alternatives: text columns (programs written for 3.0.0 that compare with `b"B"` would then fail in the same silent way); a warning (the package does not see the comparison)
+
 ## D085 `reset()` empties the order index first
 - Date: 2027-01-01
 - Decision: `Book::reset()` clears the index before the levels and the orders. `GrowingPagedOrderIndex` maps a new table and chunk for it, and where there is no memory the call throws `CapacityError` with every book as it was.
