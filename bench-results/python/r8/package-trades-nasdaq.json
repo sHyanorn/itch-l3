@@ -1,0 +1,312 @@
+{
+ "day": "12302019.NASDAQ_ITCH50.gz",
+ "job": "trades",
+ "messages": null,
+ "what": "the package",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 58.297,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 227
+  },
+  "set:HUGE=iol": {
+   "seconds": 35.946,
+   "ratio": [
+    0.617,
+    0.587,
+    0.655
+   ],
+   "peak_rss_mib": 322
+  },
+  "set": {
+   "seconds": 42.847,
+   "ratio": [
+    0.735,
+    0.685,
+    0.739
+   ],
+   "peak_rss_mib": 318
+  },
+  "lines:HUGE=iol": {
+   "seconds": 38.876,
+   "ratio": [
+    0.644,
+    0.628,
+    0.667
+   ],
+   "peak_rss_mib": 321
+  },
+  "count:HUGE=iol": {
+   "seconds": 44.415,
+   "ratio": [
+    0.762,
+    0.719,
+    0.764
+   ],
+   "peak_rss_mib": 231
+  },
+  "rough:HUGE=iol": {
+   "seconds": 46.098,
+   "ratio": [
+    0.798,
+    0.742,
+    0.832
+   ],
+   "peak_rss_mib": 231
+  },
+  "lines": {
+   "seconds": 47.22,
+   "ratio": [
+    0.806,
+    0.778,
+    0.817
+   ],
+   "peak_rss_mib": 317
+  },
+  "count": {
+   "seconds": 52.617,
+   "ratio": [
+    0.907,
+    0.82,
+    0.91
+   ],
+   "peak_rss_mib": 228
+  },
+  "itch-book": {
+   "seconds": 46.294,
+   "ratio": [
+    0.794,
+    0.729,
+    0.803
+   ],
+   "peak_rss_mib": 1499
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "seconds": 60.705,
+   "cpu_s": 85.438,
+   "minor_faults": 100794,
+   "peak_rss_kib": 231804
+  },
+  {
+   "round": 0,
+   "case": "set:HUGE=iol",
+   "seconds": 39.77,
+   "cpu_s": 63.994,
+   "minor_faults": 7376,
+   "peak_rss_kib": 329888
+  },
+  {
+   "round": 0,
+   "case": "set",
+   "seconds": 44.866,
+   "cpu_s": 69.308,
+   "minor_faults": 85619,
+   "peak_rss_kib": 325144
+  },
+  {
+   "round": 0,
+   "case": "lines:HUGE=iol",
+   "seconds": 39.099,
+   "cpu_s": 63.176,
+   "minor_faults": 7561,
+   "peak_rss_kib": 329828
+  },
+  {
+   "round": 0,
+   "case": "count:HUGE=iol",
+   "seconds": 46.367,
+   "cpu_s": 70.653,
+   "minor_faults": 8068,
+   "peak_rss_kib": 236080
+  },
+  {
+   "round": 0,
+   "case": "rough:HUGE=iol",
+   "seconds": 45.056,
+   "cpu_s": 68.813,
+   "minor_faults": 7894,
+   "peak_rss_kib": 236044
+  },
+  {
+   "round": 0,
+   "case": "lines",
+   "seconds": 47.22,
+   "cpu_s": 71.299,
+   "minor_faults": 85520,
+   "peak_rss_kib": 324704
+  },
+  {
+   "round": 0,
+   "case": "count",
+   "seconds": 49.779,
+   "cpu_s": 73.869,
+   "minor_faults": 100971,
+   "peak_rss_kib": 233280
+  },
+  {
+   "round": 0,
+   "case": "itch-book",
+   "seconds": 44.249,
+   "cpu_s": 82.636,
+   "minor_faults": 200880,
+   "peak_rss_kib": 1535484
+  },
+  {
+   "round": 1,
+   "case": "set:HUGE=iol",
+   "seconds": 33.923,
+   "cpu_s": 57.613,
+   "minor_faults": 7487,
+   "peak_rss_kib": 329240
+  },
+  {
+   "round": 1,
+   "case": "set",
+   "seconds": 39.604,
+   "cpu_s": 63.07,
+   "minor_faults": 85714,
+   "peak_rss_kib": 324976
+  },
+  {
+   "round": 1,
+   "case": "lines:HUGE=iol",
+   "seconds": 36.298,
+   "cpu_s": 59.685,
+   "minor_faults": 7709,
+   "peak_rss_kib": 329188
+  },
+  {
+   "round": 1,
+   "case": "count:HUGE=iol",
+   "seconds": 41.579,
+   "cpu_s": 65.353,
+   "minor_faults": 7910,
+   "peak_rss_kib": 236316
+  },
+  {
+   "round": 1,
+   "case": "rough:HUGE=iol",
+   "seconds": 46.098,
+   "cpu_s": 69.918,
+   "minor_faults": 7859,
+   "peak_rss_kib": 236192
+  },
+  {
+   "round": 1,
+   "case": "lines",
+   "seconds": 46.588,
+   "cpu_s": 70.594,
+   "minor_faults": 85293,
+   "peak_rss_kib": 324740
+  },
+  {
+   "round": 1,
+   "case": "count",
+   "seconds": 52.617,
+   "cpu_s": 76.902,
+   "minor_faults": 100618,
+   "peak_rss_kib": 232892
+  },
+  {
+   "round": 1,
+   "case": "itch-book",
+   "seconds": 46.422,
+   "cpu_s": 85.197,
+   "minor_faults": 193391,
+   "peak_rss_kib": 1535840
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "seconds": 57.802,
+   "cpu_s": 82.189,
+   "minor_faults": 100546,
+   "peak_rss_kib": 231996
+  },
+  {
+   "round": 2,
+   "case": "set",
+   "seconds": 42.847,
+   "cpu_s": 66.904,
+   "minor_faults": 85328,
+   "peak_rss_kib": 325160
+  },
+  {
+   "round": 2,
+   "case": "lines:HUGE=iol",
+   "seconds": 38.876,
+   "cpu_s": 62.822,
+   "minor_faults": 7641,
+   "peak_rss_kib": 329132
+  },
+  {
+   "round": 2,
+   "case": "count:HUGE=iol",
+   "seconds": 44.415,
+   "cpu_s": 68.692,
+   "minor_faults": 8046,
+   "peak_rss_kib": 236456
+  },
+  {
+   "round": 2,
+   "case": "rough:HUGE=iol",
+   "seconds": 48.498,
+   "cpu_s": 72.724,
+   "minor_faults": 8174,
+   "peak_rss_kib": 236032
+  },
+  {
+   "round": 2,
+   "case": "lines",
+   "seconds": 47.624,
+   "cpu_s": 71.787,
+   "minor_faults": 85249,
+   "peak_rss_kib": 324732
+  },
+  {
+   "round": 2,
+   "case": "count",
+   "seconds": 52.865,
+   "cpu_s": 77.343,
+   "minor_faults": 100654,
+   "peak_rss_kib": 232988
+  },
+  {
+   "round": 2,
+   "case": "itch-book",
+   "seconds": 46.294,
+   "cpu_s": 85.272,
+   "minor_faults": 193474,
+   "peak_rss_kib": 1535436
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "seconds": 58.297,
+   "cpu_s": 82.937,
+   "minor_faults": 100548,
+   "peak_rss_kib": 232444
+  },
+  {
+   "round": 2,
+   "case": "set:HUGE=iol",
+   "seconds": 35.946,
+   "cpu_s": 60.605,
+   "minor_faults": 7395,
+   "peak_rss_kib": 329216
+  }
+ ],
+ "rounds": 3
+}

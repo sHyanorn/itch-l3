@@ -1,0 +1,81 @@
+{
+ "day": "12302019.NASDAQ_ITCH50.gz",
+ "job": "trades",
+ "messages": null,
+ "what": "the package",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "set:HUGE=iol": {
+   "seconds": 34.937,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 322
+  },
+  "o3set:HUGE=iol": {
+   "seconds": 31.794,
+   "ratio": [
+    0.915,
+    0.91,
+    0.942
+   ],
+   "peak_rss_mib": 323
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "set:HUGE=iol",
+   "seconds": 35.789,
+   "cpu_s": 59.889,
+   "minor_faults": 7622,
+   "peak_rss_kib": 328744
+  },
+  {
+   "round": 0,
+   "case": "o3set:HUGE=iol",
+   "seconds": 32.744,
+   "cpu_s": 57.151,
+   "minor_faults": 7174,
+   "peak_rss_kib": 330368
+  },
+  {
+   "round": 1,
+   "case": "o3set:HUGE=iol",
+   "seconds": 31.794,
+   "cpu_s": 55.807,
+   "minor_faults": 7277,
+   "peak_rss_kib": 329748
+  },
+  {
+   "round": 1,
+   "case": "set:HUGE=iol",
+   "seconds": 34.937,
+   "cpu_s": 58.692,
+   "minor_faults": 7562,
+   "peak_rss_kib": 329560
+  },
+  {
+   "round": 2,
+   "case": "set:HUGE=iol",
+   "seconds": 33.581,
+   "cpu_s": 57.448,
+   "minor_faults": 7016,
+   "peak_rss_kib": 330328
+  },
+  {
+   "round": 2,
+   "case": "o3set:HUGE=iol",
+   "seconds": 31.636,
+   "cpu_s": 55.583,
+   "minor_faults": 7152,
+   "peak_rss_kib": 330320
+  }
+ ],
+ "rounds": 3
+}

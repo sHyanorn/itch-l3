@@ -1,0 +1,8 @@
+20191230.BX_ITCH_50.gz trades rough {"all": 3.16, "unpacking_waited": 0.41, "books_waited": 0.06, "copies": 0.08}
+20191230.BX_ITCH_50.gz trades set {"all": 2.65, "unpacking_waited": 0.00, "books_waited": 0.13, "copies": 0.07}
+20191230.BX_ITCH_50.gz best_trades rough {"all": 4.24, "unpacking_waited": 1.54, "books_waited": 0.00, "copies": 0.07}
+20191230.BX_ITCH_50.gz best_trades set {"all": 4.07, "unpacking_waited": 1.44, "books_waited": 0.00, "copies": 0.07}
+12302019.NASDAQ_ITCH50.gz trades rough {"all": 57.98, "unpacking_waited": 33.96, "books_waited": 0.07, "copies": 0.72}
+12302019.NASDAQ_ITCH50.gz trades set {"all": 35.33, "unpacking_waited": 11.67, "books_waited": 0.14, "copies": 0.66}
+12302019.NASDAQ_ITCH50.gz best_trades rough {"all": 86.28, "unpacking_waited": 61.20, "books_waited": 0.03, "copies": 0.81}
+12302019.NASDAQ_ITCH50.gz best_trades set {"all": 52.75, "unpacking_waited": 29.08, "books_waited": 0.06, "copies": 0.67}

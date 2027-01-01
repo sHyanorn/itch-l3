@@ -1,0 +1,64 @@
+{
+ "day": "bx",
+ "job": "decode",
+ "messages": null,
+ "what": "the book thread",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 0.325,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 16,
+   "ns_per_message": 11.2,
+   "digest": [
+    "0000000000000000"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 0.329,
+   "ns_per_message": 11.3,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 2,
+   "peak_rss_kib": 16648
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 0.325,
+   "ns_per_message": 11.2,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 2,
+   "peak_rss_kib": 16648
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 0.325,
+   "ns_per_message": 11.2,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 3,
+   "peak_rss_kib": 16648
+  }
+ ],
+ "rounds": 3
+}
