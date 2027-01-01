@@ -13,6 +13,24 @@ license = "MIT AND BSD-3-Clause AND Zlib"
 license-files = ["LICENSE", "python/licenses/*/*"]
 requires-python = ">=3.10"
 dependencies = ["numpy>=2.0"]
+keywords = ["nasdaq", "totalview-itch", "itch", "order book", "limit order book", "market data", "lobster"]
+classifiers = [
+  "Intended Audience :: Financial and Insurance Industry",
+  "Intended Audience :: Science/Research",
+  "Operating System :: MacOS",
+  "Operating System :: Microsoft :: Windows",
+  "Operating System :: POSIX :: Linux",
+  "Programming Language :: C++",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+  "Programming Language :: Python :: Implementation :: CPython",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
 
 [project.urls]
 Repository = "https://github.com/sHyanorn/itch-l3"
