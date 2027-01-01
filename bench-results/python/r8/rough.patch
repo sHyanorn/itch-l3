@@ -647,7 +647,7 @@ diff -ru a/include/itchl3/orders.hpp b/include/itchl3/orders.hpp
 +  static constexpr std::uint64_t kFar = std::uint64_t{1} << 32;
 +
 +  explicit LineIndex(std::uint32_t slots)
-+      : table_memory_("order index", kAtFirst * sizeof(std::uint32_t), false),
++      : table_memory_("order index table", kAtFirst * sizeof(std::uint32_t), false),
 +        table_(table_memory_.objects<std::uint32_t>(kAtFirst)),
 +        far_(slots, false) {
 +    add_chunk();
@@ -862,15 +862,18 @@ diff -ru a/src/arena.cpp b/src/arena.cpp
  #include <cstring>
  #endif
  
-@@ -42,7 +43,12 @@
+@@ -42,7 +43,15 @@
    data_ = raw + lead;
  #ifdef MADV_HUGEPAGE
    // Advice: refused, the memory works on the system's pages.
 -  ::madvise(data_, size_, prefault_ ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
-+  // HUGE holds a letter for each memory to take in 2 MiB pages: i, o and l, for the order index, the
-+  // orders and the levels.
++  // HUGE holds a letter for each memory to take in 2 MiB pages: i, t, o and l, for the order index, the
++  // table of LineIndex, the orders and the levels.
 +  const char* huge = std::getenv("HUGE");
-+  const char letter = std::strncmp(what, "order index", 11) == 0 ? 'i' : what[0] == 'o' ? 'o' : 'l';
++  const char letter = std::strcmp(what, "order index table") == 0        ? 't'
++                      : std::strncmp(what, "order index", 11) == 0 ? 'i'
++                      : what[0] == 'o'                            ? 'o'
++                                                                  : 'l';
 +  const bool ask = prefault_ || (huge != nullptr && std::strchr(huge, letter) != nullptr);
 +  ::madvise(data_, size_, ask ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
  #endif
@@ -900,7 +903,7 @@ diff -ru a/src/orders.cpp b/src/orders.cpp
 +  }
 +  if (const std::uint64_t range = ref >> kShift; range >= ranges_) {
 +    const std::uint64_t ranges = std::bit_ceil(range + 1);
-+    HugeMemory larger("order index", ranges * sizeof(std::uint32_t), false);
++    HugeMemory larger("order index table", ranges * sizeof(std::uint32_t), false);
 +    auto* table = larger.objects<std::uint32_t>(ranges);
 +    std::copy_n(table_, ranges_, table);
 +    table_memory_ = std::move(larger);

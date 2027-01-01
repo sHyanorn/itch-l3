@@ -119,5 +119,8 @@ PLAN.md reads the line of a fifth as that of the best levels with the trades, th
 | `set_ahead`, `set_select` | `set` with `X_AHEAD`, and with `X_SELECT` |
 | `lines_soa`, `lines_placed` | `X_LINES` with `X_SOA`, and with `X_PLACED` |
 | `norows`, `noinit`, `direct` | The package's `set` with `X_NOROWS`, `X_NOINIT`, and `X_NOINIT` with `X_DIRECT` |
+| `w16`, `w32`, `w64` | `set` with `X_SHIFT=4`, `5` and `6`. `HUGE=itol` asks for large pages for the table of pages too, and `iol` does not. Without them `w64` took 0.99 times as long, so the table stays on small pages |
+
+`book_cost.cpp` compiles against commit a9e7a61 with `rough.patch`, and not against the product, which has one index and no switches.
 
 `final-*.json`, `jobs-bx.json` and the columns are from the last patch. The files before them had arrays of levels that took twice the memory for the three empty ones, 2 to 7 MiB more on BX.
