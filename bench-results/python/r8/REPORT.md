@@ -1,6 +1,6 @@
 # Why the books of the main market's day take longer than itch-book's, and what takes that away
 
-The plan and its lines are in PLAN.md, pushed before the first measurement. The section "As built" has the figures of the product. All after it comes from rough builds of commit a9e7a61 with `rough.patch`, and the four changes were decided on it (D074 to D077).
+The plan and its lines are in PLAN.md, pushed before the first measurement. The section "As built" has the figures of the product. All after it comes from rough builds of commit 68e93ce with `rough.patch`, and the four changes were decided on it (D074 to D077).
 
 **Three parts of the book thread cost the time: the search in the order index, the search for a price level, and pages of 4 KiB.** Without the first two the thread takes 0.37 of its time on the main market's day.
 
@@ -10,7 +10,7 @@ The plan and its lines are in PLAN.md, pushed before the first measurement. The 
 
 ## As built
 
-Commit 3e00b2a against f1d9e93, the commit before the four changes. Both are the wheels that CI built with GCC 14.2.1, each in its own environment. Seven rounds in turns with 3.1.0 and itch-book 0.2.1 on the machine below, whose setting for transparent huge pages is `madvise`. Times are of the whole process. The ratios to 3.1.0 and to itch-book are in docs/BENCHMARKS.md, section 20.
+Commit e01c9e4 against 5261d69, the commit before the four changes. Both are the wheels that CI built with GCC 14.2.1, each in its own environment. Seven rounds in turns with 3.1.0 and itch-book 0.2.1 on the machine below, whose setting for transparent huge pages is `madvise`. Times are of the whole process. The ratios to 3.1.0 and to itch-book are in docs/BENCHMARKS.md, section 20.
 
 Nasdaq's day of 2019-12-30 (`wheel-nasdaq.json`):
 
@@ -47,7 +47,7 @@ Nasdaq BX's day of 2019-12-30 (`wheel-bx.json`). The line was 3% slower at most 
 | All trades | 3.05 s | 2.85 s | 0.93 (0.83 to 0.97) | 66 and 82 |
 
 - **Where the system gives no huge pages** (`never`, `wheel-nasdaq-never.json`, three rounds), the trades of the main market's day take 0.69 (0.60 to 0.72) times as long as before and the best levels with the trades 0.79 (0.72 to 0.81) times.
-- **The peaks are from runs of their own,** `peaks-nasdaq.json` of one round and `peaks-bx.json` of three, in which the builds share one copy of numpy and polars. In `wheel-*.json` the environment of 3e00b2a counts about 7 MiB more at `import itchl3` alone. The same is so there with the package of f1d9e93 in it: the system maps more of numpy's and OpenBLAS's files at once in that environment, and the process's own memory is the same.
+- **The peaks are from runs of their own,** `peaks-nasdaq.json` of one round and `peaks-bx.json` of three, in which the builds share one copy of numpy and polars. In `wheel-*.json` the environment of e01c9e4 counts about 7 MiB more at `import itchl3` alone. The same is so there with the package of 5261d69 in it: the system maps more of numpy's and OpenBLAS's files at once in that environment, and the process's own memory is the same.
 - The index and the levels on small pages for the first 2 MiB of each block are the one thing that the rough version did not have.
 
 What was checked with the same wheel:
@@ -189,6 +189,6 @@ PLAN.md reads the line of a fifth as that of the best levels with the trades, th
 | `norows`, `noinit`, `direct` | The package's `set` with `X_NOROWS`, `X_NOINIT`, and `X_NOINIT` with `X_DIRECT` |
 | `w16`, `w32`, `w64` | `set` with `X_SHIFT=4`, `5` and `6`. `HUGE=itol` asks for large pages for the table of pages too, and `iol` does not. Without them `w64` took 0.99 times as long, so the table stays on small pages |
 
-`book_cost.cpp` compiles against commit a9e7a61 with `rough.patch`, and not against the product, which has one index and no switches.
+`book_cost.cpp` compiles against commit 68e93ce with `rough.patch`, and not against the product, which has one index and no switches.
 
 `final-*.json`, `jobs-bx.json` and the columns are from the last patch. The files before them had arrays of levels that took twice the memory for the three empty ones, 2 to 7 MiB more on BX.

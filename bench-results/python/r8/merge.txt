@@ -1,4 +1,4 @@
-# columns.py --compare and damaged.py --compare: 3.1.0 as released (593ed6b) against the merge with it (0363d0a),
+# columns.py --compare and damaged.py --compare: 3.1.0 as released (593ed6b) against the merge with it (34357c3),
 # both built here by GCC 13.3 with the flags of the wheel.
 == bx/20191230.BX_ITCH_50.gz
 levels: 26,748,132 rows, 29 columns, differing: none

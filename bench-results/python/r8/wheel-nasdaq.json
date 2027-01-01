@@ -1,6 +1,6 @@
 {
  "file": "12302019.NASDAQ_ITCH50.gz",
- "commit": "3e00b2a",
+ "commit": "e01c9e4",
  "rounds": 7,
  "machine": {
   "cpus": 4,
@@ -31,7 +31,7 @@
    "numpy": "2.6.0",
    "polars": "2.2.0"
   },
-  "itchl3 f1d9e93": {
+  "itchl3 5261d69": {
    "python": "3.13.18",
    "zlib": "1.3",
    "itchl3": "3.1.0",
@@ -92,7 +92,7 @@
      "max": 399028
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 94.136,
      "min": 85.678,
@@ -143,7 +143,7 @@
      "max": 1.198
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.642,
      "min": 0.6,
@@ -213,7 +213,7 @@
      "max": 581016
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 117.32,
      "min": 103.295,
@@ -264,7 +264,7 @@
      "max": 0.867
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.676,
      "min": 0.64,
@@ -334,7 +334,7 @@
      "max": 231732
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 82.887,
      "min": 73.093,
@@ -385,7 +385,7 @@
      "max": 1.416
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.619,
      "min": 0.598,
@@ -455,7 +455,7 @@
      "max": 351408
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 87.296,
      "min": 77.431,
@@ -506,7 +506,7 @@
      "max": 1.385
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.633,
      "min": 0.604,
@@ -556,7 +556,7 @@
   {
    "round": 0,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.11,
    "wall_s": 88.978,
    "cpu_s": 110.501,
@@ -592,7 +592,7 @@
   {
    "round": 0,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.16,
    "wall_s": 103.295,
    "cpu_s": 124.546,
@@ -628,7 +628,7 @@
   {
    "round": 0,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.27,
    "wall_s": 74.586,
    "cpu_s": 95.656,
@@ -664,7 +664,7 @@
   {
    "round": 0,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.15,
    "wall_s": 77.431,
    "cpu_s": 102.909,
@@ -691,7 +691,7 @@
   {
    "round": 1,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.07,
    "wall_s": 85.678,
    "cpu_s": 106.933,
@@ -727,7 +727,7 @@
   {
    "round": 1,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.1,
    "wall_s": 107.353,
    "cpu_s": 129.037,
@@ -763,7 +763,7 @@
   {
    "round": 1,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.22,
    "wall_s": 73.093,
    "cpu_s": 93.886,
@@ -799,7 +799,7 @@
   {
    "round": 1,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.34,
    "wall_s": 82.596,
    "cpu_s": 109.668,
@@ -826,7 +826,7 @@
   {
    "round": 2,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.01,
    "wall_s": 94.237,
    "cpu_s": 116.436,
@@ -862,7 +862,7 @@
   {
    "round": 2,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.08,
    "wall_s": 120.244,
    "cpu_s": 142.97,
@@ -898,7 +898,7 @@
   {
    "round": 2,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.29,
    "wall_s": 87.707,
    "cpu_s": 110.917,
@@ -934,7 +934,7 @@
   {
    "round": 2,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.36,
    "wall_s": 90.006,
    "cpu_s": 118.232,
@@ -961,7 +961,7 @@
   {
    "round": 3,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.34,
    "wall_s": 94.136,
    "cpu_s": 116.26,
@@ -997,7 +997,7 @@
   {
    "round": 3,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.11,
    "wall_s": 117.32,
    "cpu_s": 139.641,
@@ -1033,7 +1033,7 @@
   {
    "round": 3,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.09,
    "wall_s": 82.887,
    "cpu_s": 105.118,
@@ -1069,7 +1069,7 @@
   {
    "round": 3,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.13,
    "wall_s": 87.296,
    "cpu_s": 116.005,
@@ -1132,7 +1132,7 @@
   {
    "round": 4,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.04,
    "wall_s": 97.34,
    "cpu_s": 119.992,
@@ -1168,7 +1168,7 @@
   {
    "round": 4,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.06,
    "wall_s": 109.643,
    "cpu_s": 131.309,
@@ -1204,7 +1204,7 @@
   {
    "round": 4,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 0.87,
    "wall_s": 76.404,
    "cpu_s": 97.57,
@@ -1240,7 +1240,7 @@
   {
    "round": 4,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.13,
    "wall_s": 77.909,
    "cpu_s": 103.779,
@@ -1267,7 +1267,7 @@
   {
    "round": 5,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.22,
    "wall_s": 86.366,
    "cpu_s": 107.531,
@@ -1303,7 +1303,7 @@
   {
    "round": 5,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.04,
    "wall_s": 129.113,
    "cpu_s": 152.309,
@@ -1339,7 +1339,7 @@
   {
    "round": 5,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.09,
    "wall_s": 84.394,
    "cpu_s": 106.783,
@@ -1375,7 +1375,7 @@
   {
    "round": 5,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.08,
    "wall_s": 87.498,
    "cpu_s": 114.482,
@@ -1402,7 +1402,7 @@
   {
    "round": 6,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.17,
    "wall_s": 100.082,
    "cpu_s": 123.082,
@@ -1438,7 +1438,7 @@
   {
    "round": 6,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.02,
    "wall_s": 137.173,
    "cpu_s": 161.971,
@@ -1474,7 +1474,7 @@
   {
    "round": 6,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.16,
    "wall_s": 86.167,
    "cpu_s": 108.862,
@@ -1510,7 +1510,7 @@
   {
    "round": 6,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.02,
    "wall_s": 92.529,
    "cpu_s": 121.436,

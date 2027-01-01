@@ -2,7 +2,7 @@
  "file": "20191230.BX_ITCH_50.gz",
  "by": "a second reader, with programs of their own that are not in this repository",
  "machine": "4 vCPUs, Intel Xeon 2.30 GHz, Linux 6.18.44",
- "versions": "CPython 3.13.18, numpy 2.6.0, polars 2.2.0, itch-book 0.2.1, 3.1.0 from CI's wheel of 4822fcc, 3.2.0 from that of a9e7a61",
+ "versions": "CPython 3.13.18, numpy 2.6.0, polars 2.2.0, itch-book 0.2.1, 3.1.0 from CI's wheel of 4822fcc, 3.2.0 from that of 68e93ce",
  "jobs": "best: the best level of every symbol and all trades; messages: every message as columns with every book; again: six more rounds, later",
  "wall_s by round, the interpreter's start included": {
   "best": {

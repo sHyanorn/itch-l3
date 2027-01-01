@@ -1,4 +1,4 @@
-# columns.py --compare: 3.1.0 against the wheel that CI built at commit 3e00b2a.
+# columns.py --compare: 3.1.0 against the wheel that CI built at commit e01c9e4.
 ../r7/columns-3.1.0.json
 levels: 29 columns, differing: none
 levels_every: 29 columns, differing: none

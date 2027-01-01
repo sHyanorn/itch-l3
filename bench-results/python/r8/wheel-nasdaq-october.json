@@ -1,6 +1,6 @@
 {
  "file": "10302019.NASDAQ_ITCH50.gz",
- "commit": "3e00b2a",
+ "commit": "e01c9e4",
  "rounds": 3,
  "machine": {
   "cpus": 4,
@@ -31,7 +31,7 @@
    "numpy": "2.6.0",
    "polars": "2.2.0"
   },
-  "itchl3 f1d9e93": {
+  "itchl3 5261d69": {
    "python": "3.13.18",
    "zlib": "1.3",
    "itchl3": "3.1.0",
@@ -92,7 +92,7 @@
      "max": 393716
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 99.126,
      "min": 95.716,
@@ -143,7 +143,7 @@
      "max": 1.163
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.661,
      "min": 0.629,
@@ -213,7 +213,7 @@
      "max": 573588
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 118.715,
      "min": 118.444,
@@ -264,7 +264,7 @@
      "max": 0.826
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.692,
      "min": 0.683,
@@ -334,7 +334,7 @@
      "max": 226820
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 85.182,
      "min": 83.812,
@@ -385,7 +385,7 @@
      "max": 1.344
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.625,
      "min": 0.608,
@@ -455,7 +455,7 @@
      "max": 347204
     }
    },
-   "itchl3 f1d9e93": {
+   "itchl3 5261d69": {
     "wall_s": {
      "median": 90.541,
      "min": 90.157,
@@ -506,7 +506,7 @@
      "max": 1.786
     }
    },
-   "itchl3 over itchl3 f1d9e93": {
+   "itchl3 over itchl3 5261d69": {
     "wall_s": {
      "median": 0.644,
      "min": 0.638,
@@ -556,7 +556,7 @@
   {
    "round": 0,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.14,
    "wall_s": 99.126,
    "cpu_s": 123.523,
@@ -592,7 +592,7 @@
   {
    "round": 0,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.0,
    "wall_s": 121.921,
    "cpu_s": 146.385,
@@ -628,7 +628,7 @@
   {
    "round": 0,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.15,
    "wall_s": 85.182,
    "cpu_s": 109.377,
@@ -664,7 +664,7 @@
   {
    "round": 0,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.47,
    "wall_s": 94.19,
    "cpu_s": 128.976,
@@ -691,7 +691,7 @@
   {
    "round": 1,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.09,
    "wall_s": 106.047,
    "cpu_s": 131.936,
@@ -727,7 +727,7 @@
   {
    "round": 1,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.14,
    "wall_s": 118.715,
    "cpu_s": 143.002,
@@ -763,7 +763,7 @@
   {
    "round": 1,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.08,
    "wall_s": 83.812,
    "cpu_s": 107.538,
@@ -799,7 +799,7 @@
   {
    "round": 1,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.11,
    "wall_s": 90.541,
    "cpu_s": 124.246,
@@ -826,7 +826,7 @@
   {
    "round": 2,
    "job": "messages_book",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.08,
    "wall_s": 95.716,
    "cpu_s": 119.451,
@@ -862,7 +862,7 @@
   {
    "round": 2,
    "job": "best_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.09,
    "wall_s": 118.444,
    "cpu_s": 142.697,
@@ -898,7 +898,7 @@
   {
    "round": 2,
    "job": "trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.07,
    "wall_s": 91.982,
    "cpu_s": 116.828,
@@ -934,7 +934,7 @@
   {
    "round": 2,
    "job": "file_trades",
-   "package": "itchl3 f1d9e93",
+   "package": "itchl3 5261d69",
    "load_1min": 1.11,
    "wall_s": 90.157,
    "cpu_s": 124.382,

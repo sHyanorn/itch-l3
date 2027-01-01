@@ -2,7 +2,7 @@
  "trials": 1000,
  "rounds": 7,
  "builds": {
-  "f1d9e93": {
+  "5261d69": {
    "read": {
     "call_us": 253.2,
     "interrupted": 4008,
@@ -79,7 +79,7 @@
     ]
    }
   },
-  "3e00b2a": {
+  "e01c9e4": {
    "read": {
     "call_us": 255.0,
     "interrupted": 4394,
@@ -160,7 +160,7 @@
  "runs": [
   {
    "round": 0,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 387.82350020483136,
@@ -196,7 +196,7 @@
   },
   {
    "round": 0,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 255.00449555693194,
@@ -232,7 +232,7 @@
   },
   {
    "round": 1,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 385.62800182262436,
@@ -268,7 +268,7 @@
   },
   {
    "round": 1,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 253.17549807368778,
@@ -304,7 +304,7 @@
   },
   {
    "round": 2,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 426.002501626499,
@@ -340,7 +340,7 @@
   },
   {
    "round": 2,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 254.68249805271626,
@@ -376,7 +376,7 @@
   },
   {
    "round": 3,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 269.10099768429063,
@@ -412,7 +412,7 @@
   },
   {
    "round": 3,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 234.8059970245231,
@@ -448,7 +448,7 @@
   },
   {
    "round": 4,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 251.41599689959548,
@@ -484,7 +484,7 @@
   },
   {
    "round": 4,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 231.39049881137908,
@@ -520,7 +520,7 @@
   },
   {
    "round": 5,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 252.4699957575649,
@@ -556,7 +556,7 @@
   },
   {
    "round": 5,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 250.15099890879355,
@@ -592,7 +592,7 @@
   },
   {
    "round": 6,
-   "build": "f1d9e93",
+   "build": "5261d69",
    "calls": {
     "read": {
      "call_us": 401.15800220519304,
@@ -628,7 +628,7 @@
   },
   {
    "round": 6,
-   "build": "3e00b2a",
+   "build": "e01c9e4",
    "calls": {
     "read": {
      "call_us": 259.7775019239634,

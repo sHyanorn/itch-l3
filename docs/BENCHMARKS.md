@@ -767,7 +767,7 @@ Both days were deleted after their runs, with the lists of waiting `E` messages 
 
 Its memory is less than itch-book's in every job: 0.19 to 0.28 of it on Nasdaq's day of 2019-12-30, and 0.09 to 0.85 on BX's.
 
-Each job is the shortest program by the package's own README, a process of its own from its start to its exit. The rounds run in turns on 4 vCPUs of a 2.10 GHz Xeon under Linux, CPython 3.13.18, numpy 2.6.0 and polars 2.2.0, each package in its own environment: itchl3 from the wheel that CI built at commit 3e00b2a with GCC 14.2.1, itchl3 3.1.0 from CI's wheel of commit 4822fcc, and itch-book 0.2.1 from PyPI. The system's setting for transparent huge pages is `madvise`. Times and memory are medians. A ratio is that of two runs of one round, its median with its range. The programs are in `bench-results/python/code/jobs.py`.
+Each job is the shortest program by the package's own README, a process of its own from its start to its exit. The rounds run in turns on 4 vCPUs of a 2.10 GHz Xeon under Linux, CPython 3.13.18, numpy 2.6.0 and polars 2.2.0, each package in its own environment: itchl3 from the wheel that CI built at commit e01c9e4 with GCC 14.2.1, itchl3 3.1.0 from CI's wheel of commit 4822fcc, and itch-book 0.2.1 from PyPI. The system's setting for transparent huge pages is `madvise`. Times and memory are medians. A ratio is that of two runs of one round, its median with its range. The programs are in `bench-results/python/code/jobs.py`.
 
 Nasdaq's day of 2019-12-30, 268,744,780 messages, seven rounds (`bench-results/python/r8/wheel-nasdaq.json`, memory from `peaks-nasdaq.json`):
 
@@ -824,7 +824,7 @@ The machine was slower in those hours than for the tables above. On the main mar
 - itch-book unpacks the file with Python's zlib, which takes 3.7 s of the BX day by itself (`bench-results/python/r7/itch_book_parts.json`), and this package with zlib-ng, which takes 2.3 s (`parts.json` there). A Python with a faster zlib would bring the two nearer.
 - Damaged files, a file with a gap, Ctrl-C and memory that runs out end as in 3.1.0, with the same rows before an error and the same text (`bench-results/python/r8/damaged.txt`, 156 cases of damaged files).
 
-**The second machine** has 4 vCPUs of a 2.30 GHz Xeon, with the same setting for huge pages. A second reader timed the two days of 2019-12-30 there with programs of their own, which are not in this repository, in rounds in turns with the wheel of commit 30ef665, whose module has the code of 3e00b2a. The seconds of each round are in `bench-results/python/r8/second-machine.json`. Peak memory is that of itchl3, 3.1.0 and itch-book, in MiB:
+**The second machine** has 4 vCPUs of a 2.30 GHz Xeon, with the same setting for huge pages. A second reader timed the two days of 2019-12-30 there with programs of their own, which are not in this repository, in rounds in turns with the wheel of commit dda1a4d, whose module has the code of e01c9e4. The seconds of each round are in `bench-results/python/r8/second-machine.json`. Peak memory is that of itchl3, 3.1.0 and itch-book, in MiB:
 
 | Day | Job | Rounds | itchl3 | itch-book | itchl3 over itch-book | itchl3 over 3.1.0 | Peak memory, MiB |
 |---|---|---|---|---|---|---|---|
@@ -838,7 +838,7 @@ The machine was slower in those hours than for the tables above. On the main mar
 
 The first job on Nasdaq's day ran three rounds with 3.1.0 and seven more without it. Trades to Parquet take 0.63 (0.63 to 0.82) of itch-book's time with its MD5.
 
-Before D074 to D077 a second reader timed three of the jobs on BX's day in the same way, with the wheel of commit a9e7a61, on a machine of that description (`bench-results/python/r7/second-machine.json`):
+Before D074 to D077 a second reader timed three of the jobs on BX's day in the same way, with the wheel of commit 68e93ce, on a machine of that description (`bench-results/python/r7/second-machine.json`):
 
 | Job | Rounds | itchl3 over itch-book | itchl3 over 3.1.0 |
 |---|---|---|---|

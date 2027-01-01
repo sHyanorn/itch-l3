@@ -13,7 +13,7 @@ most resident memory are those that the system counts for the process. A round r
 packages, the first of them changing from round to round, and a ratio is that of two runs of one round.
 --before is the environment of itchl3 3.1.0, which then runs in the same rounds. Its best_trades and bars
 read the file twice, as its README.md and its functions ask for. jobs-3.1.0.json is from this script at
-commit 97612fd, which had those programs for itchl3. --previous is the environment of another build of itchl3
+commit 3d0e614, which had those programs for itchl3. --previous is the environment of another build of itchl3
 that runs the programs of today; NAME stands in the results. OUT.json is written after every run, and a second
 call with the same arguments goes on where the first one stopped. It holds the system's setting for transparent
 huge pages. itch-book's command takes the MD5 of the whole input first. With --only of the two file jobs and nothing

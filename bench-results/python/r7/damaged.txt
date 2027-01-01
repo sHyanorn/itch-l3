@@ -1,5 +1,5 @@
 $ python3 bench-results/python/code/damaged.py --compare 3.1.0.json 3.2.0.json
-# The first is by the wheel of commit 4822fcc, the second by that of 207b3f7, on 20191230.BX_ITCH_50.gz.
+# The first is by the wheel of commit 4822fcc, the second by that of 7d4b8b7, on 20191230.BX_ITCH_50.gz.
 3.1.0.json: {'interrupted, then KeyboardInterrupt: ': 12, 'interrupted, then a table': 3, 'all rows': 46, 'CapacityError: cannot map N bytes for the level arena: Cannot allocate memory': 4, 'MemoryError: std::bad_alloc': 15, 'CapacityError: cannot map N bytes for the order index: Cannot allocate memory': 3}
 3.2.0.json: {'interrupted, then KeyboardInterrupt: ': 13, 'interrupted, then a table': 2, 'all rows': 48, 'CapacityError: cannot map N bytes for the level arena: Cannot allocate memory': 4, 'MemoryError: std::bad_alloc': 12, 'CapacityError: cannot map N bytes for the order index: Cannot allocate memory': 4}
 156 cases of damaged files, failed in all: 0
