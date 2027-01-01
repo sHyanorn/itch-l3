@@ -105,19 +105,15 @@ class SortedLevels {
   SortedLevels& operator=(SortedLevels&&) = delete;
   ~SortedLevels() { clear(); }
 
-  // Searches from the best price, where most updates land.
   Level* find(std::uint32_t price) noexcept {
-    for (std::uint32_t i = size_; i-- > 0;) {
-      if (data_[i].price == price) return &data_[i];
-      if (Side::better(price, data_[i].price)) return nullptr;
-    }
-    return nullptr;
+    if (size_ == 0) return nullptr;
+    Level* const l = data_ + size_ - 1 - better_than(price);  // the last of those ahead, or a level
+    return l >= data_ && l->price == price ? l : nullptr;
   }
 
   Level& insert(std::uint32_t price) {
-    if (size_ == capacity_) grow();
-    std::uint32_t i = size_;
-    while (i > 0 && Side::better(data_[i - 1].price, price)) --i;
+    reserve(size_ + 1);
+    const std::uint32_t i = size_ - better_than(price);
     std::memmove(data_ + i + 1, data_ + i, (size_ - i) * sizeof(Level));
     ++size_;
     return data_[i] = empty_level(price);
@@ -139,14 +135,18 @@ class SortedLevels {
   }
   std::size_t size() const noexcept { return size_; }
   void clear() noexcept {
-    if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
+    give_back();
     data_ = nullptr;
     size_ = capacity_ = 0;
   }
 
-  // For ArrayLevels: room for n levels, so that inserts up to n levels allocate nothing.
+  // Room for n levels, so that inserts up to n levels allocate nothing: with those ahead 10, 20, 40
+  // and so on, as many as the arena's blocks of 256, 512 and 1,024 bytes hold.
   void reserve(std::uint32_t n) {
-    if (n > capacity_) reallocate(std::bit_ceil(n));
+    if (n <= capacity_) return;
+    std::uint32_t all = 10;
+    while (all < kAhead + n) all *= 2;
+    reallocate(all - kAhead);
   }
   // For ArrayLevels: the level at position i, 0 being the worst.
   const Level& at(std::uint32_t i) const noexcept { return data_[i]; }
@@ -165,17 +165,41 @@ class SortedLevels {
   }
 
  private:
-  void grow() { reallocate(capacity_ == 0 ? 8 : capacity_ * 2); }
+  // The levels ahead of the first one, whose price is better than none.
+  static constexpr std::uint32_t kAhead = 3;
+  static constexpr std::uint32_t kWorst = Side::better(1, 0) ? 0 : UINT32_MAX;
+
+  // How many levels have a better price, counted kAhead at a time from the best, where most updates
+  // land. Those ahead of the first level end the count. A search that stops at the level itself
+  // ends at a branch that the processor cannot guess, and waits there for the order's price (D076).
+  std::uint32_t better_than(std::uint32_t price) const noexcept {
+    std::uint32_t found = 0;
+    for (const Level* end = data_ + size_;; end -= kAhead) {
+      std::uint32_t better = 0;
+      for (std::uint32_t k = 1; k <= kAhead; ++k) {
+        better += Side::better((end - k)->price, price) ? 1u : 0u;
+      }
+      found += better;
+      if (better < kAhead) return found;
+    }
+  }
+
   void reallocate(std::uint32_t capacity) {
-    Level* data = arena_->allocate_objects<Level>(capacity);
+    Level* data = arena_->allocate_objects<Level>(kAhead + capacity) + kAhead;
+    std::fill(data - kAhead, data, empty_level(kWorst));
     if (size_ > 0) std::memcpy(data, data_, size_ * sizeof(Level));
-    if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
+    give_back();
     data_ = data;
     capacity_ = capacity;
   }
+  void give_back() noexcept {
+    if (data_ != nullptr) {
+      arena_->deallocate(data_ - kAhead, (kAhead + capacity_) * sizeof(Level));
+    }
+  }
 
   Arena* arena_;
-  Level* data_ = nullptr;
+  Level* data_ = nullptr;  // behind the kAhead levels at the start of its block
   std::uint32_t size_ = 0;
   std::uint32_t capacity_ = 0;
 };
