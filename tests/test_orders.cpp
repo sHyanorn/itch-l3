@@ -474,19 +474,29 @@ std::string vm_flags(const void* p) {
   return {};
 }
 
-// Prefaulted, the memory asks for transparent huge pages (VmFlags hg). Not prefaulted, it asks for
-// none (nh), since a kernel set to give them to every mapping ("always") would otherwise back each
-// 2 MiB it touches with a huge page, and the hashed index would hold most of its size (D047).
-TEST(HugeMemory, AsksForHugePagesOnlyWhenPrefaulted) {
+// Prefaulted, the memory asks for transparent huge pages (VmFlags hg). Not prefaulted, its first
+// bytes ask for none (nh), since a kernel set to give them to every mapping ("always") would
+// otherwise back the little that a small file touches with a huge page each (D047, D075).
+TEST(HugeMemory, AsksForHugePagesButForItsFirstBytes) {
   if (!std::filesystem::exists("/sys/kernel/mm/transparent_hugepage")) {
     GTEST_SKIP() << "this kernel has no transparent huge pages";
   }
   const HugeMemory prefaulted("test memory", std::size_t{4} << 20);
   const HugeMemory first_use("test memory", std::size_t{4} << 20, false);
-  EXPECT_NE(vm_flags(prefaulted.data()).find(" hg "), std::string::npos)
-      << vm_flags(prefaulted.data());
-  EXPECT_NE(vm_flags(first_use.data()).find(" nh "), std::string::npos)
-      << vm_flags(first_use.data());
+  const HugeMemory all("test memory", std::size_t{4} << 20, false, 0);
+  const HugeMemory none("test memory", std::size_t{4} << 20, false, SIZE_MAX);
+  const auto asks = [](const HugeMemory& m, std::size_t at) {
+    const std::string flags = vm_flags(m.data() + at);
+    EXPECT_NE(flags.find(" hg ") == std::string::npos, flags.find(" nh ") == std::string::npos);
+    return flags.find(" hg ") != std::string::npos;
+  };
+  constexpr std::size_t kSecond = HugeMemory::kAlign;
+  EXPECT_TRUE(asks(prefaulted, 0));
+  EXPECT_TRUE(asks(prefaulted, kSecond));
+  EXPECT_FALSE(asks(first_use, 0));
+  EXPECT_TRUE(asks(first_use, kSecond));
+  EXPECT_TRUE(asks(all, 0));
+  EXPECT_FALSE(asks(none, kSecond));
 }
 #endif
 

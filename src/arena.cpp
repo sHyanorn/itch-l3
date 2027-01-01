@@ -11,6 +11,7 @@
 #include <cstring>
 #endif
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 
@@ -18,7 +19,8 @@
 
 namespace itchl3 {
 
-HugeMemory::HugeMemory(const char* what, std::size_t bytes, bool prefault)
+HugeMemory::HugeMemory(const char* what, std::size_t bytes, bool prefault,
+                       [[maybe_unused]] std::size_t small)
     : size_((bytes + kAlign - 1) / kAlign * kAlign), prefault_(prefault) {
 #ifdef _WIN32
   data_ = static_cast<std::byte*>(
@@ -42,7 +44,9 @@ HugeMemory::HugeMemory(const char* what, std::size_t bytes, bool prefault)
   data_ = raw + lead;
 #ifdef MADV_HUGEPAGE
   // Advice: refused, the memory works on the system's pages.
-  ::madvise(data_, size_, prefault_ ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
+  small = prefault_ ? 0 : (std::min)(small, size_);
+  ::madvise(data_, small, MADV_NOHUGEPAGE);
+  ::madvise(data_ + small, size_ - small, MADV_HUGEPAGE);
 #endif
 #endif
 }

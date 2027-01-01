@@ -22,17 +22,19 @@ class CapacityError : public std::runtime_error {
 };
 
 // Zeroed memory mapped once, its start aligned to 2 MiB, or to 64 KiB on Windows, where
-// VirtualAlloc commits it and each page is taken at its first access. Prefaulted, as by default, it
-// asks for transparent huge pages where the system defines MADV_HUGEPAGE (Linux): where the kernel
-// grants them, one TLB entry covers 2 MiB. Otherwise it asks for none, even where the kernel gives
-// them to every mapping, and objects() writes nothing (D047). Nothing is touched here.
+// VirtualAlloc commits it and each page is taken at its first access. It asks for transparent huge
+// pages where the system defines MADV_HUGEPAGE (Linux): where the kernel grants them, one TLB entry
+// covers 2 MiB. Prefaulted, as by default, it asks for them throughout. Otherwise objects() writes
+// nothing, and the first bytes ask for none, even where the kernel gives them to every mapping, so
+// that little data takes little memory (D047, D075). Nothing is touched here.
 class HugeMemory {
  public:
   static constexpr std::size_t kAlign = std::size_t{2} << 20;
 
-  // what names the memory in the error raised if it cannot be mapped. The constructor and the
-  // destructor are in src/arena.cpp, so that no installed header includes windows.h (D046).
-  HugeMemory(const char* what, std::size_t bytes, bool prefault = true);
+  // what names the memory in the error raised if it cannot be mapped. Without prefault, the first
+  // small bytes, a multiple of 2 MiB, ask for no huge pages. The constructor and the destructor are
+  // in src/arena.cpp, so that no installed header includes windows.h (D046).
+  HugeMemory(const char* what, std::size_t bytes, bool prefault = true, std::size_t small = kAlign);
   HugeMemory(HugeMemory&& o) noexcept
       : data_(std::exchange(o.data_, nullptr)),
         size_(std::exchange(o.size_, 0)),
