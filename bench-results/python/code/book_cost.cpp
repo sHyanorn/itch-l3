@@ -451,10 +451,10 @@ int run(const char* name, const std::string& path, std::uint64_t limit) {
   rusage after{};
   getrusage(RUSAGE_SELF, &after);
   std::printf(
-      "{\"job\": \"%s\", \"seconds\": %.3f, \"ns_per_message\": %.1f, \"messages\": %llu, "
-      "\"rows\": %llu, \"digest\": \"%016llx\", \"minor_faults\": %ld, \"peak_rss_kib\": %ld}\n",
-      name, std::chrono::duration<double>(timed).count(),
-      std::chrono::duration<double, std::nano>(timed).count() / static_cast<double>(messages),
+      "{\"job\": \"%s\", \"ns\": %lld, \"messages\": %llu, \"rows\": %llu, \"digest\": "
+      "\"%016llx\", "
+      "\"minor_faults\": %ld, \"peak_rss_kib\": %ld}\n",
+      name, static_cast<long long>(std::chrono::nanoseconds(timed).count()),
       static_cast<unsigned long long>(messages), static_cast<unsigned long long>(job->rows()),
       static_cast<unsigned long long>(digest_at_close), after.ru_minflt - before.ru_minflt,
       after.ru_maxrss);

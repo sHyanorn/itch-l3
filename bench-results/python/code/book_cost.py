@@ -99,7 +99,11 @@ def main():
                 if args.messages:
                     command.append(str(args.messages))
             run = subprocess.run(command, capture_output=True, text=True, check=True, env=env)
-            report["runs"].append({"round": r, "case": case, **json.loads(run.stdout)})
+            found = json.loads(run.stdout)
+            if "ns" in found:
+                ns = found.pop("ns")
+                found.update(seconds=round(ns / 1e9, 3), ns_per_message=round(ns / found["messages"], 1))
+            report["runs"].append({"round": r, "case": case, **found})
             out.write_text(json.dumps(report, indent=1) + "\n")
     of = {(run["round"], run["case"]): run for run in report["runs"]}
     report["rounds"] = args.rounds
