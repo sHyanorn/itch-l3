@@ -50,6 +50,17 @@ Nasdaq BX's day of 2019-12-30 (`wheel-bx.json`). The line was 3% slower at most 
 - **The peaks are from runs of their own,** `peaks-nasdaq.json` of one round and `peaks-bx.json` of three, in which the builds share one copy of numpy and polars. In `wheel-*.json` the environment of 3e00b2a counts about 7 MiB more at `import itchl3` alone. The same is so there with the package of f1d9e93 in it: the system maps more of numpy's and OpenBLAS's files at once in that environment, and the process's own memory is the same.
 - The index and the levels on small pages for the first 2 MiB of each block are the one thing that the rough version did not have.
 
+What was checked with the same wheel:
+
+- **The columns** have the bytes of 3.1.0 on both days of 2019-12-30 (`columns.txt`).
+- **Damaged files** end as in 3.1.0 in 156 cases, and so does memory that runs out (`damaged.txt`).
+- **Files made to need much memory** are in the table of D074 (`index_cases.json`).
+- **A Ctrl-C loses a batch as often as before.** The first run said otherwise, 10 of 943 against 3 of 978 before the changes, over the line of no more than before (`interrupts.json`). The plan then set a line for the gap in which a batch is lost. It is 0.97 to 1.07 times as long as before in four calls, and under 1 µs in `advance` in both (`interrupt_window.json`). Ten more runs lost 55 of 9,664 against 58 of 9,671, where a single run of one build lost from 2 to 13 (`interrupts-again.json`). The plan supposed that shorter calls were the cause. They are not: a call takes 0.91 to 1.01 times as long as before.
+
+Seven faults were planted to see the tests fail, one at a time. Four were in the index and three in the count of the levels. Each made the tests red, and the code without them passed.
+
+Not checked: times on another machine, on arm64, macOS or Windows, and a real day with references from 2^32 on or with more live orders, such as 2025-11-28. Files made for it have such references.
+
 ## The result
 
 Nasdaq's day of 2019-12-30, 268,744,780 messages, three rounds in turns, the wall time after the imports (`final-trades-nasdaq.json`, `final-best_trades-nasdaq.json`). Ratios are of two runs of one round, the median with its range.
@@ -139,7 +150,7 @@ Peaks of the whole process, medians of seven rounds (`jobs-bx.json`), today and 
 
 PLAN.md reads the line of a fifth as that of the best levels with the trades, the job that the task names. Read for every job, it would rule out change 1 as it stands: its pages and table need at least 15 MiB on that day, whatever their width, where today's index has 4.
 
-## Not checked
+## Not checked with the rough builds
 
 - One machine, without hardware counters, and one date. GCC 13.3 alone; CI builds the wheels with another version.
 - Damaged files, full memory and Ctrl-C with the rough builds, and the columns on the main market's day. They come with the changes.

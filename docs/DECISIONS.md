@@ -518,6 +518,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: `read`, `advance` and the iterators check for signals once more when a call has its messages, inside the guard that keeps an error for every later call. A Ctrl-C there loses the batch of that call, as one during the call did, and the next call raises `KeyboardInterrupt` again.
 - Rationale: The check came once for each block of 1 MiB read, and a call whose messages all come from a block that an earlier one read had none. Python then raised the `KeyboardInterrupt` itself once the call had returned, the batch was gone, and a program that went on got the next one without an error, in 3.1.0 as well. `read(1000)` lost its batch in 131 of 150 interrupts. With the check 3 of 100 still do, where 96 did: the signal comes while Python makes the arrays or hands them over. Both were counted once by a second reader of 3.2.0, with a program that is not kept. API.md says to start from a new iterator after a Ctrl-C.
 - Alternatives: the batch kept for the next call (a program that stops at a Ctrl-C would hold it for nothing, and one that goes on would have to know that it gets it again); every call held back until Python has the batch (the module cannot see that)
+- Update 2027-01-01: how many are lost depends on when the signal comes. With a signal at any time of a call alike, the gap that loses a batch is 21 to 60 µs long for a call of 5,000 messages at the start of the BX day, about a quarter of `read` and of `top_levels` there, and under 1 µs for `advance`. D074 to D077 leave it as it was (`bench-results/python/r8/interrupt_window.json`).
 
 ## D073 A System Event that comes twice gives the warning of a file that is not one day
 - Date: 2027-01-01
@@ -541,13 +542,13 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
     | References of the live orders | Orders | Peak, MiB | Time, ms |
     |---|---|---|---|
-    | One in six, as on a real day | 1,000,000 | 103 and 93 | 345 and 89 |
-    | The last below 2^32 | 1,000,000 | 103 and 74 | 354 and 78 |
-    | From 2^32 on | 1,000,000 | 103 and 103 | 353 and 358 |
-    | One in 64, each alone in its page | 1,000,000 | 103 and 319 | 341 and 221 |
-    | Scattered below 2^32 | 1,000 | 39 and 44 | 0.5 and 22 |
-    | Scattered below 2^32 | 30,000 | 41 and 182 | 15 and 136 |
-    | Scattered below 2^32 | 1,000,000 | 131 and 569 | 359 and 700 |
+    | One in six, as on a real day | 1,000,000 | 103 and 96 | 419 and 78 |
+    | The last below 2^32 | 1,000,000 | 103 and 76 | 419 and 65 |
+    | From 2^32 on | 1,000,000 | 103 and 104 | 426 and 306 |
+    | One in 64, each alone in its page | 1,000,000 | 103 and 321 | 414 and 188 |
+    | Scattered below 2^32 | 1,000 | 39 and 44 | 0.6 and 27 |
+    | Scattered below 2^32 | 30,000 | 41 and 182 | 17 and 135 |
+    | Scattered below 2^32 | 1,000,000 | 131 and 572 | 464 and 635 |
   - Only the first row is like a day of an exchange. On both days of 2019-12-30 the references rise with the orders, and there are 2 to 6 of them for each order after the first ten thousand or so. Two limits hold for any file: the table takes 256 MiB at most, and the pages 256 bytes for each live order.
 - Alternatives: a table that grows only as far as the orders so far are worth, with the references behind it in the open index (scattered files would take what they took, for a further rule in every search; no real file needs it); `PagedOrderIndex` with its pages mapped at first use (513 MiB of pages at the peak of the main market's day, and a cap on the references); its page width made smaller (`peak_index_pages` in the report of `check` would change); the index for the C++ program too (its reports name the index, and its benchmarks are of record); asking ahead for the open index's slots (no gain, `REPORT.md`)
 
