@@ -1,0 +1,890 @@
+diff -ru a/include/itchl3/book.hpp b/include/itchl3/book.hpp
+--- a/include/itchl3/book.hpp
++++ b/include/itchl3/book.hpp
+@@ -134,7 +134,9 @@
+ // The order index: OrderIndex, open addressing, or PagedOrderIndex, direct and paged (D026).
+ template <class Index>
+ Index make_index(const BookConfig& config) {
+-  if constexpr (std::is_same_v<Index, PagedOrderIndex>) {
++  if constexpr (std::is_same_v<Index, LineIndex>) {
++    return Index(config.index_slots);
++  } else if constexpr (std::is_same_v<Index, PagedOrderIndex>) {
+     return Index(config.max_ref, config.index_pages, config.prefault);
+   } else {
+     return Index(config.index_slots, config.prefault);
+@@ -164,6 +166,10 @@
+   template <class M>
+   void apply(std::uint64_t offset, const M& m) {
+     offset_ = offset;
++#ifdef X_POS  // the levels to skip, of a replace those of the new order in the low byte
++    hint_ = m.h.tracking;
++    if constexpr (std::is_same_v<M, OrderReplace>) hint_ >>= 8;
++#endif
+     (*this)(m);
+   }
+ 
+@@ -214,6 +220,45 @@
+     return std::nullopt;
+   }
+ 
++  // The payload of a later message, in four stages: asks for the index's first line and the book of
++  // its symbol; for the index's second line; for the order it names, or the best levels of the side
++  // it adds to; and for the order's neighbours in its queue and its level.
++  template <std::size_t K>
++  void look(std::integral_constant<std::size_t, K>, const std::uint8_t* p) const noexcept {
++    const char type = static_cast<char>(p[0]);
++    if (!is_book_message(type)) return;
++    const std::uint64_t ref = load_be<std::uint64_t>(p + 11);
++    const Sides& b = books_[load_be<std::uint16_t>(p + 1)];
++    if constexpr (K == 0) {
++      index_.prefetch(ref);
++      if (type == 'U') index_.prefetch(load_be<std::uint64_t>(p + 19));
++      __builtin_prefetch(&b);
++    } else if constexpr (K == 1) {
++      if constexpr (requires { index_.prefetch_entry(ref); }) {
++        index_.prefetch_entry(ref);
++        if (type == 'U') index_.prefetch_entry(load_be<std::uint64_t>(p + 19));
++      }
++    } else if constexpr (K == 2) {
++      if (type == 'A' || type == 'F') {
++        p[19] == 'B' ? b.bids.prefetch_best() : b.asks.prefetch_best();
++      } else {
++        const std::uint32_t slot = index_.find(ref);
++        if (slot != kNil) __builtin_prefetch(&pool_[slot], 1);
++      }
++    } else if (type != 'A' && type != 'F') {
++      const std::uint32_t slot = index_.find(ref);
++      if (slot == kNil) return;
++      const Order& o = pool_[slot];
++      if (o.prev != kNil) __builtin_prefetch(&pool_[o.prev], 1);
++      if (o.next != kNil) __builtin_prefetch(&pool_[o.next], 1);
++      if constexpr (requires { b.bids.prefetch_placed(o.level); }) {
++        o.side == 'B' ? b.bids.prefetch_placed(o.level) : b.asks.prefetch_placed(o.level);
++      } else {
++        o.side == 'B' ? b.bids.prefetch_best() : b.asks.prefetch_best();
++      }
++    }
++  }
++
+   const Sides& sides(std::uint16_t locate) const noexcept { return books_[locate]; }
+   // The best level of a side ('B' or 'S'), or nullptr if the side is empty.
+   const Level* best_level(std::uint16_t locate, char side) const noexcept {
+@@ -259,8 +304,9 @@
+   void unlink(Levels& levels, Level& level, Probe at);
+   // The level of a live order, which exists.
+   template <class Levels>
+-  static Level& level_of(Levels& levels, const Order& o) {
+-    Level* level = levels.find(o.price);
++  Level& level_of(Levels& levels, const Order& o) {
++    if constexpr (requires { levels.placed(o.level); }) return levels.placed(o.level);
++    Level* level = levels.find(o.price, hint_);
+     if (level == nullptr) [[unlikely]]
+       throw InvariantError("live order " + std::to_string(o.ref) + " has no level");
+     return *level;
+@@ -284,6 +330,7 @@
+   std::vector<std::uint16_t> announced_;  // locates in the order first announced
+   std::uint64_t added_ = 0, removed_ = 0;
+   std::uint64_t offset_ = 0;
++  std::uint32_t hint_ = 0;
+ };
+ 
+ template <template <class> class L, class Listener, class Index>
+@@ -339,7 +386,11 @@
+   requires PriceLevelsFamily<L>
+ void Book<L, Listener, Index>::add(char type, std::uint16_t locate, std::uint64_t ref, char side,
+                                    std::uint32_t shares, std::uint32_t price) {
++#ifdef X_SLOTS
++  const Probe at = {0, kNil};
++#else
+   const Probe at = index_.find_slot(ref);
++#endif
+   if (check_new(at.value) != kAccepted) {
+     listener_.refused(*this, type, kRefAlreadyLive);
+     return;
+@@ -365,26 +416,31 @@
+   const std::uint32_t peak = pool_.peak();
+   const std::uint32_t slot = pool_.allocate();
+   Order& o = pool_[slot];
+-  o = {ref, price, shares, kNil, kNil, locate, side};
++  o = {ref, price, shares, kNil, kNil, locate, side, 0};
+   Level* level = nullptr;
+   with_side(books_[locate], side, [&](auto& levels) {
+-    level = levels.find(price);
++    level = levels.find(price, hint_);
+     if (level == nullptr) {
+       try {
+-        level = &levels.insert(price);
++        level = &levels.insert(price, hint_);
+       } catch (const CapacityError&) {
+         pool_.release(slot);
+         pool_.restore_peak(peak);
+         throw;
+       }
+     }
++    if constexpr (requires { levels.place(*level); }) o.level = levels.place(*level);
+     index_.insert_at(at, ref, slot);
+     o.prev = level->tail;  // a new order joins the tail of its queue
++#ifdef X_SELECT
++    *(level->tail != kNil ? &pool_[level->tail].next : &level->head) = slot;
++#else
+     if (level->tail != kNil) {
+       pool_[level->tail].next = slot;
+     } else {
+       level->head = slot;
+     }
++#endif
+     level->tail = slot;
+     ++level->count;
+     level->total += shares;
+@@ -403,6 +459,12 @@
+   const std::uint16_t locate = o.locate;
+   const char side = o.side;
+   const std::uint32_t price = o.price;
++#ifdef X_SELECT
++  std::uint32_t* const before = o.prev != kNil ? &pool_[o.prev].next : &level.head;
++  std::uint32_t* const after = o.next != kNil ? &pool_[o.next].prev : &level.tail;
++  *before = o.next;
++  *after = o.prev;
++#else
+   if (o.prev != kNil) {
+     pool_[o.prev].next = o.next;
+   } else {
+@@ -413,6 +475,7 @@
+   } else {
+     level.tail = o.prev;
+   }
++#endif
+   const bool emptied = --level.count == 0;
+   if (emptied) levels.erase(level);  // level is gone after this
+   index_.erase_at(at);
+@@ -494,13 +557,18 @@
+ void Book<L, Listener, Index>::operator()(const OrderReplace& m) {
+   const Probe at = lookup('U', m.h.locate, m.old_ref, nullptr);
+   if (at.value == kNil) return;
++#ifndef X_SLOTS
+   if (check_new(index_.find(m.new_ref)) != kAccepted) {
+     listener_.refused(*this, 'U', kRefAlreadyLive);  // the original stays; no new order
+     return;
+   }
++#endif
+   listener_.replacing(*this, m, at.value);
+   const Order o = pool_[at.value];
+   remove(at);
++#ifdef X_POS
++  hint_ = m.h.tracking & 0xFF;
++#endif
+   // Erasing the original can empty a slot in the new reference's probe run, ahead of where its
+   // first probe ended, so the new reference is probed again.
+   insert_order(o.locate, m.new_ref, o.side, m.shares, m.price, index_.find_slot(m.new_ref));
+diff -ru a/include/itchl3/frame_reader.hpp b/include/itchl3/frame_reader.hpp
+--- a/include/itchl3/frame_reader.hpp
++++ b/include/itchl3/frame_reader.hpp
+@@ -6,6 +6,8 @@
+ #include <cstring>
+ #include <stdexcept>
+ #include <string>
++#include <type_traits>
++#include <utility>
+ #include <vector>
+ 
+ #include "itchl3/endian.hpp"
+@@ -86,6 +88,39 @@
+       const Payload p(buf_.data() + pos + 2, len);
+       if (!unknown_.skip(offset_ + pos, p)) on_frame(offset_ + pos, p);
+       pos += 2 + len;
++    }
++    carry_ = end - pos;
++    std::memmove(buf_.data(), buf_.data() + pos, carry_);
++    offset_ += pos;
++    stream_bytes_ += read_;
++    read_ = 0;
++  }
++
++  // parse, which also passes payloads of later frames to look(stage, payload): in stage k the one
++  // ahead[k] frames on, where 0 leaves the stage out.
++  template <class OnFrame, std::size_t N, class Look>
++  void parse(OnFrame&& on_frame, const std::array<unsigned, N>& ahead, Look&& look) {
++    const std::size_t end = carry_ + read_;
++    std::array<std::size_t, N> at{};
++    const auto step = [&]<std::size_t K>(std::integral_constant<std::size_t, K> stage) {
++      if (ahead[K] == 0 || end - at[K] < 64) return;
++      look(stage, buf_.data() + at[K] + 2);
++      at[K] += 2 + load_be<std::uint16_t>(buf_.data() + at[K]);
++      if (at[K] > end) at[K] = end;
++    };
++    const auto steps = [&]<std::size_t... K>(std::index_sequence<K...>, auto&& when) {
++      ((when(K) ? step(std::integral_constant<std::size_t, K>{}) : void()), ...);
++    };
++    constexpr auto all = std::make_index_sequence<N>{};
++    for (unsigned i = 0; i < 64; ++i) steps(all, [&](std::size_t k) { return i < ahead[k]; });
++    std::size_t pos = 0;
++    while (end - pos >= 2) {
++      const std::size_t len = load_be<std::uint16_t>(buf_.data() + pos);
++      if (end - pos - 2 < len) break;
++      steps(all, [](std::size_t) { return true; });
++      const Payload p(buf_.data() + pos + 2, len);
++      if (!unknown_.skip(offset_ + pos, p)) on_frame(offset_ + pos, p);
++      pos += 2 + len;
+     }
+     carry_ = end - pos;
+     std::memmove(buf_.data(), buf_.data() + pos, carry_);
+diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
+--- a/include/itchl3/levels.hpp
++++ b/include/itchl3/levels.hpp
+@@ -54,14 +54,15 @@
+ template <class Side>
+ class MapLevels {
+  public:
++  void prefetch_best() const noexcept {}
+   explicit MapLevels(Arena& arena, const LevelsConfig& = {}) noexcept : arena_(&arena) {}
+ 
+-  Level* find(std::uint32_t price) noexcept {
++  Level* find(std::uint32_t price, std::uint32_t = 0) noexcept {
+     if (!map_) return nullptr;
+     const auto it = map_->find(price);
+     return it == map_->end() ? nullptr : &it->second;
+   }
+-  Level& insert(std::uint32_t price) {
++  Level& insert(std::uint32_t price, std::uint32_t = 0) {
+     if (!map_) map_.emplace(Better{}, Alloc(*arena_));
+     return map_->emplace(price, empty_level(price)).first->second;
+   }
+@@ -94,10 +95,14 @@
+ template <class Side>
+ class SortedLevels {
+  public:
++  void prefetch_best() const noexcept {
++    if (size_ > 0) __builtin_prefetch(&data_[size_ - 1], 1);
++  }
+   explicit SortedLevels(Arena& arena, const LevelsConfig& = {}) noexcept : arena_(&arena) {}
+   SortedLevels(SortedLevels&& o) noexcept
+       : arena_(o.arena_),
+         data_(std::exchange(o.data_, nullptr)),
++        prices_(std::exchange(o.prices_, nullptr)),
+         size_(std::exchange(o.size_, 0)),
+         capacity_(std::exchange(o.capacity_, 0)) {}
+   SortedLevels(const SortedLevels&) = delete;
+@@ -106,18 +111,40 @@
+   ~SortedLevels() { clear(); }
+ 
+   // Searches from the best price, where most updates land.
+-  Level* find(std::uint32_t price) noexcept {
+-    for (std::uint32_t i = size_; i-- > 0;) {
++  Level* find(std::uint32_t price, std::uint32_t skip = 0) noexcept {
++#ifdef X_SOA
++    const std::uint32_t at = size_ - better_than(price);
++    return at > 0 && prices_[kPad + at - 1] == price ? &data_[at - 1] : nullptr;
++#endif
++#ifdef X_COUNT
++    if (size_ == 0) return nullptr;
++#ifdef X_FIRST
++    if (data_[size_ - 1].price == price) return &data_[size_ - 1];
++#endif
++    const std::uint32_t at = size_ - better_levels(price);
++    return at > 0 && data_[at - 1].price == price ? &data_[at - 1] : nullptr;
++#endif
++    for (std::uint32_t i = size_ - skip; i-- > 0;) {
+       if (data_[i].price == price) return &data_[i];
+       if (Side::better(price, data_[i].price)) return nullptr;
+     }
+     return nullptr;
+   }
+ 
+-  Level& insert(std::uint32_t price) {
++  Level& insert(std::uint32_t price, std::uint32_t skip = 0) {
+     if (size_ == capacity_) grow();
+-    std::uint32_t i = size_;
++#ifdef X_SOA
++    const std::uint32_t i = size_ - better_than(price);
++    std::memmove(prices_ + kPad + i + 1, prices_ + kPad + i, (size_ - i) * sizeof(std::uint32_t));
++    prices_[kPad + i] = price;
++#else
++#ifdef X_COUNT
++    const std::uint32_t i = size_ - better_levels(price);
++#else
++    std::uint32_t i = size_ - skip;
+     while (i > 0 && Side::better(data_[i - 1].price, price)) --i;
++#endif
++#endif
+     std::memmove(data_ + i + 1, data_ + i, (size_ - i) * sizeof(Level));
+     ++size_;
+     return data_[i] = empty_level(price);
+@@ -127,6 +154,9 @@
+   void erase(const Level& level) noexcept {
+     const auto i = static_cast<std::uint32_t>(&level - data_);
+     std::memmove(data_ + i, data_ + i + 1, (size_ - i - 1) * sizeof(Level));
++#ifdef X_SOA
++    std::memmove(prices_ + kPad + i, prices_ + kPad + i + 1, (size_ - i - 1) * sizeof(std::uint32_t));
++#endif
+     --size_;
+   }
+ 
+@@ -139,8 +169,14 @@
+   }
+   std::size_t size() const noexcept { return size_; }
+   void clear() noexcept {
+-    if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
++    if (data_ != nullptr) {
++      arena_->deallocate(data_ - kAhead, (kAhead + capacity_) * sizeof(Level));
++#ifdef X_SOA
++      arena_->deallocate(prices_, (kPad + capacity_) * sizeof(std::uint32_t));
++#endif
++    }
+     data_ = nullptr;
++    prices_ = nullptr;
+     size_ = capacity_ = 0;
+   }
+ 
+@@ -158,6 +194,9 @@
+       if (pred(data_[i])) {
+         take(data_[i]);
+       } else {
++#ifdef X_SOA
++        prices_[kPad + out] = prices_[kPad + i];
++#endif
+         data_[out++] = data_[i];
+       }
+     }
+@@ -167,17 +206,170 @@
+  private:
+   void grow() { reallocate(capacity_ == 0 ? 8 : capacity_ * 2); }
+   void reallocate(std::uint32_t capacity) {
+-    Level* data = arena_->allocate_objects<Level>(capacity);
++    Level* data = arena_->allocate_objects<Level>(kAhead + capacity) + kAhead;
++    std::fill(data - kAhead, data, empty_level(Side::better(2, 1) ? 0u : UINT32_MAX));
+     if (size_ > 0) std::memcpy(data, data_, size_ * sizeof(Level));
+-    if (data_ != nullptr) arena_->deallocate(data_, capacity_ * sizeof(Level));
++#ifdef X_SOA
++    std::uint32_t* prices = arena_->allocate_objects<std::uint32_t>(kPad + capacity);
++    std::fill_n(prices, kPad, Side::better(2, 1) ? 0u : UINT32_MAX);
++    if (size_ > 0) std::memcpy(prices + kPad, prices_ + kPad, size_ * sizeof(std::uint32_t));
++    if (data_ != nullptr) arena_->deallocate(prices_, (kPad + capacity_) * sizeof(std::uint32_t));
++    prices_ = prices;
++#endif
++    if (data_ != nullptr) arena_->deallocate(data_ - kAhead, (kAhead + capacity_) * sizeof(Level));
+     data_ = data;
+     capacity_ = capacity;
+   }
+ 
++#ifdef X_SOA
++  // How many levels have a better price, counted kPad at a time from the best. The kPad prices
++  // before the first are better than none, so the count ends without a check of the size.
++  std::uint32_t better_than(std::uint32_t price) const noexcept {
++    if (size_ == 0) return 0;
++    std::uint32_t found = 0;
++    for (const std::uint32_t* p = prices_ + size_;; p -= kPad) {
++      std::uint32_t n = 0;
++      for (std::uint32_t k = 0; k < kPad; ++k) n += Side::better(p[k], price) ? 1u : 0u;
++      found += n;
++      if (n < kPad) return found;
++    }
++  }
++#endif
++  static constexpr std::uint32_t kPad = 8;
++#ifdef X_COUNT
++  static constexpr std::uint32_t kAhead = X_COUNT;
++  // How many levels have a better price, counted kAhead at a time from the best, so that few
++  // branches depend on where the price lies. The kAhead levels before the first are better than
++  // none, and end the count.
++  std::uint32_t better_levels(std::uint32_t price) const noexcept {
++    std::uint32_t found = 0;
++    for (const Level* l = data_ + size_;; l -= kAhead) {
++      std::uint32_t n = 0;
++      for (std::uint32_t k = 1; k <= kAhead; ++k) n += Side::better((l - k)->price, price) ? 1u : 0u;
++      found += n;
++      if (n < kAhead) return found;
++    }
++  }
++#else
++  static constexpr std::uint32_t kAhead = 0;
++#endif
++
+   Arena* arena_;
+   Level* data_ = nullptr;
++  std::uint32_t* prices_ = nullptr;  // X_SOA: kPad of padding, then the price of each level
++  std::uint32_t size_ = 0;
++  std::uint32_t capacity_ = 0;
++};
++
++// SortedLevels with levels that keep their place: the sorted array holds each level's price and its
++// place in a second array, so that an order can remember its level and a removal need not search.
++template <class Side>
++class PlacedLevels {
++ public:
++  void prefetch_best() const noexcept {
++    if (size_ > 0) __builtin_prefetch(&entries_[size_ - 1]), __builtin_prefetch(&levels_[entries_[size_ - 1].place], 1);
++  }
++  void prefetch_placed(std::uint32_t place) const noexcept { __builtin_prefetch(&levels_[place], 1); }
++  explicit PlacedLevels(Arena& arena, const LevelsConfig& = {}) noexcept : arena_(&arena) {}
++  PlacedLevels(PlacedLevels&& o) noexcept
++      : arena_(o.arena_),
++        entries_(std::exchange(o.entries_, nullptr)),
++        levels_(std::exchange(o.levels_, nullptr)),
++        size_(std::exchange(o.size_, 0)),
++        capacity_(std::exchange(o.capacity_, 0)),
++        fresh_(std::exchange(o.fresh_, 0)),
++        free_(std::exchange(o.free_, kNil)) {}
++  PlacedLevels(const PlacedLevels&) = delete;
++  PlacedLevels& operator=(const PlacedLevels&) = delete;
++  PlacedLevels& operator=(PlacedLevels&&) = delete;
++  ~PlacedLevels() { clear(); }
++
++  Level* find(std::uint32_t price, std::uint32_t skip = 0) noexcept {
++    for (std::uint32_t i = size_ - skip; i-- > 0;) {
++      if (entries_[i].price == price) return &levels_[entries_[i].place];
++      if (Side::better(price, entries_[i].price)) return nullptr;
++    }
++    return nullptr;
++  }
++  std::uint32_t place(const Level& level) const noexcept {
++    return static_cast<std::uint32_t>(&level - levels_);
++  }
++  Level& placed(std::uint32_t place) noexcept { return levels_[place]; }
++
++  Level& insert(std::uint32_t price, std::uint32_t skip = 0) {
++    if (size_ == capacity_) grow();
++    std::uint32_t i = size_ - skip;
++    while (i > 0 && Side::better(entries_[i - 1].price, price)) --i;
++    std::memmove(entries_ + i + 1, entries_ + i, (size_ - i) * sizeof(Entry));
++    ++size_;
++    std::uint32_t place = free_;
++    if (place != kNil) {
++      free_ = levels_[place].head;
++    } else {
++      place = fresh_++;
++    }
++    entries_[i] = {price, place};
++    return levels_[place] = empty_level(price);
++  }
++
++  void erase(const Level& level) noexcept {
++    const std::uint32_t place = this->place(level);
++    std::uint32_t i = size_ - 1;
++    while (entries_[i].place != place) --i;
++    std::memmove(entries_ + i, entries_ + i + 1, (size_ - i - 1) * sizeof(Entry));
++    --size_;
++    levels_[place].head = free_;
++    free_ = place;
++  }
++
++  const Level* best() const noexcept {
++    return size_ == 0 ? nullptr : &levels_[entries_[size_ - 1].place];
++  }
++  template <class F>
++  void for_each(F&& f) const {
++    for (std::uint32_t i = size_; i-- > 0;) {
++      if (!f(static_cast<const Level&>(levels_[entries_[i].place]))) return;
++    }
++  }
++  std::size_t size() const noexcept { return size_; }
++  void clear() noexcept {
++    if (entries_ != nullptr) {
++      arena_->deallocate(entries_, capacity_ * sizeof(Entry));
++      arena_->deallocate(levels_, capacity_ * sizeof(Level));
++    }
++    entries_ = nullptr;
++    levels_ = nullptr;
++    size_ = capacity_ = fresh_ = 0;
++    free_ = kNil;
++  }
++
++ private:
++  struct Entry {
++    std::uint32_t price;
++    std::uint32_t place;
++  };
++  void grow() {
++    const std::uint32_t capacity = capacity_ == 0 ? 8 : capacity_ * 2;
++    auto* entries = arena_->allocate_objects<Entry>(capacity);
++    auto* levels = arena_->allocate_objects<Level>(capacity);
++    if (capacity_ > 0) {
++      std::memcpy(entries, entries_, capacity_ * sizeof(Entry));
++      std::memcpy(levels, levels_, capacity_ * sizeof(Level));
++      arena_->deallocate(entries_, capacity_ * sizeof(Entry));
++      arena_->deallocate(levels_, capacity_ * sizeof(Level));
++    }
++    entries_ = entries;
++    levels_ = levels;
++    capacity_ = capacity;
++  }
++
++  Arena* arena_;
++  Entry* entries_ = nullptr;
++  Level* levels_ = nullptr;
+   std::uint32_t size_ = 0;
+   std::uint32_t capacity_ = 0;
++  std::uint32_t fresh_ = 0;
++  std::uint32_t free_ = kNil;
+ };
+ 
+ // Ticks: below 1.0000 every price unit is a tick; from 1.0000 on, a tick is 0.0100, the smallest
+@@ -192,6 +384,7 @@
+ template <class Side>
+ class ArrayLevels {
+  public:
++  void prefetch_best() const noexcept {}
+   static constexpr std::uint32_t kNoTick = UINT32_MAX;
+   static constexpr std::uint32_t kMaxWidth = 256;  // the bits of the mask
+ 
+@@ -227,7 +420,7 @@
+     return price < 10'000 ? price : 10'000 + (price - 10'000) / 100;
+   }
+ 
+-  Level* find(std::uint32_t price) noexcept {
++  Level* find(std::uint32_t price, std::uint32_t = 0) noexcept {
+     const std::uint32_t t = tick(price);
+     if (inside(t)) {
+       const std::uint32_t i = t - base_;
+@@ -236,7 +429,7 @@
+     return outside_.find(price);
+   }
+ 
+-  Level& insert(std::uint32_t price) {
++  Level& insert(std::uint32_t price, std::uint32_t = 0) {
+     const Level* b = best();
+     const std::uint32_t best_price =
+         b == nullptr || Side::better(price, b->price) ? price : b->price;
+@@ -440,6 +633,7 @@
+ 
+ static_assert(PriceLevelsFamily<MapLevels>);
+ static_assert(PriceLevelsFamily<SortedLevels>);
++static_assert(PriceLevelsFamily<PlacedLevels>);
+ static_assert(PriceLevelsFamily<ArrayLevels>);
+ 
+ }  // namespace itchl3
+diff -ru a/include/itchl3/orders.hpp b/include/itchl3/orders.hpp
+--- a/include/itchl3/orders.hpp
++++ b/include/itchl3/orders.hpp
+@@ -7,6 +7,7 @@
+ #include <cstdint>
+ #include <stdexcept>
+ #include <string>
++#include <vector>
+ 
+ #include "itchl3/arena.hpp"
+ 
+@@ -22,6 +23,7 @@
+   std::uint32_t next;
+   std::uint16_t locate;
+   char side;  // 'B' or 'S'
++  std::uint32_t level;  // PlacedLevels only: the place of its level
+ };
+ static_assert(sizeof(Order) == 32);
+ 
+@@ -104,6 +106,9 @@
+ 
+   // One search, whose answer insert_at and erase_at use as long as the index does not change.
+   Probe find_slot(std::uint64_t ref) const noexcept {
++#ifdef X_SLOTS  // the reference is the slot, and the index holds nothing
++    return {0, static_cast<std::uint32_t>(ref)};
++#endif
+     for (std::uint32_t i = home(ref);; i = (i + 1) & mask_) {
+       const Slot& s = slots_[i];
+       if (s.value_plus1 == 0) return {i, kNil};
+@@ -125,6 +130,10 @@
+ 
+   // Adds an absent reference where ensure_room found room for it.
+   void insert_at(Probe at, std::uint64_t ref, std::uint32_t value) noexcept {
++#ifdef X_SLOTS
++    ++size_;
++    return;
++#endif
+     slots_[at.pos] = {ref, value + 1, 0};
+     ++size_;
+   }
+@@ -136,6 +145,10 @@
+ 
+   // Removes the entry where find_slot found a present reference.
+   void erase_at(Probe at) noexcept {
++#ifdef X_SLOTS
++    --size_;
++    return;
++#endif
+     std::uint32_t i = at.pos;
+     // Move later entries of the probe run back into the hole while that keeps them reachable.
+     for (std::uint32_t j = (i + 1) & mask_; slots_[j].value_plus1 != 0; j = (j + 1) & mask_) {
+@@ -158,6 +171,9 @@
+     size_ = 0;
+   }
+ 
++  // Asks for the cache line of a reference that a later message names.
++  void prefetch(std::uint64_t ref) const noexcept { __builtin_prefetch(&slots_[home(ref)], 1); }
++
+   std::uint32_t size() const noexcept { return size_; }
+   std::uint32_t slots() const noexcept { return mask_ + 1; }
+   static constexpr std::size_t bytes_per_slot() noexcept { return sizeof(Slot); }
+@@ -318,6 +334,7 @@
+     fresh_ = free_count_ = live_pages_ = peak_pages_ = size_ = 0;
+   }
+ 
++  void prefetch(std::uint64_t ref) const noexcept { if (ref < max_ref_) __builtin_prefetch(&table_[ref >> kPageShift], 1); }
+   std::uint32_t size() const noexcept { return size_; }
+   std::uint32_t live_pages() const noexcept { return live_pages_; }
+   std::uint32_t peak_pages() const noexcept { return peak_pages_; }
+@@ -369,4 +386,104 @@
+   std::uint32_t size_ = 0;
+ };
+ 
++#ifndef X_SHIFT
++#define X_SHIFT 6
++#endif
++// Order reference to pool slot for a file's orders, read directly from pages of 64 neighbouring
++// references. A table says which page holds a range of references. The table doubles when a
++// reference lies behind its end, pages are taken 2 MiB at a time, and a page whose last entry is
++// erased is used again, so memory follows the live orders. References from 2^32 on, which would
++// need a larger table, go to an open index.
++class LineIndex {
++ public:
++  static constexpr unsigned kShift = X_SHIFT;
++  static constexpr std::uint64_t kPageRefs = std::uint64_t{1} << kShift;
++  static constexpr unsigned kChunkShift = 19 - kShift;  // pages in 2 MiB
++  static constexpr std::uint64_t kFar = std::uint64_t{1} << 32;
++
++  explicit LineIndex(std::uint32_t slots)
++      : table_memory_("order index", kAtFirst * sizeof(std::uint32_t), false),
++        table_(table_memory_.objects<std::uint32_t>(kAtFirst)),
++        far_(slots, false) {
++    add_chunk();
++    fresh_ = 1;  // page 0 stays empty: the page of every range without an order
++  }
++
++  struct Probe {
++    std::uint64_t ref;
++    std::uint32_t value;
++  };
++
++  Probe find_slot(std::uint64_t ref) const noexcept {
++    const std::uint64_t range = ref >> kShift;
++    if (range >= ranges_) [[unlikely]] return {ref, ref < kFar ? kNil : far_.find(ref)};
++    return {ref, *entry(table_[range], ref) - 1};  // 0, an empty entry, gives kNil
++  }
++  std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
++
++  [[nodiscard]] Probe ensure_room(Probe at, std::uint64_t ref) {
++    if (ref >> kShift >= ranges_ || (free_.empty() && fresh_ == live_.size())) [[unlikely]]
++      make_room(ref);
++    return at;
++  }
++
++  void insert_at(Probe, std::uint64_t ref, std::uint32_t value) noexcept {
++    ++size_;
++    if (ref >= kFar) [[unlikely]] return far_.insert_at(far_.find_slot(ref), ref, value);
++    std::uint32_t& page = table_[ref >> kShift];
++    if (page == 0) {
++      if (free_.empty()) {
++        page = fresh_++;
++      } else {
++        page = free_.back();
++        free_.pop_back();
++      }
++    }
++    *entry(page, ref) = value + 1;
++    ++live_[page];
++  }
++
++  void erase_at(Probe at) noexcept {
++    --size_;
++    if (at.ref >= kFar) [[unlikely]] return far_.erase(at.ref);
++    std::uint32_t& page = table_[at.ref >> kShift];
++    *entry(page, at.ref) = 0;
++    if (--live_[page] == 0) {  // every entry of the page is empty again
++      free_.push_back(page);  // reserved with the page
++      page = 0;
++    }
++  }
++
++  void prefetch(std::uint64_t ref) const noexcept {
++    if (ref >> kShift < ranges_) __builtin_prefetch(&table_[ref >> kShift], 1);
++  }
++  void prefetch_entry(std::uint64_t ref) const noexcept {
++    if (ref >> kShift < ranges_) __builtin_prefetch(entry(table_[ref >> kShift], ref), 1);
++  }
++  void clear() noexcept {}
++  std::uint32_t size() const noexcept { return size_; }
++  std::uint64_t bytes() const noexcept { return 0; }
++
++ private:
++  static constexpr std::uint64_t kAtFirst = std::uint64_t{1} << 14;
++
++  std::uint32_t* entry(std::uint32_t page, std::uint64_t ref) const noexcept {
++    return chunks_[page >> kChunkShift] +
++           ((page & ((1u << kChunkShift) - 1)) << kShift | (ref & (kPageRefs - 1)));
++  }
++  void make_room(std::uint64_t ref);
++  void add_chunk();
++
++  HugeMemory table_memory_;
++  std::uint32_t* table_;  // the page of each range of 64 references; 0 for none
++  std::uint64_t ranges_ = kAtFirst;
++  std::vector<std::uint32_t*> chunks_;  // entries, pool slot + 1; 0 for an empty one
++  std::vector<HugeMemory> chunk_memory_;
++  std::vector<std::uint8_t> live_;   // by page: entries in use
++  std::vector<std::uint32_t> free_;  // pages that were used and are empty
++  std::uint32_t fresh_ = 0;          // pages never used are taken in order
++  std::uint32_t size_ = 0;
++  OrderIndex far_;
++};
++
+ }  // namespace itchl3
+diff -ru a/python/src/module.cpp b/python/src/module.cpp
+--- a/python/src/module.cpp
++++ b/python/src/module.cpp
+@@ -386,7 +386,12 @@
+ 
+ using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
+ 
+-using ReaderBook = Book<SortedLevels, RefusalCounts>;
++#ifdef X_LINES
++using TheIndex = LineIndex;
++#else
++using TheIndex = OrderIndex;
++#endif
++using ReaderBook = Book<SortedLevels, RefusalCounts, TheIndex>;
+ 
+ char side_of(const std::string& side) {
+   if (side != "B" && side != "S") {
+@@ -739,6 +744,12 @@
+   std::optional<TradeColumns> trades;  // of the same messages
+ 
+   void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
++#ifdef X_NOROWS  // every 64th row is kept, the rest only read
++    if ((i & 63) != 0) {
++      asm volatile("" : : "r"(&r) : "memory");
++      return;
++    }
++#endif
+     std::int64_t* to =
+         rows.push(i, code, r.timestamp, r.type, r.ref, r.a2_crossed, r.a1, r.bids, r.asks);
+     for (std::size_t k = 0; k < depth; ++k) {
+@@ -847,7 +858,7 @@
+   const Tape& tape() const { return tape_.value(); }
+ 
+  private:
+-  using TopStudy = Study<SortedLevels>;
++  using TopStudy = Study<SortedLevels, TheIndex>;
+ 
+   // A symbol's last row, its type 0 before the first, with copies of the levels it points to.
+   struct Last {
+diff -ru a/src/arena.cpp b/src/arena.cpp
+--- a/src/arena.cpp
++++ b/src/arena.cpp
+@@ -8,6 +8,7 @@
+ #include <sys/mman.h>
+ 
+ #include <cerrno>
++#include <cstdlib>
+ #include <cstring>
+ #endif
+ 
+@@ -42,7 +43,12 @@
+   data_ = raw + lead;
+ #ifdef MADV_HUGEPAGE
+   // Advice: refused, the memory works on the system's pages.
+-  ::madvise(data_, size_, prefault_ ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
++  // HUGE holds a letter for each memory to take in 2 MiB pages: i, o and l, for the order index, the
++  // orders and the levels.
++  const char* huge = std::getenv("HUGE");
++  const char letter = std::strncmp(what, "order index", 11) == 0 ? 'i' : what[0] == 'o' ? 'o' : 'l';
++  const bool ask = prefault_ || (huge != nullptr && std::strchr(huge, letter) != nullptr);
++  ::madvise(data_, size_, ask ? MADV_HUGEPAGE : MADV_NOHUGEPAGE);
+ #endif
+ #endif
+ }
+diff -ru a/src/orders.cpp b/src/orders.cpp
+--- a/src/orders.cpp
++++ b/src/orders.cpp
+@@ -21,4 +21,31 @@
+   return find_slot(ref);
+ }
+ 
++void LineIndex::add_chunk() {
++  const std::size_t pages = live_.size() + (std::size_t{1} << kChunkShift);
++  free_.reserve(pages);
++  live_.reserve(pages);
++  chunks_.reserve(chunks_.size() + 1);
++  chunk_memory_.push_back(HugeMemory("order index", std::size_t{2} << 20, false));
++  chunks_.push_back(chunk_memory_.back().objects<std::uint32_t>(std::size_t{1} << 19));
++  live_.resize(pages);
++}
++
++void LineIndex::make_room(std::uint64_t ref) {
++  if (ref >= kFar) {
++    static_cast<void>(far_.ensure_room(far_.find_slot(ref), ref));
++    return;
++  }
++  if (const std::uint64_t range = ref >> kShift; range >= ranges_) {
++    const std::uint64_t ranges = std::bit_ceil(range + 1);
++    HugeMemory larger("order index", ranges * sizeof(std::uint32_t), false);
++    auto* table = larger.objects<std::uint32_t>(ranges);
++    std::copy_n(table_, ranges_, table);
++    table_memory_ = std::move(larger);
++    table_ = table;
++    ranges_ = ranges;
++  }
++  if (free_.empty() && fresh_ == live_.size()) add_chunk();
++}
++
+ }  // namespace itchl3
+diff -ru a/src/threaded_gzip_reader.cpp b/src/threaded_gzip_reader.cpp
+--- a/src/threaded_gzip_reader.cpp
++++ b/src/threaded_gzip_reader.cpp
+@@ -14,7 +14,10 @@
+ #endif
+ 
+ #include <array>
++#include <chrono>
+ #include <condition_variable>
++#include <cstdio>
++#include <cstdlib>
+ #include <cstring>
+ #include <exception>
+ #include <filesystem>
+@@ -65,6 +68,16 @@
+   };
+ 
+   explicit State(const std::string& file) : path(file), gz(file) {}
++  // WAITS=1 prints how long each thread waited for the other and how long the copies took.
++  using Clock = std::chrono::steady_clock;
++  Clock::duration thread_waited{}, caller_waited{}, copied{};
++  Clock::time_point began = Clock::now();
++  ~State() {
++    if (std::getenv("WAITS") == nullptr) return;
++    const auto seconds = [](Clock::duration d) { return std::chrono::duration<double>(d).count(); };
++    std::fprintf(stderr, "{\"all\": %.2f, \"unpacking_waited\": %.2f, \"books_waited\": %.2f, \"copies\": %.2f}\n",
++                 seconds(Clock::now() - began), seconds(thread_waited), seconds(caller_waited), seconds(copied));
++  }
+ 
+   void start(std::size_t cap) {
+     started = true;
+@@ -100,8 +113,10 @@
+   void unpack() {
+     for (bool more = true; more;) {
+       {
++        const auto since = Clock::now();
+         std::unique_lock lock(mutex);
+         changed.wait(lock, [this] { return stop || filled - taken < kBlocks; });
++        thread_waited += Clock::now() - since;
+         if (stop) return;
+       }
+       Block& b = blocks[filled % kBlocks];
+@@ -204,8 +219,10 @@
+   }
+   if (cap != s.block) throw std::invalid_argument("every read takes the same cap");
+   {
++    const auto since = State::Clock::now();
+     std::unique_lock lock(s.mutex);
+     s.changed.wait(lock, [&s] { return s.filled > s.taken; });
++    s.caller_waited += State::Clock::now() - since;
+   }
+   s.last = s.blocks[s.taken % kBlocks];
+   if (s.last.size == 0) {
+@@ -215,7 +232,9 @@
+     if (s.last.error) std::rethrow_exception(s.last.error);
+     return 0;
+   }
++  const auto since = State::Clock::now();
+   std::memcpy(out, s.at(s.taken), s.last.size);
++  s.copied += State::Clock::now() - since;
+   s.count(s.taken);
+   return s.last.size;
+ }
