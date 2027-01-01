@@ -628,6 +628,44 @@ TYPED_TEST(LevelsTest, MatchesAnOrderedMap) {
   }
 }
 
+// A side with levels at every depth up to 24 finds each, and finds none between them or at either
+// end of the prices, where the levels that SortedLevels keeps ahead of its first have theirs.
+TYPED_TEST(LevelsTest, FindsEachLevelAndNoOther) {
+  using Levels = typename TypeParam::Levels;
+  Arena arena(1 << 16);
+  Levels levels = make<Levels>(arena);
+  std::vector<std::uint32_t> in;
+  const auto check = [&] {
+    for (const std::uint32_t price : {0u, 20'150u, 20'250u, 22'450u, 40'000u, UINT32_MAX}) {
+      const bool there = std::find(in.begin(), in.end(), price) != in.end();
+      ASSERT_EQ(levels.find(price) != nullptr, there) << price << " of " << in.size();
+    }
+    for (const std::uint32_t price : in) {
+      const Level* level = levels.find(price);
+      ASSERT_TRUE(level != nullptr) << price << " of " << in.size();
+      ASSERT_EQ(level->price, price);
+    }
+  };
+  check();
+  for (std::uint32_t k = 0; k < 24; ++k) {
+    in.push_back(20'100 + 100 * (k * 7 % 24));
+    levels.insert(in.back());
+    check();
+  }
+  for (const std::uint32_t end : {0u, UINT32_MAX}) {
+    in.push_back(end);
+    levels.insert(end);
+    check();
+  }
+  while (!in.empty()) {
+    const Level* last = levels.find(in.back());
+    ASSERT_TRUE(last != nullptr);
+    levels.erase(*last);
+    in.pop_back();
+    check();
+  }
+}
+
 // A book makes two level structures for each of 65,536 locates before any order arrives.
 TYPED_TEST(LevelsTest, TakeNothingFromTheArenaUntilTheFirstInsert) {
   using Levels = typename TypeParam::Levels;
