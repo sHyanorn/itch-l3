@@ -516,9 +516,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 ## D072 A signal at the end of a call stops the `Reader` too
 - Date: 2027-01-01
 - Decision: `read`, `advance` and the iterators check for signals once more when a call has its messages, inside the guard that keeps an error for every later call. A Ctrl-C there loses the batch of that call, as one during the call did, and the next call raises `KeyboardInterrupt` again.
-- Rationale: The check came once for each block of 1 MiB read, and a call whose messages all come from a block that an earlier one read had none. Python then raised the `KeyboardInterrupt` itself once the call had returned, the batch was gone, and a program that went on got the next one without an error, in 3.1.0 as well. `read(1000)` lost its batch in 131 of 150 interrupts. With the check 3 of 100 still do, where 96 did: the signal comes while Python makes the arrays or hands them over. Both were counted once by a second reader of 3.2.0, with a program that is not kept. API.md says to start from a new iterator after a Ctrl-C.
+- Rationale: The check came once for each block of 1 MiB read, and a call whose messages all come from a block that an earlier one read had none. Python then raised the `KeyboardInterrupt` itself once the call had returned, the batch was gone, and a program that went on got the next one without an error, in 3.1.0 as well. A signal in the last tens of microseconds of a call, while Python makes the arrays and hands them over, still loses its batch without an error: 40 of 150 interrupts of a loop of `read(1000)`, where 131 did before, and about a quarter of those of a single `read(5_000)` (`bench-results/python/r8/interrupt_window.json`). The loop was counted once by a second reader of 3.2.0, with a program that is not kept. API.md says to start from a new iterator after a Ctrl-C.
 - Alternatives: the batch kept for the next call (a program that stops at a Ctrl-C would hold it for nothing, and one that goes on would have to know that it gets it again); every call held back until Python has the batch (the module cannot see that)
-- Update 2027-01-01: how many are lost depends on when the signal comes. With a signal at any time of a call alike, the gap that loses a batch is 21 to 60 µs long for a call of 5,000 messages at the start of the BX day, about a quarter of `read` and of `top_levels` there, and under 1 µs for `advance`. D074 to D077 leave it as it was (`bench-results/python/r8/interrupt_window.json`).
+- Update 2027-01-01: D074 to D077 leave that gap as long as it was, 21 to 60 µs in a call of 5,000 messages that makes arrays and under 1 µs in `advance` (`bench-results/python/r8/interrupt_window.json`)
 
 ## D073 A System Event that comes twice gives the warning of a file that is not one day
 - Date: 2027-01-01
@@ -575,3 +575,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: The module is compiled with `-O3`, and the libraries it links with `-O2` as before. MSVC has no level above its `-O2` and keeps it.
 - Rationale: With the changes of D074 to D076 the trades of the main market's day took 0.89 times as long with `-O3`, 0.87 to 0.94 over three rounds, and the best levels with the trades 0.94 times (`bench-results/python/r8/final-trades-nasdaq.json` and `final-best_trades-nasdaq.json`). On BX it makes no difference where unpacking sets the time. D067 had left it out on BX alone.
 - Alternatives: `-O3` for the C++ library too (its flags are the user's, and the published benchmarks name theirs); flags for one processor (a wheel runs on all)
+
+## D085 `reset()` empties the order index first
+- Date: 2027-01-01
+- Decision: `Book::reset()` clears the index before the levels and the orders. `GrowingPagedOrderIndex` maps a new table and chunk for it, and where there is no memory the call throws `CapacityError` with every book as it was.
+- Rationale: It cleared the index last. Without memory the levels and the pool were empty then, the index still held the old references, and the same orders were refused as live already. A second reader of 3.2.0 found it. The Python package never calls `reset()`.
+- Alternatives: a `clear()` that maps nothing and empties the pages in place (more code, and the fuzz targets would carry the largest table of any input along)
+
+## D086 The Parquet jobs are compared with itch-book's `--no-md5`
+- Date: 2027-01-01
+- Decision: BENCHMARKS.md, section 20, gives the two jobs that write Parquet with itch-book's command as it is by default and with `--no-md5`, and its text takes the ratios of the second.
+- Rationale: By default that command first reads the whole input to put its MD5 into the file, which this package's command does not do. The user of itch-book may want it or not.
+- Alternatives: the default alone, as before (it counts work that has no counterpart here); an MD5 in this package's files (nobody asked for it)

@@ -1,0 +1,22 @@
+{
+ "runs": [
+  {
+   "round": 0,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 1.85,
+   "wall_s": 100.427,
+   "cpu_s": 108.437,
+   "peak_rss_kib": 428848
+  },
+  {
+   "round": 0,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.52,
+   "wall_s": 108.926,
+   "cpu_s": 154.659,
+   "peak_rss_kib": 1739068
+  }
+ ]
+}

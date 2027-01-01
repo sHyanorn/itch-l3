@@ -761,11 +761,11 @@ Both days were deleted after their runs, with the lists of waiting `E` messages 
 
 ## 20. The Python package beside itch-book
 
-**The package takes less time than itch-book in every job measured, on one machine and three days.** On Nasdaq's day of 2019-12-30 it takes 0.60 to 0.87 of itch-book's time in four jobs, and on that of 2019-10-30 0.61 to 0.89. On Nasdaq BX's day of 2019-12-30 it takes 0.45 to 0.95 in eleven. The nearest is the best level of every symbol with all trades: 0.95 on BX's day, where the two were level in one round of seven.
+**In all jobs but one the package takes 0.45 to 0.84 of itch-book's time at the median, on two machines and three days.** The best level of every symbol with all trades takes nearly as long, 0.87 to 0.97 at the median. On the second machine it took longer than itch-book in 4 of 10 rounds on the main market's day. The two jobs that write Parquet take 0.58 to 0.84 on the first machine where itch-book leaves out the MD5 of its input (D086), and the 0.84, the order messages of the main market's day, was slower in one of three rounds.
 
-**It takes 0.32 to 0.60 of the time of 3.1.0 on the main market's days,** and 0.50 to 0.99 on BX's. Four changes to the books (D074 to D077) give 0.62 to 0.68 of the time without them on 2019-12-30 and 0.62 to 0.69 on 2019-10-30, and 0.93 to 1.00 on BX's day. The other changes since 3.1.0 are D067 to D071.
+**On the first machine it takes 0.32 to 0.60 of the time of 3.1.0 on the main market's days,** and 0.50 to 0.99 on BX's. Four changes to the books (D074 to D077) give 0.62 to 0.68 of the time without them on 2019-12-30 and 0.62 to 0.69 on 2019-10-30, and 0.93 to 1.00 on BX's day. The other changes since 3.1.0 are D067 to D071.
 
-Its memory is less than itch-book's in every job: 0.21 to 0.28 of it on Nasdaq's day of 2019-12-30, and 0.09 to 0.85 on BX's.
+Its memory is less than itch-book's in every job: 0.19 to 0.28 of it on Nasdaq's day of 2019-12-30, and 0.09 to 0.85 on BX's.
 
 Each job is the shortest program by the package's own README, a process of its own from its start to its exit. The rounds run in turns on 4 vCPUs of a 2.10 GHz Xeon under Linux, CPython 3.13.18, numpy 2.6.0 and polars 2.2.0, each package in its own environment: itchl3 from the wheel that CI built at commit 3e00b2a with GCC 14.2.1, itchl3 3.1.0 from CI's wheel of commit 4822fcc, and itch-book 0.2.1 from PyPI. The system's setting for transparent huge pages is `madvise`. Times and memory are medians. A ratio is that of two runs of one round, its median with its range. The programs are in `bench-results/python/code/jobs.py`.
 
@@ -803,7 +803,19 @@ Nasdaq BX's day of 2019-12-30, 29,156,757 messages, seven rounds (`wheel-bx.json
 | All trades with the quote before each, one table | 3.07 s | 3.40 s | 6.03 s | 0.52 (0.50 to 0.64) | 0.91 (0.89 to 1.25) | 194, 178 and 2,200 |
 | Every message as columns | 2.40 s | 2.46 s | 5.40 s | 0.45 (0.42 to 0.47) | 0.99 (0.93 to 1.11) | 146, 157 and 1,045 |
 
-- **Ratios to itch-book move from one run to the next, so compare within a table.** In a run of 2026-12-31 on a machine of the same description the package took 0.82 (0.80 to 0.89) of itch-book's time for the first job on BX's day, before the four changes (`bench-results/python/r7/jobs-3.2.0.json`). In the run above the same job without the four changes takes 0.97 (0.89 to 1.23).
+itch-book's command takes the MD5 of the whole input before it writes Parquet, and `--no-md5` leaves that out. The tables above have it as it is by default. Both ways in turns, on the two days of 2019-12-30 (`no-md5-nasdaq.json` and `no-md5-bx.json`):
+
+| Day | Job | Rounds | itchl3 | itch-book | itch-book `--no-md5` | itchl3 over itch-book | itchl3 over itch-book `--no-md5` |
+|---|---|---|---|---|---|---|---|
+| Nasdaq | Trades to Parquet | 3 | 67.71 s | 111.88 s | 117.18 s | 0.63 (0.57 to 0.65) | 0.58 (0.54 to 0.67) |
+| Nasdaq | Order messages of every symbol to Parquet | 3 | 116.71 s | 153.46 s | 136.87 s | 0.86 (0.76 to 0.87) | 0.84 (0.75 to 1.14) |
+| Nasdaq BX | Trades to Parquet | 7 | 4.66 s | 7.46 s | 6.38 s | 0.65 (0.60 to 0.76) | 0.73 (0.67 to 0.86) |
+| Nasdaq BX | Order messages of every symbol to Parquet | 7 | 10.35 s | 16.72 s | 16.37 s | 0.60 (0.58 to 0.67) | 0.63 (0.59 to 0.71) |
+
+The machine was slower in those hours than for the tables above. On the main market's day the three rounds scatter by more than the MD5 costs, so they do not show what leaving it out saves. The order messages of that day take 835 MiB, and 4,484 with itch-book.
+
+- **Ratios to itch-book move from one run to the next, so compare within a table.** In a run of 2026-12-31 on a machine of the same description the package took 0.82 (0.80 to 0.89) of itch-book's time for the first job on BX's day, before the four changes (`bench-results/python/r7/jobs-3.2.0.json`). In the run of the BX table above the same job without the four changes takes 0.97 (0.89 to 1.23).
+- **README.md's figures** are those of the loop over every message of BX's day with every book, without the start of Python: 3.7 s and 174 MiB here, the median of nine rounds (`reader_loop.json`), and 2.6 s and 169 MiB on the second machine, of seven (`second-machine.json`). On the main market's day the same job takes 60 and 52 s with the start of Python, at 460 and 455 MiB.
 - **Where the system gives no huge pages,** with its setting at `never`, all trades of Nasdaq's day of 2019-12-30 take 0.75 (0.74 to 0.76) of itch-book's time and the best levels with the trades 0.98 (0.92 to 0.98), in three rounds (`wheel-nasdaq-never.json`).
 - **The memory of the two days of 2019-12-30 is from runs of their own,** in which the builds of itchl3 share one copy of numpy and polars. The October column is from the timed runs, where the environment of the new build counts about 7 MiB more at the import alone (`bench-results/python/r8/REPORT.md`, "As built"). That day has a trade that Nasdaq broke later, for which `convert` writes its file a second time and holds more (D069).
 - itch-book always keeps its books, so its one program stands in both rows of every message.
@@ -812,7 +824,21 @@ Nasdaq BX's day of 2019-12-30, 29,156,757 messages, seven rounds (`wheel-bx.json
 - itch-book unpacks the file with Python's zlib, which takes 3.7 s of the BX day by itself (`bench-results/python/r7/itch_book_parts.json`), and this package with zlib-ng, which takes 2.3 s (`parts.json` there). A Python with a faster zlib would bring the two nearer.
 - Damaged files, a file with a gap, Ctrl-C and memory that runs out end as in 3.1.0, with the same rows before an error and the same text (`bench-results/python/r8/damaged.txt`, 156 cases of damaged files).
 
-A second reader timed three of the jobs on BX's day with programs of their own, in rounds in turns on 4 vCPUs of a 2.30 GHz Xeon. This was the wheel of commit 207b3f7, before D074 to D077. The seconds of each round are in `bench-results/python/r7/second-machine.json`, and the programs are not in this repository.
+**The second machine** has 4 vCPUs of a 2.30 GHz Xeon, with the same setting for huge pages. A second reader timed the two days of 2019-12-30 there with programs of their own, which are not in this repository, in rounds in turns with the wheel of commit 30ef665, whose module has the code of 3e00b2a. The seconds of each round are in `bench-results/python/r8/second-machine.json`. Peak memory is that of itchl3, 3.1.0 and itch-book, in MiB:
+
+| Day | Job | Rounds | itchl3 | itch-book | itchl3 over itch-book | itchl3 over 3.1.0 | Peak memory, MiB |
+|---|---|---|---|---|---|---|---|
+| Nasdaq | Best level of every symbol, and all trades | 10 | 60.25 s | 64.75 s | 0.97 (0.70 to 1.41) | 0.30 (0.29 to 0.39) | 478, 566 and 1,718 |
+| Nasdaq | Trades to Parquet, itch-book with `--no-md5` | 3 | 39.78 s | 57.08 s | 0.70 (0.68 to 0.80) | 0.31 (0.24 to 0.31) | 417, 332 and 1,690 |
+| Nasdaq | Every message as columns, with every book | 3 | 51.57 s | 81.66 s | 0.69 (0.58 to 0.72) | 0.51 (0.50 to 0.58) | 455, 391 and 2,147 |
+| Nasdaq | All trades | 3 | 38.95 s | 49.41 s | 0.72 (0.70 to 0.79) | 0.57 (0.41 to 0.63) | 313, 226 and 1,499 |
+| Nasdaq BX | Best level of every symbol, and all trades | 7 | 3.54 s | 3.73 s | 0.96 (0.87 to 0.97) | 0.49 (0.43 to 0.55) | 222, 242 and 673 |
+| Nasdaq BX | Daily bars of every symbol | 7 | 2.29 s | 3.54 s | 0.63 (0.61 to 0.76) | 0.52 (0.50 to 0.61) | 391, 377 and 459 |
+| Nasdaq BX | Every message as columns, with every book | 7 | 2.76 s | 3.86 s | 0.70 (0.67 to 0.74) | 0.65 (0.56 to 0.70) | 173, 170 and 1,052 |
+
+The first job on Nasdaq's day ran three rounds with 3.1.0 and seven more without it. Trades to Parquet take 0.63 (0.63 to 0.82) of itch-book's time with its MD5.
+
+Before D074 to D077 a second reader timed three of the jobs on BX's day in the same way, with the wheel of commit a9e7a61, on a machine of that description (`bench-results/python/r7/second-machine.json`):
 
 | Job | Rounds | itchl3 over itch-book | itchl3 over 3.1.0 |
 |---|---|---|---|
