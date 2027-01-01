@@ -1,0 +1,171 @@
+{
+ "day": "12302019.NASDAQ_ITCH50.gz",
+ "rounds": 5,
+ "cases": {
+  "handler sorted open": {
+   "ratio": [
+    0.894,
+    0.882,
+    0.929
+   ],
+   "before_messages_per_second": 5562089,
+   "after_messages_per_second": 6177798,
+   "runs": {
+    "before": [
+     {
+      "cycles": 104058232790,
+      "messages_per_second": 5423540
+     },
+     {
+      "cycles": 102253372468,
+      "messages_per_second": 5519270
+     },
+     {
+      "cycles": 101466201840,
+      "messages_per_second": 5562089
+     },
+     {
+      "cycles": 98831848798,
+      "messages_per_second": 5710346
+     },
+     {
+      "cycles": 99439083328,
+      "messages_per_second": 5675475
+     }
+    ],
+    "after": [
+     {
+      "cycles": 91772703394,
+      "messages_per_second": 6149585
+     },
+     {
+      "cycles": 90514744032,
+      "messages_per_second": 6235051
+     },
+     {
+      "cycles": 94292246120,
+      "messages_per_second": 5985264
+     },
+     {
+      "cycles": 91353587438,
+      "messages_per_second": 6177798
+     },
+     {
+      "cycles": 88850331970,
+      "messages_per_second": 6351851
+     }
+    ]
+   }
+  },
+  "handler sorted paged": {
+   "ratio": [
+    0.899,
+    0.873,
+    0.909
+   ],
+   "before_messages_per_second": 7301440,
+   "after_messages_per_second": 8316191,
+   "runs": {
+    "before": [
+     {
+      "cycles": 75064563826,
+      "messages_per_second": 7518382
+     },
+     {
+      "cycles": 77294898002,
+      "messages_per_second": 7301440
+     },
+     {
+      "cycles": 74312069822,
+      "messages_per_second": 7594514
+     },
+     {
+      "cycles": 77475211828,
+      "messages_per_second": 7284446
+     },
+     {
+      "cycles": 78676930710,
+      "messages_per_second": 7173183
+     }
+    ],
+    "after": [
+     {
+      "cycles": 65550785620,
+      "messages_per_second": 8609569
+     },
+     {
+      "cycles": 67863281140,
+      "messages_per_second": 8316191
+     },
+     {
+      "cycles": 67375198052,
+      "messages_per_second": 8376436
+     },
+     {
+      "cycles": 69618138298,
+      "messages_per_second": 8106566
+     },
+     {
+      "cycles": 71511434626,
+      "messages_per_second": 7891941
+     }
+    ]
+   }
+  },
+  "handler array open": {
+   "ratio": [
+    0.994,
+    0.937,
+    0.998
+   ],
+   "before_messages_per_second": 6335164,
+   "after_messages_per_second": 6362476,
+   "runs": {
+    "before": [
+     {
+      "cycles": 99460987490,
+      "messages_per_second": 5674225
+     },
+     {
+      "cycles": 85567321520,
+      "messages_per_second": 6595556
+     },
+     {
+      "cycles": 88947259068,
+      "messages_per_second": 6344929
+     },
+     {
+      "cycles": 90105989162,
+      "messages_per_second": 6263335
+     },
+     {
+      "cycles": 89084363652,
+      "messages_per_second": 6335164
+     }
+    ],
+    "after": [
+     {
+      "cycles": 93157794662,
+      "messages_per_second": 6058151
+     },
+     {
+      "cycles": 85360011368,
+      "messages_per_second": 6611574
+     },
+     {
+      "cycles": 88701943856,
+      "messages_per_second": 6362476
+     },
+     {
+      "cycles": 89553912094,
+      "messages_per_second": 6301947
+     },
+     {
+      "cycles": 88234745810,
+      "messages_per_second": 6396165
+     }
+    ]
+   }
+  }
+ }
+}
