@@ -319,6 +319,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: The pool and index take 512 MiB, so `check` on the 22 KB sample day peaked at 564 MiB from Python and 536 MiB from the program; with `prefault` false it peaks at 55 and 30 MiB, and `Reader(book=True)` on the 30,018-message synthetic day at 99 MiB where it took 551. Large files pay for the pages taken without huge pages: on the 6,002,006-message day of `bench-results/python/code/big_day.py`, `Reader(book=True)` took 2.40 s where it took 1.83 s, and `itchl3 check` 2.24 s where it took 1.94 s, at peaks of 306 and 292 MiB (`bench-results/python/memory.json`: medians of 5 runs of each, the three commits interleaved in one run, on 4 vCPUs at a 1-minute load average of 55 to 63).
 - Alternatives: the order pool on huge pages, since its slots are taken in order, and the index without them (2e4c036, reverted): 2.09 s and 2.20 s on the large day at peaks of 309 and 294 MiB, kept only if each came within 5% of 1.83 s and 1.94 s or 10% under 2.40 s and 2.24 s, which `itchl3 check` missed; huge pages for the index too (its hashed slots touch most of its 2 MiB pages, so even a small file holds most of its 256 MiB); `prefault` false in the benchmarks too (the timed handler would take its page faults while it reads, against D012); smaller default capacities (a Nasdaq day needs them)
 - Update 2026-12-22: with `prefault` false the open index now starts at 64 KiB and doubles, D051, so a book commits 768 MiB at construction on Windows, for its pool and level arena, and its index as it grows
+- Update 2027-01-01: with `prefault` false only the first 2 MiB of each block ask for no huge pages now, and the rest ask for them, D075
 
 ## D048 A frame of an unknown type is skipped and counted
 - Date: 2026-12-21
@@ -351,6 +352,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: release.yml runs by hand as well as for a pushed tag. On main it takes the version from CHANGELOG.md's newest section, builds and tests the wheels and the sdist, checks them with the version and the notes, uploads them to PyPI, and then makes the tag with the release page, on the commit it started from. It stops before the wheels are built when that section has no date, when CMakeLists.txt has another version, when the tag or its release exists, when the last CI run of that commit on that branch did not succeed, and when it is started on a tag. On another branch it builds, tests and checks the same and lists in its summary what a run on main would publish. A pushed tag is released with the same checks in the same new order: its page came before the upload (D038).
 - Rationale: A release needed a clone and a push of its tag, where a run by hand needs only a browser, a phone's too. With the page first, a failed upload left a public page for a version that `pip install itchl3` does not find; now it leaves no page, and in a run by hand no tag. A tag made with the workflow's own token starts no other run, so a version is released once. GitHub names a run before it reads the repository's files, so the version stands in the names of the jobs and in the summary, and the run is called `release from main`. If the page fails after the upload, the job `release` is run again alone, since PyPI takes a file once. That needs the workflow files of main unchanged: GitHub refuses the workflow's token a tag on a commit whose workflow files differ from main's.
 - Alternatives: the version typed into the form (it can differ from CHANGELOG.md and CMakeLists.txt); a draft page before the upload, published after it (a second job with `contents: write`, and a draft left behind by a failed upload)
+- Update 2027-01-01: the Python package no longer takes this index but for references from 2^32 on, D074; `itchl3 check` still does
 
 ## D053 A gzip file is unpacked on a thread of its own where nothing is timed
 - Date: 2026-12-22
@@ -478,6 +480,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - Without the room for the last batch's rows, five levels of every symbol took 1.12 times as long, and the other tables the same time. With blocks of 64 rows they took 1.12 times as long too, and with 1,024 the same time.
   - A `read` of one message takes 5.2 µs where it took 4.7, and one of 100 messages up to a tenth longer. From 1,000 messages on it is faster.
 - Alternatives: a second thread that spreads the blocks (4 to 23% less time again, but errors, Ctrl-C and memory that runs out would have to pass between two threads); `-O3` for the module (0 to 4% less time); one count and one capacity for all columns, written row by row (0.74 to 0.87 times as long as before, against 0.55 to 0.60)
+- Update 2027-01-01: `-O3` was left out here on BX alone. On the main market's day it takes a tenth off the trades, and the module has it now, D077
 
 ## D068 `TopRows` fills one row object again and again
 - Date: 2026-12-31
@@ -521,3 +524,52 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Decision: At the end of the file the `MissingMessagesWarning` of D054 also names a System Event code that came more than once. `events` keeps the last message of each code, as before. `convert` stops with the line of the warning, as it does for the other two findings.
 - Rationale: Two whole days joined in one file end with System Event C, and the book need not refuse anything. README.md's daily bars then gave one bar for both days and said nothing, where the program of 3.1.0 stopped at its first lines. The specification names each System Event once a day, so a second one is a sign that no day gives.
 - Alternatives: an error at the second event (the functions read a damaged file to its end and say so there, D054); `events` with a list for each code (a list of one on every day, for every program)
+
+## D074 The Python package finds orders through pages of 64 references that come as orders need them
+- Date: 2027-01-01
+- Decision: `GrowingPagedOrderIndex` maps an order reference to its place in the pool. The `Reader`, `top_levels`, `trades` and `orders` take it. `Book`, `Study` and the `itchl3` program keep their indexes and their default.
+  - A table holds the page of each range of 64 references, and a page the place of each of its references. Nothing is searched. A reference without an order reads a 0, from its page or from page 0, which stays empty.
+  - Pages are mapped 2 MiB at a time. A page whose last entry is erased is the next one taken, and it is all zeros then but for the link of that list, which goes when it is taken.
+  - The table starts at 64 KiB and doubles for a reference behind its end, up to 256 MiB for 2^32 references. References from 2^32 on go to an open index (D051), which takes any.
+  - Memory that cannot be mapped raises `CapacityError` before anything changes, as before. Each of the three places that ask for memory was refused it once: the rows before the error, its text, and what the `Reader` says afterwards are those of 3.1.0.
+- Rationale: On the main market's day the package was behind itch-book, and half of the time of the thread that keeps the books went to the open index (`bench-results/python/r8/REPORT.md`). Each message searches there, and each removal moves the entries behind it.
+  - In a rough version the trades of that day took 0.82 times as long with this index as without it, the other changes being in both, and the best levels with the trades 0.79 times. The peak grew by 90 MiB.
+  - **Four jobs on the BX day that held 62 to 77 MiB hold 16 to 17 MiB more, which is 22 to 27%.** The table and the pages take 15 MiB there, where the open index had 4. The best levels of every symbol with the trades hold about 8% more.
+  - Pages of 64 references were the fastest on the whole main market's day: with 32 it took 1.05 times as long and with 16 1.02 to 1.06 (`bench-results/python/r8/widths-trades-nasdaq.json`).
+  - How much memory a file can make it take, in a process that reads it with `Reader(path, book=True)`, before and now (`bench-results/python/r8/index_cases.json`, medians of five rounds):
+
+    | References of the live orders | Orders | Peak, MiB | Time, ms |
+    |---|---|---|---|
+    | One in six, as on a real day | 1,000,000 | 103 and 93 | 345 and 89 |
+    | The last below 2^32 | 1,000,000 | 103 and 74 | 354 and 78 |
+    | From 2^32 on | 1,000,000 | 103 and 103 | 353 and 358 |
+    | One in 64, each alone in its page | 1,000,000 | 103 and 319 | 341 and 221 |
+    | Scattered below 2^32 | 1,000 | 39 and 44 | 0.5 and 22 |
+    | Scattered below 2^32 | 30,000 | 41 and 182 | 15 and 136 |
+    | Scattered below 2^32 | 1,000,000 | 131 and 569 | 359 and 700 |
+  - The last four are no day of an exchange. On both days of 2019-12-30 the references rise with the orders, 2 to 6 for each order after the first thousands. The most that references alone can take is the table's 256 MiB and 256 bytes for each live order.
+- Alternatives: `PagedOrderIndex` with its pages mapped at first use (513 MiB of pages at the peak of the main market's day, and a cap on the references); its page width made smaller (`peak_index_pages` in the report of `check` would change); the index for the C++ program too (its reports name the index, and its benchmarks are of record); asking ahead for the open index's slots (no gain, `REPORT.md`)
+
+## D075 The book asks for 2 MiB pages behind the first 2 MiB of each block
+- Date: 2027-01-01
+- Decision: With `prefault` false the order pool, the level arena, the order indexes and their later pages ask the system for transparent huge pages (`MADV_HUGEPAGE`), but for the first 2 MiB of each block, which ask for none as before (D047). The table of D074 asks for none at all. This holds for the Python package and for `itchl3 check`. It concerns Linux; macOS and Windows have no such advice.
+- Rationale: With pages of 4 KiB the book thread spent about a seventh of the main market's day on finding its memory. Without this change the trades of that day took 1.17 times as long in a rough version and the best levels with the trades 1.19 times (`bench-results/python/r8/REPORT.md`).
+  - A file of few orders stays within the first 2 MiB of each block. The sample day and files of 1,000 and 30,000 orders have the peaks they had, within 0.3 MiB, where the system's setting is `always`, `madvise` or `never`.
+  - Scattered references would take 2 MiB of the table each. Without huge pages for the table the main market's day took 0.99 times as long (`bench-results/python/r8/widths-trades-nasdaq.json`).
+  - Where the system is set to `never`, nothing changes.
+- Alternatives: huge pages throughout (2 MiB for each block that a small file touches, and with `always` that is what D047 avoided); none, as before; an option (nobody could tell when to set it)
+
+## D076 A level is found by counting the better ones, three at a time
+- Date: 2027-01-01
+- Decision: `SortedLevels` counts how many levels have a better price, in groups of three from the best, and stops at the first group that has fewer than three. Three levels ahead of the array, whose price is better than none, end the count. An array holds 7, 17, 37 levels and so on, so that with those three it fills the blocks that the arena gives out, and takes no more memory than before.
+- Rationale: The search went level by level and ended at the level itself. On the main market's day a message passes 8 to 9 better levels on average, on the BX day 0.4 to 0.5 (`bench-results/python/r8/days.json`). The processor cannot guess where such a search ends, and the order's price, which decides it, comes from far memory. Counted in groups the branch goes the same way for most messages.
+  - In a rough version the trades of the main market's day took 1.12 times as long without this change, 1.07 to 1.19 over five rounds, and the best levels with the trades 1.04 times (`bench-results/python/r8/package-count-trades-nasdaq.json` and `package-count-best_trades-nasdaq.json`).
+  - The C++ library has it too. Its benchmarks took 0.96 to 1.02 times as long on the BX day, medians of seven rounds, and `handler` with the sorted levels 0.89 times on the main market's day, of five (`bench-results/python/r8/cpp-bx.json` and `cpp-nasdaq.json`, `native` build).
+  - Groups of two took 1.06 times as long as groups of three on the start of the main market's day, and groups of four the same time there and more on BX, each in two to four rounds (`scout-count-nasdaq.json` and `scout-count-bx.json` beside them). A column of prices beside the levels took more on BX (`scout-prices-bx.json`).
+- Alternatives: levels that keep their place while the orders remember it, as in itch-book (no faster here, and about 110 lines); `ArrayLevels`, an array by price (slower in the C++ benchmarks on both days, D009)
+
+## D077 `-O3` for the Python module
+- Date: 2027-01-01
+- Decision: The module is compiled with `-O3`, and the libraries it links with `-O2` as before. MSVC has no level above its `-O2` and keeps it.
+- Rationale: With the changes of D074 to D076 the trades of the main market's day took 0.89 times as long with `-O3`, 0.87 to 0.94 over three rounds, and the best levels with the trades 0.94 times (`bench-results/python/r8/final-trades-nasdaq.json` and `final-best_trades-nasdaq.json`). On BX it makes no difference where unpacking sets the time. D067 had left it out on BX alone.
+- Alternatives: `-O3` for the C++ library too (its flags are the user's, and the published benchmarks name theirs); flags for one processor (a wheel runs on all)

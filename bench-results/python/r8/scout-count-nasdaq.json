@@ -1,0 +1,235 @@
+{
+ "day": "nasdaq",
+ "job": "trades",
+ "messages": 20000000,
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "l6c2:HUGE=iol": {
+   "seconds": 2.386,
+   "ns_per_message": 119.3,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 176,
+   "digest": [
+    "0000000000000000"
+   ]
+  },
+  "l6c3:HUGE=iol": {
+   "seconds": 2.248,
+   "ns_per_message": 112.4,
+   "ratio": [
+    0.943,
+    0.926,
+    0.96
+   ],
+   "peak_rss_mib": 176,
+   "digest": [
+    "0000000000000000"
+   ]
+  },
+  "l6c4:HUGE=iol": {
+   "seconds": 2.2625,
+   "ns_per_message": 113.1,
+   "ratio": [
+    0.949,
+    0.917,
+    0.982
+   ],
+   "peak_rss_mib": 176,
+   "digest": [
+    "0000000000000000"
+   ]
+  },
+  "l6f4:HUGE=iol": {
+   "seconds": 2.396,
+   "ns_per_message": 119.8,
+   "ratio": [
+    1.004,
+    0.998,
+    1.011
+   ],
+   "peak_rss_mib": 176,
+   "digest": [
+    "0000000000000000"
+   ]
+  },
+  "p6:HUGE=iol": {
+   "seconds": 2.2925,
+   "ns_per_message": 114.6,
+   "ratio": [
+    0.961,
+    0.944,
+    0.979
+   ],
+   "peak_rss_mib": 184,
+   "digest": [
+    "0000000000000000"
+   ]
+  },
+  "line6:HUGE=iol": {
+   "seconds": 2.5955,
+   "ns_per_message": 129.8,
+   "ratio": [
+    1.088,
+    1.074,
+    1.102
+   ],
+   "peak_rss_mib": 176,
+   "digest": [
+    "0000000000000000"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "l6c2:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.326,
+   "ns_per_message": 116.3,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 241,
+   "peak_rss_kib": 180072
+  },
+  {
+   "round": 0,
+   "case": "l6c3:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.232,
+   "ns_per_message": 111.6,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 243,
+   "peak_rss_kib": 180232
+  },
+  {
+   "round": 0,
+   "case": "l6c4:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.283,
+   "ns_per_message": 114.1,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 241,
+   "peak_rss_kib": 180132
+  },
+  {
+   "round": 0,
+   "case": "l6f4:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.351,
+   "ns_per_message": 117.6,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 244,
+   "peak_rss_kib": 180124
+  },
+  {
+   "round": 0,
+   "case": "p6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.277,
+   "ns_per_message": 113.8,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 127,
+   "peak_rss_kib": 188608
+  },
+  {
+   "round": 0,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.564,
+   "ns_per_message": 128.2,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 241,
+   "peak_rss_kib": 180192
+  },
+  {
+   "round": 1,
+   "case": "l6c3:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.264,
+   "ns_per_message": 113.2,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 241,
+   "peak_rss_kib": 180168
+  },
+  {
+   "round": 1,
+   "case": "l6c4:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.242,
+   "ns_per_message": 112.1,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 237,
+   "peak_rss_kib": 180044
+  },
+  {
+   "round": 1,
+   "case": "l6f4:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.441,
+   "ns_per_message": 122.0,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 243,
+   "peak_rss_kib": 180248
+  },
+  {
+   "round": 1,
+   "case": "p6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.308,
+   "ns_per_message": 115.4,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 124,
+   "peak_rss_kib": 188480
+  },
+  {
+   "round": 1,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.627,
+   "ns_per_message": 131.4,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 244,
+   "peak_rss_kib": 180208
+  },
+  {
+   "round": 1,
+   "case": "l6c2:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.446,
+   "ns_per_message": 122.3,
+   "messages": 20001702,
+   "rows": 374411,
+   "digest": "0000000000000000",
+   "minor_faults": 233,
+   "peak_rss_kib": 180016
+  }
+ ]
+}
