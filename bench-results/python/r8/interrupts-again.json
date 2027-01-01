@@ -1,0 +1,465 @@
+{
+ "trials": 200,
+ "runs": [
+  {
+   "f1d9e93": {
+    "read": {
+     "interrupted": 189,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 194,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 4
+    },
+    "levels": {
+     "interrupted": 197,
+     "lost": 3
+    }
+   },
+   "3e00b2a": {
+    "read": {
+     "interrupted": 190,
+     "lost": 1
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 182,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 197,
+     "lost": 1
+    }
+   }
+  },
+  {
+   "3e00b2a": {
+    "read": {
+     "interrupted": 194,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 192,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 195,
+     "lost": 3
+    }
+   },
+   "f1d9e93": {
+    "read": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "advance_book": {
+     "interrupted": 166,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 196,
+     "lost": 3
+    },
+    "levels": {
+     "interrupted": 195,
+     "lost": 0
+    }
+   }
+  },
+  {
+   "f1d9e93": {
+    "read": {
+     "interrupted": 191,
+     "lost": 1
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 188,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 198,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 196,
+     "lost": 8
+    }
+   },
+   "3e00b2a": {
+    "read": {
+     "interrupted": 191,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 195,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 200,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 197,
+     "lost": 4
+    }
+   }
+  },
+  {
+   "3e00b2a": {
+    "read": {
+     "interrupted": 193,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 186,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 2
+    },
+    "levels": {
+     "interrupted": 198,
+     "lost": 4
+    }
+   },
+   "f1d9e93": {
+    "read": {
+     "interrupted": 188,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 184,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 198,
+     "lost": 0
+    },
+    "levels": {
+     "interrupted": 194,
+     "lost": 2
+    }
+   }
+  },
+  {
+   "f1d9e93": {
+    "read": {
+     "interrupted": 193,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 189,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 190,
+     "lost": 0
+    }
+   },
+   "3e00b2a": {
+    "read": {
+     "interrupted": 189,
+     "lost": 1
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 2
+    },
+    "advance_book": {
+     "interrupted": 157,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 196,
+     "lost": 0
+    },
+    "levels": {
+     "interrupted": 195,
+     "lost": 2
+    }
+   }
+  },
+  {
+   "3e00b2a": {
+    "read": {
+     "interrupted": 194,
+     "lost": 1
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 1
+    },
+    "advance_book": {
+     "interrupted": 184,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 197,
+     "lost": 8
+    },
+    "levels": {
+     "interrupted": 197,
+     "lost": 3
+    }
+   },
+   "f1d9e93": {
+    "read": {
+     "interrupted": 189,
+     "lost": 3
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 183,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 197,
+     "lost": 3
+    },
+    "levels": {
+     "interrupted": 186,
+     "lost": 2
+    }
+   }
+  },
+  {
+   "f1d9e93": {
+    "read": {
+     "interrupted": 192,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 181,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 197,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 192,
+     "lost": 7
+    }
+   },
+   "3e00b2a": {
+    "read": {
+     "interrupted": 188,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 183,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 198,
+     "lost": 0
+    },
+    "levels": {
+     "interrupted": 193,
+     "lost": 2
+    }
+   }
+  },
+  {
+   "3e00b2a": {
+    "read": {
+     "interrupted": 200,
+     "lost": 1
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 2
+    },
+    "advance_book": {
+     "interrupted": 158,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "levels": {
+     "interrupted": 191,
+     "lost": 3
+    }
+   },
+   "f1d9e93": {
+    "read": {
+     "interrupted": 191,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 189,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 200,
+     "lost": 2
+    },
+    "levels": {
+     "interrupted": 195,
+     "lost": 2
+    }
+   }
+  },
+  {
+   "f1d9e93": {
+    "read": {
+     "interrupted": 193,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 188,
+     "lost": 1
+    },
+    "trades": {
+     "interrupted": 198,
+     "lost": 3
+    },
+    "levels": {
+     "interrupted": 193,
+     "lost": 4
+    }
+   },
+   "3e00b2a": {
+    "read": {
+     "interrupted": 186,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 199,
+     "lost": 1
+    },
+    "advance_book": {
+     "interrupted": 188,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 200,
+     "lost": 3
+    },
+    "levels": {
+     "interrupted": 198,
+     "lost": 0
+    }
+   }
+  },
+  {
+   "3e00b2a": {
+    "read": {
+     "interrupted": 194,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 180,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 197,
+     "lost": 2
+    },
+    "levels": {
+     "interrupted": 197,
+     "lost": 2
+    }
+   },
+   "f1d9e93": {
+    "read": {
+     "interrupted": 187,
+     "lost": 0
+    },
+    "read_book": {
+     "interrupted": 200,
+     "lost": 0
+    },
+    "advance_book": {
+     "interrupted": 185,
+     "lost": 0
+    },
+    "trades": {
+     "interrupted": 200,
+     "lost": 3
+    },
+    "levels": {
+     "interrupted": 195,
+     "lost": 0
+    }
+   }
+  }
+ ]
+}

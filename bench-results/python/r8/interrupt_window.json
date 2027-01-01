@@ -1,0 +1,666 @@
+{
+ "trials": 1000,
+ "rounds": 7,
+ "builds": {
+  "f1d9e93": {
+   "read": {
+    "call_us": 253.2,
+    "interrupted": 4008,
+    "lost": 968,
+    "gap_us": 54.34,
+    "gap_us_rounds": [
+     57.96,
+     58.7,
+     55.37,
+     48.66,
+     55.28,
+     53.66,
+     50.76
+    ]
+   },
+   "read_book": {
+    "call_us": 283.5,
+    "interrupted": 4940,
+    "lost": 1107,
+    "gap_us": 59.02,
+    "gap_us_rounds": [
+     62.97,
+     58.07,
+     68.68,
+     54.48,
+     57.14,
+     60.01,
+     51.8
+    ]
+   },
+   "advance_book": {
+    "call_us": 70.5,
+    "interrupted": 4230,
+    "lost": 72,
+    "gap_us": 0.62,
+    "gap_us_rounds": [
+     0.22,
+     0.88,
+     0.68,
+     0.45,
+     0.78,
+     0.47,
+     0.87
+    ]
+   },
+   "trades": {
+    "call_us": 183.1,
+    "interrupted": 4543,
+    "lost": 674,
+    "gap_us": 20.88,
+    "gap_us_rounds": [
+     23.09,
+     20.47,
+     21.86,
+     22.52,
+     20.45,
+     18.98,
+     18.82
+    ]
+   },
+   "levels": {
+    "call_us": 142.8,
+    "interrupted": 4609,
+    "lost": 1214,
+    "gap_us": 28.59,
+    "gap_us_rounds": [
+     28.49,
+     27.01,
+     31.88,
+     27.9,
+     27.33,
+     27.95,
+     29.55
+    ]
+   }
+  },
+  "3e00b2a": {
+   "read": {
+    "call_us": 255.0,
+    "interrupted": 4394,
+    "lost": 1083,
+    "gap_us": 54.21,
+    "gap_us_rounds": [
+     55.53,
+     60.24,
+     51.46,
+     50.22,
+     52.88,
+     57.19,
+     51.97
+    ]
+   },
+   "read_book": {
+    "call_us": 281.5,
+    "interrupted": 4681,
+    "lost": 1112,
+    "gap_us": 59.67,
+    "gap_us_rounds": [
+     64.62,
+     59.37,
+     57.06,
+     58.36,
+     61.05,
+     59.52,
+     57.71
+    ]
+   },
+   "advance_book": {
+    "call_us": 68.5,
+    "interrupted": 4499,
+    "lost": 63,
+    "gap_us": 0.49,
+    "gap_us_rounds": [
+     0.34,
+     0.9,
+     0.7,
+     0.41,
+     0.27,
+     0.44,
+     0.34
+    ]
+   },
+   "trades": {
+    "call_us": 181.2,
+    "interrupted": 4542,
+    "lost": 698,
+    "gap_us": 22.4,
+    "gap_us_rounds": [
+     23.47,
+     27.44,
+     22.4,
+     23.29,
+     21.95,
+     18.07,
+     20.18
+    ]
+   },
+   "levels": {
+    "call_us": 130.6,
+    "interrupted": 4874,
+    "lost": 1386,
+    "gap_us": 27.83,
+    "gap_us_rounds": [
+     28.15,
+     29.3,
+     24.14,
+     25.84,
+     27.2,
+     27.28,
+     32.88
+    ]
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 387.82350020483136,
+     "range_us": 531.735250307247,
+     "interrupted": 435,
+     "lost": 109
+    },
+    "read_book": {
+     "call_us": 300.70500361034647,
+     "range_us": 401.0575054155197,
+     "interrupted": 645,
+     "lost": 157
+    },
+    "advance_book": {
+     "call_us": 69.26749847480096,
+     "range_us": 53.90124771220144,
+     "interrupted": 659,
+     "lost": 4
+    },
+    "trades": {
+     "call_us": 200.6800023082178,
+     "range_us": 251.02000346232668,
+     "interrupted": 567,
+     "lost": 92
+    },
+    "levels": {
+     "call_us": 138.28399823978543,
+     "range_us": 157.42599735967815,
+     "interrupted": 706,
+     "lost": 181
+    }
+   }
+  },
+  {
+   "round": 0,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 255.00449555693194,
+     "range_us": 332.5067433353979,
+     "interrupted": 671,
+     "lost": 167
+    },
+    "read_book": {
+     "call_us": 302.5844998774119,
+     "range_us": 403.8767498161178,
+     "interrupted": 628,
+     "lost": 160
+    },
+    "advance_book": {
+     "call_us": 70.62000076984987,
+     "range_us": 55.9300011547748,
+     "interrupted": 649,
+     "lost": 6
+    },
+    "trades": {
+     "call_us": 186.7380015028175,
+     "range_us": 230.10700225422624,
+     "interrupted": 662,
+     "lost": 102
+    },
+    "levels": {
+     "call_us": 135.3424959233962,
+     "range_us": 153.0137438850943,
+     "interrupted": 733,
+     "lost": 184
+    }
+   }
+  },
+  {
+   "round": 1,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 385.62800182262436,
+     "range_us": 528.4420027339365,
+     "interrupted": 451,
+     "lost": 114
+    },
+    "read_book": {
+     "call_us": 292.0385013567284,
+     "range_us": 388.05775203509256,
+     "interrupted": 680,
+     "lost": 153
+    },
+    "advance_book": {
+     "call_us": 68.51999933132902,
+     "range_us": 52.77999899699353,
+     "interrupted": 806,
+     "lost": 17
+    },
+    "trades": {
+     "call_us": 220.007001189515,
+     "range_us": 280.0105017842725,
+     "interrupted": 662,
+     "lost": 98
+    },
+    "levels": {
+     "call_us": 131.48099969839677,
+     "range_us": 147.22149954759516,
+     "interrupted": 704,
+     "lost": 199
+    }
+   }
+  },
+  {
+   "round": 1,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 253.17549807368778,
+     "range_us": 329.76324711053167,
+     "interrupted": 706,
+     "lost": 178
+    },
+    "read_book": {
+     "call_us": 270.8239990170114,
+     "range_us": 356.23599852551706,
+     "interrupted": 748,
+     "lost": 163
+    },
+    "advance_book": {
+     "call_us": 78.35200085537508,
+     "range_us": 67.52800128306262,
+     "interrupted": 542,
+     "lost": 13
+    },
+    "trades": {
+     "call_us": 184.92749950382859,
+     "range_us": 227.39124925574288,
+     "interrupted": 636,
+     "lost": 90
+    },
+    "levels": {
+     "call_us": 146.56699931947514,
+     "range_us": 169.85049897921272,
+     "interrupted": 675,
+     "lost": 159
+    }
+   }
+  },
+  {
+   "round": 2,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 426.002501626499,
+     "range_us": 589.0037524397485,
+     "interrupted": 390,
+     "lost": 94
+    },
+    "read_book": {
+     "call_us": 283.5180021065753,
+     "range_us": 375.27700315986294,
+     "interrupted": 723,
+     "lost": 183
+    },
+    "advance_book": {
+     "call_us": 74.83250374207273,
+     "range_us": 62.248755613109104,
+     "interrupted": 607,
+     "lost": 11
+    },
+    "trades": {
+     "call_us": 165.8020009926986,
+     "range_us": 198.7030014890479,
+     "interrupted": 775,
+     "lost": 110
+    },
+    "levels": {
+     "call_us": 145.19699834636413,
+     "range_us": 167.7954975195462,
+     "interrupted": 689,
+     "lost": 190
+    }
+   }
+  },
+  {
+   "round": 2,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 254.68249805271626,
+     "range_us": 332.0237470790744,
+     "interrupted": 675,
+     "lost": 155
+    },
+    "read_book": {
+     "call_us": 325.95350421615876,
+     "range_us": 438.93025632423814,
+     "interrupted": 634,
+     "lost": 130
+    },
+    "advance_book": {
+     "call_us": 75.76049392810091,
+     "range_us": 63.64074089215138,
+     "interrupted": 650,
+     "lost": 11
+    },
+    "trades": {
+     "call_us": 181.1934998841025,
+     "range_us": 221.79024982615374,
+     "interrupted": 681,
+     "lost": 101
+    },
+    "levels": {
+     "call_us": 126.89399954979308,
+     "range_us": 140.34099932468962,
+     "interrupted": 679,
+     "lost": 172
+    }
+   }
+  },
+  {
+   "round": 3,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 269.10099768429063,
+     "range_us": 353.65149652643595,
+     "interrupted": 620,
+     "lost": 142
+    },
+    "read_book": {
+     "call_us": 262.2030006023124,
+     "range_us": 343.3045009034686,
+     "interrupted": 705,
+     "lost": 170
+    },
+    "advance_book": {
+     "call_us": 67.44100028299727,
+     "range_us": 51.1615004244959,
+     "interrupted": 605,
+     "lost": 8
+    },
+    "trades": {
+     "call_us": 169.52999794739299,
+     "range_us": 204.29499692108948,
+     "interrupted": 655,
+     "lost": 114
+    },
+    "levels": {
+     "call_us": 119.45000005653128,
+     "range_us": 129.17500008479692,
+     "interrupted": 721,
+     "lost": 200
+    }
+   }
+  },
+  {
+   "round": 3,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 234.8059970245231,
+     "range_us": 302.20899553678464,
+     "interrupted": 705,
+     "lost": 161
+    },
+    "read_book": {
+     "call_us": 287.31599741149694,
+     "range_us": 380.9739961172454,
+     "interrupted": 628,
+     "lost": 143
+    },
+    "advance_book": {
+     "call_us": 66.57700214418583,
+     "range_us": 49.86550321627874,
+     "interrupted": 657,
+     "lost": 9
+    },
+    "trades": {
+     "call_us": 156.3989972055424,
+     "range_us": 184.5984958083136,
+     "interrupted": 695,
+     "lost": 122
+    },
+    "levels": {
+     "call_us": 142.75649664341472,
+     "range_us": 164.13474496512208,
+     "interrupted": 664,
+     "lost": 170
+    }
+   }
+  },
+  {
+   "round": 4,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 251.41599689959548,
+     "range_us": 327.1239953493932,
+     "interrupted": 662,
+     "lost": 169
+    },
+    "read_book": {
+     "call_us": 264.21400252729654,
+     "range_us": 346.3210037909448,
+     "interrupted": 688,
+     "lost": 165
+    },
+    "advance_book": {
+     "call_us": 70.54700108710676,
+     "range_us": 55.82050163066015,
+     "interrupted": 704,
+     "lost": 14
+    },
+    "trades": {
+     "call_us": 183.1439985835459,
+     "range_us": 224.71599787531886,
+     "interrupted": 590,
+     "lost": 91
+    },
+    "levels": {
+     "call_us": 139.25150415161625,
+     "range_us": 158.87725622742437,
+     "interrupted": 595,
+     "lost": 172
+    }
+   }
+  },
+  {
+   "round": 4,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 231.39049881137908,
+     "range_us": 297.0857482170686,
+     "interrupted": 684,
+     "lost": 178
+    },
+    "read_book": {
+     "call_us": 281.5094994730316,
+     "range_us": 372.2642492095474,
+     "interrupted": 634,
+     "lost": 164
+    },
+    "advance_book": {
+     "call_us": 63.2070041319821,
+     "range_us": 44.810506197973154,
+     "interrupted": 613,
+     "lost": 6
+    },
+    "trades": {
+     "call_us": 168.80149996723048,
+     "range_us": 203.20224995084573,
+     "interrupted": 684,
+     "lost": 108
+    },
+    "levels": {
+     "call_us": 131.36049892636947,
+     "range_us": 147.0407483895542,
+     "interrupted": 655,
+     "lost": 185
+    }
+   }
+  },
+  {
+   "round": 5,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 252.4699957575649,
+     "range_us": 328.70499363634735,
+     "interrupted": 682,
+     "lost": 174
+    },
+    "read_book": {
+     "call_us": 272.37650283495896,
+     "range_us": 358.56475425243843,
+     "interrupted": 702,
+     "lost": 166
+    },
+    "advance_book": {
+     "call_us": 66.18399856961332,
+     "range_us": 49.275997854419984,
+     "interrupted": 624,
+     "lost": 9
+    },
+    "trades": {
+     "call_us": 176.75600247457623,
+     "range_us": 215.13400371186435,
+     "interrupted": 590,
+     "lost": 84
+    },
+    "levels": {
+     "call_us": 130.57950127404183,
+     "range_us": 145.86925191106275,
+     "interrupted": 679,
+     "lost": 187
+    }
+   }
+  },
+  {
+   "round": 5,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 250.15099890879355,
+     "range_us": 325.22649836319033,
+     "interrupted": 675,
+     "lost": 165
+    },
+    "read_book": {
+     "call_us": 278.77050160896033,
+     "range_us": 368.1557524134405,
+     "interrupted": 833,
+     "lost": 163
+    },
+    "advance_book": {
+     "call_us": 111.07700265711173,
+     "range_us": 116.6155039856676,
+     "interrupted": 350,
+     "lost": 4
+    },
+    "trades": {
+     "call_us": 177.15099966153502,
+     "range_us": 215.72649949230254,
+     "interrupted": 617,
+     "lost": 88
+    },
+    "levels": {
+     "call_us": 148.33649765932932,
+     "range_us": 172.504746488994,
+     "interrupted": 620,
+     "lost": 162
+    }
+   }
+  },
+  {
+   "round": 6,
+   "build": "f1d9e93",
+   "calls": {
+    "read": {
+     "call_us": 401.15800220519304,
+     "range_us": 551.7370033077896,
+     "interrupted": 435,
+     "lost": 92
+    },
+    "read_book": {
+     "call_us": 293.00049936864525,
+     "range_us": 389.5007490529679,
+     "interrupted": 675,
+     "lost": 133
+    },
+    "advance_book": {
+     "call_us": 67.35050192219205,
+     "range_us": 51.02575288328808,
+     "interrupted": 711,
+     "lost": 17
+    },
+    "trades": {
+     "call_us": 188.23799837264232,
+     "range_us": 232.35699755896349,
+     "interrupted": 663,
+     "lost": 81
+    },
+    "levels": {
+     "call_us": 142.77450100053102,
+     "range_us": 164.16175150079653,
+     "interrupted": 660,
+     "lost": 180
+    }
+   }
+  },
+  {
+   "round": 6,
+   "build": "3e00b2a",
+   "calls": {
+    "read": {
+     "call_us": 259.7775019239634,
+     "range_us": 339.66625288594514,
+     "interrupted": 611,
+     "lost": 153
+    },
+    "read_book": {
+     "call_us": 260.98950547748245,
+     "range_us": 341.4842582162237,
+     "interrupted": 698,
+     "lost": 169
+    },
+    "advance_book": {
+     "call_us": 71.2629989720881,
+     "range_us": 56.89449845813215,
+     "interrupted": 552,
+     "lost": 6
+    },
+    "trades": {
+     "call_us": 181.20599997928366,
+     "range_us": 221.8089999689255,
+     "interrupted": 608,
+     "lost": 91
+    },
+    "levels": {
+     "call_us": 117.95599857578054,
+     "range_us": 126.93399786367081,
+     "interrupted": 703,
+     "lost": 259
+    }
+   }
+  }
+ ]
+}
