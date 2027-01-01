@@ -50,7 +50,8 @@ _TABLE_DTYPES = {"type": "S1", "side": "S1", "cross_type": "S1", "a2_crossed": b
 
 
 class MissingMessagesWarning(UserWarning):
-    """The file read to its end lacks messages: the book refused some, or the day does not end."""
+    """The file read to its end is not one whole day: the book refused messages, the day does not end, or
+    a System Event came twice."""
 
 
 class Reader(_Reader):
@@ -64,8 +65,8 @@ class Reader(_Reader):
     raise it at once. After an error every call but messages and unknown_types raises it again,
     since the book may be halfway through a message. A file that cannot be opened raises the
     OSError of open(), such as FileNotFoundError. The read or advance that reaches the end of the
-    file gives a MissingMessagesWarning if the book refused messages or the last message is not the
-    System Event C that ends a day.
+    file gives a MissingMessagesWarning if the book refused messages, the last message is not the
+    System Event C that ends a day, or a System Event came twice. After a Ctrl-C open a new Reader.
     """
 
     def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:
@@ -127,7 +128,8 @@ def top_levels(
     ref (for U the new reference), a2_crossed (bool), a1 (0, or the kind of A1 failure 1 to 4),
     bid_levels and ask_levels (the levels present, at most depth), then for each level from 1, the
     best, to depth bid_price_1, bid_shares_1, ask_price_1 and ask_shares_1. A level past the count
-    is price 0 and shares 0.
+    is price 0 and shares 0. Characters are bytes: compare with b"B". In pandas and numpy == "B" is
+    false in every row, without an error.
 
     With every, a number of nanoseconds, the tables hold instead each symbol's last such row at each
     multiple of every since midnight, with that time as its timestamp: the levels as they stand after
@@ -146,6 +148,7 @@ def top_levels(
     them: after the rows before them, and again at every later table. The table that reaches the end
     of the file gives Reader's MissingMessagesWarning.
     """
+    _check_list(symbols)
     _open(path)
     return _Tables(_TopLevels(path, symbols, depth=depth, market=market, every=every), n)
 
@@ -170,7 +173,8 @@ def trades(
     order's for E and C, the message's own for P, which since 2014 is B whatever the resting side,
     and a space for Q), price (for E its order's), shares, then bid_price, bid_shares, ask_price
     and ask_shares, where shares of 0 mean that the side was empty, and cross_type (S1, for Q its
-    Cross Type, a space for the others).
+    Cross Type, a space for the others). Characters are bytes: compare with b"B". In pandas and numpy
+    == "B" is false in every row, without an error.
 
     The iterator's broken holds the match numbers of the trades broken so far, of every symbol. A
     trade can be broken long after its row was given, so read it after the last table. Without
@@ -178,6 +182,7 @@ def trades(
     announced so far. The other arguments, the errors and the warning
     are those of top_levels.
     """
+    _check_list(symbols)
     _open(path)
     return _TradeTables(_Trades(path, symbols), n)
 
@@ -198,11 +203,13 @@ def orders(
     and F add an order, E and C execute it, X cancels a part of it, D deletes it, U replaces it),
     ref (for U the new reference), old_ref (for U the reference replaced, 0 for the others), side
     (S1), price (the order's, for C that of the execution), shares (added, executed or canceled;
-    for D what was left of the order) and remaining (the order's shares after the message).
+    for D what was left of the order) and remaining (the order's shares after the message). Characters
+    are bytes: compare with b"B". In pandas and numpy == "B" is false in every row, without an error.
 
     Take volumes from trades: a C marked non-printable has a row here, and a later cross reports its
     shares again. The arguments, errors and warning are those of trades.
     """
+    _check_list(symbols)
     _open(path)
     return _Tables(_Orders(path, symbols), n)
 
@@ -253,8 +260,9 @@ class _TradeTables(_Tables):
         return self._rows.broken
 
 
-def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool) -> None:
-    """What a Reader and the iterators call once, at the end of the file (D054)."""
+def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool,
+                     repeated: str | None) -> None:
+    """What a Reader and the iterators call once, at the end of the file (D054, D073)."""
     found = []
     if total := sum(refused.values()):
         reasons = ", ".join(f"{reason} {n}" for reason, n in refused.items() if n)
@@ -264,12 +272,21 @@ def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_end
     if not day_ended:
         found.append(f"{path} does not end with System Event C, a day's last message: it holds only "
                      "part of a day, and so do the results")
+    if repeated is not None:
+        found.append(f"System Event {repeated} comes more than once in {path}, and a day has it once: the file "
+                     "holds more than one day or repeats messages, and the results mix them")
     if not found:
         return
     level, frame = 2, sys._getframe(1)  # the first frame outside this module, the user's line
     while frame is not None and frame.f_globals is globals():
         level, frame = level + 1, frame.f_back
     warnings.warn("; ".join(found), MissingMessagesWarning, stacklevel=level)
+
+
+def _check_list(symbols: Sequence[str] | None) -> None:
+    """Raises TypeError for one str or bytes, as numpy.str_ would be read as the list of its letters (D082)."""
+    if isinstance(symbols, (str, bytes)):
+        raise TypeError(f'symbols must be a list, such as ["MSFT"], not {symbols!r}')
 
 
 def _open(path: str | PathLike[str]) -> None:

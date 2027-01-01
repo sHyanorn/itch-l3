@@ -17,15 +17,15 @@ day = "sample.itch.gz"  # a synthetic day of this repository, fetched above
 report = itchl3.check(day, market="Q")  # the report of `itchl3 check`; "B" for BX
 print("completeness:", report["completeness"], "refused messages:", report["refused_messages"])
 shares = sum(int(b["E"]["shares"].sum()) for b in itchl3.Reader(day) if "E" in b)
-print("shares executed:", shares)  # Reader gives each message type's fields as numpy columns
+print("shares of E messages:", shares)  # Reader gives each message type's fields as numpy columns
 ```
 
 ```text
 completeness: met refused messages: 0
-shares executed: 49710
+shares of E messages: 49710
 ```
 
-`met` says that every frame reads as a message, a gzip file is undamaged and the day has its beginning and its end. A gap in the middle leaves it `met` and shows in `refused_messages`, the messages that did not fit the book.
+`met` says that every frame reads as a message, a gzip file is undamaged and the day has its beginning and its end. A gap in the middle leaves it `met` and shows in `refused_messages`, the messages that did not fit the book. `E` is one of four types that execute shares, and [`trades`](#trades-and-their-quotes) gives a day's volume.
 
 The sample is a synthetic day of 2,018 messages. For a real one, download [Nasdaq BX's sample day](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20191230.BX_ITCH_50.gz) (391 MB) and pass its path with `market="B"`.
 
