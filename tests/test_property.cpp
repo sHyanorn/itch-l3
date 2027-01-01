@@ -53,7 +53,9 @@ std::vector<std::pair<LevelRow, std::vector<QueueRow>>> model_side(
 
 class Flow {
  public:
-  explicit Flow(std::uint64_t seed) : rng_(seed) {}
+  // first_ref is the reference of the first order; each new one takes the next.
+  explicit Flow(std::uint64_t seed, std::uint64_t first_ref = 1)
+      : rng_(seed), next_ref_(first_ref) {}
 
   // The next message as one frame, applied to the model.
   Stream next() {
@@ -178,14 +180,12 @@ class Flow {
 
   std::mt19937_64 rng_;
   std::map<std::uint64_t, ModelOrder> orders_;
-  std::uint64_t next_ref_ = 1;
+  std::uint64_t next_ref_;
   std::uint64_t seq_ = 0;
 };
 
 template <class T>
 class Property : public ::testing::Test {};
-using Structures =
-    ::testing::Types<UseMap, UseSorted, UseArray, UseMapPaged, UseSortedPaged, UseArrayPaged>;
 TYPED_TEST_SUITE(Property, Structures);
 
 TYPED_TEST(Property, BooksMatchAPlainModel) {
@@ -308,13 +308,14 @@ TYPED_TEST(Property, ListenerEventsReproduceTheLevels) {
   EXPECT_EQ(r.mid_change, 0u);
 }
 
-TEST(Property, TheThreeStructuresAndTwoIndexesGiveTheSameDigests) {
+TEST(Property, TheThreeStructuresAndThreeIndexesGiveTheSameDigests) {
   auto map = make_study<UseMap>();
   auto sorted = make_study<UseSorted>();
   auto array = make_study<UseArray>();
   auto map_paged = make_study<UseMapPaged>();
   auto sorted_paged = make_study<UseSortedPaged>();
   auto array_paged = make_study<UseArrayPaged>();
+  auto sorted_growing = make_study<UseSortedGrowing>();
   Flow flow(99);
   for (int step = 0; step < 5'000; ++step) {
     const Stream s = flow.next();
@@ -324,6 +325,7 @@ TEST(Property, TheThreeStructuresAndTwoIndexesGiveTheSameDigests) {
     feed(*map_paged, s);
     feed(*sorted_paged, s);
     feed(*array_paged, s);
+    feed(*sorted_growing, s);
     if (step % 100 == 0) {
       const std::uint64_t d = digest(map->book());
       ASSERT_EQ(d, digest(sorted->book())) << step;
@@ -331,9 +333,34 @@ TEST(Property, TheThreeStructuresAndTwoIndexesGiveTheSameDigests) {
       ASSERT_EQ(d, digest(map_paged->book())) << step;
       ASSERT_EQ(d, digest(sorted_paged->book())) << step;
       ASSERT_EQ(d, digest(array_paged->book())) << step;
+      ASSERT_EQ(d, digest(sorted_growing->book())) << step;
     }
   }
   sorted_paged->book().check_invariants();
+}
+
+// The references of the flow pass from the growing paged index's table to its open index at 2^32.
+// Orders live on both sides, and a replace takes its order from one to the other.
+TEST(Property, TheGrowingIndexGivesTheOpenOnesBooksAcross32Bits) {
+  auto open = make_study<UseSorted>();
+  auto growing = make_study<UseSortedGrowing>();
+  constexpr std::uint64_t kFar = GrowingPagedOrderIndex::kFar;
+  Flow flow(32, kFar - 2'000);
+  int both_sides = 0;
+  for (int step = 0; step < 10'000; ++step) {
+    const Stream s = flow.next();
+    feed(*open, s);
+    feed(*growing, s);
+    const auto& orders = flow.orders();
+    if (!orders.empty() && orders.begin()->first < kFar && orders.rbegin()->first >= kFar) {
+      ++both_sides;
+      ASSERT_EQ(digest(open->book()), digest(growing->book())) << step;
+      growing->book().check_invariants();
+    }
+  }
+  EXPECT_GT(both_sides, 100);
+  EXPECT_EQ(digest(open->book()), digest(growing->book()));
+  EXPECT_EQ(open->counts().a1, growing->counts().a1);
 }
 
 template <class T>

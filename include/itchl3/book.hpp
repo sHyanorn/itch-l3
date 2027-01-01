@@ -131,11 +131,14 @@ struct RefusalCounts : NoListener {
   }
 };
 
-// The order index: OrderIndex, open addressing, or PagedOrderIndex, direct and paged (D026).
+// The order index: OrderIndex, open addressing, or PagedOrderIndex, direct and paged (D026), or
+// GrowingPagedOrderIndex, paged and never prefaulted (D074).
 template <class Index>
 Index make_index(const BookConfig& config) {
   if constexpr (std::is_same_v<Index, PagedOrderIndex>) {
     return Index(config.max_ref, config.index_pages, config.prefault);
+  } else if constexpr (std::is_same_v<Index, GrowingPagedOrderIndex>) {
+    return Index(config.orders);
   } else {
     return Index(config.index_slots, config.prefault);
   }

@@ -1,0 +1,309 @@
+{
+ "day": "nasdaq",
+ "job": "trades",
+ "messages": null,
+ "what": "the book thread",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "w64:HUGE=itol": {
+   "seconds": 26.875,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 273,
+   "ns_per_message": 100.0,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  },
+  "w64:HUGE=iol": {
+   "seconds": 27.656,
+   "ratio": [
+    0.992,
+    0.989,
+    1.045
+   ],
+   "peak_rss_mib": 273,
+   "ns_per_message": 102.9,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  },
+  "w32:HUGE=itol": {
+   "seconds": 28.833,
+   "ratio": [
+    1.053,
+    1.035,
+    1.13
+   ],
+   "peak_rss_mib": 259,
+   "ns_per_message": 107.3,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  },
+  "w32:HUGE=iol": {
+   "seconds": 28.856,
+   "ratio": [
+    1.052,
+    1.048,
+    1.074
+   ],
+   "peak_rss_mib": 259,
+   "ns_per_message": 107.4,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  },
+  "w16:HUGE=itol": {
+   "seconds": 27.96,
+   "ratio": [
+    1.017,
+    1.003,
+    1.078
+   ],
+   "peak_rss_mib": 295,
+   "ns_per_message": 104.0,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  },
+  "w16:HUGE=iol": {
+   "seconds": 29.606,
+   "ratio": [
+    1.063,
+    1.062,
+    1.113
+   ],
+   "peak_rss_mib": 295,
+   "ns_per_message": 110.2,
+   "digest": [
+    "8e74d3a0ee88f7fc"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "w64:HUGE=itol",
+   "job": "trades",
+   "seconds": 26.845,
+   "ns_per_message": 99.9,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 684,
+   "peak_rss_kib": 279192
+  },
+  {
+   "round": 0,
+   "case": "w64:HUGE=iol",
+   "job": "trades",
+   "seconds": 28.051,
+   "ns_per_message": 104.4,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 18245,
+   "peak_rss_kib": 279156
+  },
+  {
+   "round": 0,
+   "case": "w32:HUGE=itol",
+   "job": "trades",
+   "seconds": 30.328,
+   "ns_per_message": 112.9,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 678,
+   "peak_rss_kib": 265284
+  },
+  {
+   "round": 0,
+   "case": "w32:HUGE=iol",
+   "job": "trades",
+   "seconds": 28.235,
+   "ns_per_message": 105.1,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 35820,
+   "peak_rss_kib": 265212
+  },
+  {
+   "round": 0,
+   "case": "w16:HUGE=itol",
+   "job": "trades",
+   "seconds": 27.295,
+   "ns_per_message": 101.6,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 777,
+   "peak_rss_kib": 302488
+  },
+  {
+   "round": 0,
+   "case": "w16:HUGE=iol",
+   "job": "trades",
+   "seconds": 28.539,
+   "ns_per_message": 106.2,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 71059,
+   "peak_rss_kib": 302364
+  },
+  {
+   "round": 1,
+   "case": "w64:HUGE=iol",
+   "job": "trades",
+   "seconds": 27.656,
+   "ns_per_message": 102.9,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 18240,
+   "peak_rss_kib": 279068
+  },
+  {
+   "round": 1,
+   "case": "w32:HUGE=itol",
+   "job": "trades",
+   "seconds": 28.833,
+   "ns_per_message": 107.3,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 688,
+   "peak_rss_kib": 265308
+  },
+  {
+   "round": 1,
+   "case": "w32:HUGE=iol",
+   "job": "trades",
+   "seconds": 29.214,
+   "ns_per_message": 108.7,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 35814,
+   "peak_rss_kib": 265172
+  },
+  {
+   "round": 1,
+   "case": "w16:HUGE=itol",
+   "job": "trades",
+   "seconds": 27.96,
+   "ns_per_message": 104.0,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 782,
+   "peak_rss_kib": 302600
+  },
+  {
+   "round": 1,
+   "case": "w16:HUGE=iol",
+   "job": "trades",
+   "seconds": 29.606,
+   "ns_per_message": 110.2,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 71069,
+   "peak_rss_kib": 302456
+  },
+  {
+   "round": 1,
+   "case": "w64:HUGE=itol",
+   "job": "trades",
+   "seconds": 27.87,
+   "ns_per_message": 103.7,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 680,
+   "peak_rss_kib": 279116
+  },
+  {
+   "round": 2,
+   "case": "w32:HUGE=itol",
+   "job": "trades",
+   "seconds": 28.29,
+   "ns_per_message": 105.3,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 685,
+   "peak_rss_kib": 265152
+  },
+  {
+   "round": 2,
+   "case": "w32:HUGE=iol",
+   "job": "trades",
+   "seconds": 28.856,
+   "ns_per_message": 107.4,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 35821,
+   "peak_rss_kib": 265328
+  },
+  {
+   "round": 2,
+   "case": "w16:HUGE=itol",
+   "job": "trades",
+   "seconds": 28.981,
+   "ns_per_message": 107.8,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 780,
+   "peak_rss_kib": 302528
+  },
+  {
+   "round": 2,
+   "case": "w16:HUGE=iol",
+   "job": "trades",
+   "seconds": 29.923,
+   "ns_per_message": 111.3,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 71066,
+   "peak_rss_kib": 302420
+  },
+  {
+   "round": 2,
+   "case": "w64:HUGE=itol",
+   "job": "trades",
+   "seconds": 26.875,
+   "ns_per_message": 100.0,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 684,
+   "peak_rss_kib": 279124
+  },
+  {
+   "round": 2,
+   "case": "w64:HUGE=iol",
+   "job": "trades",
+   "seconds": 26.58,
+   "ns_per_message": 98.9,
+   "messages": 268744780,
+   "rows": 7038481,
+   "digest": "8e74d3a0ee88f7fc",
+   "minor_faults": 18240,
+   "peak_rss_kib": 279096
+  }
+ ],
+ "rounds": 3
+}

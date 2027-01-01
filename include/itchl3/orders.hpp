@@ -1,12 +1,14 @@
 #pragma once
 
-// Orders in a pool, found through an open-addressing index (D007).
+// Orders in a pool, found through an open-addressing index (D007) or a paged one (D026, D074).
 
 #include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "itchl3/arena.hpp"
 
@@ -367,6 +369,141 @@ class PagedOrderIndex {
   std::uint32_t live_pages_ = 0;
   std::uint32_t peak_pages_ = 0;
   std::uint32_t size_ = 0;
+};
+
+// Order reference to pool slot where memory follows the file, read directly from pages of 64
+// neighbouring references (D074). A table holds the page of each range of 64 references and doubles
+// for a reference behind its end. Pages are mapped 2 MiB at a time as orders need them, and one
+// whose last entry is erased is used again. References from 2^32 on, whose table would be larger
+// than the orders are worth, go to an open index.
+class GrowingPagedOrderIndex {
+ public:
+  static constexpr unsigned kPageShift = 6;
+  static constexpr std::uint64_t kPageRefs = std::uint64_t{1} << kPageShift;
+  static constexpr std::uint64_t kFirstRanges = std::uint64_t{1} << 14;  // a table of 64 KiB
+  static constexpr std::uint64_t kFar = std::uint64_t{1} << 32;
+
+  // orders: the most that will be live, which sizes the list of chunks and nothing else.
+  explicit GrowingPagedOrderIndex(std::uint32_t orders)
+      : orders_(orders),
+        table_memory_(table(kFirstRanges)),
+        table_(table_memory_.objects<std::uint32_t>(kFirstRanges)),
+        far_(std::uint32_t{1} << 31, false) {
+    chunks_.reserve(std::size_t{orders} / kPagesUsed + 2);  // were each order alone in its page
+    chunks_.push_back(chunk());
+  }
+
+  // Where a reference is: the reference itself, and the pool slot it maps to, kNil if it is absent.
+  struct Probe {
+    std::uint64_t ref;
+    std::uint32_t value;
+  };
+
+  Probe find_slot(std::uint64_t ref) const noexcept {
+    const std::uint64_t range = ref >> kPageShift;
+    if (range >= ranges_) [[unlikely]]
+      return {ref, ref < kFar ? kNil : far_.find(ref)};
+    return {ref, entry(table_[range], ref) - 1};  // 0, an empty entry, gives kNil
+  }
+
+  // The slot of the live order with this reference, or kNil.
+  std::uint32_t find(std::uint64_t ref) const noexcept { return find_slot(ref).value; }
+
+  // Makes room for one more reference, which find_slot found absent. Throws CapacityError, with
+  // every entry as it was, if the memory for it cannot be mapped.
+  [[nodiscard]] Probe ensure_room(Probe at, std::uint64_t ref) {
+    if (ref >> kPageShift >= ranges_ || (free_ == 0 && fresh_ == kPages * chunks_.size()))
+        [[unlikely]]
+      make_room(ref);
+    return at;
+  }
+
+  // Adds an absent reference for which ensure_room made room.
+  void insert_at(Probe, std::uint64_t ref, std::uint32_t value) noexcept {
+    ++size_;
+    if (ref >= kFar) [[unlikely]] {
+      far_.insert_at(far_.find_slot(ref), ref, value);
+      return;
+    }
+    std::uint32_t& page = table_[ref >> kPageShift];
+    if (page == 0) page = take_page();
+    entry(page, ref) = value + 1;
+    ++live(page);
+  }
+
+  // The reference must not be in the index.
+  void insert(std::uint64_t ref, std::uint32_t value) {
+    insert_at(ensure_room(find_slot(ref), ref), ref, value);
+  }
+
+  // Removes the entry of a present reference.
+  void erase_at(Probe at) noexcept {
+    --size_;
+    if (at.ref >= kFar) [[unlikely]] {
+      far_.erase(at.ref);
+      return;
+    }
+    std::uint32_t& page = table_[at.ref >> kPageShift];
+    entry(page, at.ref) = 0;
+    if (--live(page) == 0) {  // every entry is empty again, so the first can hold the list's link
+      entry(page, 0) = free_;
+      free_ = std::exchange(page, 0);
+    }
+  }
+
+  // The reference must be in the index.
+  void erase(std::uint64_t ref) noexcept { erase_at(find_slot(ref)); }
+
+  // Empties the index and gives back what it has grown to.
+  void clear() { *this = GrowingPagedOrderIndex(orders_); }
+
+  std::uint32_t size() const noexcept { return size_; }
+  // The bytes mapped for the table and the pages, without those of the open index.
+  std::uint64_t bytes() const noexcept {
+    return ranges_ * sizeof(std::uint32_t) + chunks_.size() * kChunkBytes;
+  }
+
+ private:
+  // A chunk is 2 MiB of pages. The last of them hold a byte for each page, its live entries.
+  static constexpr std::size_t kChunkBytes = std::size_t{2} << 20;
+  static constexpr std::size_t kPageBytes = kPageRefs * sizeof(std::uint32_t);
+  static constexpr std::uint32_t kPages = kChunkBytes / kPageBytes;
+  static constexpr std::uint32_t kPagesUsed = kPages - kPages / kPageBytes;
+
+  static HugeMemory table(std::uint64_t ranges) {
+    return {"order index", ranges * sizeof(std::uint32_t), false};
+  }
+  static HugeMemory chunk() { return {"order index", kChunkBytes, false}; }
+
+  std::uint32_t& entry(std::uint32_t page, std::uint64_t ref) const noexcept {
+    return reinterpret_cast<std::uint32_t*>(
+        chunks_[page / kPages].data())[page % kPages * kPageRefs + ref % kPageRefs];
+  }
+  std::uint8_t& live(std::uint32_t page) const noexcept {
+    return reinterpret_cast<std::uint8_t*>(
+        chunks_[page / kPages].data())[kPagesUsed * kPageBytes + page % kPages];
+  }
+
+  std::uint32_t take_page() noexcept {
+    if (free_ != 0) return std::exchange(free_, std::exchange(entry(free_, 0), 0u));
+    const std::uint32_t page = fresh_++;
+    if (fresh_ % kPages == kPagesUsed) fresh_ += kPages - kPagesUsed;  // to the next chunk
+    return page;
+  }
+
+  // In src/orders.cpp, so that the path of a message holds no more than the call.
+  void make_room(std::uint64_t ref);
+
+  std::uint32_t orders_;
+  HugeMemory table_memory_;
+  std::uint32_t* table_;  // the page of each range of 64 references; 0 for none
+  std::uint64_t ranges_ = kFirstRanges;
+  std::vector<HugeMemory> chunks_;
+  std::uint32_t fresh_ = 1;  // pages never used are taken in order; page 0 stays empty, for 0 above
+  std::uint32_t free_ =
+      0;  // the page emptied last, whose first entry is the one before; 0 for none
+  std::uint32_t size_ = 0;
+  OrderIndex far_;  // from kFar on
 };
 
 }  // namespace itchl3
