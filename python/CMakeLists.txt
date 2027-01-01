@@ -24,9 +24,13 @@ FetchContent_Declare(nanobind
 FetchContent_MakeAvailable(nanobind)
 
 # One module for CPython 3.12 and later on the stable ABI, and one for each of 3.10 and 3.11, where
-# nanobind ignores STABLE_ABI. NOMINSIZE keeps -O2 on the loop that decodes, fills the columns and
-# applies the book, which nanobind would otherwise compile for size.
+# nanobind ignores STABLE_ABI. NOMINSIZE keeps nanobind from compiling for size the loop that decodes,
+# fills the columns and applies the book, which takes a tenth less time of a large day with -O3 than
+# with the -O2 of the rest (D077). MSVC has no level above its -O2.
 nanobind_add_module(_core STABLE_ABI NB_STATIC NOMINSIZE NB_SUPPRESS_WARNINGS src/module.cpp)
+if(NOT MSVC)
+  target_compile_options(_core PRIVATE -O3)
+endif()
 target_link_libraries(_core PRIVATE itchl3::study itchl3_warnings)
 # The module exports PyInit__core alone, so zlib-ng's zlib-named symbols stay inside it, apart from
 # the interpreter's zlib. A Windows DLL exports only what is marked dllexport, PyInit__core and
