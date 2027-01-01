@@ -536,7 +536,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - In a rough version the trades of that day took 0.82 times as long with this index as without it, the other changes being in both, and the best levels with the trades 0.79 times. The peak grew by 90 MiB.
   - **Four jobs on the BX day that held 62 to 77 MiB hold 16 to 17 MiB more, which is 22 to 27%.** The table and the pages take 15 MiB there, where the open index had 4. The best levels of every symbol with the trades hold about 8% more.
   - Pages of 64 references were the fastest on the whole main market's day: with 32 it took 1.05 times as long and with 16 1.02 to 1.06 (`bench-results/python/r8/widths-trades-nasdaq.json`).
-  - How much memory a file can make it take, in a process that reads it with `Reader(path, book=True)`, before and now (`bench-results/python/r8/index_cases.json`, medians of five rounds):
+  - How much memory a file can make it take was tried with files made for it, each read with `Reader(path, book=True)` in a process of its own, before and now (`bench-results/python/r8/index_cases.json`, medians of five rounds):
 
     | References of the live orders | Orders | Peak, MiB | Time, ms |
     |---|---|---|---|
@@ -547,8 +547,8 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
     | Scattered below 2^32 | 1,000 | 39 and 44 | 0.5 and 22 |
     | Scattered below 2^32 | 30,000 | 41 and 182 | 15 and 136 |
     | Scattered below 2^32 | 1,000,000 | 131 and 569 | 359 and 700 |
-  - The last four are no day of an exchange. On both days of 2019-12-30 the references rise with the orders, 2 to 6 for each order after the first thousands. The most that references alone can take is the table's 256 MiB and 256 bytes for each live order.
-- Alternatives: `PagedOrderIndex` with its pages mapped at first use (513 MiB of pages at the peak of the main market's day, and a cap on the references); its page width made smaller (`peak_index_pages` in the report of `check` would change); the index for the C++ program too (its reports name the index, and its benchmarks are of record); asking ahead for the open index's slots (no gain, `REPORT.md`)
+  - Only the first row is like a day of an exchange. On both days of 2019-12-30 the references rise with the orders, and there are 2 to 6 of them for each order after the first ten thousand or so. Two limits hold for any file: the table takes 256 MiB at most, and the pages 256 bytes for each live order.
+- Alternatives: a table that grows only as far as the orders so far are worth, with the references behind it in the open index (scattered files would take what they took, for a further rule in every search; no real file needs it); `PagedOrderIndex` with its pages mapped at first use (513 MiB of pages at the peak of the main market's day, and a cap on the references); its page width made smaller (`peak_index_pages` in the report of `check` would change); the index for the C++ program too (its reports name the index, and its benchmarks are of record); asking ahead for the open index's slots (no gain, `REPORT.md`)
 
 ## D075 The book asks for 2 MiB pages behind the first 2 MiB of each block
 - Date: 2027-01-01
@@ -566,7 +566,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - In a rough version the trades of the main market's day took 1.12 times as long without this change, 1.07 to 1.19 over five rounds, and the best levels with the trades 1.04 times (`bench-results/python/r8/package-count-trades-nasdaq.json` and `package-count-best_trades-nasdaq.json`).
   - The C++ library has it too. Its benchmarks took 0.96 to 1.02 times as long on the BX day, medians of seven rounds, and `handler` with the sorted levels 0.89 times on the main market's day, of five (`bench-results/python/r8/cpp-bx.json` and `cpp-nasdaq.json`, `native` build).
   - Groups of two took 1.06 times as long as groups of three on the start of the main market's day, and groups of four the same time there and more on BX, each in two to four rounds (`scout-count-nasdaq.json` and `scout-count-bx.json` beside them). A column of prices beside the levels took more on BX (`scout-prices-bx.json`).
-- Alternatives: levels that keep their place while the orders remember it, as in itch-book (no faster here, and about 110 lines); `ArrayLevels`, an array by price (slower in the C++ benchmarks on both days, D009)
+- Alternatives: levels that keep their place while the orders remember it, as in itch-book (no faster here, and about 110 lines); `ArrayLevels`, an array by price (in `handler` it did 9% fewer messages a second than this on BX and 3% more on the main market's day, for 6 KiB for each side of a book)
 
 ## D077 `-O3` for the Python module
 - Date: 2027-01-01
