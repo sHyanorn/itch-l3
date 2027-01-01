@@ -21,6 +21,15 @@ Nasdaq's day of 2019-12-30 (`wheel-nasdaq.json`):
 | Trades to Parquet | 87.30 s | 52.80 s | 0.63 (0.60 to 0.67) | 331 and 412 |
 | Every message as columns, with every book | 94.14 s | 59.95 s | 0.64 (0.60 to 0.73) | 381 and 460 |
 
+Nasdaq's day of 2019-10-30, fetched after the code was final, three rounds (`wheel-nasdaq-october.json`, the peaks from the timed runs):
+
+| Job | Before | As built | Ratio | Peak memory, MiB |
+|---|---|---|---|---|
+| Best level of every symbol, and all trades | 118.72 s | 82.20 s | 0.69 (0.68 to 0.69) | 380 and 448 |
+| All trades | 85.18 s | 55.83 s | 0.62 (0.61 to 0.66) | 223 and 297 |
+| Trades to Parquet | 90.54 s | 59.11 s | 0.64 (0.64 to 0.65) | 505 and 596 |
+| Every message as columns, with every book | 99.13 s | 66.03 s | 0.66 (0.63 to 0.67) | 419 and 446 |
+
 Nasdaq BX's day of 2019-12-30 (`wheel-bx.json`). The line was 3% slower at most at the median, and no job passes it:
 
 | Job | Before | As built | Ratio | Peak memory, MiB |

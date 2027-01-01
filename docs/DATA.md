@@ -33,7 +33,7 @@ The Python package's daily bars were also compared on two files of 2019-01-30, w
 | Broken trades | [`01302019.NASDAQ_ITCH50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20ITCH/01302019.NASDAQ_ITCH50.gz) | 4,764,426,091 | 8c97b5b13bc451c012c2466fb7e258da134dab29aa47b67fe7b0088c78e870be | The Nasdaq Stock Market |
 | Broken trades | [`20190130.BX_ITCH_50.gz`](https://emi.nasdaq.com/ITCH/Nasdaq%20BX%20ITCH/20190130.BX_ITCH_50.gz) | 1,097,205,622 | b581ad9a3b2cea24927b54bf977c12484e20c047b0aed2d3fa46deea9fc2812c | Nasdaq BX |
 
-LOBSTER's files were timed and the queues of `orders` counted (D064, D066) on a file of 2019-10-30, which belongs to no protocol either:
+LOBSTER's files were timed and the queues of `orders` counted (D064, D066) on a file of 2019-10-30, which belongs to no protocol either. The package was also timed on it beside itch-book (BENCHMARKS.md, section 20):
 
 | Role | File | Bytes | SHA-256 | Market |
 |---|---|---|---|---|

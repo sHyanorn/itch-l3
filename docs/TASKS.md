@@ -138,6 +138,8 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] rows in blocks before they go to the numpy columns (D067), one row object of `TopRows` (D068), the trades of `convert` in one reading (D069)
 - [x] `events` of `trades`, and the daily bars in one reading (D070)
 - [x] `top_levels` for the whole market, and with its trades (D071)
+- [x] why the books were slower than itch-book's on the main market's day (`bench-results/python/r8/REPORT.md`)
+- [x] an order index of pages for the package (D074), pages of 2 MiB (D075), the level counted three at a time (D076), `-O3` for the module (D077)
 - [x] every column as in 3.1.0 on two days, damaged files as before, and the times beside itch-book (BENCHMARKS.md section 20)
 
 ## Later, optional
