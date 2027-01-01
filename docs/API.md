@@ -159,9 +159,33 @@ for levels, trades in day:
 ```
 
 - The first table is the one that `top_levels` gives without `trades`, and the second has the rows and [the columns of `trades`](#the-columns-of-trades), of the same symbols.
+- **Each row of `trades` already has the quote before it,** in `bid_price`, `bid_shares`, `ask_price` and `ask_shares`. Most programs need no join.
 - Both number the messages alike in `index`. An E has a row in each: in `trades` with the quote before it, in `levels` with the levels after it. A P and a Q are in `trades` alone.
 - `every` thins the levels and not the trades. A step without trades gives a table with every column and no row.
 - The iterator also has `broken` and `events`, as that of `trades`.
+
+More than the best quote, such as the second level before each trade, takes a join, of the whole day and without the rows of the trade's own message. This one gives the two best bids before each trade:
+
+```python
+import itchl3, polars as pl
+steps = list(itchl3.top_levels("sample.itch.gz", depth=2, market="Q", trades=True))
+levels = pl.concat(pl.DataFrame(levels) for levels, _ in steps)
+trades = pl.concat(pl.DataFrame(trades) for _, trades in steps)
+bids = levels.select("locate", "index", "bid_price_1", "bid_price_2")
+table = trades.join_asof(bids, on="index", by="locate", allow_exact_matches=False, check_sortedness=False)
+print(table.select("index", "price", "bid_price", "bid_price_1", "bid_price_2").head(3).write_csv(), end="")
+print("the same best bid:", table["bid_price"].equals(table["bid_price_1"].fill_null(0)))
+```
+
+```text
+index,price,bid_price,bid_price_1,bid_price_2
+233,299900,299900,299900,299800
+257,300200,299900,299900,299800
+260,500100,499900,499900,499700
+the same best bid: True
+```
+
+With `allow_exact_matches` at its default an E would get the levels after itself. A join of each step by itself would leave the first trades of a step without the levels that came before it. A trade before the first order of its symbol has null in place of a level.
 
 ### The columns of `trades`
 
@@ -266,8 +290,8 @@ The shares of types 4, 5 and 6 do not add up to the volume: an execution marked 
 ### Errors and threads
 
 - The six exceptions of the table above are raised under the same names, each a subclass of `RuntimeError`, with the C++ message and no other attributes. If `messages` of a `Reader` is still 0 then, the file is probably no ITCH file: a text file fails so, at any offset. A `read` that meets one returns the messages decoded before it and the next call raises it, as `top_levels`, `trades` and `orders` give the rows before it and raise it at the next batch; with none before it, the error is raised at once. `advance` and an interrupt raise it at once, so a count below `n` always means the end of the file. After an error or an interrupt, every later `read`, `advance`, iteration, `best`, `depth`, `locate`, `symbol`, `refused` and batch of `top_levels`, `trades` or `orders` raises it again, since the book may be halfway through a message; `messages` still gives the number of messages read, and `unknown_types` the frames skipped.
-- A file that lacks messages gives a `MissingMessagesWarning`, a subclass of `UserWarning`, from the call of `read`, `advance` or the iterators that reaches the end of the file (D054). It comes when the book of a `Reader`, `top_levels`, `trades` or `orders` refused messages, of any symbol, and then the levels, quotes and trades after the gap may be wrong; and when the last message is not System Event C, and then the file holds only part of a day. A `Reader` without a book sees only the second. `warnings.simplefilter("error", itchl3.MissingMessagesWarning)` makes it an error, which that call raises in place of the batch it would have returned; that batch is lost, and a program that goes on may still get later ones, as with `every` and a small `n`. The filter `"ignore"` silences it for a part of a day read on purpose. Each `Reader` or iterator warns once, at the caller's line, though Python by default shows the same text for the same line once. Nothing is said before the end of the file, so an iterator dropped earlier gives no warning and its `refused` tells; a file that is still being written gives it at the end that the `Reader` met. No warning is no proof that the file is whole: a gap that no later message refers to stays unseen. `check` does not warn, since its report has `completeness` and `refused_messages`.
+- A file that lacks messages gives a `MissingMessagesWarning`, a subclass of `UserWarning`, from the call of `read`, `advance` or the iterators that reaches the end of the file (D054). It comes when the book of a `Reader`, `top_levels`, `trades` or `orders` refused messages, of any symbol, and then the levels, quotes and trades after the gap may be wrong; when the last message is not System Event C, and then the file holds only part of a day; and when a System Event comes a second time, and then the file holds more than one day or repeats messages, and a table such as the daily bars would mix them (D073). A `Reader` without a book sees only the last two. `warnings.simplefilter("error", itchl3.MissingMessagesWarning)` makes it an error, which that call raises in place of the batch it would have returned; that batch is lost, and a program that goes on may still get later ones, as with `every` and a small `n`. The filter `"ignore"` silences it for a part of a day read on purpose. Each `Reader` or iterator warns once, at the caller's line, though Python by default shows the same text for the same line once. Nothing is said before the end of the file, so an iterator dropped earlier gives no warning and its `refused` tells; a file that is still being written gives it at the end that the `Reader` met. No warning is no proof that the file is whole: a gap that no later message refers to stays unseen. `check` does not warn, since its report has `completeness` and `refused_messages`.
 - A file that cannot be opened raises the `OSError` of `open()`, such as `FileNotFoundError`, with its path. A `side`, `market` or symbol outside its values raises `ValueError`.
-- `read`, `advance`, `check`, `top_levels`, `trades` and `orders` release the GIL for their C++ work. All but `check` check for signals once per block of 1 MiB and `check` once per 1,048,576 messages, and Ctrl-C raises `KeyboardInterrupt` at the next check. `check` sets up its book before the first message, and an interrupt during the setup takes effect when it ends, 120 to 260 ms after the call starts on a 4-CPU Linux x86-64 container. An interrupted `read(n)` frees the columns it was filling before it raises, which took 25 to 210 ms on the same machine for `n` of 2^24 or more.
+- `read`, `advance`, `check`, `top_levels`, `trades` and `orders` release the GIL for their C++ work. All but `check` check for signals once per block of 1 MiB and once at the end of each call, and `check` once per 1,048,576 messages, and Ctrl-C raises `KeyboardInterrupt` at the next check. The batch of that call is lost, and every later call raises `KeyboardInterrupt` again. A signal that comes after the last check, while Python already has the batch, is Python's own, and the next call then goes on behind a batch that the program may not have. So after a Ctrl-C start again from a new `Reader` or iterator (D072). `check` sets up its book before the first message, and an interrupt during the setup takes effect when it ends, 120 to 260 ms after the call starts on a 4-CPU Linux x86-64 container. An interrupted `read(n)` frees the columns it was filling before it raises, which took 25 to 210 ms on the same machine for `n` of 2^24 or more.
 - `Reader`, `top_levels`, `trades`, `orders` and `check` unpack a gzip file on a thread of its own, up to 4 MiB ahead of what is read (D053). It starts after the first 4 MiB and ends with the file, at an error, when the `Reader` or iterator is dropped or with the interpreter. A plain file, a pipe and a process that may use one CPU only are read without it. After a `fork`, open the file in each process that reads it: a `Reader` or iterator opened before may share its place in the file with the parent's, and when both read on, both fail or read wrong bytes.
 - One thread uses a `Reader` at a time; a call from another thread while one is running raises `RuntimeError`. Separate `Reader` objects may run on separate threads.
