@@ -146,7 +146,7 @@ With `every`, a number of nanoseconds, `top_levels` gives one row for each chose
 - A table ends after `n` messages or `n` rows, whichever comes first, so a small step takes no more memory than a large one.
 - Without `every` nothing changes.
 
-On the whole BX development day the five best levels of SPY, AAPL, QQQ, IWM and MSFT at each second are 217,466 rows, which took 3.0 s and, all kept, a peak of 104 MiB, where the 1,625,080 rows after each message took 3.4 s and 418 MiB; every symbol at each minute, 4,198,894 rows, took 5.3 s and 348 MiB without keeping them (4 vCPUs of a Linux container; the first two are medians of three rounds, the last is one run).
+On the whole BX development day the five best levels of SPY, AAPL, QQQ, IWM and MSFT at each second are 217,466 rows, which took 3.0 s and, all kept, a peak of 104 MiB, where the 1,625,080 rows after each message took 3.4 s and 418 MiB; every symbol at each minute, 4,198,894 rows, took 5.3 s and 348 MiB without keeping them (version 3.0.0 on 4 vCPUs of a Linux container; the first two are medians of three rounds, the last is one run).
 
 ### The levels and the trades in one reading
 
