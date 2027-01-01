@@ -164,6 +164,18 @@ class Convert(unittest.TestCase):
         self.convert(self.day, self.out)
         self.assertEqual(pl.read_parquet(self.out.read_bytes()).height, 4)
 
+    def test_a_link_to_a_parquet_file(self):
+        """The file behind it is written over and the link stays, or whoever reads that file gets the old day."""
+        link = self.out.with_name("link")
+        try:
+            link.symlink_to(self.out)
+        except OSError:
+            self.skipTest("the system does not let this user make links")
+        pl.DataFrame({"old": [1]}).write_parquet(self.out)
+        self.convert(self.day, link)
+        self.assertTrue(link.is_symlink())
+        self.assertEqual(pl.read_parquet(self.out.read_bytes()).height, 4)
+
     def test_types_that_it_does_not_know(self):
         """One line with each type byte and its count, whatever the table."""
         self.day.write_bytes(gzip.compress(frame(b"Z" + bytes(10)) * 2 + frame(b"z") + DAY))

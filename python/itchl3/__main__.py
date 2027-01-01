@@ -127,7 +127,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
         except (Exception, KeyboardInterrupt) as error:  # noqa: BLE001  raised below
             stopped.append(error)
 
-    with finished(Path(out)) as (part,):
+    with finished(Path(out).resolve()) as (part,):  # the file behind a link, which stays (D081)
         register_io_source(source, schema=first.schema).sink_parquet(part)
         if stopped:  # only now, since polars might still write to the file after an error in source
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
