@@ -1,0 +1,501 @@
+{
+ "day": "bx",
+ "job": "trades",
+ "messages": null,
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 2.4145,
+   "ns_per_message": 82.85,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 23,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "rough:HUGE=iol": {
+   "seconds": 2.2445000000000004,
+   "ns_per_message": 77.0,
+   "ratio": [
+    0.928,
+    0.907,
+    0.942
+   ],
+   "peak_rss_mib": 25,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "soa": {
+   "seconds": 2.588,
+   "ns_per_message": 88.75,
+   "ratio": [
+    1.067,
+    1.063,
+    1.087
+   ],
+   "peak_rss_mib": 24,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "line6:HUGE=iol": {
+   "seconds": 2.1285,
+   "ns_per_message": 73.0,
+   "ratio": [
+    0.885,
+    0.858,
+    0.894
+   ],
+   "peak_rss_mib": 39,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "l5soa:HUGE=iol": {
+   "seconds": 2.241,
+   "ns_per_message": 76.9,
+   "ratio": [
+    0.928,
+    0.913,
+    0.959
+   ],
+   "peak_rss_mib": 41,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "l6soa:HUGE=iol": {
+   "seconds": 2.2815000000000003,
+   "ns_per_message": 78.25,
+   "ratio": [
+    0.942,
+    0.93,
+    0.952
+   ],
+   "peak_rss_mib": 39,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "l7soa:HUGE=iol": {
+   "seconds": 2.2805,
+   "ns_per_message": 78.2,
+   "ratio": [
+    0.942,
+    0.932,
+    0.993
+   ],
+   "peak_rss_mib": 43,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  },
+  "o3all:HUGE=iol": {
+   "seconds": 2.0700000000000003,
+   "ns_per_message": 71.0,
+   "ratio": [
+    0.857,
+    0.832,
+    0.902
+   ],
+   "peak_rss_mib": 39,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "job": "trades",
+   "seconds": 2.401,
+   "ns_per_message": 82.4,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5831,
+   "peak_rss_kib": 23948
+  },
+  {
+   "round": 0,
+   "case": "rough:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.177,
+   "ns_per_message": 74.7,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 56,
+   "peak_rss_kib": 25660
+  },
+  {
+   "round": 0,
+   "case": "soa",
+   "job": "trades",
+   "seconds": 2.568,
+   "ns_per_message": 88.1,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 6104,
+   "peak_rss_kib": 24884
+  },
+  {
+   "round": 0,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.131,
+   "ns_per_message": 73.1,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 106,
+   "peak_rss_kib": 40240
+  },
+  {
+   "round": 0,
+   "case": "l5soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.191,
+   "ns_per_message": 75.2,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 107,
+   "peak_rss_kib": 42236
+  },
+  {
+   "round": 0,
+   "case": "l6soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.233,
+   "ns_per_message": 76.6,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 112,
+   "peak_rss_kib": 40492
+  },
+  {
+   "round": 0,
+   "case": "l7soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.237,
+   "ns_per_message": 76.7,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 106,
+   "peak_rss_kib": 44272
+  },
+  {
+   "round": 0,
+   "case": "o3all:HUGE=iol",
+   "job": "trades",
+   "seconds": 1.998,
+   "ns_per_message": 68.5,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 106,
+   "peak_rss_kib": 40260
+  },
+  {
+   "round": 1,
+   "case": "rough:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.283,
+   "ns_per_message": 78.3,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 59,
+   "peak_rss_kib": 25720
+  },
+  {
+   "round": 1,
+   "case": "soa",
+   "job": "trades",
+   "seconds": 2.639,
+   "ns_per_message": 90.5,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 6106,
+   "peak_rss_kib": 24944
+  },
+  {
+   "round": 1,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.144,
+   "ns_per_message": 73.5,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 112,
+   "peak_rss_kib": 40488
+  },
+  {
+   "round": 1,
+   "case": "l5soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.328,
+   "ns_per_message": 79.8,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 103,
+   "peak_rss_kib": 42168
+  },
+  {
+   "round": 1,
+   "case": "l6soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.298,
+   "ns_per_message": 78.8,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 109,
+   "peak_rss_kib": 40320
+  },
+  {
+   "round": 1,
+   "case": "l7soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.41,
+   "ns_per_message": 82.7,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 112,
+   "peak_rss_kib": 44352
+  },
+  {
+   "round": 1,
+   "case": "o3all:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.19,
+   "ns_per_message": 75.1,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 108,
+   "peak_rss_kib": 40392
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "job": "trades",
+   "seconds": 2.428,
+   "ns_per_message": 83.3,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5831,
+   "peak_rss_kib": 23984
+  },
+  {
+   "round": 2,
+   "case": "soa",
+   "job": "trades",
+   "seconds": 2.532,
+   "ns_per_message": 86.8,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 6103,
+   "peak_rss_kib": 24920
+  },
+  {
+   "round": 2,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.126,
+   "ns_per_message": 72.9,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 107,
+   "peak_rss_kib": 40332
+  },
+  {
+   "round": 2,
+   "case": "l5soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.212,
+   "ns_per_message": 75.9,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 101,
+   "peak_rss_kib": 42220
+  },
+  {
+   "round": 2,
+   "case": "l6soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.265,
+   "ns_per_message": 77.7,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 108,
+   "peak_rss_kib": 40336
+  },
+  {
+   "round": 2,
+   "case": "l7soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.225,
+   "ns_per_message": 76.3,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 111,
+   "peak_rss_kib": 44312
+  },
+  {
+   "round": 2,
+   "case": "o3all:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.059,
+   "ns_per_message": 70.6,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 108,
+   "peak_rss_kib": 40384
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "job": "trades",
+   "seconds": 2.378,
+   "ns_per_message": 81.6,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5834,
+   "peak_rss_kib": 23904
+  },
+  {
+   "round": 2,
+   "case": "rough:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.241,
+   "ns_per_message": 76.9,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 59,
+   "peak_rss_kib": 25672
+  },
+  {
+   "round": 3,
+   "case": "line6:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.104,
+   "ns_per_message": 72.2,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 107,
+   "peak_rss_kib": 40352
+  },
+  {
+   "round": 3,
+   "case": "l5soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.27,
+   "ns_per_message": 77.9,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 109,
+   "peak_rss_kib": 42268
+  },
+  {
+   "round": 3,
+   "case": "l6soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.298,
+   "ns_per_message": 78.8,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 107,
+   "peak_rss_kib": 40328
+  },
+  {
+   "round": 3,
+   "case": "l7soa:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.324,
+   "ns_per_message": 79.7,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 113,
+   "peak_rss_kib": 44328
+  },
+  {
+   "round": 3,
+   "case": "o3all:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.081,
+   "ns_per_message": 71.4,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 111,
+   "peak_rss_kib": 40304
+  },
+  {
+   "round": 3,
+   "case": "rough",
+   "job": "trades",
+   "seconds": 2.453,
+   "ns_per_message": 84.1,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5829,
+   "peak_rss_kib": 23924
+  },
+  {
+   "round": 3,
+   "case": "rough:HUGE=iol",
+   "job": "trades",
+   "seconds": 2.248,
+   "ns_per_message": 77.1,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 58,
+   "peak_rss_kib": 25796
+  },
+  {
+   "round": 3,
+   "case": "soa",
+   "job": "trades",
+   "seconds": 2.608,
+   "ns_per_message": 89.4,
+   "messages": 29156757,
+   "rows": 715910,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 6101,
+   "peak_rss_kib": 24848
+  }
+ ]
+}

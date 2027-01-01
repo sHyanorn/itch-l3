@@ -1,0 +1,113 @@
+{
+ "day": "12302019.NASDAQ_ITCH50.gz",
+ "job": "trades",
+ "messages": null,
+ "what": "the package",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "set:HUGE=iol": {
+   "seconds": 32.577,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 322
+  },
+  "lines:HUGE=iol": {
+   "seconds": 36.546,
+   "ratio": [
+    1.119,
+    1.073,
+    1.186
+   ],
+   "peak_rss_mib": 322
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "set:HUGE=iol",
+   "seconds": 32.577,
+   "cpu_s": 56.134,
+   "minor_faults": 7293,
+   "peak_rss_kib": 329728
+  },
+  {
+   "round": 0,
+   "case": "lines:HUGE=iol",
+   "seconds": 36.451,
+   "cpu_s": 60.005,
+   "minor_faults": 7469,
+   "peak_rss_kib": 330096
+  },
+  {
+   "round": 1,
+   "case": "lines:HUGE=iol",
+   "seconds": 35.576,
+   "cpu_s": 59.225,
+   "minor_faults": 7060,
+   "peak_rss_kib": 331644
+  },
+  {
+   "round": 1,
+   "case": "set:HUGE=iol",
+   "seconds": 33.163,
+   "cpu_s": 56.87,
+   "minor_faults": 7154,
+   "peak_rss_kib": 331348
+  },
+  {
+   "round": 2,
+   "case": "set:HUGE=iol",
+   "seconds": 33.132,
+   "cpu_s": 56.76,
+   "minor_faults": 7197,
+   "peak_rss_kib": 329532
+  },
+  {
+   "round": 2,
+   "case": "lines:HUGE=iol",
+   "seconds": 36.546,
+   "cpu_s": 60.165,
+   "minor_faults": 6909,
+   "peak_rss_kib": 329640
+  },
+  {
+   "round": 3,
+   "case": "lines:HUGE=iol",
+   "seconds": 37.355,
+   "cpu_s": 61.133,
+   "minor_faults": 7392,
+   "peak_rss_kib": 329600
+  },
+  {
+   "round": 3,
+   "case": "set:HUGE=iol",
+   "seconds": 31.501,
+   "cpu_s": 54.649,
+   "minor_faults": 7662,
+   "peak_rss_kib": 328928
+  },
+  {
+   "round": 4,
+   "case": "set:HUGE=iol",
+   "seconds": 32.133,
+   "cpu_s": 55.364,
+   "minor_faults": 7673,
+   "peak_rss_kib": 328940
+  },
+  {
+   "round": 4,
+   "case": "lines:HUGE=iol",
+   "seconds": 37.283,
+   "cpu_s": 60.935,
+   "minor_faults": 7043,
+   "peak_rss_kib": 329748
+  }
+ ],
+ "rounds": 5
+}

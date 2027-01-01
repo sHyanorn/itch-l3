@@ -345,9 +345,15 @@ diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
          data_[out++] = data_[i];
        }
      }
-@@ -167,17 +206,170 @@
+@@ -165,19 +204,176 @@
+   }
+ 
   private:
++#ifdef X_COUNT  // with the levels ahead, as many as a block of the arena holds
++  void grow() { reallocate(capacity_ == 0 ? 10 - kAhead : capacity_ * 2 + kAhead); }
++#else
    void grow() { reallocate(capacity_ == 0 ? 8 : capacity_ * 2); }
++#endif
    void reallocate(std::uint32_t capacity) {
 -    Level* data = arena_->allocate_objects<Level>(capacity);
 +    Level* data = arena_->allocate_objects<Level>(kAhead + capacity) + kAhead;
@@ -518,7 +524,7 @@ diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
  };
  
  // Ticks: below 1.0000 every price unit is a tick; from 1.0000 on, a tick is 0.0100, the smallest
-@@ -192,6 +384,7 @@
+@@ -192,6 +388,7 @@
  template <class Side>
  class ArrayLevels {
   public:
@@ -526,7 +532,7 @@ diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
    static constexpr std::uint32_t kNoTick = UINT32_MAX;
    static constexpr std::uint32_t kMaxWidth = 256;  // the bits of the mask
  
-@@ -227,7 +420,7 @@
+@@ -227,7 +424,7 @@
      return price < 10'000 ? price : 10'000 + (price - 10'000) / 100;
    }
  
@@ -535,7 +541,7 @@ diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
      const std::uint32_t t = tick(price);
      if (inside(t)) {
        const std::uint32_t i = t - base_;
-@@ -236,7 +429,7 @@
+@@ -236,7 +433,7 @@
      return outside_.find(price);
    }
  
@@ -544,7 +550,7 @@ diff -ru a/include/itchl3/levels.hpp b/include/itchl3/levels.hpp
      const Level* b = best();
      const std::uint32_t best_price =
          b == nullptr || Side::better(price, b->price) ? price : b->price;
-@@ -440,6 +633,7 @@
+@@ -440,6 +637,7 @@
  
  static_assert(PriceLevelsFamily<MapLevels>);
  static_assert(PriceLevelsFamily<SortedLevels>);
@@ -729,7 +735,87 @@ diff -ru a/include/itchl3/orders.hpp b/include/itchl3/orders.hpp
 diff -ru a/python/src/module.cpp b/python/src/module.cpp
 --- a/python/src/module.cpp
 +++ b/python/src/module.cpp
-@@ -386,7 +386,12 @@
+@@ -14,6 +14,10 @@
+ #include <nanobind/stl/tuple.h>
+ #include <nanobind/stl/vector.h>
+ 
++#ifdef X_DIRECT
++#include <emmintrin.h>
++#endif
++
+ #include <algorithm>
+ #include <array>
+ #include <cstddef>
+@@ -214,13 +218,38 @@
+   }
+ }
+ 
+-// A numpy array that owns the vector's memory, without a copy.
++// A column whose resize leaves the new values unset, since spread writes them all.
++template <class T>
++struct Unset : std::allocator<T> {
++  template <class U>
++  struct rebind {
++    using other = Unset<U>;
++  };
++  template <class U>
++  void construct(U* p) noexcept {
++    ::new (static_cast<void*>(p)) U;
++  }
++  template <class U, class... A>
++  void construct(U* p, A&&... a) {
++    ::new (static_cast<void*>(p)) U(std::forward<A>(a)...);
++  }
++};
++#ifdef X_NOINIT
+ template <class T>
+-nb::object array(std::vector<T>& column) {
+-  auto owned = std::make_unique<std::vector<T>>(std::move(column));
++using Column = std::vector<T, Unset<T>>;
++#else
++template <class T>
++using Column = std::vector<T>;
++#endif
++
++// A numpy array that owns the vector's memory, without a copy.
++template <class T, class A>
++nb::object array(std::vector<T, A>& column) {
++  using Vector = std::vector<T, A>;
++  auto owned = std::make_unique<Vector>(std::move(column));
+   const nb::capsule owner(owned.get(),
+-                          [](void* p) noexcept { delete static_cast<std::vector<T>*>(p); });
+-  std::vector<T>& v = *owned.release();
++                          [](void* p) noexcept { delete static_cast<Vector*>(p); });
++  Vector& v = *owned.release();
+   return nb::ndarray<nb::numpy, T, nb::ndim<1>>(v.data(), {v.size()}, owner).cast();
+ }
+ 
+@@ -285,13 +314,21 @@
+ 
+  private:
+   template <class T, class Value>
+-  void append(std::vector<T>& column, std::size_t n, Value&& value) {
++  void append(Column<T>& column, std::size_t n, Value&& value) {
+     column.resize(n + waiting_);
++#ifdef X_DIRECT  // past the caches, for the eight-byte values
++    if constexpr (sizeof(T) == 8) {
++      for (std::size_t i = 0; i < waiting_; ++i) {
++        _mm_stream_si64(reinterpret_cast<long long*>(&column[n + i]), static_cast<long long>(value(i)));
++      }
++      return;
++    }
++#endif
+     for (std::size_t i = 0; i < waiting_; ++i) column[n + i] = value(i);
+   }
+ 
+-  std::tuple<std::vector<C>...> columns_;
+-  std::vector<std::vector<std::int64_t>> more_;
++  std::tuple<Column<C>...> columns_;
++  std::vector<Column<std::int64_t>> more_;
+   std::vector<std::tuple<C...>> block_;
+   std::vector<std::int64_t> more_block_;  // row by row
+   std::size_t waiting_ = 0;               // rows in the block
+@@ -386,7 +423,12 @@
  
  using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
  
@@ -743,7 +829,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
  
  char side_of(const std::string& side) {
    if (side != "B" && side != "S") {
-@@ -739,6 +744,12 @@
+@@ -739,6 +781,12 @@
    std::optional<TradeColumns> trades;  // of the same messages
  
    void push(std::uint64_t i, std::uint16_t code, const TopRow& r) {
@@ -756,7 +842,7 @@ diff -ru a/python/src/module.cpp b/python/src/module.cpp
      std::int64_t* to =
          rows.push(i, code, r.timestamp, r.type, r.ref, r.a2_crossed, r.a1, r.bids, r.asks);
      for (std::size_t k = 0; k < depth; ++k) {
-@@ -847,7 +858,7 @@
+@@ -847,7 +895,7 @@
    const Tape& tape() const { return tape_.value(); }
  
   private:

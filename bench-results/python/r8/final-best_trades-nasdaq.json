@@ -1,0 +1,147 @@
+{
+ "day": "12302019.NASDAQ_ITCH50.gz",
+ "job": "best_trades",
+ "messages": null,
+ "what": "the package",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 78.578,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 390
+  },
+  "set:HUGE=iol": {
+   "seconds": 50.107,
+   "ratio": [
+    0.638,
+    0.625,
+    0.661
+   ],
+   "peak_rss_mib": 484
+  },
+  "o3set:HUGE=iol": {
+   "seconds": 47.632,
+   "ratio": [
+    0.615,
+    0.588,
+    0.617
+   ],
+   "peak_rss_mib": 490
+  },
+  "itch-book": {
+   "seconds": 55.72,
+   "ratio": [
+    0.709,
+    0.689,
+    0.738
+   ],
+   "peak_rss_mib": 1695
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "seconds": 79.814,
+   "cpu_s": 103.846,
+   "minor_faults": 189992,
+   "peak_rss_kib": 402232
+  },
+  {
+   "round": 0,
+   "case": "set:HUGE=iol",
+   "seconds": 49.897,
+   "cpu_s": 73.068,
+   "minor_faults": 83165,
+   "peak_rss_kib": 495520
+  },
+  {
+   "round": 0,
+   "case": "o3set:HUGE=iol",
+   "seconds": 46.959,
+   "cpu_s": 69.49,
+   "minor_faults": 83274,
+   "peak_rss_kib": 495352
+  },
+  {
+   "round": 0,
+   "case": "itch-book",
+   "seconds": 54.992,
+   "cpu_s": 91.73,
+   "minor_faults": 135711,
+   "peak_rss_kib": 1736032
+  },
+  {
+   "round": 1,
+   "case": "set:HUGE=iol",
+   "seconds": 51.187,
+   "cpu_s": 74.834,
+   "minor_faults": 84102,
+   "peak_rss_kib": 503052
+  },
+  {
+   "round": 1,
+   "case": "o3set:HUGE=iol",
+   "seconds": 47.632,
+   "cpu_s": 70.895,
+   "minor_faults": 87300,
+   "peak_rss_kib": 501412
+  },
+  {
+   "round": 1,
+   "case": "itch-book",
+   "seconds": 57.076,
+   "cpu_s": 95.0,
+   "minor_faults": 136198,
+   "peak_rss_kib": 1736008
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "seconds": 77.389,
+   "cpu_s": 100.994,
+   "minor_faults": 176891,
+   "peak_rss_kib": 396908
+  },
+  {
+   "round": 2,
+   "case": "o3set:HUGE=iol",
+   "seconds": 48.482,
+   "cpu_s": 71.883,
+   "minor_faults": 84162,
+   "peak_rss_kib": 502908
+  },
+  {
+   "round": 2,
+   "case": "itch-book",
+   "seconds": 55.72,
+   "cpu_s": 93.259,
+   "minor_faults": 135655,
+   "peak_rss_kib": 1736060
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "seconds": 78.578,
+   "cpu_s": 102.319,
+   "minor_faults": 154268,
+   "peak_rss_kib": 399020
+  },
+  {
+   "round": 2,
+   "case": "set:HUGE=iol",
+   "seconds": 50.107,
+   "cpu_s": 73.279,
+   "minor_faults": 131437,
+   "peak_rss_kib": 488388
+  }
+ ],
+ "rounds": 3
+}

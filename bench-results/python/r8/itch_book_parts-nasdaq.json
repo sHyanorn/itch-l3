@@ -1,0 +1,165 @@
+{
+ "file": "12302019.NASDAQ_ITCH50.gz",
+ "itch-book": "0.2.1",
+ "rounds": 3,
+ "medians": {
+  "gunzip": {
+   "wall_s": 37.908,
+   "cpu_s": 38.014,
+   "peak_rss_kib": 59148
+  },
+  "book": {
+   "wall_s": 46.217,
+   "cpu_s": 82.933,
+   "peak_rss_kib": 1423704
+  },
+  "best_trades": {
+   "wall_s": 57.534,
+   "cpu_s": 95.305,
+   "peak_rss_kib": 1774672
+  },
+  "best_fixed": {
+   "wall_s": 57.247,
+   "cpu_s": 95.365,
+   "peak_rss_kib": 1767264
+  },
+  "plain_book": {
+   "wall_s": 41.392,
+   "cpu_s": 43.334,
+   "peak_rss_kib": 1419284
+  },
+  "plain_best_trades": {
+   "wall_s": 57.975,
+   "cpu_s": 59.596,
+   "peak_rss_kib": 1775212
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "gunzip",
+   "wall_s": 38.328,
+   "cpu_s": 38.426,
+   "peak_rss_kib": 59220
+  },
+  {
+   "round": 0,
+   "case": "book",
+   "wall_s": 46.217,
+   "cpu_s": 84.685,
+   "peak_rss_kib": 1423704
+  },
+  {
+   "round": 0,
+   "case": "best_trades",
+   "wall_s": 63.016,
+   "cpu_s": 102.044,
+   "peak_rss_kib": 1774832
+  },
+  {
+   "round": 0,
+   "case": "best_fixed",
+   "wall_s": 63.606,
+   "cpu_s": 102.71,
+   "peak_rss_kib": 1767264
+  },
+  {
+   "round": 0,
+   "case": "plain_book",
+   "wall_s": 44.448,
+   "cpu_s": 46.258,
+   "peak_rss_kib": 1423716
+  },
+  {
+   "round": 0,
+   "case": "plain_best_trades",
+   "wall_s": 59.627,
+   "cpu_s": 61.702,
+   "peak_rss_kib": 1773892
+  },
+  {
+   "round": 1,
+   "case": "book",
+   "wall_s": 46.892,
+   "cpu_s": 82.933,
+   "peak_rss_kib": 1426320
+  },
+  {
+   "round": 1,
+   "case": "best_trades",
+   "wall_s": 57.534,
+   "cpu_s": 95.305,
+   "peak_rss_kib": 1774672
+  },
+  {
+   "round": 1,
+   "case": "best_fixed",
+   "wall_s": 57.247,
+   "cpu_s": 95.365,
+   "peak_rss_kib": 1767008
+  },
+  {
+   "round": 1,
+   "case": "plain_book",
+   "wall_s": 41.392,
+   "cpu_s": 43.334,
+   "peak_rss_kib": 1419132
+  },
+  {
+   "round": 1,
+   "case": "plain_best_trades",
+   "wall_s": 57.131,
+   "cpu_s": 58.822,
+   "peak_rss_kib": 1775432
+  },
+  {
+   "round": 1,
+   "case": "gunzip",
+   "wall_s": 37.908,
+   "cpu_s": 38.014,
+   "peak_rss_kib": 59096
+  },
+  {
+   "round": 2,
+   "case": "best_trades",
+   "wall_s": 56.621,
+   "cpu_s": 94.242,
+   "peak_rss_kib": 1774420
+  },
+  {
+   "round": 2,
+   "case": "best_fixed",
+   "wall_s": 54.556,
+   "cpu_s": 91.517,
+   "peak_rss_kib": 1768472
+  },
+  {
+   "round": 2,
+   "case": "plain_book",
+   "wall_s": 41.371,
+   "cpu_s": 43.219,
+   "peak_rss_kib": 1419284
+  },
+  {
+   "round": 2,
+   "case": "plain_best_trades",
+   "wall_s": 57.975,
+   "cpu_s": 59.596,
+   "peak_rss_kib": 1775212
+  },
+  {
+   "round": 2,
+   "case": "gunzip",
+   "wall_s": 37.868,
+   "cpu_s": 38.008,
+   "peak_rss_kib": 59148
+  },
+  {
+   "round": 2,
+   "case": "book",
+   "wall_s": 40.952,
+   "cpu_s": 77.838,
+   "peak_rss_kib": 1422788
+  }
+ ]
+}

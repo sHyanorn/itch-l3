@@ -1,0 +1,64 @@
+{
+ "day": "bx",
+ "job": "book",
+ "messages": null,
+ "what": "the book thread",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 2.322,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 23,
+   "ns_per_message": 79.7,
+   "digest": [
+    "e5dd01d5c02610b9"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "job": "book",
+   "seconds": 2.325,
+   "ns_per_message": 79.7,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5805,
+   "peak_rss_kib": 23324
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "job": "book",
+   "seconds": 2.322,
+   "ns_per_message": 79.7,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5805,
+   "peak_rss_kib": 23356
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "job": "book",
+   "seconds": 2.29,
+   "ns_per_message": 78.6,
+   "messages": 29156757,
+   "rows": 0,
+   "digest": "e5dd01d5c02610b9",
+   "minor_faults": 5804,
+   "peak_rss_kib": 23376
+  }
+ ],
+ "rounds": 3
+}

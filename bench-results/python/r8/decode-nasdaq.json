@@ -1,0 +1,64 @@
+{
+ "day": "nasdaq",
+ "job": "decode",
+ "messages": null,
+ "what": "the book thread",
+ "machine": {
+  "cpus": 4,
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39"
+ },
+ "cases": {
+  "rough": {
+   "seconds": 2.847,
+   "ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "peak_rss_mib": 16,
+   "ns_per_message": 10.6,
+   "digest": [
+    "0000000000000000"
+   ]
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 2.884,
+   "ns_per_message": 10.7,
+   "messages": 268744780,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 2,
+   "peak_rss_kib": 16572
+  },
+  {
+   "round": 1,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 2.814,
+   "ns_per_message": 10.5,
+   "messages": 268744780,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 2,
+   "peak_rss_kib": 16700
+  },
+  {
+   "round": 2,
+   "case": "rough",
+   "job": "decode",
+   "seconds": 2.847,
+   "ns_per_message": 10.6,
+   "messages": 268744780,
+   "rows": 0,
+   "digest": "0000000000000000",
+   "minor_faults": 2,
+   "peak_rss_kib": 16700
+  }
+ ],
+ "rounds": 3
+}

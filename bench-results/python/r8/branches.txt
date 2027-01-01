@@ -1,0 +1,7 @@
+# valgrind --tool=cachegrind --cache-sim=no --branch-sim=yes BUILD/book_cost trades DAY 3000000
+# A simulated branch predictor over the start of a day, with the reading of the file. No hardware counter.
+day                         build  messages   instructions   branches missed  missed per message
+20191230.BX_ITCH_50.gz      rough  3,023,541    934,646,294        9,828,527  3.25
+20191230.BX_ITCH_50.gz      set    3,023,541  1,006,410,837        6,775,003  2.24
+12302019.NASDAQ_ITCH50.gz   rough  3,010,699    879,380,837       10,687,928  3.55
+12302019.NASDAQ_ITCH50.gz   set    3,010,699    934,935,019        7,054,806  2.34
