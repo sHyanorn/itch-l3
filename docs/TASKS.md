@@ -132,6 +132,7 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `python -m itchl3 convert`: Parquet and LOBSTER's files (D060)
 - [x] API.md: the codes of the specification of June 11, 2026, and how long a halt lasted
 - [x] LOBSTER's files in four passes for all symbols (D064), clearer errors (D065), and how nearly `orders` gives the queues (D066)
+- [x] uses that went wrong without a word: two days in one file (D073), an OUT that is no Parquet file (D081), one text as `symbols` (D082), another date and unknown types in `convert` (D083), and bytes compared with text (D084)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)

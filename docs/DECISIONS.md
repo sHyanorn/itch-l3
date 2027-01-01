@@ -378,6 +378,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - Under the filter `error` it is raised in place of the batch of that call. A job that asks for an error has no use for that batch, and holding the warning back for the next call would hide it from a program that makes one call.
 - Rationale: On the sample day without its messages 700 to 999 the README's examples printed a spread of 37.19 basis points for SYM1 where the whole day has 29.07, and 28 trades where it has 43, and nothing said so but `refused`, which a reader had to know of. A file cut at the end of a frame left no sign at all. On the whole BX development day the book refuses no message and no warning comes.
 - Alternatives: an exception (a part of a day read on purpose could not be read to its end); a warning at the first refused message (its number is not known yet, and a dropped iterator would warn too); the check of the end only with a book (a cut file is as short without one); counting only the chosen symbols (a gap concerns the whole file, and the messages refused may belong to other symbols than those whose adds are missing)
+- Update 2027-01-01: the warning also tells of a System Event that comes twice, as in two days in one file (D073)
 
 ## D055 `check` and `dump` exit with 4 when the book refused messages
 - Date: 2026-12-23
@@ -465,3 +466,33 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - On Nasdaq BX's day of 2019-12-30 all 21,191 took the first order of their price (`bench-results/python/queue_order.json`). A U that kept its place, or an error in the order of the rows, would show there.
   - On Nasdaq's day of 2019-10-30, 1,311 of 187,128 did not, 0.14% to 1.18% by stock (`bench-results/python/queue_order-nasdaq.json`). The 1,104 orders taken early are A and F, none from a U and none reduced by an X, and all came 0.2 to 32.3 seconds after 9:30. They passed 274 orders, and no order is in both sets. So a group of orders entered just after the open went ahead of older ones at the same price. The feed has no field that marks them, and the cause was not found. Nasdaq's Extended Life Priority attribute would look so, but the [filing of 2018](https://www.sec.gov/files/rules/sro/nasdaq/2018/34-84924.pdf) that removes it says that it was never implemented.
 - Alternatives: a rule that puts the orders of the first seconds ahead (they are known only once one is taken early)
+
+## D073 A System Event that comes twice gives the warning of a file that is not one day
+- Date: 2027-01-01
+- Decision: At the end of the file the `MissingMessagesWarning` of D054 also names a System Event code that came more than once. `events` keeps the last message of each code, as before. `convert` stops with the line of the warning, as it does for the other two findings.
+- Rationale: Two whole days joined in one file end with System Event C, and the book need not refuse anything. README.md's daily bars then gave one bar for both days and said nothing, where the program of 3.1.0 stopped at its first lines. The specification names each System Event once a day, so a second one is a sign that no day gives.
+- Alternatives: an error at the second event (the functions read a damaged file to its end and say so there, D054); `events` with a list for each code (a list of one on every day, for every program)
+
+## D081 `convert` writes over Parquet files alone
+- Date: 2027-01-01
+- Decision: Where OUT exists, is not empty and does not begin with `PAR1`, `convert` stops before it reads the day, with one line that names OUT and status 1. An old Parquet file and an empty file are written over. A device, a pipe and a directory are refused without being opened, and so is a link to an empty file. LOBSTER's files have names of their own and are written over as before.
+- Rationale: In a directory with two days `python -m itchl3 convert *.gz` takes the second as OUT, and the raw file was replaced by the Parquet of the first, with status 0. Run by root, OUT `/dev/full` replaced the device by a file, and `/dev/stdout` sent to a file replaced the link that every program uses.
+- Alternatives: refusing every OUT that exists (a job that runs again each day writes over its own file); an option to force it (removing the file does that); a name that must end in `.parquet` (names that worked would stop)
+
+## D082 One text in place of the list of symbols is a `TypeError`
+- Date: 2027-01-01
+- Decision: `top_levels`, `trades` and `orders` raise a `TypeError` that says to give a list, such as `["MSFT"]`, when `symbols` is one `str` or `bytes`. Lists, tuples, numpy arrays and the Series of pandas and polars are taken as before.
+- Rationale: nanobind refuses a plain `str` where a list belongs, but takes `numpy.str_`, a subclass, as the sequence of its letters. `np.array(["MSFT"])[0]` gave the rows of M, S, F and T, four symbols that exist, without an error. The refusal of a plain `str` showed a signature that did not say what to do.
+- Alternatives: reading one text as one symbol (a second way to say the same thing, and a `str` has been an error since 3.0.0)
+
+## D083 `convert` tells of another date and of unknown types on standard error
+- Date: 2027-01-01
+- Decision: Where the name of DAY tells another date than `--date`, one line on standard error gives both, and the times are of `--date` as before. Where the iterator's `unknown_types` is not empty, one line gives each type byte and its count. The status stays 0.
+- Rationale: With the wrong `--date` every row has the wrong day, and across the change to summer time its clock is an hour off. The functions leave `unknown_types` to be read, and whoever runs the command has no iterator.
+- Alternatives: an error for the date (`--date` is there to say what the name does not, and a name may be wrong); status 4 for unknown types, as `check` gives (the rows of the known types are right, D048)
+
+## D084 Characters stay bytes, and each table says how to compare them
+- Date: 2027-01-01
+- Decision: `type`, `side` and `cross_type` stay `S1`. docs/API.md and the docstrings of `top_levels`, `trades` and `orders` say to compare with `b"B"`, and that `== "B"` is false in every row in pandas and numpy.
+- Rationale: The comparison gives no error, so `!= "Q"` keeps the crosses and a sign made with `== "B"` is the same in every row. API.md said that characters are bytes in the section on `Reader` alone, which a reader of the tables may never open.
+- Alternatives: text columns (programs written for 3.0.0 that compare with `b"B"` would then fail in the same silent way); a warning (the package does not see the comparison)

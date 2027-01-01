@@ -23,6 +23,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <tuple>
@@ -275,6 +276,9 @@ nb::object array(std::vector<T>& column) {
 
 std::string type_key(char type) { return {type}; }
 
+// A code of the feed as Python text, in Latin-1, so that a damaged byte is a character too.
+nb::str text_of(char code) { return nb::steal<nb::str>(PyUnicode_DecodeLatin1(&code, 1, nullptr)); }
+
 // {type: {column: array}} for the types present in the batch, the columns in struct order.
 nb::dict to_python(Batch& batch) {
   nb::dict out;
@@ -394,12 +398,14 @@ class Stream {
   }
 
   // After a run, with the GIL: once the end of the file is reached, has the package warn, once, if
-  // the book, where there is one, refused messages or the last message does not end the day (D054).
+  // the book, where there is one, refused messages, the last message does not end the day (D054) or
+  // a System Event came twice (D073).
   void warn_at_end(const std::array<std::uint64_t, 4>* refused) {
     if (!at_end_ || warned_) return;
     warned_ = true;
     nb::module_::import_("itchl3").attr("_warn_if_missing")(
-        path_, messages_, refused != nullptr ? refusals(*refused) : nb::dict(), day_ended_);
+        path_, messages_, refused != nullptr ? refusals(*refused) : nb::dict(), day_ended_,
+        repeated_ ? nb::object(text_of(*repeated_)) : nb::none());
   }
 
   // Under the GIL: refuses a second thread, and raises again the error that stopped a read, which
@@ -430,6 +436,7 @@ class Stream {
         take(offset, messages_, m);
         if constexpr (std::is_same_v<M, SystemEvent>) {
           day_ended_ = m.event_code == 'C';
+          if (!events_.insert(m.event_code).second) repeated_ = m.event_code;
         } else {
           day_ended_ = false;
         }
@@ -509,9 +516,11 @@ class Stream {
   std::vector<std::uint8_t> kept_;
   std::size_t kept_pos_ = 0;
   bool busy_ = false;
-  bool at_end_ = false;     // the end of the file was reached
-  bool day_ended_ = false;  // the last message read is System Event C
-  bool warned_ = false;     // warn_at_end has run
+  bool at_end_ = false;           // the end of the file was reached
+  bool day_ended_ = false;        // the last message read is System Event C
+  std::set<char> events_;         // the codes of the System Event messages read
+  std::optional<char> repeated_;  // one that came again (D073)
+  bool warned_ = false;           // warn_at_end has run
   std::exception_ptr error_;
   nb::object python_error_;  // the type of what a signal handler raised
   std::string python_error_text_;

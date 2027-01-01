@@ -5,9 +5,11 @@ refused, and refuses a depth outside 1 to 16 and a symbol it cannot give.
 Run: python3 -m unittest discover -s python/tests
 """
 
+import functools
 import gzip
 import importlib
 import importlib.util
+import itertools
 import os
 import struct
 import tempfile
@@ -307,8 +309,6 @@ class TopLevels(unittest.TestCase):
         path = self.file(session(add(1, 1, b"B", 100, 1_000_000, 10)))
         with self.assertRaisesRegex(ValueError, "symbol 'TOOLONGSYM' must have 1 to 8 characters"):
             itchl3.top_levels(path, ["TOOLONGSYM"], market="Q")
-        with self.assertRaises(TypeError):
-            itchl3.top_levels(path, "S1", market="Q")  # a string, not a list of symbols
         with self.assertRaisesRegex(ValueError, "symbol S1 given twice"):
             itchl3.top_levels(path, ["S1", "S1"], market="Q")
         with self.assertRaisesRegex(ValueError, "market"):
@@ -318,6 +318,25 @@ class TopLevels(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "symbol NONE was never announced"):
             next(batches)
         self.assertEqual(batches.symbols, {1: "S1"})  # still readable after an error
+
+    def test_one_text_is_no_list_of_symbols(self):
+        """numpy's text above all, which is a sequence of its letters: here S, 1 and 2, three other symbols."""
+        path = self.file(event(b"O") + b"".join(directory(n, s) for n, s in enumerate(("S12", "S", "1", "2"), 1))
+                         + add(1, 1, b"B", 100, 1_000_000, 10) + event(b"C") + frame(b""))
+        calls = {"top_levels": functools.partial(itchl3.top_levels, market="Q"), "trades": itchl3.trades,
+                 "orders": itchl3.orders}
+        for (name, call), text in itertools.product(calls.items(), ("S12", np.array(["S12"])[0], b"S12")):
+            with (self.subTest(call=name, text=text),
+                  self.assertRaisesRegex(TypeError, r'^symbols must be a list, such as \["MSFT"\], not .*S12')):
+                call(path, text)
+        lists = [["S12"], ("S12",), np.array(["S12"])]
+        lists += [importlib.import_module(name).Series(["S12"]) for name in ("pandas", "polars")
+                  if importlib.util.find_spec(name)]
+        for (name, call), symbols in itertools.product(calls.items(), lists):
+            with self.subTest(call=name, symbols=type(symbols)):
+                batches = call(path, symbols)
+                next(batches)
+                self.assertEqual(batches.symbols, {1: "S12"})
 
     def test_an_error_after_rows_comes_after_them(self):
         data = session(add(1, 1, b"B", 100, 1_000_000, 10))

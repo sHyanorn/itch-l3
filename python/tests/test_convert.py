@@ -8,6 +8,7 @@ import contextlib
 import functools
 import gzip
 import io
+import os
 import re
 import struct
 import subprocess
@@ -21,7 +22,7 @@ from unittest import mock
 import itchl3
 import polars as pl
 from itchl3.__main__ import day_of, main
-from test_top import add, cancel, delete, executed, message, replace, session
+from test_top import add, cancel, delete, executed, frame, message, replace, session
 from test_trades import cross, executed_at, trade
 
 T = 34_200 * 10**9  # 9:30
@@ -101,11 +102,16 @@ class Convert(unittest.TestCase):
                                 ("S1", "Q", 101.1, 100.0, 102.0, 30, False)])
 
     def test_orders_and_levels(self):
-        self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:  # one line, as the name tells another date
+            self.convert(self.day, self.out, "--table", "orders", "--date", "2020-01-02")
+        self.assertEqual(stderr.getvalue(),
+                         f"the name of {self.day} tells 2020-07-01, and the times are of --date 2020-01-02\n")
         table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table["symbol"].to_list(), ["S1", "S2"] + ["S1"] * 7)
         self.assertEqual(table["time"].dt.to_string("%F %T")[2], "2020-01-02 14:30:00")  # --date, in winter
-        self.convert(self.day, self.out, "--table", "levels", "--symbols", "S2,S1")
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:  # none for the date that the name tells
+            self.convert(self.day, self.out, "--table", "levels", "--symbols", "S2,S1", "--date", "2020-07-01")
+        self.assertEqual(stderr.getvalue(), "")
         table = pl.read_parquet(self.out.read_bytes())
         self.assertEqual(table.select("symbol", "bid_price_1", "ask_price_1", "bid_price_2").rows()[:3],
                          [("S1", 100.0, None, None), ("S2", None, 100.0, None), ("S1", 100.0, 101.0, None)])
@@ -133,6 +139,42 @@ class Convert(unittest.TestCase):
                     self.assertEqual((self.out / stem.format("orderbook")).read_text(),
                                      "".join(",".join(map(str, [*ask, *bid, *rest])) + "\n" for ask, bid in book))
 
+    def test_it_writes_over_parquet_files_alone(self):
+        """A second day, as `convert *.gz` gives it in a directory of two, DAY itself and whatever else holds
+        no Parquet stay, and the day is not read for it. An empty file is free, but not through a link."""
+        other, folder, short = (self.day.with_name(name) for name in ("S070220-v50.txt.gz", "folder", "short"))
+        other.write_bytes(gzip.compress(DAY))
+        folder.mkdir()
+        short.write_bytes(b"PA")
+        self.out.touch()
+        outs = [other, self.day, folder, short]
+        if os.name != "nt":  # links, so that an error here would not replace the system's device
+            outs += [self.day.with_name("device"), self.day.with_name("stdout")]
+            outs[-2].symlink_to(os.devnull)
+            outs[-1].symlink_to(self.out)
+        def files():
+            return {file: (file.lstat().st_ino, file.lstat().st_mtime_ns) for file in self.out.parent.iterdir()}
+        before = files()
+        for out in outs:
+            error = f"error: {out} exists and is not a Parquet file, so it is not written over: name another OUT"
+            with (self.subTest(out=out.name), mock.patch("itchl3.__main__.trades", side_effect=AssertionError("read")),
+                  self.assertRaisesRegex(SystemExit, f"^{re.escape(error)}$")):
+                self.convert(self.day, out)
+        self.assertEqual(files(), before)
+        self.convert(self.day, self.out)
+        self.assertEqual(pl.read_parquet(self.out.read_bytes()).height, 4)
+
+    def test_types_that_it_does_not_know(self):
+        """One line with each type byte and its count, whatever the table."""
+        self.day.write_bytes(gzip.compress(frame(b"Z" + bytes(10)) * 2 + frame(b"z") + DAY))
+        self.out.mkdir()
+        for table in ("trades", "orders", "levels", "lobster"):
+            with self.subTest(table=table), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                self.convert(self.day, self.out if table == "lobster" else self.out / "out", "--table", table,
+                             "--symbols", "S1")
+                self.assertEqual(stderr.getvalue(),
+                                 "skipped messages of types that itchl3 does not know: 0x5a 2, 0x7a 1\n")
+
     def test_the_date_in_a_name(self):
         for name, day in (("20191230.BX_ITCH_50.gz", date(2019, 12, 30)), ("12302019.NASDAQ_ITCH50.gz", date(2019, 12, 30)),
                           ("S112825-v50.txt.gz", date(2025, 11, 28)), ("sample.itch.gz", None), ("99999999.gz", None)):
@@ -143,7 +185,8 @@ class Convert(unittest.TestCase):
         """Neither where the input ends early, a plain file between two messages included, which the
         functions only warn of, nor where the disk is full."""
         plain = self.day.with_name("S070220-v50.txt")
-        for data, error in ((CUT, "does not end with System Event C"), (DAY[:-9], "stream ends inside the frame"),
+        for data, error in ((CUT, "does not end with System Event C"),
+                            (DAY + DAY, "System Event C comes more than once"), (DAY[:-9], "stream ends inside the frame"),
                             (gzip.compress(DAY)[:-9], "input ends inside a gzip member")):
             plain.write_bytes(data)
             for table in ("trades", "orders", "levels", "lobster"):
