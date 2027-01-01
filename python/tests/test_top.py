@@ -129,9 +129,11 @@ class TopLevels(unittest.TestCase):
             + add(1, 3, b"S", 100, 980_000, 12)  # the book is now crossed
             + executed(1, 2, 10, 13)  # not at the best bid: K3 if the references agree
             + executed(1, 1, 10, 14)))  # at the best bid: passes A2
-        rows = top_rows(path, ["S1"], depth=2)["S1"]
-        self.assertEqual(rows[3:], ["8,1,13,E,2,1,0,1000000,100,980000,100,990000,90,,",
-                                    "9,1,14,E,1,0,0,1000000,90,980000,100,990000,90,,"])
+        for symbols in (["S1"], None):
+            with self.subTest(symbols=symbols):
+                rows = top_rows(path, symbols, depth=2)["S1"]
+                self.assertEqual(rows[3:], ["8,1,13,E,2,1,0,1000000,100,980000,100,990000,90,,",
+                                            "9,1,14,E,1,0,0,1000000,90,980000,100,990000,90,,"])
 
     def test_a2_of_a_symbol_announced_late(self):
         """An E that failed A2 before the symbol's directory message is not told by its first row."""

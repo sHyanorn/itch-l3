@@ -112,7 +112,7 @@ def parquet(path: str, out: str, table: str, symbols: list[str] | None, day: dat
             raise stopped.pop()  # taken out, or the two would hold each other and the input open
         if table == "trades" and len(batches.broken):  # a trade can be broken hours later
             with finished(part) as (marked,):
-                rows = pl.scan_parquet(part)
+                rows = pl.scan_parquet(part, glob=False)  # OUT's own name, whatever characters it has
                 rows.with_columns(pl.col("match").is_in(batches.broken).alias("broken")).sink_parquet(marked)
 
 

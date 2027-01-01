@@ -4,11 +4,13 @@ reads.
 Run: python3 -m unittest discover -s python/tests
 """
 
+import contextlib
 import gc
 import gzip
 import os
 import signal
 import struct
+import sys
 import tempfile
 import threading
 import time
@@ -91,6 +93,35 @@ class InterruptsAndThreads(unittest.TestCase):
         self.assertLess(self.interrupted(lambda: reader.read(1)), LATENCY)
         with self.assertRaises(KeyboardInterrupt):
             reader.read(1)
+
+    def test_an_interrupt_after_the_last_block_was_read(self):
+        """The messages of a call may all be from a block that an earlier one read, and read checks for
+        signals once a block. An interrupt during such a call stops the Reader all the same: the batch is
+        lost, and the next call must not go on behind it. The signal comes from a thread that gets to run
+        when read releases the GIL. A few come while Python has the batch already, and those the Reader
+        cannot know of, so most have to stop it."""
+        self.addCleanup(sys.setswitchinterval, sys.getswitchinterval())
+        sys.setswitchinterval(10)  # so that the thread does not run before
+        during, stopped = 0, 0
+        for _ in range(50):
+            reader, ended, ready = itchl3.Reader(self.messages), False, threading.Event()
+            reader.read(1)
+            thread = threading.Thread(target=lambda go=ready: go.wait() and signal.raise_signal(signal.SIGINT))
+            thread.start()
+            with contextlib.suppress(KeyboardInterrupt):
+                ready.set()
+                reader.read(40_000)
+                ended = True
+                thread.join()  # for a signal that comes after the call
+            thread.join()
+            if ended or reader.messages == 1:
+                continue
+            during += 1
+            try:
+                reader.read(1)
+            except KeyboardInterrupt:
+                stopped += 1
+        self.assertGreater(2 * stopped, during, f"{stopped} of {during}")
 
     def test_an_interrupted_reader_is_freed(self):
         # What it keeps to raise again refers neither to it nor to its book.
