@@ -222,6 +222,9 @@ class Trades(unittest.TestCase):
         seen = [(batch["index"].tolist(), trades.events) for batch in trades]
         self.assertEqual(seen, [([], {"O": 0, "S": 2, "Q": 3}), ([4, 6], {"O": 0, "S": 2, "Q": 5, "M": 7}),
                                 ([], {"O": 0, "S": 2, "Q": 5, "M": 7, "E": 8, "C": 9})])
+        trades = itchl3.trades(self.file(session(event(b"\xff"))))
+        next(trades)
+        self.assertEqual(trades.events["\xff"], 4)  # a damaged byte is a code like the others
 
     def test_beside_the_levels(self):
         """top_levels with trades=True gives in each step the table that it gives without, and that of

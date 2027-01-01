@@ -19,6 +19,7 @@ from pathlib import Path
 
 import itchl3
 from days import ROOT, write
+from test_top import add, delete, directory, event, frame
 
 CLI = os.environ.get("ITCHL3_CLI")
 SAMPLE = ROOT / "examples" / "sample.itch.gz"
@@ -101,6 +102,15 @@ class MissingMessages(unittest.TestCase):
         for name, call in (WITH_BOOK | WITHOUT_BOOK).items():
             with self.subTest(name):
                 self.assert_one(warned(call, path), CUT)
+
+    def test_two_days_in_one_file(self):
+        """Each day is whole and the book refuses nothing, so the System Events alone tell."""
+        day = (event(b"O") + directory(1, "SYM1") + event(b"S") + event(b"Q") + add(1, 1, b"B", 5, 100, 11)
+               + delete(1, 1, 12) + event(b"M") + event(b"E") + event(b"C") + frame(b""))
+        two = self.file("two.itch", day + day)
+        for name, call in (WITH_BOOK | WITHOUT_BOOK).items():
+            with self.subTest(call=name):
+                self.assert_one(warned(call, two), r"^System Event C comes more than once in \S+two\.itch, ")
 
     def test_a_symbol_never_announced_hides_no_warning(self):
         def call(n):

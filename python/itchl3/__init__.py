@@ -50,7 +50,8 @@ _TABLE_DTYPES = {"type": "S1", "side": "S1", "cross_type": "S1", "a2_crossed": b
 
 
 class MissingMessagesWarning(UserWarning):
-    """The file read to its end lacks messages: the book refused some, or the day does not end."""
+    """The file read to its end is not one whole day: the book refused messages, the day does not end, or
+    a System Event came twice."""
 
 
 class Reader(_Reader):
@@ -64,8 +65,8 @@ class Reader(_Reader):
     raise it at once. After an error every call but messages and unknown_types raises it again,
     since the book may be halfway through a message. A file that cannot be opened raises the
     OSError of open(), such as FileNotFoundError. The read or advance that reaches the end of the
-    file gives a MissingMessagesWarning if the book refused messages or the last message is not the
-    System Event C that ends a day.
+    file gives a MissingMessagesWarning if the book refused messages, the last message is not the
+    System Event C that ends a day, or a System Event came twice. After a Ctrl-C open a new Reader.
     """
 
     def __init__(self, path: str | PathLike[str], *, book: bool = False) -> None:
@@ -274,8 +275,9 @@ class _TradeTables(_Tables):
         return self._rows.events
 
 
-def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool) -> None:
-    """What a Reader and the iterators call once, at the end of the file (D054)."""
+def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_ended: bool,
+                     repeated: str | None) -> None:
+    """What a Reader and the iterators call once, at the end of the file (D054, D073)."""
     found = []
     if total := sum(refused.values()):
         reasons = ", ".join(f"{reason} {n}" for reason, n in refused.items() if n)
@@ -285,6 +287,9 @@ def _warn_if_missing(path: Path, messages: int, refused: dict[str, int], day_end
     if not day_ended:
         found.append(f"{path} does not end with System Event C, a day's last message: it holds only "
                      "part of a day, and so do the results")
+    if repeated is not None:
+        found.append(f"System Event {repeated} comes more than once in {path}, and a day has it once: the file "
+                     "holds more than one day or repeats messages, and the results mix them")
     if not found:
         return
     level, frame = 2, sys._getframe(1)  # the first frame outside this module, the user's line
