@@ -1,10 +1,11 @@
 #pragma once
 
-// Runs a decompressed stream through framer, decoder, checks and the books of all three level
-// structures with each order index, for the fuzz targets. A frame that breaks C1, a stream that
-// ends inside a frame, an invalid Buy/Sell Indicator or a full capacity is an expected way to
-// stop; a crash, a sanitizer report, a broken invariant (SPEC.md section 8) or books that differ
-// between the six after the same input is a defect, and aborts.
+// Runs a decompressed stream through framer, decoder, checks and seven books, for the fuzz targets:
+// those of all three level structures with the open and the paged order index, and of the sorted
+// levels with the growing paged one. A frame that breaks C1, a stream that ends inside a frame, an
+// invalid Buy/Sell Indicator or a full capacity is an expected way to stop; a crash, a sanitizer
+// report, a broken invariant (SPEC.md section 8) or books that differ between the seven after the
+// same input is a defect, and aborts.
 
 #include <cstddef>
 #include <cstdint>
@@ -60,16 +61,17 @@ Outcome run(const StudyConfig& config, const std::uint8_t* data, std::size_t siz
   return out;
 }
 
-// Runs the six books and aborts if two that ran to the same end differ, or, when the caller knows
-// how many messages fail A1, if one counted another number. A capacity can run out in one index
-// and not the other (a reference at the paged index's cap), so each index's three books are
-// compared among themselves, and the two indexes with each other when all six ran.
+// Runs the seven books and aborts if two that ran to the same end differ, or, when the caller knows
+// how many messages fail A1, if one counted another number. A capacity can run out in the paged
+// index and not in the others (a reference at its cap), so its three books and the other four are
+// compared among themselves, and all with each other when all seven ran.
 inline void run_all(const StudyConfig& config, const std::uint8_t* data, std::size_t size,
                     std::optional<std::uint64_t> expected_a1 = std::nullopt) {
   const Outcome all[] = {
       run<MapLevels, OrderIndex>(config, data, size),
       run<SortedLevels, OrderIndex>(config, data, size),
       run<ArrayLevels, OrderIndex>(config, data, size),
+      run<SortedLevels, GrowingPagedOrderIndex>(config, data, size),
       run<MapLevels, PagedOrderIndex>(config, data, size),
       run<SortedLevels, PagedOrderIndex>(config, data, size),
       run<ArrayLevels, PagedOrderIndex>(config, data, size),
@@ -96,11 +98,11 @@ inline void run_all(const StudyConfig& config, const std::uint8_t* data, std::si
       }
     }
   };
-  if (comparable(0, 6)) {
-    same(0, 6);
+  if (comparable(0, 7)) {
+    same(0, 7);
   } else {
-    if (comparable(0, 3)) same(0, 3);
-    if (comparable(3, 3)) same(3, 3);
+    if (comparable(0, 4)) same(0, 4);
+    if (comparable(4, 3)) same(4, 3);
   }
 }
 

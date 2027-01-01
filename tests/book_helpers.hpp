@@ -2,6 +2,8 @@
 
 // Runs synthetic streams through a Study and reads its books back, for the book tests.
 
+#include <gtest/gtest.h>
+
 #include <memory>
 #include <tuple>
 #include <utility>
@@ -13,7 +15,8 @@
 
 namespace itchl3::test {
 
-// The three level structures, each with either order index, as types for typed tests.
+// The three level structures, each with the open and the paged order index, and the structure of
+// the Python package with its index, as types for typed tests.
 template <template <class> class Levels, class OrderIndexType>
 struct Use {
   template <class S>
@@ -26,6 +29,9 @@ using UseArray = Use<ArrayLevels, OrderIndex>;
 using UseMapPaged = Use<MapLevels, PagedOrderIndex>;
 using UseSortedPaged = Use<SortedLevels, PagedOrderIndex>;
 using UseArrayPaged = Use<ArrayLevels, PagedOrderIndex>;
+using UseSortedGrowing = Use<SortedLevels, GrowingPagedOrderIndex>;
+using Structures = ::testing::Types<UseMap, UseSorted, UseArray, UseMapPaged, UseSortedPaged,
+                                    UseArrayPaged, UseSortedGrowing>;
 
 // A paged index for references below 2^24 in 1,024 pages, 2 MiB, in place of the defaults' 1 GiB.
 inline StudyConfig with_small_pages(StudyConfig c) {

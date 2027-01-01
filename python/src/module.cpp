@@ -1,11 +1,11 @@
 // The module itchl3._core: Reader, TopLevels, Trades, Orders, check and the six exceptions. It adds
 // no decoding or book logic: decoding is dispatch, the book of the Reader, Trades and Orders is
 // Book<SortedLevels> with BookConfig{}, TopLevels is the TopRows of `itchl3 dump` over
-// Study<SortedLevels>, Trades is TradeRows, Orders is OrderRows, and check is read_file followed by
-// check_report, each with prefault off, as `itchl3 check` (D047). The glue copies decoded fields
-// and rows into numpy columns, stops a read exactly after n messages, counts the messages the book
-// refuses, has the package warn at the end of a file that lacks messages, releases the GIL and
-// checks for Ctrl-C.
+// Study<SortedLevels>, both with a GrowingPagedOrderIndex (D074), Trades is TradeRows, Orders is
+// OrderRows, and check is read_file followed by check_report, each with prefault off, as
+// `itchl3 check` (D047). The glue copies decoded fields and rows into numpy columns, stops a read
+// exactly after n messages, counts the messages the book refuses, has the package warn at the end
+// of a file that lacks messages, releases the GIL and checks for Ctrl-C.
 #include <nanobind/nanobind.h>
 #include <nanobind/ndarray.h>
 #include <nanobind/stl/filesystem.h>
@@ -390,7 +390,7 @@ void check_signals() {
 
 using LevelTuple = std::tuple<std::uint32_t, std::uint64_t, std::uint32_t>;
 
-using ReaderBook = Book<SortedLevels, RefusalCounts>;
+using ReaderBook = Book<SortedLevels, RefusalCounts, GrowingPagedOrderIndex>;
 
 char side_of(const std::string& side) {
   if (side != "B" && side != "S") {
@@ -861,7 +861,7 @@ class TopLevels {
   const Tape& tape() const { return tape_.value(); }
 
  private:
-  using TopStudy = Study<SortedLevels>;
+  using TopStudy = Study<SortedLevels, GrowingPagedOrderIndex>;
 
   // A symbol's last row, its type 0 before the first, with copies of the levels it points to.
   struct Last {

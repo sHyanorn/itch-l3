@@ -22,8 +22,6 @@ using namespace itchl3::test;
 
 template <class T>
 class BookRules : public ::testing::Test {};
-using Structures =
-    ::testing::Types<UseMap, UseSorted, UseArray, UseMapPaged, UseSortedPaged, UseArrayPaged>;
 TYPED_TEST_SUITE(BookRules, Structures);
 
 constexpr std::uint32_t kP = 1'500'000;  // 150.0000
@@ -435,6 +433,54 @@ TEST(GrowingIndex, WithoutMemoryToDoubleLeavesTheBooksWhole) {
   EXPECT_NE(book.slot_of(kNew), kNil);
   EXPECT_EQ(book.index().slots(), 2 * kFirst);
   book.check_invariants();
+}
+#endif
+
+#ifdef __linux__
+// The same for each memory that the growing paged index takes: the table of a reference behind its
+// end, a further chunk of pages, and the open index of references from 2^32 on.
+TEST(GrowingPagedIndex, WithoutMemoryLeavesTheBooksWhole) {
+  constexpr std::uint64_t kPage = GrowingPagedOrderIndex::kPageRefs;
+  constexpr std::uint64_t kFar = GrowingPagedOrderIndex::kFar;
+  constexpr std::uint64_t kBehindTheTable = GrowingPagedOrderIndex::kFirstRanges * kPage;
+  constexpr std::uint64_t kHalf = OrderIndex::kFirstSlots / 2;
+  struct Case {
+    const char* memory;
+    std::uint64_t first, apart, orders, refused;
+  };
+  // 8,159 orders alone in their pages fill the first chunk, whose page 0 takes none.
+  for (const Case& c : {Case{"table", 1, 1, 100, kBehindTheTable},
+                        Case{"chunk", 5, kPage, 8'159, 5 + 8'159 * kPage},
+                        Case{"open index", kFar, 1, kHalf, kFar + kHalf}}) {
+    SCOPED_TRACE(c.memory);
+    StudyConfig config = small_config();
+    config.prefault = false;
+    auto h = std::make_unique<StudyOf<UseSortedGrowing>>(config);
+    const auto& book = h->book();
+    Stream s = open_market();
+    for (std::uint64_t k = 0; k < c.orders; ++k) s.add(1, c.first + k * c.apart, 'B', 100, kP);
+    feed(*h, s);
+    const std::uint64_t before = digest(book);
+    const Stream one_more = Stream().add(1, c.refused, 'S', 100, kP + 100);
+    {
+      const NoMoreMemory limit;
+      for (int again = 0; again < 2; ++again) {
+        EXPECT_THROW(feed(*h, one_more), CapacityError);
+        EXPECT_EQ(digest(book), before);
+        EXPECT_EQ(book.pool().live(), c.orders);
+        EXPECT_EQ(book.pool().peak(), c.orders);
+        EXPECT_EQ(book.added(), c.orders);
+        EXPECT_EQ(book.slot_of(c.refused), kNil);
+        book.check_invariants();
+      }
+      // A delete and a replace that need no more memory go on.
+      feed(*h, Stream().del(1, c.first).replace(1, c.first + c.apart, c.first, 50, kP));
+      EXPECT_EQ(book.index().size(), c.orders - 1);
+    }
+    feed(*h, one_more);
+    EXPECT_NE(book.slot_of(c.refused), kNil);
+    book.check_invariants();
+  }
 }
 #endif
 

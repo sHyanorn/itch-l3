@@ -244,6 +244,109 @@ TEST(PagedOrderIndex, RefusesAReferenceAtTheCapOrWithNoFreePage) {
   EXPECT_THROW(PagedOrderIndex(4096, 0), std::invalid_argument);
 }
 
+// The growing paged index against the open index and a hash map. References come near a base that
+// rises from `first`, as an exchange numbers its orders, or, with a wide spread, scattered; one in
+// eight comes with the same lower 32 bits on the other side of 2^32. Most are live already or were
+// before, so entries, pages and the table's ranges are used again and again.
+// At the end the table covers the first `covered` references, and the pages fill one chunk at most.
+void check_growing_against_models(std::uint64_t first, std::uint64_t spread,
+                                  std::uint64_t covered) {
+  constexpr std::uint64_t kPage = GrowingPagedOrderIndex::kPageRefs;
+  constexpr std::uint64_t kFar = GrowingPagedOrderIndex::kFar;
+  GrowingPagedOrderIndex index(4096);
+  OrderIndex open(1 << 14, false);
+  std::map<std::uint64_t, std::uint32_t> model;
+  std::mt19937_64 rng(first + spread);
+  // Every reference of every page with a live entry, and the one on the other side of 2^32, so that
+  // an entry left behind in a page that is used again shows, and one on the wrong side too.
+  const auto matches = [&] {
+    for (const auto& live : model) {
+      const std::uint64_t page = live.first / kPage * kPage;
+      for (std::uint64_t r = page; r < page + kPage; ++r) {
+        for (const std::uint64_t ref : {r, r ^ kFar}) {
+          const auto it = model.find(ref);
+          const std::uint32_t expected = it == model.end() ? kNil : it->second;
+          if (index.find(ref) != expected || open.find(ref) != expected) return false;
+        }
+      }
+    }
+    return index.size() == model.size();
+  };
+  std::uint64_t base = first, bytes = index.bytes();
+  for (std::uint32_t step = 0; step < 300'000; ++step) {
+    if (step % 2 == 0) base += 25;
+    std::uint64_t ref = base + rng() % spread;
+    if (rng() % 8 == 0) ref ^= kFar;
+    if (model.contains(ref)) {
+      index.erase(ref);
+      open.erase(ref);
+      model.erase(ref);
+    } else {
+      if (model.size() == 2000) {  // the lowest on one side of 2^32 ends, and with it its page
+        auto oldest = model.lower_bound(rng() % 2 * kFar);
+        if (oldest == model.end()) oldest = model.begin();
+        index.erase(oldest->first);
+        open.erase(oldest->first);
+        model.erase(oldest);
+      }
+      index.insert(ref, step);
+      open.insert(ref, step);
+      model[ref] = step;
+    }
+    if (index.bytes() != bytes) {
+      bytes = index.bytes();
+      ASSERT_TRUE(matches()) << "after growing to " << bytes << " bytes at step " << step;
+    }
+    if (step % 20'011 == 0) {
+      ASSERT_TRUE(matches()) << "step " << step;
+    }
+  }
+  ASSERT_TRUE(matches());
+  EXPECT_EQ(index.bytes(), covered / kPage * sizeof(std::uint32_t) + (std::uint64_t{2} << 20));
+  for (const auto& live : model) index.erase(live.first);
+  EXPECT_EQ(index.size(), 0u);
+  index.clear();
+  EXPECT_EQ(index.find(base), kNil);
+}
+
+// From 0 the references pass 2^20, where the first table ends, and 2^21.
+TEST(GrowingPagedOrderIndex, MatchesTheOpenIndexOnRisingReferences) {
+  check_growing_against_models(0, 2048, std::uint64_t{1} << 22);
+}
+// From below 2^32, so the first reference takes the largest table, to 1,750,000 behind it.
+TEST(GrowingPagedOrderIndex, MatchesTheOpenIndexAcross32Bits) {
+  check_growing_against_models((std::uint64_t{1} << 32) - 2'000'000, 2048, std::uint64_t{1} << 32);
+}
+TEST(GrowingPagedOrderIndex, MatchesTheOpenIndexOnScatteredReferences) {
+  check_growing_against_models(0, std::uint64_t{1} << 30, std::uint64_t{1} << 31);
+}
+
+// Orders that lie each in a page of its own take 256 bytes each, in chunks of 2 MiB, and the pages
+// of those that end serve the next ones.
+TEST(GrowingPagedOrderIndex, TakesAPageForEachLoneOrderAndUsesItAgain) {
+  constexpr std::uint64_t kPage = GrowingPagedOrderIndex::kPageRefs;
+  constexpr std::uint32_t kOrders = 20'000;
+  GrowingPagedOrderIndex index(kOrders);
+  const std::uint64_t empty = index.bytes();
+  std::uint64_t full = 0;
+  for (std::uint64_t round = 0; round < 3; ++round) {
+    const std::uint64_t first = round * 7;  // another place in the page each time
+    for (std::uint32_t k = 0; k < kOrders; ++k) index.insert(first + k * kPage, k);
+    if (round == 0) full = index.bytes();
+    EXPECT_EQ(index.bytes(), full);
+    for (std::uint32_t k = 0; k < kOrders; ++k) {
+      ASSERT_EQ(index.find(first + k * kPage), k);
+      ASSERT_EQ(index.find(first + k * kPage + 1), kNil);
+    }
+    for (std::uint32_t k = 0; k < kOrders; ++k) index.erase(first + k * kPage);
+    EXPECT_EQ(index.size(), 0u);
+  }
+  // Three chunks, and a table for 1,280,000 references, twice the first.
+  EXPECT_EQ(full - empty, (std::uint64_t{4} << 20) + (std::uint64_t{64} << 10));
+  index.clear();
+  EXPECT_EQ(index.bytes(), empty);
+}
+
 // Mapped memory starts at a 2 MiB boundary (64 KiB on Windows) and spans whole 2 MiB pages;
 // objects() starts zeroed objects over all of it.
 TEST(HugeMemory, IsAlignedWholeAndZero) {
