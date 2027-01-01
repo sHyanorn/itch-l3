@@ -49,3 +49,14 @@ Set before the measurements. The first four come with the task.
 - Builds of one set run in turns, the first changing from round to round. A ratio is that of two runs of one round; the median and the range over the rounds are given.
 - The book thread: at least three rounds on the main market's day and five on BX's. The package's jobs: at least three on the main market's day in this stage, and seven on BX's.
 - The machine is a virtual one with 4 CPUs and no hardware counters, so no cache or TLB miss is counted. The causes rest on times alone.
+
+## Interrupts
+
+Added on 2027-01-01, after the first run of `../code/interrupts.py` with the wheels and before the runs below.
+
+**In that run 3e00b2a lost 10 batches of 943 interrupts and f1d9e93 3 of 978 (`interrupts.json`).** The line was: no more than f1d9e93. That run is over it and stays the run of record.
+
+- **Supposed cause.** The four changes do not touch the checks for a signal. A batch is lost when the signal comes after the last check of a call and before Python has the batch (D072). In `interrupts.py` another thread sends it, as soon as the system wakes that thread. A shorter call is nearer to its end by then.
+- **The measurement.** `../code/interrupt_window.py` sends the signal by a timer, at a time drawn evenly from 50 µs after the start to 1.5 times the call's usual length. The share of lost batches times that range is the length of the gap in which a batch is lost. Seven rounds of 1,000 interrupts for each of the five calls, f1d9e93 and 3e00b2a in turns.
+- **The line.** With all rounds together, the gap of 3e00b2a is at most 1.2 times that of f1d9e93, or at most 2 µs longer, in each of the five calls. If one is over it, the changes made the gap longer, and the cause is found and mended.
+- `interrupts.py` itself runs ten more times with both builds in turns, 200 interrupts for each call. Every run is given, the first with them.

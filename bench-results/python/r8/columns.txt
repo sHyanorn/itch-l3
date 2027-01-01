@@ -1,0 +1,14 @@
+# columns.py --compare: 3.1.0 against the wheel that CI built at commit 3e00b2a.
+../r7/columns-3.1.0.json
+levels: 29 columns, differing: none
+levels_every: 29 columns, differing: none
+messages: 123 columns, differing: none
+messages_book: 123 columns, differing: none
+orders: 10 columns, differing: none
+trades: 13 columns, differing: none
+../r7/columns-3.1.0-nasdaq.json
+levels: 29 columns, differing: none
+levels_every: 29 columns, differing: none
+messages_book: 156 columns, differing: none
+orders: 10 columns, differing: none
+trades: 13 columns, differing: none
