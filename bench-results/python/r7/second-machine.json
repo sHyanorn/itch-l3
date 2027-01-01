@@ -1,0 +1,194 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "by": "a second reader, with programs of their own that are not in this repository",
+ "machine": "4 vCPUs, Intel Xeon 2.30 GHz, Linux 6.18.44",
+ "versions": "CPython 3.13.18, numpy 2.6.0, polars 2.2.0, itch-book 0.2.1, 3.1.0 from CI's wheel of 4822fcc, 3.2.0 from that of a9e7a61",
+ "jobs": "best: the best level of every symbol and all trades; messages: every message as columns with every book; again: six more rounds, later",
+ "wall_s by round, the interpreter's start included": {
+  "best": {
+   "3.2.0": [
+    4.954,
+    4.185,
+    3.976,
+    4.383,
+    4.304,
+    4.26,
+    3.894
+   ],
+   "3.1.0": [
+    8.867,
+    9.098,
+    8.946,
+    8.724,
+    8.723,
+    8.224,
+    7.725
+   ],
+   "itch-book": [
+    4.144,
+    4.791,
+    4.345,
+    4.454,
+    5.174,
+    5.135,
+    4.325
+   ]
+  },
+  "bars": {
+   "3.2.0": [
+    3.007,
+    2.587,
+    2.759,
+    2.988,
+    3.45,
+    2.568,
+    2.761
+   ],
+   "3.1.0": [
+    5.219,
+    5.369,
+    4.902,
+    5.608,
+    5.359,
+    5.414,
+    4.846
+   ],
+   "itch-book": [
+    4.215,
+    3.911,
+    4.16,
+    4.217,
+    4.26,
+    3.977,
+    4.162
+   ]
+  },
+  "messages": {
+   "3.2.0": [
+    3.158,
+    3.164,
+    2.976,
+    3.376,
+    3.312,
+    3.085,
+    3.576
+   ],
+   "3.1.0": [
+    4.609,
+    4.535,
+    4.739,
+    4.654,
+    4.952,
+    4.626,
+    4.809
+   ],
+   "itch-book": [
+    5.196,
+    5.188,
+    4.646,
+    5.147,
+    5.151,
+    4.772,
+    4.575
+   ]
+  },
+  "best, again": {
+   "3.2.0": [
+    4.148,
+    4.122,
+    4.245,
+    4.092,
+    5.349,
+    4.188
+   ],
+   "3.1.0": [
+    7.957,
+    7.988,
+    8.336,
+    8.025,
+    7.777,
+    7.642
+   ],
+   "itch-book": [
+    4.387,
+    4.915,
+    5.393,
+    3.905,
+    4.53,
+    4.535
+   ]
+  }
+ },
+ "median peak MiB": {
+  "best": {
+   "3.2.0": 206,
+   "3.1.0": 243,
+   "itch-book": 676
+  },
+  "bars": {
+   "3.2.0": 371,
+   "3.1.0": 382,
+   "itch-book": 454
+  },
+  "messages": {
+   "3.2.0": 159,
+   "3.1.0": 170,
+   "itch-book": 1053
+  },
+  "best, again": {
+   "3.2.0": 209,
+   "3.1.0": 243,
+   "itch-book": 674
+  }
+ },
+ "ratios": {
+  "best": {
+   "3.2.0 over itch-book": {
+    "median": 0.9,
+    "min": 0.83,
+    "max": 1.195
+   },
+   "3.2.0 over 3.1.0": {
+    "median": 0.502,
+    "min": 0.444,
+    "max": 0.559
+   }
+  },
+  "bars": {
+   "3.2.0 over itch-book": {
+    "median": 0.663,
+    "min": 0.646,
+    "max": 0.81
+   },
+   "3.2.0 over 3.1.0": {
+    "median": 0.563,
+    "min": 0.474,
+    "max": 0.644
+   }
+  },
+  "messages": {
+   "3.2.0 over itch-book": {
+    "median": 0.643,
+    "min": 0.608,
+    "max": 0.782
+   },
+   "3.2.0 over 3.1.0": {
+    "median": 0.685,
+    "min": 0.628,
+    "max": 0.744
+   }
+  },
+  "best, again": {
+   "3.2.0 over itch-book": {
+    "median": 0.935,
+    "min": 0.787,
+    "max": 1.181
+   },
+   "3.2.0 over 3.1.0": {
+    "median": 0.519,
+    "min": 0.509,
+    "max": 0.688
+   }
+  }
+ }
+}

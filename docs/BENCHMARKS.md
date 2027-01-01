@@ -781,14 +781,14 @@ Each job is the shortest program by the package's own README, a process of its o
 | All trades with the quote before each, one table | 2.94 s | 3.05 s | 5.31 s | 0.58 (0.55 to 0.71) | 1.00 (0.95 to 1.21) | 177, 179 and 2,217 |
 | Every message as columns | 2.61 s | 2.60 s | 4.93 s | 0.53 (0.51 to 0.55) | 1.00 (0.97 to 1.12) | 146, 159 and 1,037 |
 
-A second reader timed three of the jobs on the same day with programs of their own, in rounds in turns on a 2.30 GHz Xeon. The programs and their records are not in this repository.
+A second reader timed three of the jobs on the same day with programs of their own, in rounds in turns on 4 vCPUs of a 2.30 GHz Xeon. The seconds of each round are in `bench-results/python/r7/second-machine.json`, and the programs are not in this repository.
 
 | Job | Rounds | itchl3 over itch-book | itchl3 over 3.1.0 |
 |---|---|---|---|
-| Best level of every symbol, and all trades | 7 | 0.90 (0.83 to 1.20) | 0.50 |
-| The same again | 6 | 0.93 (0.79 to 1.18) | |
-| Daily bars of every symbol | 7 | 0.66 (0.65 to 0.81) | 0.56 |
-| Every message as columns, with every book | 7 | 0.64 (0.61 to 0.78) | 0.69 |
+| Best level of every symbol, and all trades | 7 | 0.90 (0.83 to 1.20) | 0.50 (0.44 to 0.56) |
+| The same again | 6 | 0.93 (0.79 to 1.18) | 0.52 (0.51 to 0.69) |
+| Daily bars of every symbol | 7 | 0.66 (0.65 to 0.81) | 0.56 (0.47 to 0.64) |
+| Every message as columns, with every book | 7 | 0.64 (0.61 to 0.78) | 0.69 (0.63 to 0.74) |
 
 On Nasdaq's day of 2019-12-30, 268,744,780 messages, three rounds of four of the jobs on the first machine (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`):
 
