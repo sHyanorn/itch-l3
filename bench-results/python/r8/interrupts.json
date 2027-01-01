@@ -1,0 +1,71 @@
+{
+ "trials": 200,
+ "builds": {
+  "3.1.0": {
+   "read": {
+    "interrupted": 192,
+    "lost": 192
+   },
+   "read_book": {
+    "interrupted": 200,
+    "lost": 200
+   },
+   "advance_book": {
+    "interrupted": 191,
+    "lost": 191
+   },
+   "trades": {
+    "interrupted": 199,
+    "lost": 199
+   },
+   "levels": {
+    "interrupted": 192,
+    "lost": 192
+   }
+  },
+  "f1d9e93": {
+   "read": {
+    "interrupted": 192,
+    "lost": 0
+   },
+   "read_book": {
+    "interrupted": 200,
+    "lost": 0
+   },
+   "advance_book": {
+    "interrupted": 189,
+    "lost": 0
+   },
+   "trades": {
+    "interrupted": 199,
+    "lost": 2
+   },
+   "levels": {
+    "interrupted": 198,
+    "lost": 1
+   }
+  },
+  "3e00b2a": {
+   "read": {
+    "interrupted": 188,
+    "lost": 1
+   },
+   "read_book": {
+    "interrupted": 200,
+    "lost": 0
+   },
+   "advance_book": {
+    "interrupted": 167,
+    "lost": 0
+   },
+   "trades": {
+    "interrupted": 199,
+    "lost": 1
+   },
+   "levels": {
+    "interrupted": 189,
+    "lost": 8
+   }
+  }
+ }
+}
