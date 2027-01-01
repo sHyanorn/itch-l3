@@ -20,14 +20,14 @@ Medians of seven rounds in turns with 3.1.0 on two days of 2019-12-30, Nasdaq BX
   - An order is found at once, however many are open (D074).
   - The book asks Linux for pages of 2 MiB. Where the system's setting is `never` it gets none, and the two jobs measured there take 11 and 16% longer (D075).
   - A price level far from the best one is found sooner, in the C++ library too (D076).
-  - The module is compiled with `-O3`, but on Windows (D077).
-- A `Reader` without a book takes as long as before. A `read` of fewer than about 1,000 messages takes up to a tenth longer.
+  - The module is compiled with `-O3`, except on Windows (D077).
+- A `Reader` without a book takes as long as before. A `read` of fewer than about 1,000 messages takes about a tenth longer.
 
 ### Changed
 
 - The columns and the files hold what they held.
 - **Most jobs that keep books hold more memory for their orders** (D074). On BX's day the books alone, the order messages of one symbol and all trades hold 15 to 16 MiB more than the 54 to 66 they held. On the main market's day all trades hold 312 MiB where they held 226, every message with every book 460 where it held 377, and the trades as Parquet 412 where they held 330. The best level of every symbol with all trades holds less than it did, 479 where it held 568 (`bench-results/python/r8/peaks-bx.json` and `peaks-nasdaq.json`).
-- On a day with broken trades `convert` needs room on the disk for its file twice, and more memory: 500 MiB where it held 332 on Nasdaq's day of 2019-01-30 (D069).
+- On a day with broken trades `convert` needs room on the disk for its file twice, and more memory: 596 MiB where it held 334 on Nasdaq's day of 2019-10-30 (D069, `bench-results/python/r8/wheel-nasdaq-october.json`).
 
 ### Fixed
 

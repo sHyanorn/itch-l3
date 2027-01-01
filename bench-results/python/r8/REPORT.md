@@ -57,9 +57,13 @@ What was checked with the same wheel:
 - **Files made to need much memory** are in the table of D074 (`index_cases.json`).
 - **A Ctrl-C loses a batch as often as before.** The first run said otherwise, 10 of 943 against 3 of 978 before the changes, over the line of no more than before (`interrupts.json`). The plan then set a line for the gap in which a batch is lost. It is 0.97 to 1.07 times as long as before in four calls, and under 1 µs in `advance` in both (`interrupt_window.json`). Ten more runs lost 55 of 9,664 against 58 of 9,671, where a single run of one build lost from 2 to 13 (`interrupts-again.json`). The plan supposed that shorter calls were the cause. They are not: a call takes 0.91 to 1.01 times as long as before.
 
-Seven faults were planted to see the tests fail, one at a time. Four were in the index and three in the count of the levels. Each made the tests red, and the code without them passed.
+Ten faults were planted to see the tests fail, one at a time. Four were in the index and three in the count of the levels. Three more followed a second reader's findings: an order that needs a larger table and a new chunk gets one of them alone, in both ways, and `reset()` clears the index last (D085). Each made the tests red, and the code without them passed.
 
-Not checked: times on another machine, on arm64, macOS or Windows, and a real day with references from 2^32 on or with more live orders, such as 2025-11-28. Files made for it have such references.
+A second reader's times on a second machine are in `second-machine.json` and docs/BENCHMARKS.md, section 20.
+
+**The Parquet jobs beside itch-book's `--no-md5`** are in `no-md5-bx.json` and `no-md5-nasdaq.json`. A first run came right after a restart of the machine, and its first programs read the files from the disk, 16.8 s where the same job took 4.3 to 5.2 later. It was stopped and begun again with the files in memory. Its seven rounds on BX gave 0.78 for the trades and 0.70 for the orders at the median, without the MD5 (`no-md5-bx-cold.json`; `no-md5-nasdaq-cold.json` has two programs of one round).
+
+Not checked: times on arm64, macOS or Windows, and a real day with references from 2^32 on or with more live orders, such as 2025-11-28. Files made for it have such references.
 
 ## The result
 

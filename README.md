@@ -2,7 +2,7 @@
 
 itch-l3 rebuilds the order book of every symbol, order by order, from a day of Nasdaq TotalView-ITCH 5.0. It is a Python package, a C++20 library and a program, for anyone who studies or tests trading on Nasdaq's daily files.
 
-**In 1.1 billion messages from four day files, all but 23 of 23.3 million executions fall at the best price of its book.** Its top five levels agree with those of [four other implementations](#results). In Python, reading every message of a day of 29 million as numpy columns, with the book of every symbol, takes [3.2 s and 157 MiB](https://github.com/sHyanorn/itch-l3/blob/main/CHANGELOG.md) on a 4-vCPU cloud machine.
+**In 1.1 billion messages from four day files, all but 23 of 23.3 million executions fall at the best price of its book.** Its top five levels agree with those of [four other implementations](#results). In Python, reading every message of a day of 29 million as numpy columns, with the book of every symbol, takes [2.6 to 3.7 s and at most 174 MiB](https://github.com/sHyanorn/itch-l3/blob/main/docs/BENCHMARKS.md#20-the-python-package-beside-itch-book) on two 4-vCPU cloud machines. The main market's day of 269 million messages takes about a minute and 460 MiB.
 
 Install the package, for CPython 3.10 or newer on Linux, macOS or Windows, and fetch a sample day. Run both lines in a virtual environment, so that `python` and `pip` are that Python's, in bash, cmd or PowerShell:
 

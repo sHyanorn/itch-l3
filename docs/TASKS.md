@@ -139,8 +139,8 @@ Check off each item when it is done. All tests pass at the end of every mileston
 - [x] `events` of `trades`, and the daily bars in one reading (D070)
 - [x] `top_levels` for the whole market, and with its trades (D071)
 - [x] why the books were slower than itch-book's on the main market's day (`bench-results/python/r8/REPORT.md`)
-- [x] an order index of pages for the package (D074), pages of 2 MiB (D075), the level counted three at a time (D076), `-O3` for the module (D077)
-- [x] every column as in 3.1.0 on two days, damaged files as before, and the times beside itch-book (BENCHMARKS.md section 20)
+- [x] an order index of pages for the package (D074), pages of 2 MiB (D075), the level counted three at a time (D076), `-O3` for the module (D077), and `reset()` without memory (D085)
+- [x] every column as in 3.1.0 on two days, damaged files as before, and the times beside itch-book on two machines (BENCHMARKS.md section 20)
 
 ## Later, optional
 - Two handler threads sharded by stock locate code, kept only if the latency distribution improves (D011)

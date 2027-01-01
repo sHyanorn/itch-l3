@@ -16,7 +16,8 @@ read the file twice, as its README.md and its functions ask for. jobs-3.1.0.json
 commit 97612fd, which had those programs for itchl3. --previous is the environment of another build of itchl3
 that runs the programs of today; NAME stands in the results. OUT.json is written after every run, and a second
 call with the same arguments goes on where the first one stopped. It holds the system's setting for transparent
-huge pages.
+huge pages. itch-book's command takes the MD5 of the whole input first. With --only of the two file jobs and nothing
+else, it also runs in the same rounds with --no-md5, which leaves that out.
 
   start          the interpreter and the import of the package
   messages       every message as columns: Reader; itch-book's tables of rows but bbo and depth
@@ -176,6 +177,7 @@ OUR_COMMANDS = {"file_trades": ["-m", "itchl3", "convert", "DAY", "OUT"],
                 "file_orders": ["-m", "itchl3", "convert", "DAY", "OUT", "--table", "orders"]}
 THEIR_COMMANDS = {"file_trades": ["-m", "itch_book", "convert", "DAY", "OUT", "--tables", "trades"],
                   "file_orders": ["-m", "itch_book", "convert", "DAY", "OUT", "--tables", "messages"]}
+NO_MD5 = "itch-book --no-md5"
 JOBS = ("start", "messages", "messages_book", "book", "best_trades", "best_ten", "trades", "trades_quotes",
         "orders_one", "bars", "file_trades", "file_orders")
 
@@ -193,10 +195,10 @@ def program(package, job):
 
 def run(python, job, package, day, market, scratch):
     """Runs one job in a process of its own; returns its times and its peak memory."""
-    commands = THEIR_COMMANDS if package == "itch-book" else OUR_COMMANDS
+    commands = THEIR_COMMANDS if package in ("itch-book", NO_MD5) else OUR_COMMANDS
     if job in commands:
-        words = {"DAY": day, "OUT": f"{scratch}/{package}.{job}"}
-        arguments = [words.get(word, word) for word in commands[job]]
+        words = {"DAY": day, "OUT": f"{scratch}/out.{job}"}
+        arguments = [words.get(word, word) for word in commands[job]] + ["--no-md5"] * (package == NO_MD5)
     else:
         arguments = ["-c", f"day, market = {day!r}, {market!r}\n{program(package, job)}"]
     start = time.perf_counter()
@@ -233,6 +235,8 @@ def measure(args):
         name, _, python = args.previous.partition("=")
         pythons[name] = python
     jobs = [job for job in JOBS if not args.only or job in args.only]
+    if all(job in THEIR_COMMANDS for job in jobs):
+        pythons[NO_MD5] = args.itch_book
     out = Path(args.out)
     runs = json.loads(out.read_text())["runs"] if out.exists() else []
     done_before = {(one["round"], one["job"], one["package"]) for one in runs}

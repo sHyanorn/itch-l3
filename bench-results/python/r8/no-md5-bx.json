@@ -1,0 +1,592 @@
+{
+ "file": "20191230.BX_ITCH_50.gz",
+ "commit": "3e00b2a",
+ "rounds": 7,
+ "machine": {
+  "cpus": 4,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "system": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+  "transparent_hugepage": "always [madvise] never"
+ },
+ "versions": {
+  "itchl3": {
+   "python": "3.13.18",
+   "zlib": "1.3",
+   "itchl3": "3.1.0",
+   "numpy": "2.6.0",
+   "polars": "2.2.0"
+  },
+  "itch-book": {
+   "python": "3.13.18",
+   "zlib": "1.3",
+   "pyarrow": "27.0.0",
+   "numpy": "2.6.0",
+   "polars": "2.2.0",
+   "itch-book": "0.2.1"
+  },
+  "itch-book --no-md5": {
+   "python": "3.13.18",
+   "zlib": "1.3",
+   "pyarrow": "27.0.0",
+   "numpy": "2.6.0",
+   "polars": "2.2.0",
+   "itch-book": "0.2.1"
+  }
+ },
+ "jobs": {
+  "file_trades": {
+   "itchl3": {
+    "wall_s": {
+     "median": 4.659,
+     "min": 4.446,
+     "max": 5.158
+    },
+    "cpu_s": {
+     "median": 8.034,
+     "min": 7.621,
+     "max": 8.696
+    },
+    "peak_rss_kib": {
+     "median": 188696,
+     "min": 187164,
+     "max": 194184
+    }
+   },
+   "itch-book": {
+    "wall_s": {
+     "median": 7.456,
+     "min": 5.83,
+     "max": 8.23
+    },
+    "cpu_s": {
+     "median": 12.035,
+     "min": 9.698,
+     "max": 12.894
+    },
+    "peak_rss_kib": {
+     "median": 502444,
+     "min": 494044,
+     "max": 502584
+    }
+   },
+   "itch-book --no-md5": {
+    "wall_s": {
+     "median": 6.376,
+     "min": 5.175,
+     "max": 7.417
+    },
+    "cpu_s": {
+     "median": 11.342,
+     "min": 9.233,
+     "max": 12.466
+    },
+    "peak_rss_kib": {
+     "median": 493016,
+     "min": 492824,
+     "max": 508680
+    }
+   },
+   "itchl3 over itch-book": {
+    "wall_s": {
+     "median": 0.647,
+     "min": 0.596,
+     "max": 0.763
+    },
+    "cpu_s": {
+     "median": 0.685,
+     "min": 0.633,
+     "max": 0.799
+    },
+    "peak_rss_kib": {
+     "median": 0.376,
+     "min": 0.373,
+     "max": 0.388
+    }
+   },
+   "itchl3 over itch-book --no-md5": {
+    "wall_s": {
+     "median": 0.731,
+     "min": 0.672,
+     "max": 0.86
+    },
+    "cpu_s": {
+     "median": 0.727,
+     "min": 0.687,
+     "max": 0.839
+    },
+    "peak_rss_kib": {
+     "median": 0.383,
+     "min": 0.369,
+     "max": 0.394
+    }
+   }
+  },
+  "file_orders": {
+   "itchl3": {
+    "wall_s": {
+     "median": 10.346,
+     "min": 9.592,
+     "max": 10.874
+    },
+    "cpu_s": {
+     "median": 26.325,
+     "min": 25.387,
+     "max": 27.689
+    },
+    "peak_rss_kib": {
+     "median": 542884,
+     "min": 524220,
+     "max": 554536
+    }
+   },
+   "itch-book": {
+    "wall_s": {
+     "median": 16.723,
+     "min": 15.989,
+     "max": 18.599
+    },
+    "cpu_s": {
+     "median": 28.561,
+     "min": 27.717,
+     "max": 32.188
+    },
+    "peak_rss_kib": {
+     "median": 1118172,
+     "min": 1100368,
+     "max": 1124748
+    }
+   },
+   "itch-book --no-md5": {
+    "wall_s": {
+     "median": 16.374,
+     "min": 13.465,
+     "max": 18.169
+    },
+    "cpu_s": {
+     "median": 28.687,
+     "min": 24.168,
+     "max": 30.041
+    },
+    "peak_rss_kib": {
+     "median": 1098456,
+     "min": 1095452,
+     "max": 1120528
+    }
+   },
+   "itchl3 over itch-book": {
+    "wall_s": {
+     "median": 0.603,
+     "min": 0.584,
+     "max": 0.671
+    },
+    "cpu_s": {
+     "median": 0.905,
+     "min": 0.857,
+     "max": 0.969
+    },
+    "peak_rss_kib": {
+     "median": 0.491,
+     "min": 0.467,
+     "max": 0.503
+    }
+   },
+   "itchl3 over itch-book --no-md5": {
+    "wall_s": {
+     "median": 0.633,
+     "min": 0.591,
+     "max": 0.712
+    },
+    "cpu_s": {
+     "median": 0.921,
+     "min": 0.884,
+     "max": 1.055
+    },
+    "peak_rss_kib": {
+     "median": 0.495,
+     "min": 0.475,
+     "max": 0.504
+    }
+   }
+  }
+ },
+ "runs": [
+  {
+   "round": 0,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 1.21,
+   "wall_s": 4.605,
+   "cpu_s": 7.955,
+   "peak_rss_kib": 188696
+  },
+  {
+   "round": 0,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.2,
+   "wall_s": 6.146,
+   "cpu_s": 10.351,
+   "peak_rss_kib": 502444
+  },
+  {
+   "round": 0,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.26,
+   "wall_s": 6.268,
+   "cpu_s": 10.859,
+   "peak_rss_kib": 493132
+  },
+  {
+   "round": 0,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.29,
+   "wall_s": 10.346,
+   "cpu_s": 26.298,
+   "peak_rss_kib": 553996
+  },
+  {
+   "round": 0,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.72,
+   "wall_s": 16.881,
+   "cpu_s": 29.317,
+   "peak_rss_kib": 1124748
+  },
+  {
+   "round": 0,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.77,
+   "wall_s": 17.486,
+   "cpu_s": 29.535,
+   "peak_rss_kib": 1098456
+  },
+  {
+   "round": 1,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 2.02,
+   "wall_s": 7.613,
+   "cpu_s": 12.084,
+   "peak_rss_kib": 502356
+  },
+  {
+   "round": 1,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 2.02,
+   "wall_s": 6.745,
+   "cpu_s": 11.796,
+   "peak_rss_kib": 493016
+  },
+  {
+   "round": 1,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 2.02,
+   "wall_s": 5.158,
+   "cpu_s": 8.696,
+   "peak_rss_kib": 188800
+  },
+  {
+   "round": 1,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.86,
+   "wall_s": 18.599,
+   "cpu_s": 32.188,
+   "peak_rss_kib": 1118172
+  },
+  {
+   "round": 1,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.89,
+   "wall_s": 18.169,
+   "cpu_s": 30.041,
+   "peak_rss_kib": 1095452
+  },
+  {
+   "round": 1,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.83,
+   "wall_s": 10.864,
+   "cpu_s": 27.588,
+   "peak_rss_kib": 548496
+  },
+  {
+   "round": 2,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 2.07,
+   "wall_s": 7.304,
+   "cpu_s": 12.443,
+   "peak_rss_kib": 492960
+  },
+  {
+   "round": 2,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 1.98,
+   "wall_s": 4.999,
+   "cpu_s": 8.649,
+   "peak_rss_kib": 194184
+  },
+  {
+   "round": 2,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.9,
+   "wall_s": 8.23,
+   "cpu_s": 12.894,
+   "peak_rss_kib": 502520
+  },
+  {
+   "round": 2,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.91,
+   "wall_s": 16.063,
+   "cpu_s": 28.687,
+   "peak_rss_kib": 1101264
+  },
+  {
+   "round": 2,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.84,
+   "wall_s": 10.874,
+   "cpu_s": 27.689,
+   "peak_rss_kib": 536124
+  },
+  {
+   "round": 2,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.98,
+   "wall_s": 16.211,
+   "cpu_s": 28.561,
+   "peak_rss_kib": 1102192
+  },
+  {
+   "round": 3,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 1.76,
+   "wall_s": 4.987,
+   "cpu_s": 8.561,
+   "peak_rss_kib": 188084
+  },
+  {
+   "round": 3,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.78,
+   "wall_s": 7.711,
+   "cpu_s": 12.5,
+   "peak_rss_kib": 502480
+  },
+  {
+   "round": 3,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.8,
+   "wall_s": 7.417,
+   "cpu_s": 12.466,
+   "peak_rss_kib": 492920
+  },
+  {
+   "round": 3,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.83,
+   "wall_s": 10.088,
+   "cpu_s": 26.325,
+   "peak_rss_kib": 554536
+  },
+  {
+   "round": 3,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.85,
+   "wall_s": 16.723,
+   "cpu_s": 28.544,
+   "peak_rss_kib": 1102212
+  },
+  {
+   "round": 3,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.66,
+   "wall_s": 17.083,
+   "cpu_s": 29.785,
+   "peak_rss_kib": 1120528
+  },
+  {
+   "round": 4,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.68,
+   "wall_s": 7.456,
+   "cpu_s": 12.035,
+   "peak_rss_kib": 494044
+  },
+  {
+   "round": 4,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.79,
+   "wall_s": 6.103,
+   "cpu_s": 10.476,
+   "peak_rss_kib": 492824
+  },
+  {
+   "round": 4,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 1.81,
+   "wall_s": 4.446,
+   "cpu_s": 7.621,
+   "peak_rss_kib": 187164
+  },
+  {
+   "round": 4,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.74,
+   "wall_s": 16.604,
+   "cpu_s": 28.05,
+   "peak_rss_kib": 1100368
+  },
+  {
+   "round": 4,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.59,
+   "wall_s": 15.609,
+   "cpu_s": 27.562,
+   "peak_rss_kib": 1096236
+  },
+  {
+   "round": 4,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.6,
+   "wall_s": 9.883,
+   "cpu_s": 25.387,
+   "peak_rss_kib": 542884
+  },
+  {
+   "round": 5,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 2.06,
+   "wall_s": 5.175,
+   "cpu_s": 9.233,
+   "peak_rss_kib": 493200
+  },
+  {
+   "round": 5,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 2.05,
+   "wall_s": 4.451,
+   "cpu_s": 7.746,
+   "peak_rss_kib": 191856
+  },
+  {
+   "round": 5,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 1.97,
+   "wall_s": 5.83,
+   "cpu_s": 9.698,
+   "peak_rss_kib": 494336
+  },
+  {
+   "round": 5,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.97,
+   "wall_s": 13.465,
+   "cpu_s": 24.168,
+   "peak_rss_kib": 1097168
+  },
+  {
+   "round": 5,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.89,
+   "wall_s": 9.592,
+   "cpu_s": 25.507,
+   "peak_rss_kib": 535532
+  },
+  {
+   "round": 5,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 2.3,
+   "wall_s": 15.989,
+   "cpu_s": 27.717,
+   "peak_rss_kib": 1124520
+  },
+  {
+   "round": 6,
+   "job": "file_trades",
+   "package": "itchl3",
+   "load_1min": 2.07,
+   "wall_s": 4.659,
+   "cpu_s": 8.034,
+   "peak_rss_kib": 187688
+  },
+  {
+   "round": 6,
+   "job": "file_trades",
+   "package": "itch-book",
+   "load_1min": 2.06,
+   "wall_s": 7.313,
+   "cpu_s": 12.024,
+   "peak_rss_kib": 502584
+  },
+  {
+   "round": 6,
+   "job": "file_trades",
+   "package": "itch-book --no-md5",
+   "load_1min": 2.06,
+   "wall_s": 6.376,
+   "cpu_s": 11.342,
+   "peak_rss_kib": 508680
+  },
+  {
+   "round": 6,
+   "job": "file_orders",
+   "package": "itchl3",
+   "load_1min": 1.97,
+   "wall_s": 10.532,
+   "cpu_s": 27.21,
+   "peak_rss_kib": 524220
+  },
+  {
+   "round": 6,
+   "job": "file_orders",
+   "package": "itch-book",
+   "load_1min": 1.82,
+   "wall_s": 17.404,
+   "cpu_s": 30.584,
+   "peak_rss_kib": 1121848
+  },
+  {
+   "round": 6,
+   "job": "file_orders",
+   "package": "itch-book --no-md5",
+   "load_1min": 1.74,
+   "wall_s": 16.374,
+   "cpu_s": 28.526,
+   "peak_rss_kib": 1104520
+  }
+ ]
+}
