@@ -23,7 +23,8 @@ A D-number names an entry of [docs/DECISIONS.md](https://github.com/sHyanorn/itc
 - README.md said that `met` means a whole file. A gap in the middle leaves `completeness` `met` and shows in `refused_messages`, and a `Reader` without a book is silent on it.
 - **One numpy text as `symbols` was read as its letters in 3.0.0.** `top_levels(day, np.array(["MSFT"])[0], ...)`, and `trades` too, gave the rows of M, S, F and T, without an error where each letter is a symbol. If you passed an element of an array, pass `["MSFT"]` and compute again. One `str` or `bytes` now raises a `TypeError` that says to give a list (D082).
 - **The columns `type` and `side` of `top_levels` and `trades` hold bytes, which 3.0.0 said for `Reader` alone.** In pandas and numpy `df["side"] == "B"` is false in every row, without an error, so `df[df["type"] != "Q"]` keeps the crosses and `np.where(side == "B", -1, 1)` gives every trade the same direction. If you compared with text, compare with `b"B"` and compute again. docs/API.md and the docstrings now say so at each table (D084).
-- README.md's first example called the shares of the `E` messages the shares executed. `C`, `P` and `Q` execute shares too, and `trades` gives a day's volume.
+- README.md's first example called the shares of the `E` messages the shares executed. `C`, `P` and `Q` execute shares too, and `trades` gives a day's volume. If you took it for a day's volume, compute it again from `trades`.
+- **Two days in one file: 3.0.0 mixed the days without a word.** If you joined files, read yours again: it warns now (D073).
 
 ### Added
 

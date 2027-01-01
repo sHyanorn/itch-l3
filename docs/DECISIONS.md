@@ -475,7 +475,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 ## D081 `convert` writes over Parquet files alone
 - Date: 2027-01-01
-- Decision: Where OUT exists, is not empty and does not begin with `PAR1`, `convert` stops before it reads the day, with one line that names OUT and status 1. An old Parquet file and an empty file are written over. A device, a pipe and a directory are refused without being opened, and so is a link to an empty file. LOBSTER's files have names of their own and are written over as before.
+- Decision: Where OUT exists, is not empty and does not begin with `PAR1`, `convert` stops before it reads the day, with one line that names OUT and status 1. An old Parquet file and an empty file are written over. A device, a pipe and a directory are refused without being opened, and so is a link to an empty file. Where OUT is a link to a Parquet file, that file is replaced and the link stays. LOBSTER's files have names of their own and are written over as before.
 - Rationale: In a directory with two days `python -m itchl3 convert *.gz` takes the second as OUT, and the raw file was replaced by the Parquet of the first, with status 0. Run by root, OUT `/dev/full` replaced the device by a file, and `/dev/stdout` sent to a file replaced the link that every program uses.
 - Alternatives: refusing every OUT that exists (a job that runs again each day writes over its own file); an option to force it (removing the file does that); a name that must end in `.parquet` (names that worked would stop)
 
