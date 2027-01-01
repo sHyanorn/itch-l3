@@ -1,0 +1,34 @@
+# columns.py --compare and damaged.py --compare: 3.1.0 as released (593ed6b) against the merge with it (0363d0a),
+# both built here by GCC 13.3 with the flags of the wheel.
+== bx/20191230.BX_ITCH_50.gz
+levels: 26,748,132 rows, 29 columns, differing: none
+levels_every: 387,216 rows, 29 columns, differing: none
+messages: 29,156,757 rows, 123 columns, differing: none
+messages_book: 29,156,757 rows, 123 columns, differing: none
+orders: 26,748,132 rows, 10 columns, differing: none
+trades: 715,910 rows, 13 columns, differing: none
+exit status 0
+== nasdaq/12302019.NASDAQ_ITCH50.gz
+levels: 263,241,937 rows, 29 columns, differing: none
+levels_every: 516,314 rows, 29 columns, differing: none
+messages: 268,744,780 rows, 156 columns, differing: none
+messages_book: 268,744,780 rows, 156 columns, differing: none
+orders: 263,241,937 rows, 10 columns, differing: none
+trades: 7,038,481 rows, 13 columns, differing: none
+exit status 0
+== october/10302019.NASDAQ_ITCH50.gz
+levels: 288,464,117 rows, 29 columns, differing: none
+levels_every: 507,522 rows, 29 columns, differing: none
+messages: 293,989,079 rows, 153 columns, differing: none
+messages_book: 293,989,079 rows, 153 columns, differing: none
+orders: 288,464,117 rows, 10 columns, differing: none
+trades: 8,970,575 rows, 13 columns, differing: none
+exit status 0
+== planted: one price of one trade of BX's day one unit off
+trades: 715,910 rows, 13 columns, differing: ['price int64']
+exit status 1
+== damaged files
+damaged-v310final.json: {'interrupted, then KeyboardInterrupt: ': 15, 'all rows': 46, 'CapacityError: cannot map N bytes for the level arena: Cannot allocate memory': 4, 'MemoryError: std::bad_alloc': 15, 'CapacityError: cannot map N bytes for the order index: Cannot allocate memory': 3}
+damaged-merged.json: {'interrupted, then KeyboardInterrupt: ': 15, 'all rows': 45, 'CapacityError: cannot map N bytes for the level arena: Cannot allocate memory': 4, 'MemoryError: std::bad_alloc': 14, 'CapacityError: cannot map N bytes for the order index: Cannot allocate memory': 5}
+156 cases of damaged files, failed in all: 0
+exit status 0

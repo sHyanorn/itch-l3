@@ -63,6 +63,17 @@ A second reader's times on a second machine are in `second-machine.json` and doc
 
 **The Parquet jobs beside itch-book's `--no-md5`** are in `no-md5-bx.json` and `no-md5-nasdaq.json`. A first run came right after a restart of the machine, and its first programs read the files from the disk, 16.8 s where the same job took 4.3 to 5.2 later. It was stopped and begun again with the files in memory. Its seven rounds on BX gave 0.78 for the trades and 0.70 for the orders at the median, without the MD5 (`no-md5-bx-cold.json`; `no-md5-nasdaq-cold.json` has two programs of one round).
 
+**After the merge with 3.1.0 as released** (593ed6b) every column of every table has its bytes still, on three days and with the same number of rows (`merge.txt`). Now the `Reader` without its book is in it on the main market's days too.
+
+| Rows | BX, 2019-12-30 | Nasdaq, 2019-12-30 | Nasdaq, 2019-10-30 |
+|---|---|---|---|
+| `Reader`, with its book and without | 29,156,757 | 268,744,780 | 293,989,079 |
+| `top_levels` of every symbol, and `orders` | 26,748,132 | 263,241,937 | 288,464,117 |
+| `top_levels` of ten symbols at each second | 387,216 | 516,314 | 507,522 |
+| `trades` | 715,910 | 7,038,481 | 8,970,575 |
+
+One price of one trade of BX's day, changed by one unit, made the comparison fail and name that column. The merge changed no compiled code and nothing that the `Reader` runs, so the times and the memory above stand.
+
 Not checked: times on arm64, macOS or Windows, and a real day with references from 2^32 on or with more live orders, such as 2025-11-28. Files made for it have such references.
 
 ## The result
