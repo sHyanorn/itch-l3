@@ -1,0 +1,14 @@
+# columns.py --compare: 3.1.0 against the code of 31ef8f3, both built here by GCC 13.3 with the flags of the wheel.
+columns-3.1.0.json
+levels: 29 columns, differing: none
+levels_every: 29 columns, differing: none
+messages: 123 columns, differing: none
+messages_book: 123 columns, differing: none
+orders: 10 columns, differing: none
+trades: 13 columns, differing: none
+columns-3.1.0-nasdaq.json
+levels: 29 columns, differing: none
+levels_every: 29 columns, differing: none
+messages_book: 156 columns, differing: none
+orders: 10 columns, differing: none
+trades: 13 columns, differing: none
