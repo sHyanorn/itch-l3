@@ -390,7 +390,7 @@ class GrowingPagedOrderIndex {
         table_(table_memory_.objects<std::uint32_t>(kFirstRanges)),
         far_(std::uint32_t{1} << 31, false) {
     chunks_.reserve(std::size_t{orders} / kPagesUsed + 2);  // were each order alone in its page
-    chunks_.push_back(chunk());
+    chunks_.push_back(chunk(kChunkBytes));
   }
 
   // Where a reference is: the reference itself, and the pool slot it maps to, kNil if it is absent.
@@ -470,10 +470,14 @@ class GrowingPagedOrderIndex {
   static constexpr std::uint32_t kPages = kChunkBytes / kPageBytes;
   static constexpr std::uint32_t kPagesUsed = kPages - kPages / kPageBytes;
 
+  // The table asks for no huge pages, since references far apart would each take 2 MiB of it, and
+  // neither does the first chunk, for a file of few orders (D075).
   static HugeMemory table(std::uint64_t ranges) {
-    return {"order index", ranges * sizeof(std::uint32_t), false};
+    return {"order index", ranges * sizeof(std::uint32_t), false, SIZE_MAX};
   }
-  static HugeMemory chunk() { return {"order index", kChunkBytes, false}; }
+  static HugeMemory chunk(std::size_t small = 0) {
+    return {"order index", kChunkBytes, false, small};
+  }
 
   std::uint32_t& entry(std::uint32_t page, std::uint64_t ref) const noexcept {
     return reinterpret_cast<std::uint32_t*>(
