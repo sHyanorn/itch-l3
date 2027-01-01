@@ -226,9 +226,9 @@ nb::object array(std::vector<T>& column) {
 }
 
 // The rows of a table as columns, a vector for each. A row waits in a block, and a full block is
-// spread over the columns, one column after the other, which takes two fifths less time than a
-// write to each of 10 to 29 columns for every row (D067). After the columns C come `more` columns
-// of int64, for the levels of a row.
+// spread over the columns, one column after the other, which takes a day about a third less time
+// than a write to each of 10 to 29 columns for every row (D067). After the columns C come `more`
+// columns of int64, for the levels of a row.
 template <class... C>
 class Rows {
   static constexpr std::size_t kBlock = 256;

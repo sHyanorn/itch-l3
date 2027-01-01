@@ -8,15 +8,25 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 - **Get the levels and the trades from one reading.** `top_levels(..., trades=True)` gives in each step a pair of tables, the levels and the trades of the same messages. Without `symbols` it gives those of the whole market, as `trades` and `orders` do (D071).
 - **Find the market's hours among the trades.** The iterator of `trades` has `events`, the `index` of each System Event message, and README.md's daily bars now read the file once (D070).
+- **Be told of a file that holds more than one day.** The warning at the end of a file also names a System Event that came twice, and `convert` stops there (D073).
+
+### Faster
+
+Medians of seven rounds in turns with 3.1.0 on Nasdaq BX's day of 2019-12-30, 29,156,757 messages, on 4 vCPUs of a 2.10 GHz Xeon under Linux (`bench-results/python/r7/jobs-3.2.0.json` and `parts-built.json`). docs/BENCHMARKS.md, section 20, has them beside itch-book, on a second machine and on the main market's day.
+
+- **The jobs that read the day twice now read it once.** The best level of every symbol with all trades takes 4.2 s where it took 9.5 (D071), the daily bars of README.md 3.1 s where they took 5.5 (D070), and `convert` for the trades 3.1 s where it took 5.9 (D069).
+- **Tables of the whole market with a row for every order message, and a `Reader` with its book, take 0.63 to 0.74 times as long** (D067, D068). Every message as numpy columns with every book takes 3.2 s at a peak of 157 MiB without the start of Python, the median of nine rounds (`bench-results/python/r7/reader_loop.json`).
+- On the main market's day of 2019-12-30, 268,744,780 messages, the best level of every symbol with all trades takes 84 s where it took 156, the trades as Parquet 60 s where they took 115, and every message with every book 64 s where it took 87, medians of three rounds (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`).
+- `convert` for every order takes 0.89 times as long. A `Reader` without a book, `trades`, and tables of a few symbols take as long as before. A `read` of fewer than about 1,000 messages takes up to a tenth longer.
 
 ### Changed
 
-- **The jobs that give a row for every message, and those that read the day twice, take about half to two thirds of the time.** On Nasdaq BX's day of 2019-12-30, 29,156,757 messages, on 4 vCPUs of a 2.10 GHz Xeon under Linux, the medians of seven rounds in turns with 3.1.0 (`bench-results/python/r7/jobs-3.2.0.json`, docs/BENCHMARKS.md section 20 with itch-book beside them):
-  - every message as numpy columns with every book, 3.2 s where 3.1.0 took 5.0 (D067). The loop alone, without the start of Python, takes 3.2 s at a peak of 157 MiB, the median of nine rounds (`bench-results/python/r7/reader_loop.json`);
-  - the best level of every symbol and all trades, 4.2 s where two readings took 9.5 (D067, D068, D071);
-  - the daily bars of README.md, 3.1 s where they took 5.5 (D070), and the trades as Parquet, 3.1 s where they took 5.9 (D069).
-- On Nasdaq's day of 2019-12-30, 268,744,780 messages, the best level of every symbol and all trades take 84 s where they took 156, the trades as Parquet 60 s where they took 115, and every message with every book 64 s where it took 87, medians of three rounds (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`).
-- The columns and the files hold what they held, and no job takes more memory on either day. On a day with broken trades `convert` holds more: 517 MiB where it held 338 on Nasdaq's day of 2019-01-30 (D069). A `read` of fewer than about 1,000 messages takes up to a tenth longer (D067).
+- The columns and the files hold what they held, and no job takes more memory on the two days of 2019-12-30.
+- On a day with broken trades `convert` needs room on the disk for its file twice, and more memory: 500 MiB where it held 332 on Nasdaq's day of 2019-01-30 (D069).
+
+### Fixed
+
+- A Ctrl-C that came late in a call of `read`, `advance` or an iterator lost the batch of that call, and the next call went on behind it without an error. The next call now raises `KeyboardInterrupt` again, but for a Ctrl-C that comes while Python already has the batch, so start from a new iterator after one (D072).
 
 ## [3.1.0] - 2027-01-08
 
