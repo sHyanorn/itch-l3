@@ -378,6 +378,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - Under the filter `error` it is raised in place of the batch of that call. A job that asks for an error has no use for that batch, and holding the warning back for the next call would hide it from a program that makes one call.
 - Rationale: On the sample day without its messages 700 to 999 the README's examples printed a spread of 37.19 basis points for SYM1 where the whole day has 29.07, and 28 trades where it has 43, and nothing said so but `refused`, which a reader had to know of. A file cut at the end of a frame left no sign at all. On the whole BX development day the book refuses no message and no warning comes.
 - Alternatives: an exception (a part of a day read on purpose could not be read to its end); a warning at the first refused message (its number is not known yet, and a dropped iterator would warn too); the check of the end only with a book (a cut file is as short without one); counting only the chosen symbols (a gap concerns the whole file, and the messages refused may belong to other symbols than those whose adds are missing)
+- Update 2027-01-01: the warning also tells of a System Event that comes twice, as in two days in one file (D073)
 
 ## D055 `check` and `dump` exit with 4 when the book refused messages
 - Date: 2026-12-23
@@ -471,7 +472,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Date: 2026-12-31
 - Decision: In the Python package a row of a table first goes to a block of up to 256 rows, and a full block is spread over the columns, one column after the other. `Rows` in `module.cpp` does it for the `Reader`, `top_levels`, `trades` and `orders`. The columns stay vectors that numpy takes without a copy, and their bytes stay as they were.
   - The first block has one row and each next one four times as many and one, since a program may read one message at a time.
-  - From the first full block on, the columns have room for the rows of the batch before and an eighth more.
+  - From the first full block on, the columns have room for the rows of the batch before and an eighth more, though for no more than the call can give.
   - The rows left in the block at the end of a call are spread inside the same guard that decodes, so memory that runs out there stops the `Reader` as it did.
 - Rationale: A row of a table has 10 to 29 values, and one write to each column for every row, each with a check of its room, took more time than the book did. On the BX development day a rough version took 0.60 times as long for every message with every book, for the orders of every symbol and for the best level of every symbol, and 0.55 times for five levels (`bench-results/python/r7/parts-turn.json`, medians of five rounds in turns). Where the time of a day goes is in `bench-results/python/r7/REPORT.md`. As built, every message with every book took 0.64 times as long as in 3.1.0, 0.64 to 0.66 over seven rounds (`bench-results/python/r7/jobs-3.2.0.json`). The rest of this entry was measured once, with programs that are not kept.
   - Without the room for the last batch's rows, five levels of every symbol took 1.12 times as long, and the other tables the same time. With blocks of 64 rows they took 1.12 times as long too, and with 1,024 the same time.
@@ -486,7 +487,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 
 ## D069 `convert` reads a day's trades once and marks the broken ones in the finished file
 - Date: 2026-12-31
-- Decision: `python -m itchl3 convert` writes the trades with `broken` false as it reads them. If the day broke a trade, it then reads its own file and writes it again with the marks. Both files have names that end in `.part`, and OUT gets its name after the last step, so an earlier OUT stays until then and nothing else stays after an error.
+- Decision: `python -m itchl3 convert` writes the trades with `broken` false as it reads them. If the day broke a trade, it then reads its own file and writes it again with the marks. Both files have names that end in `.part`, and OUT gets its name after the last step, so an earlier OUT stays until then and nothing else stays after an error. Until then both lie on the disk, so a day with a broken trade needs about twice the room of its file.
 - Rationale: The command read the day once for the broken trades alone, for days that have none. On the BX development day a rough version took 0.49 times as long, 0.43 to 0.51 over five rounds (`bench-results/python/r7/parts-turn.json`).
   - The files of three days equal those of 3.1.0 in every column: the BX development day, and the two files of 2019-01-30, with 116 and 3 broken trades.
   - The second step holds more memory than one reading. On Nasdaq's day of 2019-01-30 the peak was 517 MiB where 3.1.0 had 338, and the command took 77 s where it took 147, both measured once and side by side with a program that is not kept. On the BX development day, which has no broken trade, the peak is as before.
@@ -508,3 +509,15 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: The best level of every symbol and the day's trades took two readings of the file, and the first of them was needed for the list of symbols. That job was the one furthest behind itch-book, which gives both tables from one reading. A rough version of one reading took 0.62 times as long as two, 0.61 to 0.76 over five rounds (`bench-results/python/r7/parts-turn.json`).
   - On the BX development day the pair's tables have the bytes of `top_levels` with all 8,906 symbols named and of `trades`, compared by a hash of every column with a program that is not kept.
 - Alternatives: a property `trades` of the iterator that holds the last step's trades (a program that reads it after the loop, as it reads `broken`, would get the last table alone and no error); one that holds all trades so far (740 MB for the 9,580,917 trades of Nasdaq's day of 2019-01-30, for programs that may not ask for them); a function of its own for the pair (a third name for the same rows, with the arguments of `top_levels`)
+
+## D072 A signal at the end of a call stops the `Reader` too
+- Date: 2027-01-01
+- Decision: `read`, `advance` and the iterators check for signals once more when a call has its messages, inside the guard that keeps an error for every later call. A Ctrl-C there loses the batch of that call, as one during the call did, and the next call raises `KeyboardInterrupt` again.
+- Rationale: The check came once for each block of 1 MiB read, and a call whose messages all come from a block that an earlier one read had none. Python then raised the `KeyboardInterrupt` itself once the call had returned, the batch was gone, and a program that went on got the next one without an error, in 3.1.0 as well. `read(1000)` lost its batch in 131 of 150 interrupts. With the check 3 of 100 still do, where 96 did: the signal comes while Python makes the arrays or hands them over. Both were counted once by a second reader of 3.2.0, with a program that is not kept. API.md says to start from a new iterator after a Ctrl-C.
+- Alternatives: the batch kept for the next call (a program that stops at a Ctrl-C would hold it for nothing, and one that goes on would have to know that it gets it again); every call held back until Python has the batch (the module cannot see that)
+
+## D073 A System Event that comes twice gives the warning of a file that is not one day
+- Date: 2027-01-01
+- Decision: At the end of the file the `MissingMessagesWarning` of D054 also names a System Event code that came more than once. `events` keeps the last message of each code, as before. `convert` stops with the line of the warning, as it does for the other two findings.
+- Rationale: Two whole days joined in one file end with System Event C, and the book need not refuse anything. README.md's daily bars then gave one bar for both days and said nothing, where the program of 3.1.0 stopped at its first lines. The specification names each System Event once a day, so a second one is a sign that no day gives.
+- Alternatives: an error at the second event (the functions read a damaged file to its end and say so there, D054); `events` with a list for each code (a list of one on every day, for every program)
