@@ -568,6 +568,7 @@ void Book<L, Listener, Index>::check_invariants() const {
 template <template <class> class L, class Listener, class Index>
   requires PriceLevelsFamily<L>
 void Book<L, Listener, Index>::reset() {
+  index_.clear();  // first, since a growing paged index maps memory for it and may find none
   for (const std::uint16_t locate : seen_) {
     books_[locate].bids.clear();
     books_[locate].asks.clear();
@@ -578,7 +579,6 @@ void Book<L, Listener, Index>::reset() {
   announced_.clear();
   arena_.reset();
   pool_.reset();
-  index_.clear();
   added_ = removed_ = 0;
 }
 

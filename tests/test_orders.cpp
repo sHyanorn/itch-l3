@@ -321,6 +321,22 @@ TEST(GrowingPagedOrderIndex, MatchesTheOpenIndexOnScatteredReferences) {
   check_growing_against_models(0, std::uint64_t{1} << 30, std::uint64_t{1} << 31);
 }
 
+// An order behind the table's end that also finds no page left makes both grow.
+TEST(GrowingPagedOrderIndex, GrowsItsTableAndItsPagesForOneOrder) {
+  constexpr std::uint64_t kPage = GrowingPagedOrderIndex::kPageRefs;
+  constexpr std::uint64_t kBehind = GrowingPagedOrderIndex::kFirstRanges * kPage;
+  constexpr std::uint32_t kFull = 8'159;  // the pages of the first chunk, without page 0
+  GrowingPagedOrderIndex index(4096);
+  const std::uint64_t first = index.bytes();
+  for (std::uint32_t k = 0; k < kFull; ++k) index.insert(5 + k * kPage, k);
+  EXPECT_EQ(index.bytes(), first);
+  const auto at = index.ensure_room(index.find_slot(kBehind), kBehind);
+  ASSERT_EQ(index.bytes(), first + (std::uint64_t{64} << 10) + (std::uint64_t{2} << 20));
+  index.insert_at(at, kBehind, kFull);
+  for (std::uint32_t k = 0; k < kFull; ++k) ASSERT_EQ(index.find(5 + k * kPage), k);
+  EXPECT_EQ(index.find(kBehind), kFull);
+}
+
 // Orders that lie each in a page of its own take 256 bytes each, in chunks of 2 MiB, and the pages
 // of those that end serve the next ones.
 TEST(GrowingPagedOrderIndex, TakesAPageForEachLoneOrderAndUsesItAgain) {

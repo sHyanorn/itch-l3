@@ -438,7 +438,8 @@ TEST(GrowingIndex, WithoutMemoryToDoubleLeavesTheBooksWhole) {
 
 #ifdef __linux__
 // The same for each memory that the growing paged index takes: the table of a reference behind its
-// end, a further chunk of pages, and the open index of references from 2^32 on.
+// end, a further chunk of pages, the open index of references from 2^32 on, and the first table and
+// chunk anew, for a reset.
 TEST(GrowingPagedIndex, WithoutMemoryLeavesTheBooksWhole) {
   constexpr std::uint64_t kPage = GrowingPagedOrderIndex::kPageRefs;
   constexpr std::uint64_t kFar = GrowingPagedOrderIndex::kFar;
@@ -466,6 +467,7 @@ TEST(GrowingPagedIndex, WithoutMemoryLeavesTheBooksWhole) {
       const NoMoreMemory limit;
       for (int again = 0; again < 2; ++again) {
         EXPECT_THROW(feed(*h, one_more), CapacityError);
+        EXPECT_THROW(h->reset(), CapacityError);
         EXPECT_EQ(digest(book), before);
         EXPECT_EQ(book.pool().live(), c.orders);
         EXPECT_EQ(book.pool().peak(), c.orders);
