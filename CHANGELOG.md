@@ -12,16 +12,21 @@ All notable changes to this project are listed here, in the form of [Keep a Chan
 
 ### Faster
 
-Medians of seven rounds in turns with 3.1.0 on Nasdaq BX's day of 2019-12-30, 29,156,757 messages, on 4 vCPUs of a 2.10 GHz Xeon under Linux (`bench-results/python/r7/jobs-3.2.0.json` and `parts-built.json`). docs/BENCHMARKS.md, section 20, has them beside itch-book, on a second machine and on the main market's day.
+Medians of seven rounds in turns with 3.1.0 on two days of 2019-12-30, Nasdaq BX's with 29,156,757 messages and the main market's with 268,744,780, on 4 vCPUs of a 2.10 GHz Xeon under Linux (`bench-results/python/r8/wheel-bx.json` and `wheel-nasdaq.json`). docs/BENCHMARKS.md, section 20, has them beside itch-book, on a third day and on a second machine.
 
-- **The jobs that read the day twice now read it once.** The best level of every symbol with all trades takes 4.2 s where it took 9.5 (D071), the daily bars of README.md 3.1 s where they took 5.5 (D070), and `convert` for the trades 3.1 s where it took 5.9 (D069).
-- **Tables of the whole market with a row for every order message, and a `Reader` with its book, take 0.63 to 0.74 times as long** (D067, D068). Every message as numpy columns with every book takes 3.2 s at a peak of 157 MiB without the start of Python, the median of nine rounds (`bench-results/python/r7/reader_loop.json`).
-- On the main market's day of 2019-12-30, 268,744,780 messages, the best level of every symbol with all trades takes 84 s where it took 156, the trades as Parquet 60 s where they took 115, and every message with every book 64 s where it took 87, medians of three rounds (`bench-results/python/r7/jobs-3.2.0-nasdaq.json`).
-- `convert` for every order takes 0.89 times as long. A `Reader` without a book, `trades`, and tables of a few symbols take as long as before. A `read` of fewer than about 1,000 messages takes up to a tenth longer.
+- **The jobs that read the day twice now read it once.** On BX's day the best level of every symbol with all trades takes 4.9 s where it took 9.5 (D071), the daily bars of README.md 3.3 s where they took 6.0 (D070), and `convert` for the trades 3.4 s where it took 6.7 (D069).
+- **Tables of the whole market with a row for every order message, and a `Reader` with its book, are written faster** (D067, D068). On BX's day every message as numpy columns with every book takes 3.8 s where it took 6.1, and `convert` for every order 7.7 s where it took 9.1.
+- **The main market's day takes 0.32 to 0.60 times as long in the four jobs measured:** the best level of every symbol with all trades 77 s where it took 225, the trades as Parquet 53 s where they took 164, every message with every book 60 s where it took 116, and all trades 50 s where they took 88. Besides the lines above, four changes do it:
+  - An order is found at once, however many are open (D074).
+  - The book asks Linux for pages of 2 MiB. Where the system's setting is `never` it gets none, and the two jobs measured there take 11 and 16% longer (D075).
+  - A price level far from the best one is found sooner, in the C++ library too (D076).
+  - The module is compiled with `-O3`, but on Windows (D077).
+- A `Reader` without a book takes as long as before. A `read` of fewer than about 1,000 messages takes up to a tenth longer.
 
 ### Changed
 
-- The columns and the files hold what they held, and no job takes more memory on the two days of 2019-12-30.
+- The columns and the files hold what they held.
+- **Most jobs that keep books hold more memory for their orders** (D074). On BX's day the books alone, the order messages of one symbol and all trades hold 15 to 16 MiB more than the 54 to 66 they held. On the main market's day all trades hold 312 MiB where they held 226, every message with every book 460 where it held 377, and the trades as Parquet 412 where they held 330. The best level of every symbol with all trades holds less than it did, 479 where it held 568 (`bench-results/python/r8/peaks-bx.json` and `peaks-nasdaq.json`).
 - On a day with broken trades `convert` needs room on the disk for its file twice, and more memory: 500 MiB where it held 332 on Nasdaq's day of 2019-01-30 (D069).
 
 ### Fixed

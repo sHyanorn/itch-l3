@@ -533,8 +533,9 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
   - The table starts at 64 KiB and doubles for a reference behind its end, up to 256 MiB for 2^32 references. References from 2^32 on go to an open index (D051), which takes any.
   - Memory that cannot be mapped raises `CapacityError` before anything changes, as before. Each of the three places that ask for memory was refused it once: the rows before the error, its text, and what the `Reader` says afterwards are those of 3.1.0.
 - Rationale: On the main market's day the package was behind itch-book, and half of the time of the thread that keeps the books went to the open index (`bench-results/python/r8/REPORT.md`). Each message searches there, and each removal moves the entries behind it.
-  - In a rough version the trades of that day took 0.82 times as long with this index as without it, the other changes being in both, and the best levels with the trades 0.79 times. The peak grew by 90 MiB.
-  - **Four jobs on the BX day that held 62 to 77 MiB hold 16 to 17 MiB more, which is 22 to 27%.** The table and the pages take 15 MiB there, where the open index had 4. The best levels of every symbol with the trades hold about 8% more.
+  - In a rough version the trades of that day took 0.82 times as long with this index as without it, the other changes being in both, and the best levels with the trades 0.79 times.
+  - As built, D074 to D077 together take four jobs of the main market's day to 0.62 to 0.68 of their time, and eleven of the BX day to 0.93 to 1.00 (`bench-results/python/r8/wheel-nasdaq.json` and `wheel-bx.json`, medians of seven rounds with the wheel that CI built).
+  - **On the BX day each job that keeps books holds 13 to 17 MiB more for it.** That is 22 to 28% for the four that held 54 to 70 MiB, and 8% for the best levels of every symbol with the trades. The table and the pages take 15 MiB there, where the open index had 4. On the main market's day the four jobs hold 79 to 91 MiB more, and the best levels with the trades are at 479 (`peaks-bx.json` and `peaks-nasdaq.json` there, with all builds in one environment).
   - Pages of 64 references were the fastest on the whole main market's day: with 32 it took 1.05 times as long and with 16 1.02 to 1.06 (`bench-results/python/r8/widths-trades-nasdaq.json`).
   - How much memory a file can make it take was tried with files made for it, each read with `Reader(path, book=True)` in a process of its own, before and now (`bench-results/python/r8/index_cases.json`, medians of five rounds):
 
@@ -556,7 +557,7 @@ Format: ID, date, decision, rationale, alternatives. Append new decisions at the
 - Rationale: With pages of 4 KiB the book thread spent about a seventh of the main market's day on finding its memory. Without this change the trades of that day took 1.17 times as long in a rough version and the best levels with the trades 1.19 times (`bench-results/python/r8/REPORT.md`).
   - A file of few orders stays within the first 2 MiB of each block. The sample day and files of 1,000 and 30,000 orders have the peaks they had, within 0.3 MiB, where the system's setting is `always`, `madvise` or `never`.
   - Scattered references would take 2 MiB of the table each. Without huge pages for the table the main market's day took 0.99 times as long (`bench-results/python/r8/widths-trades-nasdaq.json`).
-  - Where the system is set to `never`, nothing changes.
+  - Where the system is set to `never` it gives none, and the rest of D074 to D077 still counts: the trades of the main market's day take 0.69 times as long as before, in place of 0.62, and the best levels with the trades 0.79 times, in place of 0.68 (`bench-results/python/r8/wheel-nasdaq-never.json` of three rounds, and `wheel-nasdaq.json` of seven).
 - Alternatives: huge pages throughout (2 MiB for each block that a small file touches, and with `always` that is what D047 avoided); none, as before; an option (nobody could tell when to set it)
 
 ## D076 A level is found by counting the better ones, three at a time

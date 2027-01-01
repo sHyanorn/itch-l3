@@ -1,12 +1,45 @@
 # Why the books of the main market's day take longer than itch-book's, and what takes that away
 
-The plan and its lines are in PLAN.md, pushed before the first measurement. Nothing here is in the product yet: the gains come from rough builds of commit a9e7a61 with `rough.patch`.
+The plan and its lines are in PLAN.md, pushed before the first measurement. The section "As built" has the figures of the product. All after it comes from rough builds of commit a9e7a61 with `rough.patch`, and the four changes were decided on it (D074 to D077).
 
 **Three parts of the book thread cost the time: the search in the order index, the search for a price level, and pages of 4 KiB.** Without the first two the thread takes 0.37 of its time on the main market's day.
 
 **Four changes put the package ahead of itch-book there.** All trades take 0.69 of itch-book's time where they took 1.28, and the best level of every symbol with all trades 0.85 where they took 1.41. The peak memory of the second job grows from 390 to 490 MiB, against 1,695.
 
 **One line needs a reading.** On the BX day the peak of the best levels grows by 12% at most, inside the fifth. Four small jobs that start from 62 to 77 MiB grow by 16 to 17 MiB, which is 22 to 27%.
+
+## As built
+
+Commit 3e00b2a against f1d9e93, the commit before the four changes. Both are the wheels that CI built with GCC 14.2.1, each in its own environment. Seven rounds in turns with 3.1.0 and itch-book 0.2.1 on the machine below, whose setting for transparent huge pages is `madvise`. Times are of the whole process. The ratios to 3.1.0 and to itch-book are in docs/BENCHMARKS.md, section 20.
+
+Nasdaq's day of 2019-12-30 (`wheel-nasdaq.json`):
+
+| Job | Before | As built | Ratio | Peak memory, MiB |
+|---|---|---|---|---|
+| Best level of every symbol, and all trades | 117.32 s | 77.35 s | 0.68 (0.64 to 0.72) | 387 and 479 |
+| All trades | 82.89 s | 49.91 s | 0.62 (0.60 to 0.67) | 225 and 312 |
+| Trades to Parquet | 87.30 s | 52.80 s | 0.63 (0.60 to 0.67) | 331 and 412 |
+| Every message as columns, with every book | 94.14 s | 59.95 s | 0.64 (0.60 to 0.73) | 381 and 460 |
+
+Nasdaq BX's day of 2019-12-30 (`wheel-bx.json`). The line was 3% slower at most at the median, and no job passes it:
+
+| Job | Before | As built | Ratio | Peak memory, MiB |
+|---|---|---|---|---|
+| Every message as columns | 2.43 s | 2.40 s | 1.00 (0.98 to 1.12) | 146 and 146 |
+| Best level of every symbol, and all trades | 4.77 s | 4.88 s | 0.98 (0.77 to 1.07) | 216 and 233 |
+| Order messages of every symbol to Parquet | 7.84 s | 7.68 s | 0.99 (0.89 to 1.02) | 507 and 523 |
+| Best level of ten symbols | 3.66 s | 3.56 s | 0.98 (0.94 to 1.12) | 70 and 85 |
+| All trades with the quote before each, one table | 3.31 s | 3.07 s | 0.96 (0.91 to 1.31) | 177 and 194 |
+| The books alone | 3.07 s | 2.96 s | 0.96 (0.93 to 1.04) | 54 and 69 |
+| Every message as columns, with every book | 3.91 s | 3.77 s | 0.95 (0.92 to 0.99) | 156 and 169 |
+| Trades to Parquet | 3.63 s | 3.42 s | 0.95 (0.89 to 0.97) | 172 and 190 |
+| Daily bars of every symbol | 3.60 s | 3.34 s | 0.94 (0.93 to 1.06) | 371 and 386 |
+| Order messages of one symbol | 3.08 s | 3.01 s | 0.93 (0.91 to 1.09) | 57 and 72 |
+| All trades | 3.05 s | 2.85 s | 0.93 (0.83 to 0.97) | 66 and 82 |
+
+- **Where the system gives no huge pages** (`never`, `wheel-nasdaq-never.json`, three rounds), the trades of the main market's day take 0.69 (0.60 to 0.72) times as long as before and the best levels with the trades 0.79 (0.72 to 0.81) times.
+- **The peaks are from runs of their own,** `peaks-nasdaq.json` of one round and `peaks-bx.json` of three, in which the builds share one copy of numpy and polars. In `wheel-*.json` the environment of 3e00b2a counts about 7 MiB more at `import itchl3` alone. The same is so there with the package of f1d9e93 in it: the system maps more of numpy's and OpenBLAS's files at once in that environment, and the process's own memory is the same.
+- The index and the levels on small pages for the first 2 MiB of each block are the one thing that the rough version did not have.
 
 ## The result
 
